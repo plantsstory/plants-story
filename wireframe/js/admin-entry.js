@@ -87,31 +87,26 @@
   });
   document.getElementById('btn-entry-back').addEventListener('click', function () { showSection('cultivars'); });
 
-  function fact(label, value) { return '<div><b>' + esc(label) + '</b>' + (value || '<span class="text-muted">—</span>') + '</div>'; }
-
   window.renderEntry = async function () {
     var root = document.getElementById('entry-root');
     var c = allCultivars.find(function (x) { return x.id === window._openEntryId; });
     if (!c) { root.innerHTML = '<p class="desc-text">この記録は見つかりません（削除された可能性があります）。</p>'; return; }
-    var st = gateState(c), photos = photosOf(c), kind = window.EntryMeta ? window.EntryMeta.kind(c) : c.type;
+    var st = gateState(c), photos = photosOf(c);
     var reCheck = String(c.verification_note || '').indexOf('[要再確認]') === 0;
-    var html = '<h2 class="section-title" style="margin-bottom:4px;">' + esc(c.cultivar_name) + '</h2>'
-      + '<div class="item-meta" style="margin-bottom:var(--space-md);">#' + c.id + ' · ' + esc(kind) + ' · ' + (c.is_private ? '非公開' : '公開') + ' · ' + esc(GATE_LABEL[st] || st || '') + '</div>'
-      + '<div class="item-actions" style="margin-bottom:var(--space-md);">'
+    // the name, the kind and the records are drawn as the public page draws them, and edited in place
+    // (admin-record-edit.js); the facts nobody types stay as one small line above
+    var html = '<div class="item-actions entry-top" style="margin-bottom:var(--space-sm);">'
       + (c.is_private ? '' : '<a class="btn btn-outline btn-sm" href="' + esc(entryUrl(c.cultivar_name)) + '" target="_blank" rel="noopener">公開ページ ↗</a>')
-      + '<button class="btn btn-outline btn-sm" data-entry-act="edit">名前・区分を編集</button>'
       + '<button class="btn btn-outline btn-sm" id="rr-btn-' + c.id + '" data-entry-act="research">AI再調査</button>'
       + ((c.type === 'clone' || c.type === 'hybrid') ? '<button class="btn btn-outline btn-sm" data-entry-act="kr">キーワードリサーチ</button>' : '')
       + '<button class="btn btn-danger btn-sm" data-entry-act="delete">記録ごと削除</button></div>'
-      + '<div class="entry-facts stat-card">'
-      + fact('属', esc(c.genus)) + fact('区分', esc(kind))
-      + fact('投稿者', esc(personName(c.user_id))) + fact('登録日', esc(fmtDate(c.created_at)))
-      + fact('最終更新', esc(fmtDate(c.changed_at || c.updated_at))) + fact('AI 調査', esc(c.ai_status || ''))
-      + fact('別名', esc((c.aliases || []).join(' / '))) + fact('産地', esc(c.locality || ''))
-      + fact('写真', photos.length + ' 枚') + fact('タグ', esc((c.tags || []).join(' · ')))
-      + '</div>';
+      + '<div class="item-meta entry-meta-line">#' + c.id + ' · ' + (c.is_private ? '非公開' : '公開') + ' · ' + esc(GATE_LABEL[st] || st || '')
+      + ' · 投稿 ' + esc(personName(c.user_id)) + ' · 登録 ' + esc(fmtDate(c.created_at)) + ' · 更新 ' + esc(fmtDate(c.changed_at || c.updated_at))
+      + ' · 写真 ' + photos.length + ' 枚' + (c.ai_status ? ' · AI 調査 ' + esc(c.ai_status) : '')
+      + ((c.tags || []).length ? ' · タグ ' + esc((c.tags || []).join(' · ')) : '') + '</div>';
     html += '<div class="entry-block" id="entry-reports"></div>';
     html += '<div class="entry-block" id="entry-suggest"></div>';
+    html += window.recordEditHtml ? window.recordEditHtml(c) : '<div class="entry-block"><h3>由来</h3>' + originsTableHtml([c]) + '</div>';
     if (c.type !== 'seedling') {
       html += '<div class="entry-block"><h3>検証</h3><div class="stat-card" style="font-size:var(--font-size-sm);">'
         + (c.verified_at ? (reCheck ? '<strong style="color:#a8712e;">要再確認</strong> ' : '✓ 検証済 ') + esc(fmtDate(c.verified_at)) + ' — ' + esc(String(c.verification_note || '').replace(/^\[要再確認\]\s*/, ''))
@@ -121,12 +116,12 @@
           : '<input class="form-input" id="entry-verify-note" placeholder="照合した出典（例: IPNI と照合）" style="max-width:320px;font-size:var(--font-size-xs);"> <button class="btn btn-primary btn-sm" data-entry-verify="on">出典を確認して検証済にする</button>')
         + '</div></div></div>';
     }
-    html += '<div class="entry-block"><h3>由来</h3>' + originsTableHtml([c]) + '</div>';
     html += '<div class="entry-block"><h3>写真（' + photos.length + '）</h3><div id="entry-photos" class="card-grid-sm"></div></div>';
     var parents = parentPhotoPaths(c);
-    if (parents.length) html += '<div class="entry-block"><h3>親株の写真</h3><div class="card-grid-sm">' + parents.map(function (p) { return '<div class="photo-card">' + imgTag(p) + '</div>'; }).join('') + '</div></div>';
+    if (parents.length && !window.recordEditHtml) html += '<div class="entry-block"><h3>親株の写真</h3><div class="card-grid-sm">' + parents.map(function (p) { return '<div class="photo-card">' + imgTag(p) + '</div>'; }).join('') + '</div></div>';
     html += '<div class="entry-block"><h3>変更の履歴</h3><div id="entry-history" class="stat-card"></div></div>';
     root.innerHTML = html;
+    if (window.recordEditAfterRender) window.recordEditAfterRender();
 
     // photos: the full rows (credit, caption, link)
     var pr = await sb.from('cultivar_images').select('*').in('id', photos.map(function (p) { return p.id; }).concat([-1])).order('display_order').order('created_at');
