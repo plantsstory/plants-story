@@ -848,19 +848,6 @@
 
   /* ---------- ?preview=label (10-31): 「名札の図鑑」, the owner's approved design ---------- */
   var LABEL = document.documentElement.classList.contains('pv-label');
-  // the original published plates, all public domain (author died before 1900), as Wikimedia Commons holds them
-  var PLATES = {
-    'Anthurium warocqueanum': { src: 'images/plates/warocqueanum-ih392.jpg', file: "L'Illustration horticole (Plate 392).jpg", cite: "L'Illustration Horticole、図版 392（1880 年）。P. De Pannemaeker 画、J. Linden 刊" },
-    'Anthurium veitchii': { src: 'images/plates/veitchii-ih406.jpg', file: "L'Illustration horticole (Plate 406).jpg", cite: "L'Illustration Horticole、図版 406（1880 年）。P. De Pannemaeker 画、J. Linden 刊" },
-    'Anthurium splendidum': { src: 'images/plates/splendidum-ih510.jpg', file: "L'Illustration horticole (Plate 510).jpg", cite: "L'Illustration Horticole、図版 510（1884 年）。P. De Pannemaeker 画、J. Linden 刊" }
-  };
-  function plateUrl(file, w) { return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=' + (w || 900); }
-  function plateFor(name) {
-    var p = PLATES[name];
-    if (!p) return '';
-    return '<figure class="plate-hist"><img src="' + esc(base + p.src) + '" alt="' + esc(name) + ' の原記載の図版" loading="lazy" decoding="async">'
-      + '<figcaption>' + esc(p.cite) + '。公共財。<a href="https://commons.wikimedia.org/wiki/File:' + esc(encodeURIComponent(p.file.replace(/ /g, '_'))) + '" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>';
-  }
   if (LABEL) {
     // the label laid on the photo of the day: 学名 ／ 記載者、年。産地 — once the story is drawn
     function labelOnStory() {
@@ -976,19 +963,6 @@
     document.addEventListener('ao:thumbs', function () { var p = document.getElementById('page-cultivar'); if (p && p.classList.contains('active') && window._labelLast) renderLabelExtras(window._labelLast.d, window._labelLast.all); });
     var storyBody = document.getElementById('story-body');
     if (storyBody && window.MutationObserver) new MutationObserver(function () { labelOnStory(); }).observe(storyBody, { childList: true });
-    // the plant page opens with the original plate when there is one, before the photos
-    function drawPlate() {
-      var page = document.getElementById('page-cultivar');
-      if (!page || !page.classList.contains('active')) return;
-      var old = page.querySelector('.plate-hist'); if (old) old.remove();
-      var h = document.querySelector('#page-cultivar h1');
-      var name = h ? (window.h1Key ? window.h1Key(h) : h.textContent).replace(/\s+/g, ' ').trim() : '';
-      var html = plateFor(name);
-      var car = document.getElementById('gallery-carousel');
-      if (html && car) car.insertAdjacentHTML('beforebegin', html);
-    }
-    document.addEventListener('ao:page', function (e) { if (e.detail === 'cultivar') setTimeout(drawPlate, 0); });
-    setTimeout(drawPlate, 400);
   }
 
   // An entry (原種を探す / Hybrid を探す / Clone を探す / ?kind=…) lands on the genus list with that kind chosen.

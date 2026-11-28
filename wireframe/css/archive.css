@@ -2048,9 +2048,6 @@ html.pv-label .gallery__img { aspect-ratio: auto; max-height: none; background: 
 html.pv-label .gallery__img-full { width: 100%; height: auto; max-height: none; object-fit: contain; display: block; }
 html.pv-label .gallery__overlay { position: static; display: block; opacity: 1; transform: none; background: none; color: var(--color-mid); font-size: var(--fs-label); padding: var(--s1) 0 0; }
 html.pv-label .gallery__overlay-caption { color: var(--color-ink); }
-html.pv-label .plate-hist { margin: var(--s3) 0 var(--s4); }
-html.pv-label .plate-hist img { display: block; width: 100%; height: auto; }
-html.pv-label .plate-hist figcaption { margin-top: var(--s2); font-size: var(--fs-label); color: var(--color-mid); line-height: 1.6; }
 /* ---- the list ---- */
 html.pv-label .genus-content .cultivar-row:has(.entry__sub) { min-height: 80px; }
 html.pv-label .genus-content .filter-chips .chip { border-radius: 22px; }
