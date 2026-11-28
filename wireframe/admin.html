@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261128b">
+  <link rel="stylesheet" href="css/admin.css?v=20261128c">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/record-gate.js?v=20261127b"></script>
   <script src="js/entry-meta.js?v=20261127b"></script>
@@ -80,7 +80,7 @@
       <a href="#" data-section="actions">操作記録</a>
       <div class="nav-group">記録と写真</div>
       <a href="#" data-section="cultivars">記録の一覧</a>
-      <a href="#" data-section="images">写真</a>
+      <a href="#" data-section="images" data-group="photos">写真と持ち主</a>
       <a href="#" data-section="gate">未収録</a>
       <a href="#" data-section="verify" data-group="checks">検証とデータ点検 <span class="nav-badge d-none" id="grp-badge-checks"></span></a>
       <div class="nav-group">掲載</div>
@@ -389,6 +389,46 @@
               <div class="progress-bar"><div class="progress-fill" id="compress-progress-fill" style="width:0%"></div></div>
               <div id="compress-progress-text" class="desc-text"></div>
               <div id="compress-log" class="log-box"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-photo-owners" class="hidden">
+        <h2 class="section-title">写真の持ち主</h2>
+        <p class="desc-text">写真を選んで、持ち主のアカウントに振り分けます。振り分けた写真には、サイトで「写真: 表示名」とプロフィール・Instagram へのリンクが出ます。アカウントがない人の写真は名前だけ入れておき、アカウントができたらここで振り分け直してください。</p>
+        <div class="toolbar flex-wrap gap-xs">
+          <select class="form-input" id="po-filter" style="max-width:200px;">
+            <option value="none">持ち主なし</option>
+            <option value="name">名前だけ入れた写真</option>
+            <option value="unlinked">アカウントにまだない写真</option>
+            <option value="">すべての写真</option>
+          </select>
+          <input type="text" class="form-input" id="po-search" placeholder="品種名・名前で絞る" style="flex:1;max-width:260px;">
+          <button type="button" class="btn btn-outline btn-sm" id="po-all">表示中をすべて選ぶ</button>
+          <button type="button" class="btn btn-outline btn-sm" id="po-refresh">更新</button>
+        </div>
+        <div id="po-stats" class="desc-text mb-md mt-md"></div>
+        <div id="po-grid" class="po-grid"></div>
+        <div id="po-dock" class="po-dock">
+          <div class="po-dock-head">
+            <strong id="po-count">写真を選んでください</strong>
+            <button type="button" class="btn btn-outline btn-sm" id="po-clear" disabled>選択を外す</button>
+            <button type="button" class="btn btn-primary btn-sm po-open" id="po-open">振り分け先を選ぶ</button>
+            <button type="button" class="btn btn-outline btn-sm" id="po-undo" style="display:none;">直前の変更を元に戻す</button>
+          </div>
+          <div class="po-dock-row">
+            <label class="po-label" for="po-acct-q">アカウントに振り分ける</label>
+            <input type="text" class="form-input" id="po-acct-q" inputmode="search" autocomplete="off" placeholder="表示名・@ユーザー名・Instagram・メールで探す">
+            <div id="po-acct-list" class="po-acct-list"></div>
+            <div id="po-acct-chosen" class="po-acct-chosen d-none"></div>
+            <button type="button" class="btn btn-primary" id="po-give" disabled>アカウントに振り分ける</button>
+          </div>
+          <div class="po-dock-row">
+            <label class="po-label" for="po-name">アカウントがない人は名前だけ入れる</label>
+            <div class="po-inline">
+              <input type="text" class="form-input" id="po-name" maxlength="80" placeholder="例: 友人の名前や Instagram の名前">
+              <button type="button" class="btn btn-outline" id="po-name-btn" disabled>名前を入れる</button>
             </div>
           </div>
         </div>
@@ -1046,6 +1086,7 @@ var SECTION_LOADERS = {
   'verify': function() { if (window.loadVerify) window.loadVerify(); },
   'name-checks': function() { if (window.loadNameChecks) window.loadNameChecks(); },
   'images': function() { loadImages(); },
+  'photo-owners': function() { if (window.loadPhotoOwners) window.loadPhotoOwners(); },
   'ai-usage': function() { loadAiUsage(); },
   'keyword-research': function() { populateKRSelect(); },
   'genera': function() { loadAdminGenera(); },
@@ -3536,6 +3577,7 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 <script src="js/admin-mobile.js?v=20261127t"></script>
 <script src="js/admin-poster.js?v=20261128b"></script>
 <script src="js/admin-cases.js?v=20261128a"></script>
-<script src="js/admin-groups.js?v=20261128a"></script>
+<script src="js/admin-photo-owners.js?v=20261128a"></script>
+<script src="js/admin-groups.js?v=20261128b"></script>
 </body>
 </html>

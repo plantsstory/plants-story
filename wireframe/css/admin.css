@@ -704,3 +704,42 @@ body {
   .group-tab { flex: 1 1 auto; justify-content: center; }
   .case-find { flex-direction: column; align-items: stretch; }
 }
+
+/* 写真の持ち主 (2026-11-28): tick photos, give them to an account or a name */
+.po-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-sm, 8px); margin-bottom: var(--space-md, 16px); }
+.po-card { position: relative; display: flex; flex-direction: column; background: var(--color-white); border: 2px solid var(--color-light); border-radius: var(--radius-md); overflow: hidden; cursor: pointer; font-size: var(--font-size-sm); }
+.po-card.is-on { border-color: var(--color-primary, #2e7d32); box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.25); }
+.po-check { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; z-index: 1; accent-color: var(--color-primary, #2e7d32); }
+.po-pic { display: block; aspect-ratio: 1 / 1; overflow: hidden; background: #eef0ee; }
+.po-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.po-body { display: grid; gap: 2px; padding: 6px 8px 8px; }
+.po-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-meta { color: var(--color-muted, #6b7280); font-size: var(--font-size-xs, 0.75rem); }
+.po-owner { font-size: var(--font-size-xs, 0.75rem); }
+.po-owner--none { color: #a8712e; }
+.po-owner--name { color: #1f5f99; }
+.po-owner--account { color: var(--color-primary, #2e7d32); }
+.po-dock { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 10px; padding: 12px; background: var(--color-white); border: 1px solid var(--color-light); border-radius: var(--radius-md); box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.08); }
+.po-dock:not(.is-active) .po-dock-row { display: none; }
+.po-dock-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.po-dock-row { display: grid; gap: 6px; }
+.po-label { font-size: var(--font-size-sm); font-weight: 500; }
+.po-inline { display: flex; gap: 6px; }
+.po-inline .form-input { flex: 1; min-width: 0; }
+.po-acct-list { display: grid; gap: 4px; max-height: 220px; overflow: auto; }
+.po-acct-list:empty { display: none; }
+.po-acct { display: grid; text-align: left; gap: 1px; padding: 8px 10px; border: 1px solid var(--color-light); border-radius: var(--radius-sm, 6px); background: #fafbfa; cursor: pointer; font: inherit; }
+.po-acct:hover { border-color: var(--color-primary, #2e7d32); }
+.po-acct-name { font-weight: 500; }
+.po-acct-sub { color: var(--color-muted, #6b7280); font-size: var(--font-size-xs, 0.75rem); word-break: break-all; }
+.po-acct-empty { color: var(--color-muted, #6b7280); font-size: var(--font-size-sm); }
+.po-acct-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.po-dock .po-open { display: none; }
+@media (max-width: 640px) {
+  .po-dock.is-active .po-open { display: inline-flex; }
+  .po-dock.is-active:not(.is-open) .po-dock-row { display: none; }
+  .po-dock.is-open { max-height: 75vh; overflow: auto; }
+  .po-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .po-dock { margin: 0 -8px; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+}
+.po-dock .btn:disabled { opacity: 0.45; cursor: not-allowed; }
