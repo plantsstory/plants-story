@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261128d">
+  <link rel="stylesheet" href="css/admin.css?v=20261128e">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/record-gate.js?v=20261127b"></script>
   <script src="js/entry-meta.js?v=20261127b"></script>
@@ -420,7 +420,7 @@
           </div>
           <div class="po-dock-row">
             <label class="po-label" for="po-acct-q">アカウントに振り分ける</label>
-            <input type="text" class="form-input" id="po-acct-q" inputmode="search" autocomplete="off" placeholder="表示名・@ユーザー名・Instagram・メールで探す">
+            <input type="text" class="form-input" id="po-acct-q" inputmode="search" autocomplete="off" placeholder="一覧から選ぶか、名前・@・Instagram・メールで絞る">
             <div id="po-acct-list" class="po-acct-list"></div>
             <div id="po-acct-chosen" class="po-acct-chosen d-none"></div>
             <button type="button" class="btn btn-primary" id="po-give" disabled>アカウントに振り分ける</button>
@@ -431,6 +431,7 @@
               <input type="text" class="form-input" id="po-name" maxlength="80" placeholder="例: 友人の名前や Instagram の名前">
               <button type="button" class="btn btn-outline" id="po-name-btn" disabled>名前を入れる</button>
             </div>
+            <div id="po-names" class="po-names"></div>
           </div>
         </div>
       </section>
@@ -3578,7 +3579,7 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 <script src="js/admin-mobile.js?v=20261127t"></script>
 <script src="js/admin-poster.js?v=20261128b"></script>
 <script src="js/admin-cases.js?v=20261128a"></script>
-<script src="js/admin-photo-owners.js?v=20261128a"></script>
+<script src="js/admin-photo-owners.js?v=20261128b"></script>
 <script src="js/admin-groups.js?v=20261128b"></script>
 <script src="js/admin-record-edit.js?v=20261128a"></script>
 </body>

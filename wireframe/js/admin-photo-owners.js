@@ -48,7 +48,7 @@
       from += 1000;
     }
     rows = out;
-    await loadPeopleNames(rows.map(function (x) { return x.user_id; }));
+    await Promise.all([loadPeopleNames(rows.map(function (x) { return x.user_id; })), accounts === null ? loadAccounts() : Promise.resolve()]);
     Object.keys(picked).forEach(function (id) { if (!rows.some(function (x) { return String(x.id) === id; })) delete picked[id]; });
     render();
   };
@@ -90,6 +90,8 @@
       if (window.fillPrivateImages) window.fillPrivateImages(grid);
     }
     bar();
+    renderAccounts();
+    renderNames();
   }
 
   function pickedIds() { return Object.keys(picked); }
@@ -106,33 +108,83 @@
     $('po-clear').disabled = !ids.length;
     $('po-undo').style.display = lastChange ? '' : 'none';
     $('po-dock').classList.toggle('is-active', !!ids.length);
+    $('sec-photo-owners').classList.toggle('po-has-dock', !!ids.length);
     if (!ids.length) $('po-dock').classList.remove('is-open');
     $('po-open').textContent = $('po-dock').classList.contains('is-open') ? '閉じる' : '振り分け先を選ぶ';
     $('po-acct-q').style.display = account ? 'none' : '';
   }
 
-  // --- account search (admin_list_users: display name, @user name, Instagram, mail, Google name) ---
-  function searchAccounts() {
-    var q = ($('po-acct-q').value || '').trim();
-    var box = $('po-acct-list');
-    if (!q) { box.innerHTML = ''; return; }
-    var asked = q;
-    searchAccounts._asked = asked;
-    box.innerHTML = '<div class="po-acct-empty">探しています...</div>';
-    sb.rpc('admin_list_users', { p_search: q, p_filter_status: null, p_limit: 8, p_offset: 0 }).then(function (res) {
-      if (searchAccounts._asked !== asked) return;
+  // --- accounts: every account as a list to pick from; typing narrows it (Yuta 11-28: 検索以外に一覧が欲しい) ---
+  var accounts = null;      // every account from admin_list_users (null until read)
+  var accountsTotal = 0;
+  var accountsError = '';
+  function igName(v) { return String(v || '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^@/, '').replace(/\/$/, ''); }
+  function acctName(u) { return String(u.display_name || '').trim() || '（表示名なし）'; }
+  function photosOf(id) { return rows.filter(function (r) { return r.user_id === id; }).length; }
+
+  function loadAccounts() {
+    return sb.rpc('admin_list_users', { p_search: null, p_filter_status: null, p_limit: 200, p_offset: 0 }).then(function (res) {
       var d = (res && res.data) || {};
-      if (res.error || !d.success) { box.innerHTML = '<div class="po-acct-empty" style="color:#c62828;">' + esc((res.error && res.error.message) || d.error || '探せませんでした') + '</div>'; return; }
-      var us = d.users || [];
-      if (!us.length) { box.innerHTML = '<div class="po-acct-empty">見つかりません。アカウントがなければ、下の「名前だけ入れる」を使ってください。</div>'; return; }
-      box.innerHTML = us.map(function (u) {
-        var name = String(u.display_name || '').trim() || '（表示名なし）';
-        var sub = [u.username ? '@' + u.username : '', u.sns_instagram ? 'Instagram ' + String(u.sns_instagram).replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '') : '', u.email || ''].filter(Boolean).join(' · ');
-        return '<button type="button" class="po-acct" data-po-acct="' + esc(u.id) + '" data-po-acct-name="' + esc(name) + '">'
-          + '<span class="po-acct-name">' + esc(name) + (u.id === OWNER_ID ? ' （運営）' : '') + '</span>'
-          + (sub ? '<span class="po-acct-sub">' + esc(sub) + '</span>' : '') + '</button>';
-      }).join('');
+      if (res.error || !d.success) { accountsError = (res.error && res.error.message) || d.error || '読めませんでした'; accounts = []; return; }
+      accountsError = '';
+      accountsTotal = d.total || 0;
+      accounts = (d.users || []).slice().sort(function (a, b) { return acctName(a).localeCompare(acctName(b), 'ja'); });
+      accounts.forEach(function (u) { if (u.display_name) peopleNames[u.id] = peopleNames[u.id] || u.display_name; });
+    }, function (e) { accountsError = String(e && e.message || e); accounts = []; });
+  }
+
+  function acctRow(u) {
+    var name = acctName(u), n = photosOf(u.id);
+    var sub = [u.username ? '@' + u.username : '', u.sns_instagram ? 'Instagram ' + igName(u.sns_instagram) : '', u.email || ''].filter(Boolean).join(' · ');
+    return '<button type="button" class="po-acct" data-po-acct="' + esc(u.id) + '" data-po-acct-name="' + esc(name) + '">'
+      + '<span class="po-acct-top"><span class="po-acct-name">' + esc(name) + (u.id === OWNER_ID ? ' （運営）' : '') + '</span>'
+      + '<span class="po-acct-n">' + (n ? n + '枚' : '0枚') + '</span></span>'
+      + (sub ? '<span class="po-acct-sub">' + esc(sub) + '</span>' : '') + '</button>';
+  }
+
+  function renderAccounts() {
+    var box = $('po-acct-list');
+    if (!box || account) return;
+    if (accounts === null) { box.innerHTML = '<div class="po-acct-empty">アカウントを読み込み中...</div>'; return; }
+    if (accountsError) { box.innerHTML = '<div class="po-acct-empty" style="color:#c62828;">アカウントを読めませんでした: ' + esc(accountsError) + '</div>'; return; }
+    var q = ($('po-acct-q').value || '').toLowerCase().replace(/^@/, '').trim();
+    var list = accounts.filter(function (u) {
+      if (!q) return true;
+      return [u.display_name, u.username, igName(u.sns_instagram), u.sns_twitter, u.email, u.google_name].join(' ').toLowerCase().indexOf(q) >= 0;
     });
+    var head = '<div class="po-acct-head">' + (q ? '「' + esc(q) + '」に合うアカウント ' + list.length + '人' : 'アカウント一覧（' + accounts.length + '人）')
+      + (accountsTotal > accounts.length ? ' · 先頭の' + accounts.length + '人だけ表示。名前で絞ってください' : '') + '</div>';
+    if (!list.length) {
+      box.innerHTML = head + '<div class="po-acct-empty">見つかりません。アカウントがなければ、下の「名前だけ入れる」を使ってください。</div>';
+      if (q && accountsTotal > accounts.length) searchServer(q);
+      return;
+    }
+    box.innerHTML = head + list.map(acctRow).join('');
+  }
+
+  // more than 200 accounts: the rest are found by the server search
+  function searchServer(q) {
+    var asked = q;
+    searchServer._asked = asked;
+    sb.rpc('admin_list_users', { p_search: q, p_filter_status: null, p_limit: 20, p_offset: 0 }).then(function (res) {
+      if (searchServer._asked !== asked || ($('po-acct-q').value || '').toLowerCase().replace(/^@/, '').trim() !== q) return;
+      var us = ((res && res.data) || {}).users || [];
+      if (us.length) $('po-acct-list').innerHTML = '<div class="po-acct-head">「' + esc(q) + '」に合うアカウント ' + us.length + '人</div>' + us.map(acctRow).join('');
+    });
+  }
+
+  // the names already written on photos (friends without an account): tap to use the same name again
+  function renderNames() {
+    var box = $('po-names');
+    if (!box) return;
+    var count = {};
+    rows.forEach(function (r) { if (!r.user_id && r.credit) count[r.credit] = (count[r.credit] || 0) + 1; });
+    var names = Object.keys(count).sort(function (a, b) { return a.localeCompare(b, 'ja'); });
+    box.innerHTML = names.length
+      ? '<span class="po-names-head">入れた名前:</span>' + names.map(function (n) {
+        return '<button type="button" class="po-chip" data-po-name="' + esc(n) + '">' + esc(n) + ' <span class="po-acct-n">' + count[n] + '枚</span></button>';
+      }).join('')
+      : '';
   }
 
   function chooseAccount(id, name) {
@@ -146,8 +198,8 @@
       account = null;
       $('po-acct-chosen').classList.add('d-none');
       $('po-acct-q').style.display = '';
-      $('po-acct-q').focus();
       bar();
+      renderAccounts();
     });
     bar();
   }
@@ -245,7 +297,7 @@
     });
     $('po-filter').addEventListener('change', render);
     $('po-search').addEventListener('input', render);
-    $('po-refresh').addEventListener('click', function () { window.loadPhotoOwners(); });
+    $('po-refresh').addEventListener('click', function () { accounts = null; window.loadPhotoOwners(); });
     $('po-all').addEventListener('click', function () {
       var list = shown();
       var allOn = list.length && list.every(function (r) { return picked[String(r.id)]; });
@@ -253,7 +305,13 @@
       render();
     });
     $('po-clear').addEventListener('click', function () { picked = {}; render(); });
-    $('po-acct-q').addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(searchAccounts, 250); });
+    $('po-acct-q').addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(renderAccounts, 150); });
+    $('po-names').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-po-name]');
+      if (!b) return;
+      $('po-name').value = b.getAttribute('data-po-name');
+      bar();
+    });
     $('po-acct-list').addEventListener('click', function (e) {
       var b = e.target.closest('[data-po-acct]');
       if (b) chooseAccount(b.getAttribute('data-po-acct'), b.getAttribute('data-po-acct-name'));
