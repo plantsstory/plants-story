@@ -72,8 +72,9 @@
     if (pending) {
       h += '<div class="item-actions">';
       if (r.target_type === 'comment') {
-        if (r._comment && r._comment.user_id) h += '<button class="btn btn-outline btn-sm" data-poster-open="' + esc(r._comment.user_id) + '">書いた人を調べる</button>';
-        h += r._comment && !r._comment.hidden ? '<button class="btn btn-danger btn-sm" data-report-act="hide-comment">コメントを隠す</button>' : '<button class="btn btn-primary btn-sm" data-report-act="fixed">片付ける</button>';
+        if (r._comment) h += '<button class="btn btn-outline btn-sm" data-poster-open="comment:' + r._comment.id + '">書いた人を調べる</button>';
+        h += r._comment && !r._comment.hidden ? '<button class="btn btn-outline btn-sm" data-report-act="hide-comment">コメントを隠す</button>' : '<button class="btn btn-primary btn-sm" data-report-act="fixed">片付ける</button>';
+        if (r._comment) h += '<button class="btn btn-danger btn-sm" data-report-act="delete-comment">コメントを消す</button>';
       } else if (r.target_type === 'profile') {
         if (r._profile) h += '<button class="btn btn-outline btn-sm" data-poster-open="' + esc(r._profile) + '">投稿者を調べる</button>';
         h += '<button class="btn btn-primary btn-sm" data-report-act="fixed">対応した</button>';
@@ -116,8 +117,55 @@
     document.getElementById('dr-n-image').textContent = lists.image.length ? '(' + lists.image.length + ')' : '';
     document.getElementById('dr-n-profile').textContent = lists.profile.length ? '(' + lists.profile.length + ')' : '';
     var nc = document.getElementById('dr-n-comment'); if (nc) nc.textContent = lists.comment.length ? '(' + lists.comment.length + ')' : '';
+    loadAllComments();
     fillPrivateImages(document.getElementById('sec-delete-requests'));
   };
+
+  // ---------- every comment (教えてほしい株, 11-29) ----------
+  var allComments = [];
+  function rpcError(r) { return (r.error && r.error.message) || (r.data && r.data.success === false && r.data.error) || null; }
+  async function deleteComment(id) { return rpcError(await sb.rpc('admin_delete_ask_comment', { p_id: Number(id) })); }
+  async function loadAllComments() {
+    var host = document.getElementById('cm-all'); if (!host) return;
+    var q = await sb.from('ask_comments').select('id, cultivar_id, user_id, body, hidden, created_at').order('created_at', { ascending: false }).limit(300);
+    if (q.error) { host.innerHTML = '<p class="desc-text">コメントを読めませんでした（SQL がまだ入っていないかもしれません）: ' + esc(q.error.message) + '</p>'; return; }
+    allComments = q.data || [];
+    await loadPeopleNames(allComments.map(function (c) { return c.user_id; }));
+    allComments.forEach(function (c) { c._entry = allCultivars.find(function (x) { return x.id === c.cultivar_id; }) || null; });
+    drawAllComments();
+  }
+  function drawAllComments() {
+    var host = document.getElementById('cm-all'); if (!host) return;
+    var w = ((document.getElementById('cm-q') || {}).value || '').trim().toLowerCase();
+    var hid = (document.getElementById('cm-hidden-only') || {}).checked;
+    var list = allComments.filter(function (c) {
+      if (hid && !c.hidden) return false;
+      if (!w) return true;
+      return [c.body, c._entry && c._entry.cultivar_name, personName(c.user_id), '#' + c.id].some(function (t) { return String(t || '').toLowerCase().indexOf(w) !== -1; });
+    });
+    var n = document.getElementById('cm-all-n'); if (n) n.textContent = '(' + list.length + (list.length !== allComments.length ? ' / ' + allComments.length : '') + ')';
+    host.innerHTML = list.length ? list.map(function (c) {
+      return '<div class="item-card" data-cm-id="' + c.id + '"><div style="font-weight:600;margin-bottom:4px;">コメント #' + c.id + ' · '
+        + (c._entry ? '<a href="#" data-open-entry="' + c._entry.id + '">' + esc(c._entry.cultivar_name) + '</a>' : '<span class="text-muted">（株はもうありません）</span>') + '</div>'
+        + '<div class="ap-comment">' + esc(c.body) + '</div>'
+        + '<div class="item-meta">書いた人: ' + esc(personName(c.user_id)) + ' · ' + esc(new Date(c.created_at).toLocaleString('ja-JP')) + (c.hidden ? ' · <strong>非表示</strong>' : '') + '</div>'
+        + '<div class="item-actions"><button class="btn btn-outline btn-sm" data-poster-open="comment:' + c.id + '">書いた人を調べる</button>'
+        + (c.hidden ? '<button class="btn btn-outline btn-sm" data-cm-act="show">表示に戻す</button>' : '<button class="btn btn-outline btn-sm" data-cm-act="hide">隠す</button>')
+        + '<button class="btn btn-danger btn-sm" data-cm-act="delete">消す</button></div></div>';
+    }).join('') : '<p class="desc-text">' + (allComments.length ? '当てはまるコメントはありません' : 'コメントはまだありません') + '</p>';
+  }
+  document.addEventListener('input', function (e) { if (e.target && (e.target.id === 'cm-q' || e.target.id === 'cm-hidden-only')) drawAllComments(); });
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'cm-hidden-only') drawAllComments(); });
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('[data-cm-act]'); if (!b) return;
+    var card = b.closest('[data-cm-id]'); var id = Number(card.getAttribute('data-cm-id')); var act = b.getAttribute('data-cm-act');
+    if (act === 'delete' && !confirm('コメント #' + id + ' を削除しますか？サイトからは消え、取り消せません（投稿の記録に内容の写しは残ります）。')) return;
+    card.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+    var err = act === 'delete' ? await deleteComment(id) : rpcError(await sb.rpc('admin_hide_ask_comment', { p_id: id, p_hidden: act === 'hide' }));
+    if (err) { toast('できませんでした: ' + err); card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }
+    toast(act === 'delete' ? 'コメントを削除しました' : act === 'hide' ? 'コメントを隠しました' : '表示に戻しました');
+    await loadAllComments();
+  });
 
   // the open reports about one entry and its photos (the entry page)
   window.reportsFor = async function (c, photos) {
@@ -175,6 +223,11 @@
       err = hc.error ? hc.error.message : (hc.data && hc.data.success === false ? hc.data.error : null);
       if (!err) err = await setStatus(r.id, 'approved');
       if (!err) toast('コメントを隠しました');
+    } else if (act === 'delete-comment' && r._comment) {
+      if (!confirm('このコメントを削除しますか？サイトからは消え、取り消せません（投稿の記録に内容の写しは残ります）。')) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }
+      err = await deleteComment(r._comment.id);
+      if (!err) err = await setStatus(r.id, 'approved');
+      if (!err) toast('コメントを削除しました');
     } else if (act === 'delete-entry' && r._entry) {
       var ok = await deleteCultivar(r._entry.id, r._entry.cultivar_name);   // asks first; closes this report too
       if (!ok) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }

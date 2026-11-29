@@ -9,7 +9,7 @@
 --    or the admin, when posting and from 編集.
 -- 3. ask_comments: one comment box on such an entry. Anyone can read; a signed-in person can write through
 --    add_ask_comment() (limits: 3 a minute, 20 a day, 300 an hour site-wide); the writer can delete their own;
---    the admin can hide one. 報告 on a comment goes into the existing 報告 (deletion_requests, target_type
+--    the admin can hide or delete one, and a 受付簿 entry can name one. 報告 on a comment goes into the existing 報告 (deletion_requests, target_type
 --    'comment'). Comments are written to the post log, and a stopped account cannot write (the existing triggers).
 -- 4. Rename fix: update_with_edit_key_hash changed only the cultivars row, so after a rename the photos
 --    (cultivar_images.cultivar_name), the individuals ("<name> 'code'"), favourites and origin votes stayed on the
@@ -471,10 +471,69 @@ $$;
 revoke all on function public.update_with_edit_key_hash(text, text, text, text, jsonb) from public, anon;
 grant execute on function public.update_with_edit_key_hash(text, text, text, text, jsonb) to authenticated;
 
+-- ---------- 5. the admin and comments (11-29, Yuta: 「4つ足して」) ----------
+-- delete a comment outright (the post log keeps what it said, 180 days or while held)
+create or replace function public.admin_delete_ask_comment(p_id bigint)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v ask_comments%rowtype;
+begin
+  if not public.is_admin() then
+    return jsonb_build_object('success', false, 'error', 'Permission denied');
+  end if;
+  delete from ask_comments where id = p_id returning * into v;
+  if not found then
+    return jsonb_build_object('success', false, 'error', 'Comment not found');
+  end if;
+  perform public.admin_log('delete', 'comment', p_id::text,
+    jsonb_build_object('cultivar_id', v.cultivar_id, 'user_id', v.user_id, 'body', left(v.body, 200)));
+  return jsonb_build_object('success', true, 'id', p_id);
+end;
+$$;
+revoke all on function public.admin_delete_ask_comment(bigint) from public, anon;
+grant execute on function public.admin_delete_ask_comment(bigint) to authenticated;
+
+-- 受付簿 (admin_cases) can name a comment, and its writer is found from it
+alter table public.admin_cases drop constraint if exists admin_cases_item;
+alter table public.admin_cases add constraint admin_cases_item
+  check (item_type is null or item_type in ('cultivar', 'image', 'profile', 'comment'));
+
+create or replace function public.admin_item_poster(p_item_type text, p_item_id text)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path to 'public'
+as $$
+declare
+  v uuid;
+begin
+  if p_item_type = 'cultivar' then
+    select c.user_id into v from public.cultivars c where c.id::text = p_item_id;
+  elsif p_item_type = 'image' then
+    select i.user_id into v from public.cultivar_images i where i.id::text = p_item_id;
+  elsif p_item_type = 'profile' then
+    select p.id into v from public.profiles p where p.id::text = p_item_id;
+  elsif p_item_type = 'comment' then
+    select a.user_id into v from public.ask_comments a where a.id::text = p_item_id;
+  end if;
+  if v is null and p_item_type is not null then
+    select l.owner_id into v from public.post_log l
+     where l.item_type = p_item_type and l.item_id = p_item_id and l.owner_id is not null
+     order by l.at asc limit 1;
+  end if;
+  return v;
+end;
+$$;
+
 commit;
 
 -- ---------- check (read only) ----------
 -- select column_name from information_schema.columns where table_name = 'cultivars' and column_name like 'ask_%';
 -- select tgname from pg_trigger where tgrelid = 'public.ask_comments'::regclass;
 -- select last_value, is_called from public.sp_serial_seq;
--- select proname from pg_proc where proname in ('claim_sp_number', 'set_cultivar_ask', 'add_ask_comment', 'admin_hide_ask_comment', 'is_sp_name');
+-- select proname from pg_proc where proname in ('claim_sp_number', 'set_cultivar_ask', 'add_ask_comment', 'admin_hide_ask_comment', 'admin_delete_ask_comment', 'is_sp_name');

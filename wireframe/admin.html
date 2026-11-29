@@ -462,6 +462,10 @@
         <div id="dr-comment-content" class="d-none">
           <div id="dr-comment-list" class="d-grid gap-md"></div>
           <p id="dr-comment-empty" class="desc-text">コメントへの報告はありません</p>
+          <!-- every comment, reported or not (11-29, Yuta): look up the writer, hide, show again or delete -->
+          <h3 class="ap-h3">すべてのコメント <span id="cm-all-n" class="text-muted"></span></h3>
+          <div class="cm-tools"><input type="search" class="form-input" id="cm-q" placeholder="言葉・株の名前・書いた人で絞る"><label class="text-sm"><input type="checkbox" id="cm-hidden-only"> 非表示だけ</label></div>
+          <div id="cm-all" class="d-grid gap-md"></div>
         </div>
         <div id="dr-done-content" class="d-none">
           <div id="dr-done-list" class="d-grid gap-md"></div>

@@ -7,12 +7,12 @@
    deleteCultivar (asks first), deletePhotoFully, loadAllCultivars. */
 (function () {
   'use strict';
-  var TYPE = { cultivar: '記録（品種・由来）', image: '写真', profile: 'プロフィール' };
+  var TYPE = { cultivar: '記録（品種・由来）', image: '写真', profile: 'プロフィール', comment: 'コメント' };
   var ACT = { create: '投稿', edit: '編集', delete: '削除' };
   // field names in the words of the site (anything else is shown as it is stored)
   var FIELD = { cultivar_name: '名前', origins: '由来', type: '区分', genus: '属', is_private: '非公開', caption: '写真の説明', credit: '撮影者',
     link_url: 'リンク', taken_on: '撮影日', specimen_kind: '写っている株', display_order: '写真の順番', storage_path: '写真のファイル',
-    display_name: '表示名', username: 'ユーザー名', bio: '自己紹介', avatar_url: 'アイコン', sns_instagram: 'Instagram', sns_twitter: 'X', tags: 'タグ', aliases: '別名' };
+    display_name: '表示名', username: 'ユーザー名', bio: '自己紹介', avatar_url: 'アイコン', sns_instagram: 'Instagram', sns_twitter: 'X', tags: 'タグ', aliases: '別名', body: 'コメント', hidden: '非表示' };
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
   // the time in Japan, to the second (a provider matches an IP address to a subscriber by the exact time)
@@ -36,6 +36,9 @@
   async function resolve(q) {
     q = String(q || '').trim();
     if (!q) return null;
+    // a comment (教えてほしい株): comment:12, コメント 12, コメント #12
+    var cm = q.match(/^(?:comment:|コメント\s*#?)\s*(\d{1,18})$/i);
+    if (cm) return commentItem(cm[1]);
     var pre = q.match(/^(cultivar|image|profile):(.+)$/);
     if (pre) {
       if (pre[1] === 'profile') return { user: pre[2].toLowerCase() };
@@ -90,6 +93,15 @@
     return { text: q };
   }
 
+  async function commentItem(id) {
+    var r = await sb.from('ask_comments').select('id, cultivar_id, user_id, body, hidden, created_at').eq('id', Number(id)).maybeSingle();
+    var row = r && r.data;
+    var ent = row ? allCultivars.find(function (c) { return c.id === row.cultivar_id; }) : null;
+    if (row) row.entry = ent || null;
+    return { type: 'comment', id: String(id), label: row ? (ent ? ent.cultivar_name + ' へのコメント #' + id : 'コメント #' + id) : '', row: row || null };
+  }
+  window.posterCommentItem = commentItem;
+
   // ---------- pieces ----------
   // what a deleted post said, from the copy kept with its delete row
   function snapshotHtml(snap) {
@@ -102,7 +114,8 @@
         v = (Array.isArray(v) ? v : []).map(function (o) { return o && o.body ? String(o.body) : ''; }).filter(Boolean).join(' / ');
         if (!v) return;
         if (v.length > 300) v = v.slice(0, 300) + '…';
-      } else if (typeof v === 'object') v = JSON.stringify(v);
+      } else if (typeof v === 'boolean') v = v ? 'はい' : 'いいえ';
+      else if (typeof v === 'object') v = JSON.stringify(v);
       parts.push('<dt>' + esc(FIELD[k]) + '</dt><dd>' + esc(v) + '</dd>');
     });
     return parts.length ? '<div class="ap-sub">削除したときの内容</div><dl class="ap-dl">' + parts.join('') + '</dl>' : '';
@@ -153,6 +166,11 @@
       + '<div class="ap-item-name">' + esc(item.label || item.id) + '</div>';
     if (item.type === 'cultivar' && item.row) h += '<div><a href="' + esc(siteUrl(entryUrl(item.row.cultivar_name))) + '" target="_blank" rel="noopener">サイトで開く</a></div>';
     if (item.type === 'image' && item.row) h += '<div class="ap-thumb">' + imgTag(item.row.storage_path) + '</div>';
+    if (item.type === 'comment' && item.row) {
+      h += '<div class="ap-comment">' + esc(item.row.body) + '</div>'
+        + '<div class="ap-note">' + esc(jst(item.row.created_at)) + (item.row.hidden ? ' · 非表示' : '') + '</div>';
+      if (item.row.entry) h += '<div><a href="' + esc(siteUrl(entryUrl(item.row.entry.cultivar_name))) + '" target="_blank" rel="noopener">株のページを開く</a></div>';
+    }
     if (!item.row) h += '<p class="ap-note">この投稿はもうサイトにありません（削除済み）。下の記録に、削除したときの内容の写しがあります。</p>';
     h += hold
       ? '<p class="ap-held">保全中（' + esc(jst(hold.held_at)) + '〜）' + (hold.reason ? ' — ' + esc(hold.reason) : '') + '<br>自動では消えません。' + (hold.evidence_files && hold.evidence_files.length ? '写真の控え ' + hold.evidence_files.length + ' 枚あり。' : '') + '</p>'
@@ -291,7 +309,12 @@
         }
         var ok;
         if (item.type === 'cultivar') ok = await deleteCultivar(item.row.id, item.row.cultivar_name);   // asks once more
-        else {
+        else if (item.type === 'comment') {
+          if (!confirm('このコメントをサイトから削除しますか？取り消せません（記録と内容の写しは残ります）。')) return;
+          var dc = await sb.rpc('admin_delete_ask_comment', { p_id: Number(item.id) });
+          var de = (dc.error && dc.error.message) || (dc.data && dc.data.success === false && dc.data.error) || '';
+          ok = !de; if (de) toast('削除エラー: ' + de);
+        } else {
           if (!confirm('この写真をサイトから削除しますか？')) return;
           var res = await deletePhotoFully(item.row);
           ok = res.ok; if (!ok) toast('削除エラー: ' + res.error);
@@ -310,7 +333,7 @@
     var rows = r.data || [];
     if (!rows.length) { host.innerHTML = '<p class="ap-note">保全中の投稿はありません。</p>'; return; }
     host.innerHTML = rows.map(function (x) {
-      var name = (x.snapshot && (x.snapshot.cultivar_name || x.snapshot.display_name)) || x.item_id;
+      var name = (x.snapshot && (x.snapshot.cultivar_name || x.snapshot.display_name || (x.snapshot.body && String(x.snapshot.body).slice(0, 40)))) || x.item_id;
       return '<div class="ap-row"><div class="ap-row__head"><a href="#" data-ap-open="' + esc(x.item_type + ':' + x.item_id) + '">' + esc(TYPE[x.item_type] || x.item_type) + ' · ' + esc(name) + '</a><span>' + esc(jst(x.held_at)) + '〜</span></div>'
         + (x.reason ? '<div class="ap-note">' + esc(x.reason) + '</div>' : '') + '</div>';
     }).join('');
