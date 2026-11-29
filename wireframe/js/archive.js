@@ -1375,7 +1375,7 @@
     if (withDate && grid.id === 'recently-updated-grid') {
       var newest = items.reduce(function (m, it) { return Math.max(m, new Date(it.created_at || it.updated_at || 0).getTime()); }, 0);
       var quiet = Date.now() - newest > 14 * 864e5;
-      var newH = document.querySelector('#front-new .section-title');
+      var newH = document.querySelector('#front-new > .section-title');
       if (newH) newH.textContent = T(quiet ? 'new_entries_title_quiet' : 'new_entries_title');
       if (quiet) withDate = false;
     }
@@ -2339,6 +2339,27 @@
     var nbBox = $('name-builder'), pickBox = $('nb-pick'), chosenBox = $('nb-chosen'), chosenName = $('nb-chosen-name');
     var curTile = null, pickOpen = false, locAdded = false;
     var seeded = false; // true right after edit-mode prefill: keep the stored name until the user edits
+    // 名前なし (11-29, Yuta): an sp. bought with no locality or label gets a site-wide number, "sp. #12". The number is
+    // taken from the database (claim_sp_number) when the box is ticked by a signed-in person, kept for this visit,
+    // and used once; an edit keeps the number the name already has
+    var namelessBox = $('nb-nameless'), namelessRow = $('sp-nameless-row'), numTok = $('nb-tok-num'), keepNum = '', claiming = false;
+    function claimedNum() { try { return sessionStorage.getItem('ao_sp_num') || ''; } catch (e) { return window._aoSpNum || ''; } }
+    function setClaimed(v) { try { if (v) sessionStorage.setItem('ao_sp_num', v); else sessionStorage.removeItem('ao_sp_num'); } catch (e) {} window._aoSpNum = v || ''; }
+    function nameless() { return !!(namelessBox && namelessBox.checked && currentType() === 'species' && qualifier() === 'sp'); }
+    function spNum() { return keepNum || claimedNum(); }
+    function claimNum() {
+      if (keepNum || claimedNum() || claiming || !window._currentUser || !window._supabaseClient) return;
+      claiming = true;
+      window._supabaseClient.rpc('claim_sp_number').then(function (r) {
+        claiming = false;
+        var n = r && r.data && r.data.success && r.data.number;
+        if (n) { setClaimed('#' + n); compose(); syncTpl(); }
+        else if (r && r.data && r.data.error && typeof showToast === 'function') showToast(r.data.error, true);
+      }, function () { claiming = false; });
+    }
+    window.spNamelessClaim = claimNum;
+    window.spNamelessState = function () { return { on: nameless(), num: spNum(), editing: !!keepNum }; };
+    window.spNamelessUsed = function (fullName) { var n = claimedNum(); if (n && String(fullName || '').slice(-n.length - 1) === ' ' + n) setClaimed(''); };
     // a blank that takes the focus by itself stays on screen (owner, 11-27: on a phone the page sometimes jumped
     // past the field when the keyboard came up). The picker folds away above the field, the top bar steps aside
     // and the keyboard takes half the screen, each at its own moment, so the field is put back in the visible
@@ -2403,7 +2424,8 @@
       if (type === 'species') {
         var q = qualifier(), ep = plain(epithet.value).toLowerCase().replace(/\s+/g, ''), ex = plain(extra.value);
         var inf = infra ? plain(infra.value).toLowerCase().replace(/\s+/g, '') : '';
-        if (q === 'sp') { name = joinParts2(['sp.', quoteD(ex)]); parts = [['sp.', 'sure_sp'], [quoteD(ex), 'loc_sp']]; }
+        if (q === 'sp' && nameless()) { name = spNum() ? 'sp. ' + spNum() : 'sp.'; parts = [['sp.', 'sure_sp'], [spNum(), 'num']]; }
+        else if (q === 'sp') { name = joinParts2(['sp.', quoteD(ex)]); parts = [['sp.', 'sure_sp'], [quoteD(ex), 'loc_sp']]; }
         else if (q === 'aff' || q === 'cf') { name = ep ? joinParts2([q + '. ' + ep, quoteD(ex)]) : ''; parts = [[q + '.', 'sure_' + q], [ep, q === 'aff' ? 'ep_near' : 'ep'], [quoteD(ex), 'loc']]; }
         else if (q === 'ssp' || q === 'var') { name = ep ? joinParts2([ep, inf ? q + '. ' + inf : '', quoteD(ex)]) : ''; parts = [[ep, 'ep'], [inf ? q + '.' : '', 'rank_' + q], [inf, 'infra_' + q], [quoteD(ex), 'loc']]; }
         else { name = joinParts2([ep, quoteD(ex)]); parts = [[ep, 'ep'], [quoteD(ex), 'loc']]; }
@@ -2437,7 +2459,7 @@
       genus: ['属', 'genus'], ep: ['種小名', 'species'], ep_near: ['近い種', 'nearest species'],
       sure_cf: ['たぶんこの種', 'probably this species'], sure_aff: ['近い別の種', 'near, but another species'], sure_sp: ['種が未確定', 'species not known'],
       rank_var: ['変種', 'variety'], rank_ssp: ['亜種', 'subspecies'], infra_var: ['変種名', 'variety name'], infra_ssp: ['亜種名', 'subspecies name'],
-      loc: ['産地・呼び名', 'locality / label'], loc_sp: ['産地・呼び名', 'locality / label'],
+      loc: ['産地・呼び名', 'locality / label'], loc_sp: ['産地・呼び名', 'locality / label'], num: ['番号（自動）', 'number (automatic)'],
       cv: ['品種名', 'cultivar name'], clone: ['1 株の名前', 'name of one plant'], clone_sp: ['個体の名前・番号', 'plant name / number'],
       mother: ['母', 'seed parent'], father: ['父', 'pollen parent'], cross: ['', '']
     };
@@ -2466,6 +2488,7 @@
         // the lower name is asked only for a variety or subspecies, and the locality only once it is part of the form
         if (el.id === 'nb-infra-row' && type === 'species' && q !== 'var' && q !== 'ssp') ok = false;
         if (el.id === 'nb-extra-row' && type === 'species' && !locOpen(tileNow())) ok = false;
+        if (el.id === 'nb-extra-row' && nameless()) ok = false;
         // a Hybrid or 不明 Clone has no species epithet (owner, 11-27): only 原種 + Clone asks it
         if (el.id === 'nb-epithet-row' && type === 'clone' && par !== 'species') ok = false;
         el.hidden = !ok;
@@ -2491,12 +2514,17 @@
       if (help) help.textContent = (lang() === 'en' ? {
         cf: 'You think it is this species but have not confirmed it. The name takes "cf." in front.',
         aff: 'It looks like a known species but is thought to be another one. The name takes "aff." in front.',
-        sp: 'The species is not known. It is written "sp." and told apart by a locality or label (required).'
+        sp: 'The species is not known. It is written "sp." and told apart by a locality or label. With neither, tick "No name".'
       } : {
         cf: 'その種だと思うが、まだ確かめていない株。名前の前に「cf.」がつきます。',
         aff: '似ている種はあるが、別の種と考えられる株。名前の前に「aff.」がつきます。',
-        sp: '種が決まっていない株。「sp.」と書き、産地か呼び名で区別します（産地・呼び名は必須）。'
+        sp: '種が決まっていない株。「sp.」と書き、産地か呼び名で区別します。どちらも分からなければ「名前なし」に。'
       })[q] || '';
+      if (help && q === 'sp' && nameless()) help.textContent = lang() === 'en'
+        ? 'A plant with no name gets a number when it is posted (#12, #13…), so each one has its own page, however many sp. there are.'
+        : '名前なしの株には、投稿すると番号が自動でつきます（#12、#13…）。同じ sp. の株が何株あっても、別々のページになります。';
+      if (namelessRow) namelessRow.hidden = !(type === 'species' && q === 'sp' && !(nbBox && nbBox.classList.contains('nb-picking')));
+      if (namelessBox) namelessBox.disabled = !!result.disabled;
       var dis = !!result.disabled;
       [epithet, extra, cultivarName, seedLabel, infra].forEach(function (i) { if (i) i.disabled = dis; });
       document.querySelectorAll('#species-subcategory .chip, #species-subcategory button, #nb-tpl-more button').forEach(function (c) { c.disabled = dis; });
@@ -2545,9 +2573,10 @@
       var tq = $('nb-tok-q'); if (tq) { tq.hidden = !QW[q]; if (QW[q]) { $('nb-tok-q-t').textContent = q + '.'; $('nb-tok-q-w').textContent = QW[q][en ? 1 : 0]; } }
       var rk = q === 'var' || q === 'ssp';
       var tr = $('nb-tok-rank'); if (tr) { tr.hidden = !rk; if (rk) { $('nb-tok-rank-t').textContent = q + '.'; $('nb-tok-rank-w').textContent = q === 'var' ? (en ? 'variety' : '変種') : (en ? 'subspecies' : '亜種'); } }
-      var lo = locOpen(t);
+      var nl = nameless(), lo = locOpen(t) && !nl;
       ['nb-tok-qo', 'nb-tok-qc'].forEach(function (id) { var el = $(id); if (el) el.hidden = !lo; });
-      var al = $('nb-add-loc'); if (al) al.hidden = lo;
+      var al = $('nb-add-loc'); if (al) al.hidden = lo || nl;
+      if (numTok) { numTok.hidden = !nl; var nt = $('nb-tok-num-t'); if (nt) nt.textContent = spNum() || '#—'; }
       var sw = $('nb-rank-swap'); if (sw) { sw.hidden = !rk; if (rk) sw.textContent = q === 'var' ? (en ? 'A subspecies? Write ssp.' : '亜種なら ssp. にする') : (en ? 'A variety? Write var.' : '変種なら var. にする'); }
     }
     document.addEventListener('click', function (e) {
@@ -2762,6 +2791,12 @@
       tidying = false;
     });
     [epithet, extra, cultivarName, seedLabel, infra].forEach(function (i) { if (i) i.addEventListener('input', onUserInput); });
+    if (namelessBox) namelessBox.addEventListener('change', function () {
+      if (namelessBox.checked) { if (typeof clearFieldError === 'function') clearFieldError(extra); claimNum(); }
+      refreshVisibility(); onUserInput();
+    });
+    // the number is taken once the person has signed in (a login started from the form comes back here)
+    document.addEventListener('ao:page', function (e) { if (e.detail === 'contribute' && nameless()) setTimeout(claimNum, 300); });
     if (infra) infra.addEventListener('input', function () { if (/^\s/.test(infra.value)) infra.value = infra.value.replace(/^\s+/, ''); });
     document.addEventListener('click', function (e) {
       if (!(e.target.closest && e.target.closest('#species-subcategory .chip'))) return;
@@ -2797,11 +2832,13 @@
     // Edit mode: fill the parts from the stored short name (without recomposing)
     window.nameBuilderParse = function (shortName, type) {
       seeded = true; curTile = null; pickOpen = false; locAdded = false;
+      keepNum = ''; if (namelessBox) namelessBox.checked = false;
       var s = clean(shortName);
       [epithet, extra, cultivarName, seedLabel, infra].forEach(function (i) { if (i) i.value = ''; });
       var m;
       if (type === 'species') {
-        if ((m = s.match(/^sp\.\s*"?([^"]*)"?$/))) { extra.value = m[1].trim(); }
+        if ((m = s.match(/^sp\.\s+(#[0-9]{1,9})$/))) { keepNum = m[1]; if (namelessBox) namelessBox.checked = true; }
+        else if ((m = s.match(/^sp\.\s*"?([^"]*)"?$/))) { extra.value = m[1].trim(); }
         else if ((m = s.match(/^(aff|cf)\.\s*(\S+)\s*(?:"([^"]*)")?$/))) { epithet.value = m[2]; extra.value = m[3] || ''; }
         else if ((m = s.match(/^(\S+)\s+(ssp|var)\.\s+(\S+)\s*(?:"([^"]*)")?$/))) { epithet.value = m[1]; if (infra) infra.value = m[3]; extra.value = m[4] || ''; }
         else if ((m = s.match(/^(\S+)\s*(?:"([^"]*)")?$/))) { epithet.value = m[1]; extra.value = m[2] || ''; }
@@ -2817,6 +2854,7 @@
     };
     window.nameBuilderReset = function () {
       seeded = false; curTile = null; pickOpen = false; locAdded = false;
+      keepNum = ''; if (namelessBox) namelessBox.checked = false;
       [epithet, extra, cultivarName, seedLabel, infra].forEach(function (i) { if (i) i.value = ''; });
       if (epithet) epithet.removeAttribute('data-unpub');
       tidyNote(''); exNote(''); cvNote('');
@@ -2825,7 +2863,7 @@
     window.nameBuilderPrimaryField = function (type) {
       // nothing picked yet: the line goes under the examples
       if (type === 'species' && nbBox && nbBox.classList.contains('nb-picking')) return $('nb-tiles') || epithet;
-      if (type === 'species') return qualifier() === 'sp' ? extra : epithet;
+      if (type === 'species') return qualifier() === 'sp' ? (nameless() ? namelessBox : extra) : epithet;
       if (type === 'seedling') { var box = $('seedling-formula-inputs'); return box ? box.querySelector('input') : result; }
       return cultivarName;
     };
@@ -3560,7 +3598,8 @@
       var type = ctype();
       var q = (document.querySelector('#species-subcategory .chip.active') || {}).getAttribute ? document.querySelector('#species-subcategory .chip.active').getAttribute('data-subcategory') : 'species';
       var ep = $('nb-epithet'), ex = $('nb-extra'), cn = $('nb-cultivar');
-      if (type === 'species' && q === 'sp' && ex && !ex.value.trim()) return fieldError(ex, 'sp. の名前には、産地か呼び名が要ります（例: Peru）');
+      var nlSt = window.spNamelessState ? window.spNamelessState() : { on: false };
+      if (type === 'species' && q === 'sp' && ex && !ex.value.trim() && !nlSt.on) return fieldError(ex, 'sp. の名前には、産地か呼び名が要ります（例: Peru）。分からなければ「名前なし」に');
       if (ep && !ep.hidden && !ep.closest('[hidden]') && ep.value.trim() && !/^[a-z]+(-[a-z]+)*$/.test(ep.value.trim().normalize ? ep.value.trim().normalize('NFKC') : ep.value.trim()))
         return fieldError(ep, '種小名は英字の小文字とハイフンだけで書きます（例: crystallinum）');
       var nm = $('cultivar-name-input');

@@ -1,6 +1,8 @@
 {
  "_note": "English for text that has no data-i18n key. Keys are the Japanese text exactly as shown (trimmed). Used by js/ui-en.js only when English is on.",
  "text": {
+  "コメントを報告": "Report comment",
+  "例: ペルーのどの辺りの株か知りたい": "e.g. Which part of Peru it comes from",
   "コンテンツへスキップ": "Skip to content",
   "前の画面へ": "Previous screen",
   "← 戻る": "← Back",

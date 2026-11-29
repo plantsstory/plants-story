@@ -333,7 +333,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261129b')
+var _translationsReady = fetch('i18n/translations.json?v=20261129c')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1470,6 +1470,8 @@ document.addEventListener('click', function(e) {
         if (near.indexOf(name) === -1 && name.replace(' [Seedling]', '') !== fullName.replace(' [Seedling]', '')) near.push(name);
       }
     });
+    // 名前なし (sp. #12): each number is its own plant, so the other numbers are not look-alikes
+    if (/ sp\. #\d+$/.test(fullName)) near = [];
     return { exact: exact, near: exact ? [] : near.slice(0, 3) };
   };
 
@@ -1540,6 +1542,16 @@ document.addEventListener('click', function(e) {
         return;
       }
       if (window.aoNameGate && window.aoNameGate()) return;   // the name the site shows, chosen first (11-28)
+      // 名前なし: the number comes from the database first (11-29)
+      var _nl = window.spNamelessState ? window.spNamelessState() : null;
+      if (_nl && _nl.on && !_nl.num) {
+        if (window.spNamelessClaim) window.spNamelessClaim();
+        showToast(currentLang === 'en' ? 'Getting the number. Press again in a moment.' : '番号を取っています。少し待ってから、もう一度押してください', true);
+        return;
+      }
+      // 教えてほしい株: what is asked, read before the form is reset
+      var _askSel = window.spAskFormValue ? window.spAskFormValue() : null;
+      if (_askSel && _askSel.error) { showToast(_askSel.error, true); return; }
 
       // Build the full name with the shared builder (the review step shows exactly this)
       var fullName = window.buildContributeFullName(genus, type, name);
@@ -1756,6 +1768,9 @@ document.addEventListener('click', function(e) {
               if (res.error) throw new Error(res.error.message);
               var result = res.data;
               if (result && !result.success) throw new Error(result.error || 'Update failed');
+              // the photos, individuals and the old name moved with it in the database (11-29); the page's copy follows
+              if (nameChanged && window.spAskAfterRename) window.spAskAfterRename(editCultivarKey, fullName, existingData);
+              if (_askSel && window.spAskSave) return window.spAskSave(existingData._id, _askSel);
             });
           } else if (sbClient) {
             submitBtn.disabled = false;
@@ -1956,6 +1971,7 @@ document.addEventListener('click', function(e) {
         navigateTo('cultivar', { cultivar: fullName, _skipUpdate: true }, true);
 
         // Reset form
+        if (window.spAskReset) window.spAskReset(true);
         if (contributeName) contributeName.value = '';
         if (contributeDesc) contributeDesc.value = '';
         if (contributeGenus) contributeGenus.selectedIndex = 0;
@@ -2042,6 +2058,12 @@ document.addEventListener('click', function(e) {
       photoUploadPromise.then(function() {
         var _privEl = document.getElementById('seedling-private');
         return addUserCultivar(fullName, newEntry, { genus: genus, type: type, is_private: type === 'seedling' && _privEl ? !!_privEl.checked : false, meta: (newEntry._tags || newEntry._formulaStatus) ? Object.assign({}, newEntry._tags ? { tags: newEntry._tags } : {}, newEntry._formulaStatus ? { formula_status: newEntry._formulaStatus } : {}) : null });
+      }).then(function(rpcResult) {
+        // 名前なし: the number is used now; 教えてほしい株: the question goes on the new row (11-29)
+        if (window.spNamelessUsed) window.spNamelessUsed(fullName);
+        var newId = rpcResult && rpcResult.id;
+        if (newId) newEntry._id = newEntry._id || newId;
+        if (newId && _askSel && _askSel.topics && window.spAskSave) return window.spAskSave(newId, _askSel, fullName);
       }).then(function() {
         // Upload gallery images after DB record exists
         if (galleryFiles.length > 0 && typeof window.uploadGalleryImage === 'function') {
@@ -3726,6 +3748,9 @@ document.addEventListener('click', function(e) {
       else if (data.fields[id] !== undefined && data.fields[id] !== '') el.value = data.fields[id];
       el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
     });
+    // a draft with 名前なし ticked gets its number now, so the form shows it (sp. #13), not a blank
+    var nlBox = document.getElementById('nb-nameless');
+    if (nlBox && nlBox.checked && window.spNamelessClaim) window.spNamelessClaim();
     var d = new Date(data.savedAt), pad = function(n) { return (n < 10 ? '0' : '') + n; };
     var note = document.getElementById('draft-note');
     if (!note) {

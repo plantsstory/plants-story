@@ -9,13 +9,13 @@
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
   var KIND = { takedown: '削除の申出', disclosure: '発信者情報開示請求', authority: '警察・裁判所などから', other: 'その他' };
   var STATUS = { open: '受付', asked: '投稿者に照会中', done: '対応済み', declined: '見送り' };
-  var TYPE = { cultivar: '記録', image: '写真', profile: 'プロフィール' };
+  var TYPE = { cultivar: '記録', image: '写真', profile: 'プロフィール', comment: 'コメント' };
   var ACTION = {
     case_create: '受付簿に登録', case_update: '受付簿を更新', case_note: 'メモ', case_ask: '投稿者に照会を送った',
     case_reply: '投稿者の返事を記録', case_export: '回答書を書き出した', suspend: '利用を停止', unsuspend: '停止を解いた',
     hold_on: '保全した', hold_off: '保全をやめた', 'delete': '削除した', report_fixed: '報告を「直した」にした',
     report_approved: '報告から削除した', report_rejected: '報告を却下した', report_pending: '報告を未対応に戻した',
-    contact_done: 'お問い合わせを対応済みにした', contact_new: 'お問い合わせを未対応に戻した', lookup: '投稿者を調べた'
+    comment_hide: 'コメントを隠した', comment_show: 'コメントを戻した', contact_done: 'お問い合わせを対応済みにした', contact_new: 'お問い合わせを未対応に戻した', lookup: '投稿者を調べた'
   };
   var FIELD = { kind: '種類', status: '状態', received_at: '受け付けた日', due_at: '期限', requester: '申出た人', requester_contact: '連絡先',
     summary: '申出の内容', decision: '判断と理由', item_type: '対象', item_id: '対象', item_label: '対象', poster_id: '投稿者', source_type: 'もと', source_id: 'もと' };
@@ -50,9 +50,14 @@
       var ce = im && allCultivars.find(function (x) { return (im.cultivar_id && x.id === im.cultivar_id) || x.cultivar_name === im.cultivar_name; });
       return ce ? SITE + String(entryUrl(ce.cultivar_name) || '').replace(/^\/+/, '') : '';
     }
+    if (type === 'comment') {
+      var ce2 = commentRows[String(id)] && commentRows[String(id)].entry;
+      return ce2 ? SITE + String(entryUrl(ce2.cultivar_name) || '').replace(/^\/+/, '') : '';
+    }
     if (type === 'profile') return poster && poster.username ? SITE + 'profile/@' + encodeURIComponent(poster.username) : SITE + 'profile/' + id;
     return '';
   }
+  var commentRows = {};   // id → the comment row (with .entry), read when a 受付 names a comment
   function rpcErr(r) { return (r.error && r.error.message) || (r.data && r.data.success === false && r.data.error) || ''; }
   function missingSql(msg) { return /admin_case|admin_suspen|admin_actions|function .* does not exist|Could not find the function/i.test(msg || ''); }
   var NO_SQL = '<p class="desc-text">受付簿の SQL（20261128170000_admin_requests.sql）がまだ入っていないため使えません。</p>';
@@ -109,6 +114,11 @@
     current = r.data;
     var c = current.case, po = current.poster, hold = current.hold;
     if (current.events && window.loadPeopleNames) await loadPeopleNames(current.events.map(function (e) { return e.target_type === 'user' ? e.target_id : null; }).filter(Boolean));
+    if (c.item_type === 'comment' && window.posterCommentItem && !commentRows[String(c.item_id)]) {
+      var ci = await window.posterCommentItem(c.item_id);
+      if (my !== view) return;
+      if (ci && ci.row) commentRows[String(c.item_id)] = ci.row;
+    }
     var url = itemUrl(c.item_type, c.item_id, c.item_label, po);
     var h = '<div class="toolbar"><button class="btn btn-outline btn-sm" id="case-back">‹ 一覧に戻る</button></div>'
       + '<h3 class="ap-h3">#' + c.id + ' ' + esc(KIND[c.kind] || c.kind) + ' ' + dueChip(nextDue(c), closed(c)) + '</h3>';
@@ -135,7 +145,7 @@
     } else {
       h += '<p class="ap-note">対象の投稿をまだ決めていません。ページや写真のアドレス、ID、名前を入れて「決める」を押してください。</p>';
     }
-    h += '<div class="case-find"><input class="form-input" id="case-item-q" placeholder="例: https://aroidorigins.com/anthurium/…"><button class="btn btn-outline btn-sm" id="case-item-set">' + (c.item_type ? '変える' : '決める') + '</button></div>';
+    h += '<div class="case-find"><input class="form-input" id="case-item-q" placeholder="例: https://aroidorigins.com/anthurium/… / コメント 12"><button class="btn btn-outline btn-sm" id="case-item-set">' + (c.item_type ? '変える' : '決める') + '</button></div>';
     if (po) {
       h += '<div class="case-poster"><div><strong>投稿者</strong> ' + esc(po.display_name || '（表示名なし）') + (po.username ? ' @' + esc(po.username) : '')
         + (po.suspended ? ' <span class="nav-badge">停止中</span>' : '') + '</div><div class="item-meta">' + esc(po.email || '') + '</div></div>';
@@ -457,6 +467,7 @@
     }
     if (a.target_type === 'image') return '写真 · ' + (d.label || a.target_id);
     if (a.target_type === 'profile') return 'プロフィール · ' + ((window.personName ? personName(a.target_id) : '') || a.target_id);
+    if (a.target_type === 'comment') return 'コメント · #' + a.target_id;
     if (a.target_type === 'report') return '報告 · ' + (d.label || '#' + a.target_id);
     if (a.target_type === 'contact') return 'お問い合わせ';
     if (a.target_type === 'search') return '検索「' + a.target_id + '」';

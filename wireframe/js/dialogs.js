@@ -161,14 +161,23 @@
       { value: 'other', label: 'その他' }
     ];
 
+    // 教えてほしい株 (11-29): a comment on an sp. entry
+    var commentReasons = [
+      { value: 'spam', label: 'スパム・宣伝' },
+      { value: 'inappropriate', label: '不適切な内容' },
+      { value: 'wrong_info', label: '誤った情報' },
+      { value: 'rights', label: '権利の侵害（名誉・プライバシー・著作権など）' },
+      { value: 'other', label: 'その他' }
+    ];
+
     // mine: the photo is the visitor's own (or they are an admin), so 間違えてアップロードした and the 削除依頼 wording apply
     function openDialog(targetType, targetId, targetName, mine) {
       if (!getEls()) return;
       bindOnce();
       currentRequest = { targetType: targetType, targetId: targetId, targetName: targetName, mine: !!mine };
       _targetEl.textContent = targetName || '';
-      if (_titleEl) _titleEl.textContent = targetType === 'cultivar' ? '誤りを報告' : targetType === 'profile' ? 'プロフィールを報告' : (mine ? '写真の削除依頼' : '写真を報告');
-      var reasons = targetType === 'cultivar' ? cultivarReasons : targetType === 'profile' ? profileReasons
+      if (_titleEl) _titleEl.textContent = targetType === 'cultivar' ? '誤りを報告' : targetType === 'profile' ? 'プロフィールを報告' : targetType === 'comment' ? 'コメントを報告' : (mine ? '写真の削除依頼' : '写真を報告');
+      var reasons = targetType === 'cultivar' ? cultivarReasons : targetType === 'profile' ? profileReasons : targetType === 'comment' ? commentReasons
         : imageReasons.filter(function(r) { return mine || r.value !== 'uploaded_by_mistake'; });
       _optionsEl.innerHTML = '';
       reasons.forEach(function(r) {
@@ -208,6 +217,19 @@
       _rightsNote.classList.add('d-none');
       _dialog.showModal();
     }
+
+    // 11-29: report a comment in the 教えてほしい株 box (js/sp-ask.js)
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest && e.target.closest('[data-ask-report]');
+      if (!btn) return;
+      e.preventDefault();
+      if (!window._currentUser) { if (window.requireLogin) window.requireLogin(null); return; }
+      var row = btn.closest('[data-comment-id]');
+      var who = row ? (row.querySelector('.spc__h b') || {}).textContent || '' : '';
+      var text = row ? ((row.querySelector('.spc__b') || {}).textContent || '').slice(0, 60) : '';
+      var h1 = document.querySelector('#page-cultivar h1');
+      openDialog('comment', btn.getAttribute('data-ask-report'), (h1 ? h1.textContent.trim() + ' / ' : '') + who + '「' + text + '」', false);
+    });
 
     // 11-28: report someone else's profile (the button shows on profiles that are not one's own, js/pages.js)
     document.addEventListener('click', function(e) {
