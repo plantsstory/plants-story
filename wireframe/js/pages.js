@@ -1,19 +1,14 @@
 // ---- Profile page functions ----
 (function() {
-  // Default avatars: fine pixel-art leaves made from Yuta's photos. 1-5 (11-29, options 2-6) and 6-27 (11-29/30,
-  // from the photos the admin account posted). Each person always gets the same one, picked from their user id.
-  // People whose profile was made before the extra leaves went live keep their leaf from the first five; people
-  // who joined later get one of all of them.
-  var DEFAULT_AVATAR_FIRST = 5;
+  // Default avatars: 27 fine pixel-art leaves made from Yuta's photos: 1-5 (11-29, options 2-6) and 6-27 (from the
+  // photos the admin account posted). Each person without an uploaded icon always gets the same one, picked from
+  // their user id. Going from 5 to 27 (11-30) re-picked everyone's leaf, as Yuta asked.
   var DEFAULT_AVATAR_COUNT = 27;
-  var DEFAULT_AVATAR_MORE_FROM = Date.parse('__MORE_FROM__');
-  function defaultAvatarUrl(userId, createdAt) {
+  function defaultAvatarUrl(userId) {
     var s = String(userId || ''), h = 0;
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    var t = createdAt ? Date.parse(createdAt) : NaN;
-    var n = (t >= DEFAULT_AVATAR_MORE_FROM) ? DEFAULT_AVATAR_COUNT : DEFAULT_AVATAR_FIRST;
     var base = (typeof _basePath === 'string') ? _basePath : '/';
-    return base + 'icons/default-avatar-' + (h % n + 1) + '.png';
+    return base + 'icons/default-avatar-' + (h % DEFAULT_AVATAR_COUNT + 1) + '.png';
   }
   psExport('defaultAvatarUrl', defaultAvatarUrl);
 
@@ -30,9 +25,9 @@
   }
   psExport('usableAvatarUrl', usableAvatarUrl);
 
-  function renderAvatar(el, url, userId, createdAt) {
+  function renderAvatar(el, url, userId) {
     if (!el) return;
-    var fallback = defaultAvatarUrl(userId, createdAt);
+    var fallback = defaultAvatarUrl(userId);
     var img = document.createElement('img');
     img.alt = '';
     img.addEventListener('error', function () {
@@ -170,7 +165,7 @@
           document.getElementById('profile-display-name').textContent = p.display_name || '名前未設定';
           document.getElementById('profile-username').textContent = p.username ? '@' + p.username : '';
           document.getElementById('profile-bio').textContent = p.bio || '';
-          renderAvatar(document.getElementById('profile-avatar'), p.avatar_url, userId, p.created_at);
+          renderAvatar(document.getElementById('profile-avatar'), p.avatar_url, userId);
           renderSnsLinks(document.getElementById('profile-sns-links'), p);
           // Store username for share URL
           window._currentProfileUsername = p.username || null;
@@ -346,7 +341,7 @@
           document.getElementById('edit-bio').value = res.data.bio || '';
           document.getElementById('edit-sns-instagram').value = res.data.sns_instagram || '';
           document.getElementById('edit-sns-twitter').value = res.data.sns_twitter || '';
-          renderAvatar(document.getElementById('edit-avatar-preview'), res.data.avatar_url, userId, res.data.created_at);
+          renderAvatar(document.getElementById('edit-avatar-preview'), res.data.avatar_url, userId);
           if (bioCountEl) bioCountEl.textContent = (res.data.bio || '').length;
           // Store current avatar URL for save (a Google account photo is not kept: it cannot be shown here)
           window._editAvatarUrl = usableAvatarUrl(res.data.avatar_url);
