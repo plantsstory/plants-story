@@ -33,7 +33,12 @@ var STATIC_ASSETS = [
   './css/archive.css?v=' + ASSET_VERSION,
   './manifest.json',
   './icons/icon-192.svg',
-  './icons/icon-512.svg'
+  './icons/icon-512.svg',
+  './icons/default-avatar-1.svg',
+  './icons/default-avatar-2.svg',
+  './icons/default-avatar-3.svg',
+  './icons/default-avatar-4.svg',
+  './icons/default-avatar-5.svg'
 ];
 
 // Install: cache static assets

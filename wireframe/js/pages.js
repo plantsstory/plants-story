@@ -1,19 +1,19 @@
 // ---- Profile page functions ----
 (function() {
-  // Default avatar SVG
-  var defaultAvatarSvg = '<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
-    '<rect width="80" height="80" fill="#e8e8e8"/>' +
-    '<circle cx="40" cy="30" r="14" fill="#bbb"/>' +
-    '<ellipse cx="40" cy="68" rx="24" ry="18" fill="#bbb"/>' +
-    '</svg>';
+  // Default avatars: five Anthurium leaves traced from Yuta's photos (11-29).
+  // Each person always gets the same one, picked from their user id.
+  var DEFAULT_AVATAR_COUNT = 5;
+  function defaultAvatarUrl(userId) {
+    var s = String(userId || ''), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    var base = (typeof _basePath === 'string') ? _basePath : '/';
+    return base + 'icons/default-avatar-' + (h % DEFAULT_AVATAR_COUNT + 1) + '.svg';
+  }
+  psExport('defaultAvatarUrl', defaultAvatarUrl);
 
-  function renderAvatar(el, url) {
+  function renderAvatar(el, url, userId) {
     if (!el) return;
-    if (url) {
-      el.innerHTML = '<img src="' + escHtml(url) + '" alt="avatar">';
-    } else {
-      el.innerHTML = defaultAvatarSvg;
-    }
+    el.innerHTML = '<img src="' + escHtml(url || defaultAvatarUrl(userId)) + '" alt="avatar">';
   }
 
   function renderSnsLinks(el, profile) {
@@ -137,13 +137,13 @@
           document.getElementById('profile-username').textContent = '';
           document.getElementById('profile-bio').textContent = '';
           renderSnsLinks(document.getElementById('profile-sns-links'), {});
-          renderAvatar(document.getElementById('profile-avatar'), null);
+          renderAvatar(document.getElementById('profile-avatar'), null, userId);
         } else {
           var p = res.data;
           document.getElementById('profile-display-name').textContent = p.display_name || '名前未設定';
           document.getElementById('profile-username').textContent = p.username ? '@' + p.username : '';
           document.getElementById('profile-bio').textContent = p.bio || '';
-          renderAvatar(document.getElementById('profile-avatar'), p.avatar_url);
+          renderAvatar(document.getElementById('profile-avatar'), p.avatar_url, userId);
           renderSnsLinks(document.getElementById('profile-sns-links'), p);
           // Store username for share URL
           window._currentProfileUsername = p.username || null;
@@ -319,7 +319,7 @@
           document.getElementById('edit-bio').value = res.data.bio || '';
           document.getElementById('edit-sns-instagram').value = res.data.sns_instagram || '';
           document.getElementById('edit-sns-twitter').value = res.data.sns_twitter || '';
-          renderAvatar(document.getElementById('edit-avatar-preview'), res.data.avatar_url);
+          renderAvatar(document.getElementById('edit-avatar-preview'), res.data.avatar_url, userId);
           if (bioCountEl) bioCountEl.textContent = (res.data.bio || '').length;
           // Store current avatar URL for save
           window._editAvatarUrl = res.data.avatar_url || '';
@@ -328,7 +328,7 @@
           // No profile yet - use Google defaults
           var meta = window._currentUser.user_metadata || {};
           document.getElementById('edit-display-name').value = '';   // not the Google account name: the person chooses (11-28)
-          renderAvatar(document.getElementById('edit-avatar-preview'), meta.avatar_url || null);
+          renderAvatar(document.getElementById('edit-avatar-preview'), meta.avatar_url || null, userId);
           window._editAvatarUrl = meta.avatar_url || '';
           window._editOriginalUsername = '';
         }
