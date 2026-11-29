@@ -35,11 +35,11 @@ var STATIC_ASSETS = [
   './manifest.json',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
-  './icons/default-avatar-1.svg',
-  './icons/default-avatar-2.svg',
-  './icons/default-avatar-3.svg',
-  './icons/default-avatar-4.svg',
-  './icons/default-avatar-5.svg'
+  './icons/default-avatar-1.png',
+  './icons/default-avatar-2.png',
+  './icons/default-avatar-3.png',
+  './icons/default-avatar-4.png',
+  './icons/default-avatar-5.png'
 ];
 
 // Install: cache static assets

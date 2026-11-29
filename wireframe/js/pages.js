@@ -1,13 +1,13 @@
 // ---- Profile page functions ----
 (function() {
-  // Default avatars: five Anthurium leaves traced from Yuta's photos (11-29).
+  // Default avatars: five fine pixel-art Anthurium leaves made from Yuta's photos (11-29, options 2-6).
   // Each person always gets the same one, picked from their user id.
   var DEFAULT_AVATAR_COUNT = 5;
   function defaultAvatarUrl(userId) {
     var s = String(userId || ''), h = 0;
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     var base = (typeof _basePath === 'string') ? _basePath : '/';
-    return base + 'icons/default-avatar-' + (h % DEFAULT_AVATAR_COUNT + 1) + '.svg';
+    return base + 'icons/default-avatar-' + (h % DEFAULT_AVATAR_COUNT + 1) + '.png';
   }
   psExport('defaultAvatarUrl', defaultAvatarUrl);
 
