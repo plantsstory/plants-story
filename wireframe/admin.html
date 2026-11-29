@@ -439,11 +439,12 @@
       <!-- ---- DELETION REQUESTS ---- -->
       <section id="sec-delete-requests" class="hidden">
         <h2 class="section-title">報告</h2>
-        <p class="desc-text">サイトの「誤りを報告」、写真とプロフィールの「報告」「削除依頼」から届いたものです。権利の侵害など正式な申出として扱うものは「受付簿に入れる」で受付簿に移せます。直したら「直した」、消すなら削除、問題がなければ「却下」を押してください。</p>
+        <p class="desc-text">サイトの「誤りを報告」、写真・プロフィール・「教えてほしい株」のコメントの「報告」「削除依頼」から届いたものです。権利の侵害など正式な申出として扱うものは「受付簿に入れる」で受付簿に移せます。直したら「直した」、消すなら削除、問題がなければ「却下」を押してください。</p>
         <div class="tab-bar">
           <button class="btn btn-sm dr-tab tab-btn active" data-dr-tab="cultivar">記録 <span id="dr-n-cultivar"></span></button>
           <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="image">写真 <span id="dr-n-image"></span></button>
           <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="profile">プロフィール <span id="dr-n-profile"></span></button>
+          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="comment">コメント <span id="dr-n-comment"></span></button>
           <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="done">処理済み</button>
         </div>
         <div id="dr-cultivar-content">
@@ -457,6 +458,10 @@
         <div id="dr-profile-content" class="d-none">
           <div id="dr-profile-list" class="d-grid gap-md"></div>
           <p id="dr-profile-empty" class="desc-text">プロフィールへの報告はありません</p>
+        </div>
+        <div id="dr-comment-content" class="d-none">
+          <div id="dr-comment-list" class="d-grid gap-md"></div>
+          <p id="dr-comment-empty" class="desc-text">コメントへの報告はありません</p>
         </div>
         <div id="dr-done-content" class="d-none">
           <div id="dr-done-list" class="d-grid gap-md"></div>
@@ -3574,11 +3579,11 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 });
 </script>
 <script src="js/admin-entry.js?v=20261128d"></script>
-<script src="js/admin-reports.js?v=20261128a"></script>
+<script src="js/admin-reports.js?v=20261129a"></script>
 <script src="js/admin-inbox.js?v=20261128a"></script>
 <script src="js/admin-mobile.js?v=20261127t"></script>
 <script src="js/admin-poster.js?v=20261128b"></script>
-<script src="js/admin-cases.js?v=20261128a"></script>
+<script src="js/admin-cases.js?v=20261129a"></script>
 <script src="js/admin-photo-owners.js?v=20261128b"></script>
 <script src="js/admin-groups.js?v=20261128b"></script>
 <script src="js/admin-record-edit.js?v=20261128a"></script>

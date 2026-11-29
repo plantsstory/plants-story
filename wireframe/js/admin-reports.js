@@ -27,10 +27,19 @@
       var q = await sb.from('cultivar_images').select('*').in('id', imgIds);
       ((q && q.data) || []).forEach(function (x) { imgs[x.id] = x; });
     }
+    // 教えてほしい株 (11-29): a reported comment, with its words and who wrote it
+    var cmIds = reqs.filter(function (r) { return r.target_type === 'comment' && /^[0-9]{1,18}$/.test(String(r.target_id || '')); }).map(function (r) { return Number(r.target_id); });
+    var cms = {};
+    if (cmIds.length) {
+      var qc = await sb.from('ask_comments').select('id, cultivar_id, user_id, body, hidden, created_at').in('id', cmIds);
+      ((qc && qc.data) || []).forEach(function (x) { cms[x.id] = x; });
+    }
     await loadPeopleNames(reqs.map(function (r) { return r.user_id; }).concat(Object.keys(imgs).map(function (k) { return imgs[k].user_id; }))
+      .concat(Object.keys(cms).map(function (k) { return cms[k].user_id; }))
       .concat(reqs.filter(function (r) { return r.target_type === 'profile' && UUID.test(String(r.target_id || '')); }).map(function (r) { return r.target_id; })));
     reqs.forEach(function (r) {
       if (r.target_type === 'image') r._img = imgs[String(r.target_id).toLowerCase()] || null;
+      else if (r.target_type === 'comment') { r._comment = cms[Number(r.target_id)] || null; r._entry = r._comment ? (allCultivars.find(function (c) { return c.id === r._comment.cultivar_id; }) || null) : null; }
       else if (r.target_type === 'profile') r._profile = UUID.test(String(r.target_id || '')) ? String(r.target_id) : null;
       else r._entry = allCultivars.find(function (c) { return String(c.id) === String(r.target_id); }) || null;
     });
@@ -39,14 +48,19 @@
 
   window.reportCardHtml = function (r) {
     var pending = r.status === 'pending' || !r.status;
-    var reason = REASON[r.reason] || r.reason || '';
+    var reason = r.target_type !== 'image' && r.reason === 'inappropriate' ? '不適切な内容' : (REASON[r.reason] || r.reason || '');
     var h = '<div class="item-card' + (pending ? '' : ' done') + '" data-report-id="' + r.id + '"><div style="display:flex;gap:var(--space-md);align-items:flex-start;flex-wrap:wrap;">';
     if (r.target_type === 'image') {
       h += '<div style="width:120px;flex-shrink:0;">' + (r._img ? imgTag(r._img.storage_path) : '<div class="desc-text">写真はもうありません</div>') + '</div>';
     }
     h += '<div style="flex:1;min-width:220px;">';
     var entry = r._entry || (r._img && allCultivars.find(function (c) { return (r._img.cultivar_id && c.id === r._img.cultivar_id) || c.cultivar_name === r._img.cultivar_name; }));
-    if (r.target_type === 'profile') {
+    if (r.target_type === 'comment') {
+      h += '<div style="font-weight:600;margin-bottom:4px;">コメント · ' + (r._entry ? '<a href="#" data-open-entry="' + r._entry.id + '">' + esc(r._entry.cultivar_name) + '</a>' : esc(r.target_name || ('#' + r.target_id))) + '</div>';
+      h += r._comment ? '<div style="font-size:var(--font-size-sm);white-space:pre-wrap;border-left:3px solid #ccc;padding-left:8px;margin:4px 0;">' + esc(r._comment.body) + '</div>'
+        + '<div class="item-meta">書いた人: ' + esc(personName(r._comment.user_id)) + ' · ' + esc(new Date(r._comment.created_at).toLocaleString('ja-JP')) + (r._comment.hidden ? ' · <strong>非表示</strong>' : '') + '</div>'
+        : '<div class="desc-text">コメントはもうありません</div>';
+    } else if (r.target_type === 'profile') {
       h += '<div style="font-weight:600;margin-bottom:4px;">プロフィール · ' + esc(r._profile ? personName(r._profile) : (r.target_name || '')) + '</div>';
     } else h += '<div style="font-weight:600;margin-bottom:4px;">' + (r.target_type === 'image' ? '写真 · ' : '記録 · ')
       + (entry ? '<a href="#" data-open-entry="' + entry.id + '">' + esc(entry.cultivar_name) + '</a>' : esc(r.target_name || ('ID ' + r.target_id)) + (r.target_type === 'cultivar' ? ' <span class="text-muted">（記録はもうありません）</span>' : '')) + '</div>';
@@ -57,7 +71,10 @@
     if (!pending) h += '<div class="item-meta">' + esc(STATUS[r.status] || r.status) + (r.resolved_at ? ' · ' + esc(fmtDate(r.resolved_at)) : '') + '</div>';
     if (pending) {
       h += '<div class="item-actions">';
-      if (r.target_type === 'profile') {
+      if (r.target_type === 'comment') {
+        if (r._comment && r._comment.user_id) h += '<button class="btn btn-outline btn-sm" data-poster-open="' + esc(r._comment.user_id) + '">書いた人を調べる</button>';
+        h += r._comment && !r._comment.hidden ? '<button class="btn btn-danger btn-sm" data-report-act="hide-comment">コメントを隠す</button>' : '<button class="btn btn-primary btn-sm" data-report-act="fixed">片付ける</button>';
+      } else if (r.target_type === 'profile') {
         if (r._profile) h += '<button class="btn btn-outline btn-sm" data-poster-open="' + esc(r._profile) + '">投稿者を調べる</button>';
         h += '<button class="btn btn-primary btn-sm" data-report-act="fixed">対応した</button>';
       } else if (r.target_type === 'cultivar') {
@@ -87,15 +104,18 @@
       cultivar: pend.filter(function (r) { return r.target_type === 'cultivar'; }),
       image: pend.filter(function (r) { return r.target_type === 'image'; }),
       profile: pend.filter(function (r) { return r.target_type === 'profile'; }),
+      comment: pend.filter(function (r) { return r.target_type === 'comment'; }),
       done: all.filter(function (r) { return r.status !== 'pending'; })
     };
-    ['cultivar', 'image', 'profile', 'done'].forEach(function (k) {
+    ['cultivar', 'image', 'profile', 'comment', 'done'].forEach(function (k) {
+      if (!document.getElementById('dr-' + k + '-list')) return;
       document.getElementById('dr-' + k + '-list').innerHTML = lists[k].map(window.reportCardHtml).join('');
       document.getElementById('dr-' + k + '-empty').style.display = lists[k].length ? 'none' : '';
     });
     document.getElementById('dr-n-cultivar').textContent = lists.cultivar.length ? '(' + lists.cultivar.length + ')' : '';
     document.getElementById('dr-n-image').textContent = lists.image.length ? '(' + lists.image.length + ')' : '';
     document.getElementById('dr-n-profile').textContent = lists.profile.length ? '(' + lists.profile.length + ')' : '';
+    var nc = document.getElementById('dr-n-comment'); if (nc) nc.textContent = lists.comment.length ? '(' + lists.comment.length + ')' : '';
     fillPrivateImages(document.getElementById('sec-delete-requests'));
   };
 
@@ -113,7 +133,7 @@
     t.addEventListener('click', function () {
       tab = t.getAttribute('data-dr-tab');
       document.querySelectorAll('.dr-tab').forEach(function (x) { x.classList.toggle('active', x === t); });
-      ['cultivar', 'image', 'profile', 'done'].forEach(function (k) { document.getElementById('dr-' + k + '-content').classList.toggle('d-none', k !== tab); });
+      ['cultivar', 'image', 'profile', 'comment', 'done'].forEach(function (k) { var el = document.getElementById('dr-' + k + '-content'); if (el) el.classList.toggle('d-none', k !== tab); });
     });
   });
 
@@ -150,6 +170,11 @@
     if (act === 'fixed' || act === 'rejected') {
       err = await setStatus(r.id, act);
       if (!err) toast(act === 'fixed' ? '「直した」にしました' : '却下しました');
+    } else if (act === 'hide-comment' && r._comment) {
+      var hc = await sb.rpc('admin_hide_ask_comment', { p_id: r._comment.id, p_hidden: true });
+      err = hc.error ? hc.error.message : (hc.data && hc.data.success === false ? hc.data.error : null);
+      if (!err) err = await setStatus(r.id, 'approved');
+      if (!err) toast('コメントを隠しました');
     } else if (act === 'delete-entry' && r._entry) {
       var ok = await deleteCultivar(r._entry.id, r._entry.cultivar_name);   // asks first; closes this report too
       if (!ok) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }

@@ -2655,5 +2655,49 @@
   "footer_copy": {
     "jp": "© 2026 Aroid Origins. 写真の著作権は撮影した各投稿者にあります。無断転載禁止。",
     "en": "© 2026 Aroid Origins. Photos © their respective posters. Do not repost without permission."
+  },
+  "sp_nameless": {
+    "jp": "名前なし（sp. 表記で買った株）",
+    "en": "No name (bought labelled just \"sp.\")"
+  },
+  "sp_nameless_sub": {
+    "jp": "産地や呼び名が分からなくても、そのまま登録できます。",
+    "en": "You can record it without a locality or label."
+  },
+  "sp_num_word": {
+    "jp": "番号（自動）",
+    "en": "number (automatic)"
+  },
+  "sp_ask_on": {
+    "jp": "教えてほしい株に載せる",
+    "en": "Ask others about this plant"
+  },
+  "sp_ask_auto": {
+    "jp": "名前なしのときは自動で ON",
+    "en": "On automatically for a plant with no name"
+  },
+  "sp_ask_q": {
+    "jp": "知りたいこと（いくつでも）",
+    "en": "What you'd like to know (any)"
+  },
+  "sp_ask_t_name": {
+    "jp": "名前（流通名・学名）",
+    "en": "Name (trade name or species)"
+  },
+  "sp_ask_t_origin": {
+    "jp": "産地",
+    "en": "Locality"
+  },
+  "sp_ask_t_source": {
+    "jp": "入手元・流通の経緯",
+    "en": "Where it came from"
+  },
+  "sp_ask_t_other": {
+    "jp": "その他",
+    "en": "Other"
+  },
+  "sp_ask_help": {
+    "jp": "トップの「教えてほしい株」に載り、株のページにコメント欄が出ます。あとから編集で変えられます。",
+    "en": "It is listed on the top page, and the plant's page gets a comment box. You can change this later with Edit."
   }
 }

@@ -1295,6 +1295,10 @@ function updateCultivarDetail(cultivarName, rowEl) {
   if (window.onCultivarDetailRendered) {
     try { window.onCultivarDetailRendered(displayName, cData, detectedType, genusName, cultivarName); } catch (e) { console.warn('archive hook', e); }
   }
+  // 教えてほしい株: the comment box on an sp. entry with a question (js/sp-ask.js)
+  if (window.spAskDetail) {
+    try { window.spAskDetail(cultivarName, cData); } catch (e) { console.warn('sp-ask hook', e); }
+  }
 }
 
 // ---- Genus search (filter within genus) ----

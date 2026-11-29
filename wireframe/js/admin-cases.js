@@ -457,6 +457,7 @@
     }
     if (a.target_type === 'image') return '写真 · ' + (d.label || a.target_id);
     if (a.target_type === 'profile') return 'プロフィール · ' + ((window.personName ? personName(a.target_id) : '') || a.target_id);
+    if (a.target_type === 'comment') return 'コメント · #' + a.target_id;
     if (a.target_type === 'report') return '報告 · ' + (d.label || '#' + a.target_id);
     if (a.target_type === 'contact') return 'お問い合わせ';
     if (a.target_type === 'search') return '検索「' + a.target_id + '」';
