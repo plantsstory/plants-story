@@ -229,7 +229,7 @@
   }
 
   // ---------- the form ----------
-  var form = $('sp-ask-form'), on = $('sp-ask-on'), body = $('sp-ask-body'), other = $('sp-ask-other'), auto = $('sp-ask-auto');
+  var form = $('sp-ask-form'), on = $('sp-ask-on'), body = $('sp-ask-body'), other = $('sp-ask-other');
   function topicBoxes() { return document.querySelectorAll('#sp-ask-form input[name="sp-ask-topic"]'); }
   function spChosen() {
     var pg = $('page-contribute'); if (!pg || !form) return false;
@@ -242,8 +242,6 @@
   function syncForm() {
     if (!form) return;
     form.hidden = !spChosen();
-    var nl = window.spNamelessState ? window.spNamelessState().on : false;
-    if (auto) auto.hidden = !nl;
     if (body) body.hidden = !on.checked;
     var oth = document.querySelector('#sp-ask-form input[value="other"]');
     if (other) other.hidden = !(oth && oth.checked);

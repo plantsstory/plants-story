@@ -2661,8 +2661,8 @@
     "en": "No name (bought labelled just \"sp.\")"
   },
   "sp_nameless_sub": {
-    "jp": "産地や呼び名が分からなくても、そのまま登録できます。",
-    "en": "You can record it without a locality or label."
+    "jp": "産地・呼び名・番号が分からなければチェック。番号が自動でつきます。",
+    "en": "Tick it if you know no locality, label or number. A number is given automatically."
   },
   "sp_num_word": {
     "jp": "番号（自動）",
@@ -2671,10 +2671,6 @@
   "sp_ask_on": {
     "jp": "教えてほしい株に載せる",
     "en": "Ask others about this plant"
-  },
-  "sp_ask_auto": {
-    "jp": "名前なしのときは自動で ON",
-    "en": "On automatically for a plant with no name"
   },
   "sp_ask_q": {
     "jp": "知りたいこと（いくつでも）",
@@ -2697,7 +2693,7 @@
     "en": "Other"
   },
   "sp_ask_help": {
-    "jp": "トップの「教えてほしい株」に載り、株のページにコメント欄が出ます。あとから編集で変えられます。",
-    "en": "It is listed on the top page, and the plant's page gets a comment box. You can change this later with Edit."
+    "jp": "トップに載り、株のページにコメント欄が出ます。あとから編集で変えられます。",
+    "en": "It is listed on the top page and the plant's page gets a comment box. You can change this later with Edit."
   }
 }

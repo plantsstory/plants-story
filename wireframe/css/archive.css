@@ -2691,14 +2691,19 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
    the top page (js/sp-ask.js, archive.js nameBuilder) ---- */
 #name-builder.nb-tpl-on #nb-tok-num { order: 7; }
 #name-builder.nb-tpl-on .nb-tok--num .nb-tok__t { color: var(--color-ink); }
-.sp-nameless, .sp-askf { display: flex; gap: var(--s2); align-items: flex-start; margin: var(--s2) 0; padding: var(--s3); border: 1px solid var(--color-ink); background: var(--color-paper-2); cursor: pointer; }
-.sp-nameless[hidden], .sp-askf[hidden], .sp-askf__body[hidden], .sp-askf__other[hidden], .sp-askf__auto[hidden] { display: none !important; }
+/* 案A (11-29, Yuta): for sp. one white box holds 名前なし, the name, the line under it and 教えてほしい株, split by
+   hairlines; for every other kind .nb-box is plain and the name fields keep their own box */
+#page-contribute #name-builder.nb-tpl-on .nb-box:has(> #sp-nameless-row:not([hidden])) { border: 1px solid var(--color-ink); background: var(--color-paper-2); margin: var(--s2) 0; }
+#page-contribute #name-builder.nb-tpl-on .nb-box:has(> #sp-nameless-row:not([hidden])) > .name-builder__grid { border: 0; background: none; }
+#page-contribute #name-builder.nb-tpl-on .nb-box:has(> #sp-nameless-row:not([hidden])) > .subcat-help { margin: 0; padding: 0 var(--s3) var(--s3); }
+.sp-nameless, .sp-askf { display: flex; gap: var(--s2); align-items: flex-start; margin: 0; padding: var(--s3); cursor: pointer; }
+.sp-nameless { border-bottom: 1px solid var(--color-rule); }
+.sp-askf { border-top: 1px solid var(--color-rule); flex-direction: column; cursor: default; }
+.sp-nameless[hidden], .sp-askf[hidden], .sp-askf__body[hidden], .sp-askf__other[hidden] { display: none !important; }
 .sp-nameless input, .sp-askf input[type="checkbox"] { width: 20px; height: 20px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--color-primary); }
 .sp-nameless__t { display: flex; flex-direction: column; gap: 2px; line-height: 1.5; }
 .sp-nameless__s, .sp-askf__help { font-size: var(--fs-small); color: var(--color-mid); line-height: 1.6; }
-.sp-askf { flex-direction: column; cursor: default; }
 .sp-askf__on { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); cursor: pointer; }
-.sp-askf__auto { font-size: var(--fs-small); color: var(--color-accent-warm); }
 .sp-askf__body { padding-left: 28px; width: 100%; box-sizing: border-box; }
 .sp-askf__q { margin: 0 0 var(--s1); font-size: var(--fs-small); color: var(--color-mid); }
 .sp-askf__opts { display: flex; flex-direction: column; gap: 6px; }

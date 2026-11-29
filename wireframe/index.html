@@ -596,11 +596,14 @@
               <button type="button" class="chip" aria-pressed="false" data-subcategory="var">var.（変種）</button>
             </div>
           </div>
+          <!-- 案A (11-29, Yuta): for sp. the 名前なし line, the name, the line under it and 教えてほしい株 sit in one white box
+               (CSS .nb-box); for every other kind the box is the name fields alone, as before -->
+          <div class="nb-box" id="nb-box">
           <!-- 名前なし (11-29, Yuta): a plant bought labelled only "sp." gets a site-wide number instead of a locality
                ("Anthurium sp. #12"). Shown for sp. only (archive.js nameBuilder) -->
           <label class="sp-nameless" id="sp-nameless-row" hidden>
             <input type="checkbox" id="nb-nameless">
-            <span class="sp-nameless__t"><b data-i18n="sp_nameless">名前なし（sp. 表記で買った株）</b><span class="sp-nameless__s" data-i18n="sp_nameless_sub">産地や呼び名が分からなくても、そのまま登録できます。</span></span>
+            <span class="sp-nameless__t"><b data-i18n="sp_nameless">名前なし（sp. 表記で買った株）</b><span class="sp-nameless__s" data-i18n="sp_nameless_sub">産地・呼び名・番号が分からなければチェック。番号が自動でつきます。</span></span>
           </label>
           <!-- for a species the fields below are laid out as the name itself, with the fixed words (the genus, cf., var.,
                the quotes) between them and what each blank is under it (CSS .nb-tpl-on). The spans are shown only then -->
@@ -646,7 +649,7 @@
           <p class="subcat-help" id="subcat-help"></p>
           <!-- 教えてほしい株 (11-29, Yuta): an sp. entry can ask for its name, locality or history. sp. only (js/sp-ask.js) -->
           <div class="sp-askf" id="sp-ask-form" hidden>
-            <label class="sp-askf__on"><input type="checkbox" id="sp-ask-on"> <b data-i18n="sp_ask_on">教えてほしい株に載せる</b> <span class="sp-askf__auto" id="sp-ask-auto" hidden data-i18n="sp_ask_auto">名前なしのときは自動で ON</span></label>
+            <label class="sp-askf__on"><input type="checkbox" id="sp-ask-on"> <b data-i18n="sp_ask_on">教えてほしい株に載せる</b></label>
             <div class="sp-askf__body" id="sp-ask-body">
               <p class="sp-askf__q" data-i18n="sp_ask_q">知りたいこと（いくつでも）</p>
               <div class="sp-askf__opts" role="group">
@@ -656,8 +659,9 @@
                 <label><input type="checkbox" name="sp-ask-topic" value="other"> <span data-i18n="sp_ask_t_other">その他</span></label>
               </div>
               <input type="text" class="form-input sp-askf__other" id="sp-ask-other" maxlength="200" placeholder="例: ペルーのどの辺りの株か知りたい" hidden>
-              <p class="sp-askf__help" data-i18n="sp_ask_help">トップの「教えてほしい株」に載り、株のページにコメント欄が出ます。あとから編集で変えられます。</p>
+              <p class="sp-askf__help" data-i18n="sp_ask_help">トップに載り、株のページにコメント欄が出ます。あとから編集で変えられます。</p>
             </div>
+          </div>
           </div>
           <p class="text-xs text-muted mt-xs" id="nb-hint" data-for="seedling">実生の登録名は下の「交配式」から自動で作られます（母 × 父）。</p>
           <label class="form-label text-sm mt-sm" for="cultivar-name-input">登録名（自動生成）</label>

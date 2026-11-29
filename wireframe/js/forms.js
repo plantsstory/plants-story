@@ -3748,6 +3748,9 @@ document.addEventListener('click', function(e) {
       else if (data.fields[id] !== undefined && data.fields[id] !== '') el.value = data.fields[id];
       el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
     });
+    // a draft with 名前なし ticked gets its number now, so the form shows it (sp. #13), not a blank
+    var nlBox = document.getElementById('nb-nameless');
+    if (nlBox && nlBox.checked && window.spNamelessClaim) window.spNamelessClaim();
     var d = new Date(data.savedAt), pad = function(n) { return (n < 10 ? '0' : '') + n; };
     var note = document.getElementById('draft-note');
     if (!note) {
