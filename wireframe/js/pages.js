@@ -11,9 +11,30 @@
   }
   psExport('defaultAvatarUrl', defaultAvatarUrl);
 
+  // Only icons uploaded here (Supabase storage) or the site's own leaves are shown. Sign-up used to copy the
+  // Google account photo (lh3.googleusercontent.com) into avatar_url; the page's image rules block that host, so
+  // it showed an empty circle with the word "avatar" (11-29). Such a photo, or any icon that fails to load,
+  // shows the person's default leaf instead.
+  function usableAvatarUrl(url) {
+    if (!url) return '';
+    var s = String(url);
+    if (/^https:\/\/jpgbehsrglsiwijglhjo\.supabase\.co\//.test(s)) return s;
+    if (/^(\/|blob:|data:image\/)/.test(s) && s.indexOf('//') !== 0) return s;
+    return '';
+  }
+  psExport('usableAvatarUrl', usableAvatarUrl);
+
   function renderAvatar(el, url, userId) {
     if (!el) return;
-    el.innerHTML = '<img src="' + escHtml(url || defaultAvatarUrl(userId)) + '" alt="avatar">';
+    var fallback = defaultAvatarUrl(userId);
+    var img = document.createElement('img');
+    img.alt = '';
+    img.addEventListener('error', function () {
+      if (img.getAttribute('src') !== fallback) img.src = fallback;
+    });
+    img.src = usableAvatarUrl(url) || fallback;
+    el.innerHTML = '';
+    el.appendChild(img);
   }
 
   function renderSnsLinks(el, profile) {
@@ -321,15 +342,15 @@
           document.getElementById('edit-sns-twitter').value = res.data.sns_twitter || '';
           renderAvatar(document.getElementById('edit-avatar-preview'), res.data.avatar_url, userId);
           if (bioCountEl) bioCountEl.textContent = (res.data.bio || '').length;
-          // Store current avatar URL for save
-          window._editAvatarUrl = res.data.avatar_url || '';
+          // Store current avatar URL for save (a Google account photo is not kept: it cannot be shown here)
+          window._editAvatarUrl = usableAvatarUrl(res.data.avatar_url);
           window._editOriginalUsername = res.data.username || '';
         } else {
           // No profile yet - use Google defaults
           var meta = window._currentUser.user_metadata || {};
           document.getElementById('edit-display-name').value = '';   // not the Google account name: the person chooses (11-28)
-          renderAvatar(document.getElementById('edit-avatar-preview'), meta.avatar_url || null, userId);
-          window._editAvatarUrl = meta.avatar_url || '';
+          renderAvatar(document.getElementById('edit-avatar-preview'), null, userId);   // not the Google photo either
+          window._editAvatarUrl = '';
           window._editOriginalUsername = '';
         }
       });
