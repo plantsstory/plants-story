@@ -412,7 +412,142 @@
     }
   };
 
-  // Avatar upload button
+  // Avatar upload button: the picked photo opens a round frame first (drag to move, pinch or slider to zoom),
+  // and only the part inside the circle is saved, as a 400px square (shown round everywhere).
+  var AVATAR_OUT = 400;
+  function avatarCropSheet() {
+    var dlg = document.getElementById('avatar-crop-sheet');
+    if (dlg) return dlg;
+    dlg = document.createElement('dialog');
+    dlg.id = 'avatar-crop-sheet';
+    dlg.className = 'dialog-clean sheet-dialog avatar-crop';
+    dlg.setAttribute('aria-labelledby', 'avatar-crop-title');
+    dlg.innerHTML =
+      '<h3 class="dialog-title" id="avatar-crop-title" tabindex="-1" autofocus>' + escHtml(t('avatar_crop_title')) + '</h3>' +
+      '<p class="avatar-crop__hint">' + escHtml(t('avatar_crop_hint')) + '</p>' +
+      '<div class="avatar-crop__stage" id="avatar-crop-stage"><img id="avatar-crop-img" alt="" draggable="false"><div class="avatar-crop__ring" aria-hidden="true"></div></div>' +
+      '<div class="avatar-crop__zoom"><span aria-hidden="true">−</span><input type="range" id="avatar-crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="' + escHtml(t('avatar_crop_zoom')) + '"><span aria-hidden="true">＋</span></div>' +
+      '<div class="dialog-actions avatar-crop__actions"><button type="button" class="btn btn--secondary" id="avatar-crop-cancel">' + escHtml(t('avatar_crop_cancel')) + '</button><button type="button" class="btn btn--primary" id="avatar-crop-ok">' + escHtml(t('avatar_crop_ok')) + '</button></div>';
+    document.body.appendChild(dlg);
+    return dlg;
+  }
+
+  // Opens the frame on a picked file. Resolves with a Blob (the circle's square), or null when cancelled.
+  function cropAvatar(file) {
+    return new Promise(function(resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var src = new Image();
+      src.onerror = function() { URL.revokeObjectURL(url); reject(new Error(t('avatar_crop_load_failed'))); };
+      src.onload = function() {
+        var dlg = avatarCropSheet();
+        var stage = dlg.querySelector('#avatar-crop-stage');
+        var img = dlg.querySelector('#avatar-crop-img');
+        var zoom = dlg.querySelector('#avatar-crop-zoom');
+        var okBtn = dlg.querySelector('#avatar-crop-ok');
+        var cancelBtn = dlg.querySelector('#avatar-crop-cancel');
+        var W = src.naturalWidth, H = src.naturalHeight;
+        var S = 0, base = 1, z = 1, cx = W / 2, cy = H / 2; // cx,cy = photo point under the circle's centre
+        var pointers = {}, startDist = 0, startZ = 1, last = null, done = false;
+        img.src = url;
+        zoom.value = '1';
+
+        function size() { S = stage.clientWidth || 280; base = S / Math.min(W, H); }
+        function clamp() {
+          var half = S / 2 / (base * z); // half the circle's width, in photo pixels
+          cx = Math.min(Math.max(cx, half), W - half);
+          cy = Math.min(Math.max(cy, half), H - half);
+        }
+        function draw() {
+          clamp();
+          var k = base * z;
+          img.style.width = (W * k) + 'px';
+          img.style.height = (H * k) + 'px';
+          img.style.transform = 'translate(' + (S / 2 - cx * k) + 'px,' + (S / 2 - cy * k) + 'px)';
+        }
+        function setZoom(v) { z = Math.min(Math.max(v, 1), 4); zoom.value = String(z); draw(); }
+        function dist() {
+          var p = Object.keys(pointers).map(function(id) { return pointers[id]; });
+          return p.length < 2 ? 0 : Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        }
+        function onDown(e) {
+          stage.setPointerCapture(e.pointerId);
+          pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+          last = { x: e.clientX, y: e.clientY };
+          if (Object.keys(pointers).length === 2) { startDist = dist(); startZ = z; }
+        }
+        function onMove(e) {
+          if (!pointers[e.pointerId]) return;
+          pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+          var n = Object.keys(pointers).length;
+          if (n >= 2 && startDist) { setZoom(startZ * dist() / startDist); return; }
+          if (n === 1 && last) {
+            var k = base * z;
+            cx -= (e.clientX - last.x) / k;
+            cy -= (e.clientY - last.y) / k;
+            last = { x: e.clientX, y: e.clientY };
+            draw();
+          }
+        }
+        function onUp(e) {
+          delete pointers[e.pointerId];
+          var ids = Object.keys(pointers);
+          last = ids.length ? { x: pointers[ids[0]].x, y: pointers[ids[0]].y } : null;
+          if (ids.length < 2) startDist = 0;
+        }
+        function onWheel(e) { e.preventDefault(); setZoom(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }
+        function onZoom() { setZoom(parseFloat(zoom.value) || 1); }
+        function onResize() { size(); draw(); }
+        function finish(blob) {
+          if (done) return;
+          done = true;
+          stage.removeEventListener('pointerdown', onDown);
+          stage.removeEventListener('pointermove', onMove);
+          stage.removeEventListener('pointerup', onUp);
+          stage.removeEventListener('pointercancel', onUp);
+          stage.removeEventListener('wheel', onWheel);
+          zoom.removeEventListener('input', onZoom);
+          window.removeEventListener('resize', onResize);
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          dlg.removeEventListener('cancel', onCancel);
+          if (dlg.open) dlg.close();
+          URL.revokeObjectURL(url);
+          resolve(blob);
+        }
+        function onOk() {
+          var side = S / (base * z);
+          var out = document.createElement('canvas');
+          out.width = AVATAR_OUT; out.height = AVATAR_OUT;
+          var ctx = out.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, AVATAR_OUT, AVATAR_OUT);
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(src, cx - side / 2, cy - side / 2, side, side, 0, 0, AVATAR_OUT, AVATAR_OUT);
+          out.toBlob(function(b) {
+            if (b && b.type === 'image/webp') { finish(b); return; }
+            out.toBlob(function(j) { finish(j); }, 'image/jpeg', 0.9);
+          }, 'image/webp', 0.9);
+        }
+        function onCancel(e) { if (e) e.preventDefault(); finish(null); }
+
+        stage.addEventListener('pointerdown', onDown);
+        stage.addEventListener('pointermove', onMove);
+        stage.addEventListener('pointerup', onUp);
+        stage.addEventListener('pointercancel', onUp);
+        stage.addEventListener('wheel', onWheel, { passive: false });
+        zoom.addEventListener('input', onZoom);
+        window.addEventListener('resize', onResize);
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        dlg.addEventListener('cancel', onCancel);
+        if (!dlg.open) dlg.showModal();
+        size(); z = 1; draw();
+      };
+      src.src = url;
+    });
+  }
+  psExport('cropAvatar', cropAvatar);
+
   var avatarBtn = document.getElementById('edit-avatar-btn');
   var avatarInput = document.getElementById('edit-avatar-input');
   if (avatarBtn && avatarInput) {
@@ -421,21 +556,23 @@
     });
     avatarInput.addEventListener('change', function() {
       var file = this.files[0];
+      this.value = ''; // picking the same photo again still opens the frame
       if (!file) return;
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('画像サイズは5MB以下にしてください', true);
+      if (file.size > 20 * 1024 * 1024) {
+        showToast(t('avatar_too_large'), true);
         return;
       }
       var sb = window._supabaseClient;
       if (!sb || !window._currentUser) return;
 
-      avatarBtn.textContent = t('avatar_uploading');
-      avatarBtn.disabled = true;
-
-      window.compressImage(file).then(function(compressed) {
-        var path = 'avatars/' + window._currentUser.id + '/' + Date.now() + '.jpg';
-        return sb.storage.from('gallery-images').upload(path, compressed, {
-          contentType: 'image/jpeg',
+      cropAvatar(file).then(function(blob) {
+        if (!blob) return null; // cancelled: keep the current icon
+        avatarBtn.textContent = t('avatar_uploading');
+        avatarBtn.disabled = true;
+        var isWebp = blob.type === 'image/webp';
+        var path = 'avatars/' + window._currentUser.id + '/' + Date.now() + (isWebp ? '.webp' : '.jpg');
+        return sb.storage.from('gallery-images').upload(path, blob, {
+          contentType: isWebp ? 'image/webp' : 'image/jpeg',
           upsert: true
         }).then(function(res) {
           if (res.error) throw res.error;
@@ -445,7 +582,7 @@
           showToast(t('toast_avatar_uploaded'));
         });
       }).catch(function(err) {
-        showToast('アップロードに失敗しました: ' + (err.message || err), true);
+        showToast(t('avatar_upload_failed') + ': ' + (err.message || err), true);
       }).finally(function() {
         avatarBtn.textContent = t('avatar_upload_btn');
         avatarBtn.disabled = false;

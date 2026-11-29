@@ -398,3 +398,14 @@
 .profile-avatar {
   background: var(--color-lighter);
 }
+
+/* avatar: round frame to choose the area (2026-11-29) */
+.avatar-crop__hint { font-size: var(--fs-label, 0.85rem); color: var(--color-mid); margin: 0 0 var(--s3, 16px); }
+.avatar-crop__stage { position: relative; width: min(100%, 320px); aspect-ratio: 1 / 1; margin: 0 auto; overflow: hidden; background: var(--color-ink); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.avatar-crop__stage:active { cursor: grabbing; }
+.avatar-crop__stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.avatar-crop__ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(30, 38, 34, 0.6); outline: 2px solid rgba(255, 255, 255, 0.9); outline-offset: -2px; pointer-events: none; }
+.avatar-crop__zoom { display: flex; align-items: center; gap: var(--s2, 8px); width: min(100%, 320px); margin: var(--s3, 16px) auto 0; color: var(--color-mid); }
+.avatar-crop__zoom input { flex: 1; accent-color: var(--color-primary); min-height: 32px; }
+.avatar-crop__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2, 8px); margin-top: var(--s4, 24px); }
+.avatar-crop__actions .btn { width: 100%; min-height: var(--tap, 48px); }

@@ -1052,6 +1052,38 @@
     "jp": "アップロード中...",
     "en": "Uploading..."
   },
+  "avatar_crop_title": {
+    "jp": "アイコンにする範囲",
+    "en": "Choose the area for your icon"
+  },
+  "avatar_crop_hint": {
+    "jp": "写真を動かして、〇の中に入れてください。2本の指かバーで大きさを変えられます。",
+    "en": "Drag the photo into the circle. Pinch or use the bar to zoom."
+  },
+  "avatar_crop_zoom": {
+    "jp": "大きさ",
+    "en": "Zoom"
+  },
+  "avatar_crop_cancel": {
+    "jp": "やめる",
+    "en": "Cancel"
+  },
+  "avatar_crop_ok": {
+    "jp": "この範囲にする",
+    "en": "Use this area"
+  },
+  "avatar_crop_load_failed": {
+    "jp": "写真を読み込めませんでした",
+    "en": "Could not read the photo"
+  },
+  "avatar_too_large": {
+    "jp": "写真は20MB以下にしてください",
+    "en": "Please choose a photo under 20 MB"
+  },
+  "avatar_upload_failed": {
+    "jp": "アップロードに失敗しました",
+    "en": "Upload failed"
+  },
   "name_not_set": {
     "jp": "名前未設定",
     "en": "No name set"
