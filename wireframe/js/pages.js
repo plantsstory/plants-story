@@ -59,6 +59,14 @@
   // Store current profile userId for search
   var _currentProfileUserId = null;
 
+  // the genera the site shows (genera.is_visible; Anthurium for now). Entries and photos of the others stay
+  // off the profile until their genus opens (11-30). The data is kept, only not shown.
+  function shownGenusName(genus) {
+    var gs = window._generaData || [];
+    if (!gs.length) return genus === 'Anthurium';
+    return gs.some(function(g) { return g.name === genus; });
+  }
+
   function loadProfilePosts(userId, searchQuery) {
     var sb = window._supabaseClient;
     var grid = document.getElementById('profile-posts-grid');
@@ -83,8 +91,9 @@
         grid.innerHTML = '<p class="error-text">エラー: ' + escHtml(res.error.message) + '</p>';
         return;
       }
-      // a private entry is never on a public page, also not on the person's own (that is 自分の株, board 16 C3)
-      var rows = (res.data || []).filter(function(r) { return !r.is_private; });
+      // a private entry is never on a public page, also not on the person's own (that is 自分の株, board 16 C3);
+      // nor an entry of a genus the site does not show yet (only Anthurium for now, 11-30)
+      var rows = (res.data || []).filter(function(r) { return !r.is_private && shownGenusName(r.genus || String(r.cultivar_name || '').split(' ')[0]); });
       var countEl = document.getElementById('profile-post-count');
       if (countEl) countEl.textContent = rows.length;
       if (rows.length === 0) {
@@ -285,7 +294,10 @@
     sb.from('cultivar_images').select('cultivar_name, storage_path, created_at').eq('user_id', userId).not('storage_path', 'like', 'pv:%')
       .order('created_at', { ascending: false }).limit(60).then(function(res) {
         if (_currentProfileUserId !== userId) return;
-        var rows = ((res && res.data) || []).filter(function(r) { return typeof cultivarData === 'undefined' || !window._dataFullyLoaded || cultivarData[r.cultivar_name] || cultivarData[r.cultivar_name + ' [Seedling]']; });
+        var rows = ((res && res.data) || []).filter(function(r) {
+          if (!shownGenusName(String(r.cultivar_name || '').split(' ')[0])) return false;   // a genus not open yet (11-30)
+          return typeof cultivarData === 'undefined' || !window._dataFullyLoaded || cultivarData[r.cultivar_name] || cultivarData[r.cultivar_name + ' [Seedling]'];
+        });
         if (!rows.length) return;
         var cnt = document.getElementById('profile-photo-count');
         if (cnt) cnt.textContent = rows.length;
@@ -760,7 +772,9 @@ function loadCultivarThumbnails() {
     .then(function(res) {
       _thumbMapLoaded = true;
       if (res.error || !res.data) return;
-      window._photoTimes = res.data.map(function(img) { return img.created_at; });   // for 「前回から」 (T124)
+      // for 「前回から」 (T124); photos of a genus the site does not show yet are not counted (11-30)
+      var shownG = (window._generaData || []).map(function(g) { return g.name; });
+      window._photoTimes = res.data.filter(function(img) { return !shownG.length || shownG.indexOf(String(img.cultivar_name || '').split(' ')[0]) !== -1; }).map(function(img) { return img.created_at; });
       res.data.forEach(function(img) {
         if (!_thumbMap[img.cultivar_name] && !/^pv:/.test(img.storage_path || '')) {
           _thumbMap[img.cultivar_name] = img.storage_path;

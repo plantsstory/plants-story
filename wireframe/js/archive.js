@@ -429,9 +429,10 @@
     var el = document.getElementById('new-entries-count');
     if (!el || !window._dataFullyLoaded) return;
     var since = new Date(Date.now() - 7 * 864e5).toISOString();
-    var store = window.cultivarData || {}, seen = {}, names = 0, verified = 0;
+    var store = window.cultivarData || {}, seen = {}, names = 0, verified = 0, vis = visibleSlugs();
     Object.keys(store).forEach(function (k) {
       var e = store[k]; if (!e || seen[e._id || k] || e._isPrivate) return; seen[e._id || k] = 1;
+      if (!vis[k.split(' ')[0].toLowerCase()]) return;   // a genus the site does not show yet (11-30)
       if (e._type !== 'seedling' && (e._created_at || '') > since) names++;
       if (e._verifiedAt && String(e._verifiedAt) > since) verified++;
     });
