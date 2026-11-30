@@ -1069,7 +1069,7 @@ function renderOriginsInner(cultivarName, container) {
     if (origin.structured) {
       html += '<div class="origin-card__body">' + renderStructuredOrigin(origin.structured) + '</div>';
     } else {
-      html += '<div class="origin-card__body"><p>' + origin.body + '</p></div>';
+      html += '<div class="origin-card__body"><p>' + escHtml(origin.body) + '</p></div>';
     }
     // Verification details
     if (origin.source_type === 'user_verified' && origin.verification) {
@@ -1136,7 +1136,7 @@ function renderOriginsInner(cultivarName, container) {
     } else if (origin.author && origin.author.isAI) {
       html += '<span class="badge badge--hybrid badge--type-sm">&#x1F916; AI</span>';
     } else {
-      html += '<span>&#x1F464;</span><span>' + (origin.author ? origin.author.name : 'User') + '</span>';
+      html += '<span>&#x1F464;</span><span>' + escHtml(origin.author ? origin.author.name : 'User') + '</span>';
     }
     html += '<span class="text-gray">' + (origin.author ? origin.author.date : '') + '</span>';
     html += '</div><div class="vote-group">';

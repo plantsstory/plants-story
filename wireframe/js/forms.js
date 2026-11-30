@@ -2289,7 +2289,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (hasOverlay) {
       overlayHtml = '<div class="gallery__overlay">';
       if (caption) overlayHtml += '<div class="gallery__overlay-caption">' + escHtml(caption) + '</div>';
-      if (linkUrl) {
+      if (linkUrl && /^https?:\/\//i.test(linkUrl)) {
         var displayLink = linkUrl.replace(/^https?:\/\//, '').substring(0, 40);
         overlayHtml += '<div class="gallery__overlay-link"><a href="' + escHtml(linkUrl) + '" target="_blank" rel="noopener">🔗 ' + escHtml(displayLink) + '</a></div>';
       }
