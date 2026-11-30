@@ -4,9 +4,9 @@ on:
   push:
     branches: [master]
   schedule:
-    # Every 30 minutes: a new entry gets its page, share card and sitemap line within 30 minutes (board 9, T116).
+    # Every 30 minutes (at :07 and :37, off the busy top of the hour): a new entry gets its page, share card and sitemap line within 30 minutes (board 9, T116).
     # A run with nothing new stops after the first check (the build stamp is the same as the live site's).
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:
