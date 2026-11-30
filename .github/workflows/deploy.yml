@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [master, main]
+    branches: [master]
   schedule:
     # Every 30 minutes: a new entry gets its page, share card and sitemap line within 30 minutes (board 9, T116).
     # A run with nothing new stops after the first check (the build stamp is the same as the live site's).
