@@ -333,7 +333,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261130a')
+var _translationsReady = fetch('i18n/translations.json?v=20261130b')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2897,7 +2897,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       // photo's word away at once (and the browser remembers), 「メモ」 brings them back
       overlayHtml = '<div class="gallery__overlay photo-note">';
       if (caption) overlayHtml += '<div class="gallery__overlay-caption" data-ui-keep>' + escHtml(caption) + '</div>';
-      if (linkUrl) {
+      if (linkUrl && /^https?:\/\//i.test(linkUrl)) {
         var displayLink = linkUrl.replace(/^https?:\/\//, '').substring(0, 40);
         overlayHtml += '<div class="gallery__overlay-link"><a href="' + escHtml(linkUrl) + '" target="_blank" rel="noopener nofollow ugc">' + escHtml(displayLink) + '</a></div>';
       }
