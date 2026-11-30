@@ -834,8 +834,7 @@ dialog.dialog-clean { margin: auto; }
 .record .vote-group { display: flex; gap: 6px; }
 .record .vote-btn { border: 1px solid var(--color-rule); background: transparent; color: var(--color-mid); padding: 4px 8px; min-height: 32px; min-width: 32px; }
 .record .vote-btn:hover { border-color: var(--color-ink); color: var(--color-ink); }
-.record .verification-details { margin-top: var(--space-sm); }
-.record .verification-toggle { background: none; border: 0; border-bottom: 1px solid var(--color-rule); padding: 4px 0; font-size: var(--fs-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-mid); cursor: pointer; }
+.record__researching { margin: var(--space-sm) 0 0; padding: 12px 0; border-top: 1px solid var(--color-rule); font-size: var(--fs-label); letter-spacing: 0.1em; color: var(--color-mid); }
 .record .variation-detail { margin-top: var(--space-sm); padding: var(--space-sm) 0 0; border-top: 1px dotted var(--color-rule); font-size: var(--font-size-sm); }
 #page-cultivar .structured-section { background: transparent; border-color: var(--color-rule); }
 

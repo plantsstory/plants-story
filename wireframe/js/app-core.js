@@ -2983,19 +2983,16 @@ if (false) {
         // budget and the daily caps the research function already keeps)
         var isQuick = !!(meta.meta && meta.meta.tags && meta.meta.tags.indexOf('quick_post') !== -1);
         if (AUTO_RESEARCH_QUICK_POSTS && isQuick && !isIndividual && (meta.type === 'hybrid' || meta.type === 'species')) autoResearch = true;
-        if (autoResearch) {
+        // 由来モデル (11-30): the AI adds its one record only when the poster wrote no origin; a record that is written
+        // is shown as it is, and the AI never checks or copies it
+        var wroteOrigin = (entry.origins || []).some(function(o) {
+          return o && !o._type && (String(o.body || '').trim() || (o.author && o.author.isAI === false && o.structured && Object.keys(o.structured).some(function(k) { var v = o.structured[k]; return k !== 'origin_type' && v && v !== '不明' && !(Array.isArray(v) && !v.length); })));
+        });
+        if (autoResearch && !wroteOrigin) {
           var insertedId = rpcResult && rpcResult.id;
           if (insertedId) {
-            var manualOrigins = (entry.origins || []).filter(function(o) {
-              return o.source_type === 'manual' || (o.author && o.author.isAI === false);
-            });
-            var userText = '';
-            var userSources = [];
-            if (manualOrigins.length > 0) {
-              userText = manualOrigins[0].body || '';
-              userSources = (manualOrigins[0].sources || []).map(function(s) { return s.text || s.url || ''; }).filter(Boolean);
-            }
-            triggerAIResearch(insertedId, meta.genus, fullName, meta.type || 'Hybrid', manualOrigins, userText, userSources);
+            entry._aiStatus = 'researching';
+            triggerAIResearch(insertedId, meta.genus, fullName, meta.type || 'Hybrid');
           }
         }
         return rpcResult;
@@ -3025,24 +3022,14 @@ if (false) {
   }
 
   // Trigger AI research for a cultivar
-  async function triggerAIResearch(cultivarId, genus, cultivarName, type, manualOrigins, userText, userSources) {
+  // the AI looks the name up and adds one record of its own; nobody's words are sent
+  async function triggerAIResearch(cultivarId, genus, cultivarName, type) {
     var payload = {
       cultivar_id: cultivarId,
       genus: genus,
       cultivar_name: cultivarName,
       type: type
     };
-    // Pass manual origins directly so Edge Function doesn't need to race with DB
-    if (manualOrigins && manualOrigins.length > 0) {
-      payload.manual_origins = manualOrigins;
-    }
-    // Pass user text and sources for CLONE/hybrid verification
-    if (userText) {
-      payload.user_text = userText;
-    }
-    if (userSources && userSources.length > 0) {
-      payload.user_sources = userSources;
-    }
     var token = await getEdgeFnToken();
     fetch(EDGE_FUNCTION_URL, {
       method: 'POST',
@@ -3053,10 +3040,9 @@ if (false) {
       body: JSON.stringify(payload)
     }).then(function(res) { return res.json(); })
     .then(function(data) {
-      if (data.success) {
-        // Refresh the cultivar data from DB
-        refreshCultivarFromDB(cultivarId, cultivarName);
-      }
+      // done, found nothing, or not run: read the entry again so 「AI 調査中」 goes away
+      refreshCultivarFromDB(cultivarId, cultivarName);
+      if (data && data.error) showToast(t('toast_ai_research_failed'), true);
     }).catch(function(err) {
       console.error('AI research trigger error:', err);
       showToast(t('toast_ai_research_failed'), true);
@@ -3070,6 +3056,11 @@ if (false) {
     .then(function(res) {
       if (res.error || !res.data) return;
       var d = res.data;
+      if (cultivarData[d.cultivar_name]) cultivarData[d.cultivar_name]._aiStatus = d.ai_status || null;
+      if (d.ai_status !== 'completed' || !(d.origins && d.origins.length > 0)) {
+        if (d.ai_status !== 'researching' && d.ai_status !== 'pending') updateCultivarRowUI(d.cultivar_name, d.origins || []);
+        return;
+      }
       if (d.ai_status === 'completed' && d.origins && d.origins.length > 0) {
         // Update cultivarData in memory
         if (cultivarData[d.cultivar_name]) {

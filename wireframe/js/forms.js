@@ -157,18 +157,19 @@ document.addEventListener('click', function(e) {
   }
 
   var originIdx = parseInt(btn.getAttribute('data-origin-idx'), 10);
-  if (isNaN(originIdx)) return;
+  var originId = btn.getAttribute('data-origin-id') || '';
+  if (isNaN(originIdx) && !originId) return;
   var h1 = document.querySelector('#page-cultivar h1');
   if (!h1) return;
   var cultivarName = h1Key(h1);
   var voteType = btn.getAttribute('data-vote') === 'agree' ? 'agree' : 'disagree';
 
   btn.disabled = true;
-  sb.rpc('cast_origin_vote', {
-    p_cultivar_name: cultivarName,
-    p_origin_idx: originIdx,
-    p_vote_type: voteType
-  }).then(function(res) {
+  // by the record's id, once per person (a second tap takes the vote back); a record without an id yet goes by its place
+  var voteCall = originId
+    ? sb.rpc('cast_origin_vote_by_id', { p_cultivar_name: cultivarName, p_origin_id: originId, p_vote_type: voteType })
+    : sb.rpc('cast_origin_vote', { p_cultivar_name: cultivarName, p_origin_idx: originIdx, p_vote_type: voteType });
+  voteCall.then(function(res) {
     if (res.error) { btn.disabled = false; showToast(t('toast_vote_failed'), true); return; }
     var result = res.data;
     if (!result || !result.success) { btn.disabled = false; showToast(result && result.error ? result.error : t('toast_vote_failed'), true); return; }
@@ -185,19 +186,29 @@ document.addEventListener('click', function(e) {
       // Set active state based on server's user_vote
       if (result.user_vote === 'agree' && agreeBtn) { agreeBtn.classList.add('vote-btn--active'); agreeBtn.setAttribute('aria-pressed', 'true'); }
       if (result.user_vote === 'disagree' && disagreeBtn) { disagreeBtn.classList.add('vote-btn--active-down'); disagreeBtn.setAttribute('aria-pressed', 'true'); }
-      // Update counts from authoritative server values
-      if (agreeBtn) { var ac = agreeBtn.querySelector('.vote-btn__badge'); if (ac) ac.textContent = result.new_agree; }
-      if (disagreeBtn) { var dc = disagreeBtn.querySelector('.vote-btn__badge'); if (dc) dc.textContent = result.new_disagree; }
+      // Update counts from authoritative server values (a count of 0 shows no badge)
+      function setBadge(b, n) {
+        if (!b || typeof n !== 'number') return;
+        var badge = b.querySelector('.vote-btn__badge');
+        if (n > 0) { if (!badge) { badge = document.createElement('span'); badge.className = 'vote-btn__badge'; b.appendChild(document.createTextNode(' ')); b.appendChild(badge); } badge.textContent = n; }
+        else if (badge) badge.remove();
+      }
+      setBadge(agreeBtn, result.new_agree);
+      setBadge(disagreeBtn, result.new_disagree);
     }
 
     // Update in-memory data
-    if (cultivarData[cultivarName] && cultivarData[cultivarName].origins && cultivarData[cultivarName].origins[originIdx]) {
-      cultivarData[cultivarName].origins[originIdx].votes = { agree: result.new_agree, disagree: result.new_disagree };
+    var _cd = cultivarData[cultivarName];
+    var _rec = null;
+    if (_cd && _cd.origins) {
+      _rec = originId ? _cd.origins.filter(function(o) { return o && o.id === originId; })[0] : _cd.origins[originIdx];
+      if (_rec && originId) originIdx = _cd.origins.indexOf(_rec);
+    }
+    if (_rec) {
+      if (typeof result.new_agree === 'number') _rec.votes = { agree: result.new_agree, disagree: result.new_disagree };
       if (typeof result.new_trust === 'number') {
-        cultivarData[cultivarName].origins[originIdx].trust = result.new_trust;
-        if (typeof result.base_trust === 'number') {
-          cultivarData[cultivarName].origins[originIdx].base_trust = result.base_trust;
-        }
+        _rec.trust = result.new_trust;
+        if (typeof result.base_trust === 'number') _rec.base_trust = result.base_trust;
       }
     }
     // Animate trust bar update
@@ -333,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261130b')
+var _translationsReady = fetch('i18n/translations.json?v=20261130c')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1084,7 +1095,7 @@ document.addEventListener('click', function(e) {
       // AI research covers species (auto-fill button) and clones (on registration).
       // Hybrids are researched only on request; seedlings never are.
       if (type === 'species') { originAiHint.textContent = '「AI自動記入」で学名データベースから記載者・発表年・産地を取得できます'; originAiHint.classList.remove('d-none'); }
-      else if (type === 'clone') { originAiHint.textContent = '由来を記入すると、投稿後にAIが内容を検証し信頼度を算出します'; originAiHint.classList.remove('d-none'); }
+      else if (type === 'clone') { originAiHint.textContent = t('clone_ai_hint'); originAiHint.classList.remove('d-none'); }
       else if (type === 'hybrid') { originAiHint.textContent = 'Hybrid は書いた内容のまま載ります。AI の調査が要るときは、登録のあと名前のページの「その他」から「再調査を依頼」できます'; originAiHint.classList.remove('d-none'); }
       else { originAiHint.classList.add('d-none'); }
     }
@@ -1877,16 +1888,9 @@ document.addEventListener('click', function(e) {
           if (aiFields.length) origin.structured = Object.assign({}, origin.structured, { ai_draft_fields: aiFields });
         }
       } else if (!isSeedling && type !== 'species') {
-        // AI will fill in later (not for seedlings or species)
-        // Species uses the AI auto-fill button before registration
-        var origin = {
-          trust: 0, trustClass: 'trust--low',
-          body: t('ai_pending_origin'),
-          structured: structured,
-          sources: [],
-          author: { isAI: true, name: 'AI (Pending)', date: new Date().toISOString().slice(0, 10) },
-          votes: { agree: 0, disagree: 0 }
-        };
+        // nothing written: no record. A Clone gets the AI's own record after posting (由来モデル 11-30);
+        // the page shows 「AI 調査中」 meanwhile, not a placeholder record
+        var origin = null;
       } else if (type === 'species') {
         // Species with no structured content: create empty manual origin
         var origin = {
@@ -2248,6 +2252,7 @@ document.addEventListener('click', function(e) {
       getUserIp().then(function(userIp) {
         return _sb.rpc('append_origin', { p_cultivar_name: cultivarName, p_origin: originToSave, p_ip: userIp }).then(function(r) {
           if (r.error || (r.data && r.data.success === false)) throw (r.error || new Error(r.data.error || 'append_origin failed'));
+          if (r.data && r.data.origin_id) newOrigin.id = r.data.origin_id;
           // the formula is a second, optional row; a failure there does not undo the record
           if (pA && pB) {
             return _sb.rpc('append_origin', { p_cultivar_name: cultivarName, p_origin: { _type: 'formula', formula: { parentA: pA, parentB: pB } }, p_ip: userIp }).then(function(r2) {
@@ -2261,10 +2266,7 @@ document.addEventListener('click', function(e) {
         if (pA && pB && !cData.formula) cData.formula = { parentA: pA, parentB: pB };
         renderOrigins(cultivarName);
 
-        // Trigger AI verification for CLONE/hybrid after origin is saved
-        if ((cType === 'clone' || cType === 'hybrid') && descText && cData._id) {
-          if (typeof triggerAIResearch === 'function') triggerAIResearch(cData._id, cData._genus || '', cultivarName, cType, [], descText, originSources.slice());
-        }
+        // a record added by a person is shown as written; the AI does not check it (由来モデル 11-30)
 
         // Reset form
         if (desc) desc.value = '';
@@ -2283,7 +2285,7 @@ document.addEventListener('click', function(e) {
         if (window.closeRecordSheet) window.closeRecordSheet();
         var recs = document.getElementById('origins-container') || document.getElementById('add-origin-section');
         if (recs && recs.scrollIntoView) recs.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        showToast((cType === 'clone' || cType === 'hybrid') && descText ? t('origin_added') + '。AI が出典を確かめています' : t('origin_added'));
+        showToast(t('origin_added'));
         if (typeof gtag === 'function') gtag('event', 'origin_added', { type: cType, with_text: descText ? 1 : 0 });
       }).catch(failed);
     });

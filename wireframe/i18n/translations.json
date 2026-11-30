@@ -92,20 +92,20 @@
     "en": "Origins are automatically retrieved from IPNI and POWO (Kew Gardens) botanical databases"
   },
   "step2_title": {
-    "jp": "コミュニティで検証",
-    "en": "Community Verification"
+    "jp": "みんなで説を並べる",
+    "en": "Compare accounts"
   },
   "step2_desc": {
-    "jp": "ユーザーが由来の賛否を投票し、情報を追加・修正します",
-    "en": "Users vote on origins and add or correct information"
+    "jp": "誰でも由来の説を1件ずつ足せて、それぞれを「正確／疑問」で評価できます",
+    "en": "Anyone can add their own account of an origin, and each one is rated accurate or questionable"
   },
   "step3_title": {
     "jp": "信頼度スコア",
     "en": "Trust Score"
   },
   "step3_desc": {
-    "jp": "学術データとコミュニティの投票から信頼度が算出されます",
-    "en": "Trust scores are calculated from botanical data and community votes"
+    "jp": "出典の種類と投票から、記録ごとに信頼度が付きます",
+    "en": "Each record gets a trust score from its kind of source and the votes"
   },
   "sort_name": {
     "jp": "名前順",
@@ -521,8 +521,8 @@
     "en": "Terms of Service"
   },
   "terms_updated": {
-    "jp": "最終更新 2026.11.28",
-    "en": "Last updated 2026.11.28"
+    "jp": "最終更新 2026.11.30",
+    "en": "Last updated 2026.11.30"
   },
   "terms_1_title": {
     "jp": "第1条 適用範囲",
@@ -561,8 +561,8 @@
     "en": "Article 4: AI-Generated Content"
   },
   "terms_4_body": {
-    "jp": "原種およびクローンについては、AIが公開情報および学名データベースに基づいて由来情報を自動生成・検証する場合があります。Clone の印のない Hybrid と不明は投稿内容をそのまま掲載し、AI調査は運営が承認したリクエストに対してのみ実行します。実生にAI調査は行いません。AIが関与した記録には「AI」の表示と出典・信頼度を併記します。運営者はAI生成コンテンツの正確性を保証しません。重要な判断に利用する場合は、独自に情報を検証してください。",
-    "en": "For species and clones, AI may draft or verify origin records from public information and botanical name databases. Hybrid entries are published as submitted; AI research runs only on requests approved by the operator. No AI research is performed on seedling records. Records involving AI are labelled and shown with their sources and trust score. The operator does not guarantee the accuracy of AI-generated content; verify independently before relying on it."
+    "jp": "原種およびクローンについては、AIが公開情報および学名データベースをもとに「AIの記録」を1件追加する場合があります。AIはほかの人が書いた記録を書き換えたり、検証したりしません。Clone の印のない Hybrid と不明は投稿内容をそのまま掲載し、AI調査は運営が承認したリクエストに対してのみ実行します。実生にAI調査は行いません。AIの記録には「AI」の表示と出典・信頼度を付けます。運営者はAI生成コンテンツの正確性を保証しません。重要な判断に使う場合は、ご自身でも情報を確かめてください。",
+    "en": "For species and clones, AI may add one record of its own (an \"AI record\") from public information and botanical name databases. AI never rewrites or verifies records written by other people. Hybrid entries are published as submitted; AI research runs only on requests approved by the operator. No AI research is performed on seedling records. AI records are labelled \"AI\" and shown with their sources and trust score. The operator does not guarantee the accuracy of AI-generated content; check the information yourself before relying on it."
   },
   "terms_5_title": {
     "jp": "第5条 画像の投稿と著作権",
@@ -877,8 +877,8 @@
     "en": "Key Features"
   },
   "about_features_list": {
-    "jp": "原種の記載者・発表年・タイプ産地を、IPNI・POWO と原記載で照合して出典つきで記録\n管理者が出典と照合した記録に「✓ 検証済」を付け、照合した日を載せる\nAI の下書きは未検証として分け、出典のない記録には % を付けない\n交配種・クローンは作出者・交配式・系統を、出典か投稿者の記録として分けて表示\n写真は栽培者本人のものだけ。権利や内容の問題は「報告」からすぐに対応",
-    "en": "Species: author, year and type locality checked against IPNI, POWO and the protologue, with sources\nRecords checked by the editor carry ✓ Verified and the date of the check\nAI drafts are kept apart as unverified; records without sources get no %\nHybrids and clones: breeder, parentage and line, shown as sourced or as a contributor record\nPhotos by the growers only; rights or content issues are handled from Report"
+    "jp": "原種の記載者・発表年・タイプ産地を、IPNI・POWO と原記載で照合して出典つきで記録\n管理者が出典と照合した記録に「✓ 検証済」を付け、照合した日を載せる\nAI の記録は「AI」と表示し、出典のない AI の文は下書きとして畳む。出典のない記録には % を付けない\n交配種・クローンは作出者・交配式・系統を、投稿者ごとの記録として並べて表示（AI も投稿者の1人）\n写真は栽培者本人のものだけ。権利や内容の問題は「報告」からすぐに対応",
+    "en": "Species: author, year and type locality checked against IPNI, POWO and the protologue, with sources\nRecords checked by the editor carry ✓ Verified and the date of the check\nAI records are labelled AI, and AI text without sources is folded as a draft; records without sources get no %\nHybrids and clones: breeder, parentage and line, each contributor's account shown side by side (the AI is one contributor)\nPhotos by the growers only; rights or content issues are handled from Report"
   },
   "about_operator_title": {
     "jp": "運営情報",
@@ -1033,8 +1033,8 @@
     "en": "Profile saved"
   },
   "toast_ai_research_failed": {
-    "jp": "AI検証の開始に失敗しました",
-    "en": "AI verification failed to start"
+    "jp": "AI調査の開始に失敗しました",
+    "en": "AI research failed to start"
   },
   "toast_user_search_failed": {
     "jp": "ユーザー検索に失敗しました",
@@ -1533,8 +1533,8 @@
     "en": "Request re-research"
   },
   "rerun_desc": {
-    "jp": "管理者が内容を確認して承認すると、Web検索つきの AI 調査がもう一度実行されます。気になる点（誤り・追加してほしい出典など）があれば書いてください。",
-    "en": "Once the admin approves, the AI research (with web search) runs again for this entry. Tell us what looks wrong or which sources to check."
+    "jp": "管理者が内容を確認して承認すると、AI が Web 検索つきで調べ、新しい記録をもう1件足します。前の記録はそのまま残ります。気になる点（誤り・追加してほしい出典など）があれば書いてください。",
+    "en": "Once the admin approves, the AI researches the entry again (with web search) and adds one new record. Earlier records stay as they are. Tell us what looks wrong or which sources to check."
   },
   "rerun_submit": {
     "jp": "依頼を送る",
@@ -2727,5 +2727,9 @@
   "sp_ask_help": {
     "jp": "トップに載り、株のページにコメント欄が出ます。あとから編集で変えられます。",
     "en": "It is listed on the top page and the plant's page gets a comment box. You can change this later with Edit."
+  },
+  "clone_ai_hint": {
+    "jp": "由来を書かずに投稿すると、AIが調べて「AIの記録」を1件付けます。書いた由来はそのまま載ります",
+    "en": "Post without an origin and the AI researches the name and adds one \"AI record\". An origin you write is published as you wrote it"
   }
 }

@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261130b">
+  <link rel="stylesheet" href="css/admin.css?v=20261130c">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/record-gate.js?v=20261127b"></script>
   <script src="js/entry-meta.js?v=20261127b"></script>
@@ -1637,24 +1637,15 @@ async function deleteCultivar(id, name) {
 async function reresearchCultivar(id) {
   var c = allCultivars.find(function(x) { return x.id === id; });
   if (!c) return;
-  var actionLabel = (c.type === 'clone' || c.type === 'hybrid') ? 'AI検証' : 'AI由来リサーチ';
-  if (!confirm('「' + c.cultivar_name + '」の' + actionLabel + 'を再実行しますか？\n（Web検索を行うため30〜90秒かかります）')) return;
+  var actionLabel = 'AI調査';
+  if (!confirm('「' + c.cultivar_name + '」の' + actionLabel + 'を実行しますか？\nAIが新しい記録を1件足します。前の記録はそのまま残ります。\n（Web検索を行うため30〜90秒かかります）')) return;
 
   // Show progress on the button — the research takes 30-90s with web search
   var btns = document.querySelectorAll('[id="rr-btn-' + id + '"]');
   btns.forEach(function(b) { b.disabled = true; b.textContent = '調査中…'; });
   toast(actionLabel + 'を開始しました（30〜90秒お待ちください）');
-  // For CLONE/hybrid, extract user text from existing origins for re-verification
+  // the AI researches the name and adds one record of its own; nobody's words are sent (由来モデル 11-30)
   var payload = { cultivar_id: c.id, cultivar_name: c.cultivar_name, genus: c.genus, type: c.type };
-  if (c.type === 'clone' || c.type === 'hybrid') {
-    var userOrigin = (c.origins || []).find(function(o) {
-      return o.source_type === 'user_verified' || o.source_type === 'manual' || (o.author && o.author.isAI === false);
-    });
-    if (userOrigin) {
-      payload.user_text = userOrigin.body || '';
-      payload.user_sources = (userOrigin.sources || []).map(function(s) { return s.url || s.text || ''; }).filter(Boolean);
-    }
-  }
   try {
     var session = (await sb.auth.getSession()).data.session;
     var token = session ? session.access_token : SUPABASE_ANON_KEY;
@@ -1814,7 +1805,7 @@ function originsTableHtml(targets) {
       if (o.source_type === 'ipni_powo') {
         authorLabel = '<span class="badge badge--species badge--type-sm">&#x1F4DA; IPNI/Kew</span>';
       } else if (o.source_type === 'user_verified') {
-        authorLabel = '<span class="badge badge--clone badge--type-sm">&#x2705; AI検証済</span>';
+        authorLabel = '<span class="badge badge--clone badge--type-sm">&#x2705; 旧AI検証</span>';
       } else if (o.author && o.author.isAI) {
         authorLabel = '<span class="badge badge--hybrid badge--type-sm">&#x1F916; AI</span>';
       } else {
@@ -2542,10 +2533,6 @@ document.getElementById('sec-research-requests').addEventListener('click', async
   var ok = false, err = '';
   try {
     var payload = { cultivar_id: c.id, cultivar_name: c.cultivar_name, genus: c.genus, type: c.type };
-    if (c.type === 'clone' || c.type === 'hybrid') {
-      var uo = (c.origins || []).find(function(o) { return o.source_type === 'user_verified' || o.source_type === 'manual' || (o.author && o.author.isAI === false); });
-      if (uo) { payload.user_text = uo.body || ''; payload.user_sources = (uo.sources || []).map(function(s) { return s.url || s.text || ''; }).filter(Boolean); }
-    }
     var session = (await sb.auth.getSession()).data.session;
     var r = await fetch(SUPABASE_URL + '/functions/v1/research-origin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (session ? session.access_token : SUPABASE_ANON_KEY) }, body: JSON.stringify(payload) });
     var data = await r.json(); ok = !!data.success; err = data.error || '';
@@ -3427,7 +3414,7 @@ document.getElementById('kr-cultivar-select').addEventListener('change', functio
     if (o.source_type === 'ipni_powo') {
       html += ' <span style="font-size:0.75rem;background:#e3f2fd;padding:1px 6px;border-radius:3px;">IPNI/Kew</span>';
     } else if (o.source_type === 'user_verified' || o.source_type === 'ai_verified') {
-      html += ' <span style="font-size:0.75rem;background:#e8f5e9;padding:1px 6px;border-radius:3px;">AI検証済</span>';
+      html += ' <span style="font-size:0.75rem;background:#e8f5e9;padding:1px 6px;border-radius:3px;">旧AI検証</span>';
     } else if (o.author && o.author.isAI) {
       html += ' <span style="font-size:0.75rem;background:#fff3e0;padding:1px 6px;border-radius:3px;">AI</span>';
     } else if (o.author) {
@@ -3583,11 +3570,11 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 });
 </script>
 <script src="js/admin-entry.js?v=20261128d"></script>
-<script src="js/admin-reports.js?v=20261130b"></script>
+<script src="js/admin-reports.js?v=20261130c"></script>
 <script src="js/admin-inbox.js?v=20261128a"></script>
 <script src="js/admin-mobile.js?v=20261127t"></script>
-<script src="js/admin-poster.js?v=20261130b"></script>
-<script src="js/admin-cases.js?v=20261130b"></script>
+<script src="js/admin-poster.js?v=20261130c"></script>
+<script src="js/admin-cases.js?v=20261130c"></script>
 <script src="js/admin-photo-owners.js?v=20261128b"></script>
 <script src="js/admin-groups.js?v=20261128b"></script>
 <script src="js/admin-record-edit.js?v=20261128a"></script>

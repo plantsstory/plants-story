@@ -169,9 +169,17 @@ function normalizeTdwg(names: string[]): string[] {
   return out;
 }
 
+// An infraspecific name (subsp. / var. / f.) is looked up as itself, never as its species (11-30)
+type Infra = { rank: "subsp." | "var." | "f."; epithet: string };
+const GBIF_RANK: Record<string, string> = { "subsp.": "SUBSPECIES", "var.": "VARIETY", "f.": "FORM" };
+function ipniRankOf(r: any): string {
+  const v = String(r?.rank || "").toLowerCase().replace(/\.$/, "");
+  return v === "ssp" || v === "subsp" ? "subsp." : v === "var" ? "var." : v === "f" || v === "forma" ? "f." : v;
+}
+
 // Step 3: Try IPNI for publication year/name (supplemental)
-async function searchIPNI(genus: string, species: string): Promise<{ year: string; publication: string; collation: string; ipniId: string; hasTypeData: boolean } | null> {
-  const query = encodeURIComponent(`${genus} ${species}`);
+async function searchIPNI(genus: string, species: string, infra?: Infra | null): Promise<{ year: string; publication: string; collation: string; ipniId: string; hasTypeData: boolean } | null> {
+  const query = encodeURIComponent(infra ? `${genus} ${species} ${infra.rank} ${infra.epithet}` : `${genus} ${species}`);
   const url = `https://www.ipni.org/api/1/search?q=${query}&perPage=20&cursor=*`;
 
   try {
@@ -184,7 +192,9 @@ async function searchIPNI(genus: string, species: string): Promise<{ year: strin
     // (nom. inval., e.g. A. nutibarense, Aroideana 2005: holotype herbarium not given) and the one that
     // validated it (Novon 2008). Take the valid one: accepted in POWO, not nom. inval./illeg.
     const candidates = results.filter((r: any) =>
-      (r.rank === "SPECIES" || r.rank === "spec.") &&
+      (infra
+        ? ipniRankOf(r) === infra.rank && String(r.infraspecies || "").toLowerCase() === infra.epithet.toLowerCase()
+        : (r.rank === "SPECIES" || r.rank === "spec.") && !r.infraspecies) &&
       !r.suppressed &&
       r.genus?.toLowerCase() === genus.toLowerCase() &&
       r.species?.toLowerCase() === species.toLowerCase()
@@ -267,28 +277,30 @@ async function scrapeIpniTypeData(ipniId: string): Promise<IpniTypeData | null> 
 // Cloudflare bot protection and unreachable from server-side fetch).
 // GBIF's backbone taxonomy mirrors Kew data and its API stays open.
 // ============================================================
-async function queryGBIF(genus: string, species: string): Promise<(BotanicalResult & { gbifKey?: number }) | null> {
+async function queryGBIF(genus: string, species: string, infra?: Infra | null): Promise<(BotanicalResult & { gbifKey?: number }) | null> {
   try {
-    const q = encodeURIComponent(`${genus} ${species}`);
+    const wantRank = infra ? GBIF_RANK[infra.rank] : "SPECIES";
+    const q = encodeURIComponent(infra ? `${genus} ${species} ${infra.rank} ${infra.epithet}` : `${genus} ${species}`);
     const matchRes = await fetch(`https://api.gbif.org/v1/species/match?name=${q}`);
     if (!matchRes.ok) return null;
     let match = await matchRes.json();
-    if (!match?.usageKey || match.matchType === "NONE" || match.rank !== "SPECIES") {
+    if (!match?.usageKey || match.matchType === "NONE" || match.rank !== wantRank) {
       // /match sometimes stops at the genus (HIGHERRANK) for recently published names
       // that the backbone search does know — look the exact canonical name up directly.
-      const canonical = `${genus} ${species}`.toLowerCase();
-      const searchRes = await fetch(`https://api.gbif.org/v1/species/search?q=${q}&rank=SPECIES&limit=10`);
+      // (GBIF's canonical name has no rank word: "Genus species epithet")
+      const canonical = (infra ? `${genus} ${species} ${infra.epithet}` : `${genus} ${species}`).toLowerCase();
+      const searchRes = await fetch(`https://api.gbif.org/v1/species/search?q=${q}&rank=${wantRank}&limit=10`);
       const found = searchRes.ok ? (await searchRes.json())?.results || [] : [];
       const hit = found.find((r: any) => String(r.canonicalName || "").toLowerCase() === canonical && r.nubKey)
         || found.find((r: any) => String(r.canonicalName || "").toLowerCase() === canonical);
       if (!hit) return null;
-      match = { usageKey: hit.nubKey || hit.key, acceptedUsageKey: hit.acceptedKey, scientificName: hit.scientificName, canonicalName: hit.canonicalName, status: hit.taxonomicStatus, rank: "SPECIES" };
+      match = { usageKey: hit.nubKey || hit.key, acceptedUsageKey: hit.acceptedKey, scientificName: hit.scientificName, canonicalName: hit.canonicalName, status: hit.taxonomicStatus, rank: wantRank };
       console.log(`[GBIF] /match missed; backbone search found ${hit.scientificName}`);
     }
     // Only an accepted name that is the name asked for takes the S route. A DOUBTFUL backbone name proves nothing,
     // and a synonym or a fuzzy match would write another species' facts under this name (10-03: queremalense,
     // portillae were DOUBTFUL; villenaorum matched vallense; angamarcanum resolved to dolichostachyum).
-    const asked = `${genus} ${species}`.toLowerCase();
+    const asked = (infra ? `${genus} ${species} ${infra.epithet}` : `${genus} ${species}`).toLowerCase();
     if (String(match.status || "").toUpperCase() !== "ACCEPTED" || String(match.canonicalName || "").toLowerCase() !== asked) {
       console.log(`[GBIF] ${match.scientificName} is ${match.status}${String(match.canonicalName || "").toLowerCase() !== asked ? " / not the name asked" : ""}: not used as an authority`);
       return null;
@@ -322,7 +334,7 @@ async function queryGBIF(genus: string, species: string): Promise<(BotanicalResu
     }
 
     return {
-      name: detail?.canonicalName || match.canonicalName || `${genus} ${species}`,
+      name: infra ? `${genus} ${species} ${infra.rank} ${infra.epithet}` : (detail?.canonicalName || match.canonicalName || `${genus} ${species}`),
       authors: detail?.authorship || match.scientificName?.replace(match.canonicalName || "", "").trim() || "",
       fqId: "",
       gbifKey: key,
@@ -343,13 +355,13 @@ async function queryGBIF(genus: string, species: string): Promise<(BotanicalResu
 }
 
 // Combined: get all botanical data for a species (GBIF first; POWO/IPNI legacy fallback)
-async function queryBotanicalDBs(genus: string, species: string): Promise<(BotanicalResult & { gbifKey?: number }) | null> {
-  const gbif = await queryGBIF(genus, species);
+async function queryBotanicalDBs(genus: string, species: string, infra?: Infra | null): Promise<(BotanicalResult & { gbifKey?: number }) | null> {
+  const gbif = await queryGBIF(genus, species, infra);
   if (gbif && gbif.authors) {
     console.log(`[DB] GBIF: ${gbif.name} by ${gbif.authors}, published: ${gbif.publication}`);
     // Protologue citation + IPNI id (for the IPNI/POWO links) and type-specimen data (the only allowed source of a collector)
     try {
-      const ipni = await searchIPNI(genus, species);
+      const ipni = await searchIPNI(genus, species, infra);
       if (ipni) {
         if (ipni.ipniId) gbif.fqId = `urn:lsid:ipni.org:names:${ipni.ipniId}`;
         if (ipni.year) gbif.publicationYear = ipni.year;
@@ -381,6 +393,11 @@ async function queryBotanicalDBs(genus: string, species: string): Promise<(Botan
     } catch (e) { console.log("[DB] WCVP distribution failed:", String(e)); }
     console.log(`[DB] enriched: ipni=${gbif.fqId || "-"} dist=${gbif.nativeDistribution.join(", ") || "-"} collector=${gbif.collectorTeam || "-"}`);
     return gbif;
+  }
+  // the legacy POWO search knows species only: an infraspecific name it cannot tell apart is not looked up there
+  if (infra) {
+    console.log(`[DB] GBIF has no accepted ${genus} ${species} ${infra.rank} ${infra.epithet}: not looked up as its species`);
+    return null;
   }
   console.log(`[DB] GBIF incomplete, trying legacy POWO for ${genus} ${species}...`);
   const powoSearch = await searchPOWO(genus, species);
@@ -1059,143 +1076,21 @@ function extractJson(text: string) {
 // e.g., "Monstera deliciosa 'Thai Constellation'" -> { genus: "Monstera", species: "deliciosa" }
 // e.g., "Anthurium crystallinum" -> { genus: "Anthurium", species: "crystallinum" }
 // ============================================================
-function parseSpeciesName(cultivarName: string): { genus: string; species: string | null } {
-  // Remove cultivar epithet in quotes
-  const cleaned = cultivarName.replace(/'[^']+'/g, "").trim();
-  const parts = cleaned.split(/\s+/);
-  return {
-    genus: parts[0] || "",
-    species: parts.length >= 2 ? parts[1] : null,
-  };
-}
-
-// ============================================================
-// Build description from IPNI/POWO data (species only)
-// ============================================================
-function buildSpeciesStructuredPrompt(bot: BotanicalResult): string {
-  const distribution = bot.nativeDistribution.join(", ") || "不明";
-
-  // Include IPNI type data if available
-  let typeDataSection = "";
-  if (bot.collectorTeam || bot.typeLocality || bot.typeRemarks) {
-    typeDataSection = `\n=== TYPE SPECIMEN DATA (from IPNI — use this as PRIMARY source) ===`;
-    if (bot.collectorTeam) typeDataSection += `\nCollector Team: ${bot.collectorTeam}`;
-    if (bot.collectionDate) typeDataSection += `\nCollection Date: ${bot.collectionDate}`;
-    if (bot.typeLocality) typeDataSection += `\nLocality: ${bot.typeLocality}`;
-    if (bot.typeRemarks) typeDataSection += `\nType Remarks: ${bot.typeRemarks}`;
-    if (bot.typeDistribution) typeDataSection += `\nDistribution Of Types: ${bot.typeDistribution}`;
-    typeDataSection += "\n";
+function parseSpeciesName(cultivarName: string): { genus: string; species: string | null; infra: Infra | null } {
+  // Remove a cultivar epithet in quotes and the [Seedling] mark
+  const cleaned = cultivarName.replace(/'[^']+'/g, "").replace(/\[[^\]]*\]/g, "").trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  const genus = parts[0] || "";
+  const sp = parts[1] || "";
+  // sp. / aff. / cf. / nr. names are not in the databases: no lookup (the undescribed-species research takes them)
+  if (!sp || /^(sp|spp|aff|cf|nr|x|×)\.?$/i.test(sp) || /^[×x]$/.test(sp)) return { genus, species: null, infra: null };
+  let infra: Infra | null = null;
+  if (parts.length >= 4) {
+    const marker = parts[2].toLowerCase().replace(/\.$/, "");
+    const rank = marker === "ssp" || marker === "subsp" ? "subsp." : marker === "var" ? "var." : marker === "f" || marker === "forma" ? "f." : null;
+    if (rank && /^[a-z][a-z-]+$/.test(parts[3])) infra = { rank, epithet: parts[3] };
   }
-
-  return `You are a botanical researcher extracting structured data about a plant species.
-You are given VERIFIED data from IPNI and POWO (Kew Gardens). Your task is to supplement this with additional structured information from RELIABLE academic sources only.
-
-=== ALREADY KNOWN (from IPNI/POWO — do NOT repeat in notes) ===
-Scientific name: ${bot.name}
-Authors: ${bot.authors}
-Publication year: ${bot.publicationYear || "unknown"}
-Publication: ${bot.publication || "unknown"} ${bot.referenceCollation || ""}
-Family: Araceae
-Native distribution: ${distribution}
-${typeDataSection}
-=== YOUR TASK ===
-Research and return structured data about this species. Use ONLY:
-- Peer-reviewed academic papers (Aroideana, Phytotaxa, Annals of the Missouri Botanical Garden, etc.)
-- Official botanical databases (IPNI, POWO, Tropicos, GBIF, botanical garden specimen records)
-- Taxonomic monographs and revisions
-
-NEVER use: nursery pages, Instagram, Reddit, Facebook, blogs, Yahoo Auctions, Mercari.
-
-=== CRITICAL RULES ===
-1. collector and collection_year: copy them ONLY from the TYPE SPECIMEN DATA section above. If that section is absent or has no Collector Team, return null. NEVER infer a collector from the describing author, from a monograph you remember, or from any other source. A wrong collector is worse than an empty field.
-2. type_locality: use the TYPE SPECIMEN DATA "Locality" if present. Otherwise return it ONLY if a web-searched source quotes the protologue's type locality and you cite that source; else null. Never substitute the general distribution for the type locality.
-3. notes / notes_en are about ORIGIN ONLY: the etymology of the epithet (who or what it honours), the circumstances of discovery and introduction to cultivation (who, when, from where — only with a citable source), and nomenclatural notes (basionym, orthographic variants, synonyms, later re-descriptions). Do NOT describe the plant's appearance, leaf shape, colour, texture, venation, size, growth habit, or cultivation. If nothing citable is known beyond the protologue, return notes as an empty string.
-4. NEVER use unverified internet sources (nursery pages, social media, blogs, marketplaces). Peer-reviewed papers, monographs, IPNI/POWO/Tropicos/GBIF, and botanical garden records only.
-5. Never write measurements.
-
-=== MANDATORY WRITING RULES FOR JAPANESE TEXT ===
-CRITICAL: In ALL Japanese text fields (notes, type_locality, etc.), the following MUST be written in Latin/English alphabet. NEVER transliterate to katakana:
-- Species/cultivar names: Use Latin scientific names ONLY. Write "Anthurium crystallinum", NEVER "アンスリウム・クリスタリナム" or any katakana.
-- Person names: Use English alphabet ONLY. Write "T. B. Croat", NEVER "クロート".
-- Place/region names: Use English alphabet ONLY. Write "Colombia", NEVER "コロンビア".
-
-=== OUTPUT FORMAT ===
-Return ONLY valid JSON (no markdown, no code blocks):
-{
-  "collector": "Collector Team from TYPE SPECIMEN DATA (English), or null",
-  "collection_year": "number from TYPE SPECIMEN DATA, or null",
-  "type_locality": "English only, e.g. Chocó, Colombia — from TYPE SPECIMEN DATA or a cited protologue quote, else null",
-  "notes": "日本語 60〜140 文字。由来のみ（種小名の由来・発見と導入の経緯・命名上の注記）。外見・サイズ・栽培は書かない。書けることが無ければ空文字。",
-  "notes_en": "English, 40-90 words, origin only (etymology, discovery and introduction, nomenclature). No appearance, no measurements. Empty string if nothing citable."
-}`;
-}
-
-// ============================================================
-// Build structured extraction prompt for clone/hybrid/seedling
-// ============================================================
-function buildCultivarStructuredPrompt(
-  cultivarName: string,
-  genus: string,
-  plantType: string,
-  userText: string,
-  verifyResult: any
-): string {
-  const claimsContext = (verifyResult?.claims_verified || [])
-    .filter((c: any) => c.status === "verified" || c.status === "partially_verified")
-    .map((c: any) => `- ${c.claim} (${c.status}, source: ${c.source || "N/A"})`)
-    .join("\n");
-
-  const foundSourcesContext = (verifyResult?.found_sources || [])
-    .map((s: any) => `- ${s.label}: ${s.url}`)
-    .join("\n");
-
-  const typeFields = plantType === "clone"
-    ? `"namer": "この品種に名前をつけた人物 (string, 不明なら \\"不明\\")",
-  "naming_year": "命名された年 (number or null, 不明ならnull)",`
-    : plantType === "seedling"
-    ? `"breeder": "作出者 (string, 不明なら \\"不明\\")",
-  "sowing_date": "播種日 (string YYYY-MM-DD or null, 不明ならnull)",`
-    : `"breeder": "作出者 / ナーセリー (string, 不明なら \\"不明\\")",
-  "naming_year": "命名された年 (number or null, 不明ならnull)",`;
-
-  return `You are a botanical researcher extracting STRUCTURED data about the ${plantType} cultivar "${cultivarName}" (genus: ${genus}).
-
-=== USER'S DESCRIPTION ===
-${userText}
-
-=== VERIFIED CLAIMS ===
-${claimsContext || "(none)"}
-
-=== FOUND SOURCES ===
-${foundSourcesContext || "(none)"}
-
-=== YOUR TASK ===
-Extract structured fields from the user's description and verified claims above.
-Use ONLY information that is verified or directly stated in the user text. Do NOT speculate.
-
-=== CRITICAL RULES ===
-1. Use verified claims and user text to fill fields. Only write "不明" or null when NO information exists.
-2. NEVER write "believed to be", "possibly", "likely".
-3. formula.parentA and formula.parentB should be the parent cultivar names (e.g., "A. crystallinum", "A. magnificum").
-4. notes should be a 1-2 sentence summary of key facts about this cultivar in Japanese.
-
-=== MANDATORY WRITING RULES FOR JAPANESE TEXT ===
-CRITICAL: In ALL Japanese text fields, the following MUST be written in Latin/English alphabet. NEVER transliterate to katakana:
-- Species/cultivar names: Use Latin scientific names ONLY. Write "Anthurium crystallinum", NEVER katakana.
-- Person names: Use English alphabet ONLY. Write "John Banta", NEVER katakana.
-- Place/region names: Use English alphabet ONLY. Write "Florida", NEVER katakana.
-
-=== OUTPUT FORMAT ===
-Return ONLY valid JSON (no markdown, no code blocks):
-{
-  ${typeFields}
-  "formula": {
-    "parentA": "片親A (string or empty, 不明なら \\"\\")",
-    "parentB": "片親B (string or empty, 不明なら \\"\\")"
-  },
-  "notes": "日本語の補足テキスト (50-150文字). 人名・種名・地名はカタカナを使わず英語アルファベットで記載",
-  "notes_en": "English supplementary text (30-80 words)"
-}`;
+  return { genus, species: sp, infra };
 }
 
 // ============================================================
@@ -1347,170 +1242,6 @@ Return ONLY valid JSON (no markdown):
 }
 
 // ============================================================
-// Build enhanced research prompt for Hybrid (with external data)
-// ============================================================
-function buildHybridResearchPrompt(cultivarName: string, genus: string, ext: ExternalData): string {
-  const externalContext = buildExternalDataContext(ext);
-  const hasExternalData = externalContext.length > 0;
-
-  return `You are a botanical taxonomist researching the origin of the HYBRID cultivar "${cultivarName}" (genus: ${genus}).
-${externalContext}
-=== CRITICAL RULES — VIOLATIONS WILL INVALIDATE YOUR RESPONSE ===
-
-1. Use information from academic papers, monographs, patents, and botanical databases you know from training data. Citing published data is encouraged — this is NOT guessing.
-   Only write null when NO published source exists.
-   NEVER write "believed to be", "thought to be", "possibly", "likely", "speculated", "assumed", or "presumed".
-
-2. NEVER attribute creation to plant SELLERS or NURSERIES unless they are the
-   VERIFIED original breeder with published evidence. These are SELLERS, not creators:
-   NSE Tropicals, Ecuagenera, LCA Plants, Aroid Greenhouses, Gabriella Plants,
-   Peace Love Happiness Club, Steve's Leaves, Logee's, etc.
-
-3. SOURCE PRIORITY (strict order):
-   a. External database results shown above (if any) — HIGHEST PRIORITY, do NOT contradict
-   b. Peer-reviewed academic papers (Aroideana, Phytotaxa, etc.)
-   c. International Aroid Society publications
-   d. Verified breeder records with published evidence
-   e. NOTHING ELSE is reliable for factual claims about origin.
-
-4. NEVER use information from: nursery product pages, Instagram, Reddit,
-   Facebook groups, Japanese blogs, Yahoo Auctions JP, Mercari JP.
-
-=== HYBRID-SPECIFIC GUIDELINES ===
-- Focus on PARENTAGE (Parent A × Parent B) — this is the most important info for hybrids.
-- If external data confirms parentage, USE IT and cite the source.
-- Identify the BREEDER if known (who created this cross).
-- Note when the cross was first made or registered.
-- Describe the hybrid's distinctive features compared to its parents.
-${hasExternalData ? "- The external data above has been verified from databases. Incorporate it into your description." : "- No external data was found. Research from your training data only, following strict rules above."}
-
-=== OUTPUT FORMAT ===
-Return ONLY valid JSON (no markdown):
-{
-  "origins": [
-    {
-      "source_tier": "${hasExternalData ? "B" : "C"} | adjust based on your confidence",
-      "source_name": "Name of source",
-      "source_url": "URL or empty string",
-      "description_en": "Factual English description (100-250 words). Focus on parentage, breeder, and distinctive features.",
-      "description_jp": "日本語の完全な説明文 (100-250文字)。交配親・作出者・特徴に焦点。学名・人名・地名は英語のまま。",
-      "parentage": "Parent A × Parent B (or null if unknown)",
-      "discovery_year": null,
-      "discoverer_or_breeder": "Name or null",
-      "native_region": null,
-      "first_description": "Author & publication or null",
-      "confidence": 0.0
-    }
-  ],
-  "cultivar_summary_en": "One-sentence factual summary",
-  "cultivar_summary_jp": "事実の一文要約"
-}
-
-=== RULES ===
-- Return 1 origin only. Quality over quantity.
-- confidence: YOUR confidence this info is accurate (0.0-1.0). Be honest.
-${hasExternalData ? "- External data was found: set confidence higher (0.5-0.9) if it corroborates your knowledge." : "- No external data found: be conservative with confidence."}
-- If you truly cannot find reliable info, return confidence: 0.2 with tier "D".
-- description_jp MUST be a complete Japanese paragraph, not a stub.
-
-=== WRITING STYLE ===
-- Write for plant enthusiasts, not scientists. Keep it readable and engaging.
-- Even if origin is UNKNOWN, describe the plant's APPEARANCE (leaf shape, color, variegation pattern, growth habit).
-- Do NOT include specific size measurements. Sizes vary greatly between individuals.
-- For unknown origins, be CONCISE: "由来は不明。" then describe the plant itself.
-- 日本語: 自然で読みやすい文章。冗長な表現は避ける。
-
-=== MANDATORY WRITING RULES FOR JAPANESE TEXT ===
-CRITICAL: In ALL Japanese text fields, the following MUST be written in Latin/English alphabet. NEVER transliterate to katakana:
-- Species/cultivar names: Use Latin scientific names ONLY. Write "Anthurium crystallinum", NEVER katakana.
-- Person names: Use English alphabet ONLY. Write "John Banta", NEVER katakana.
-- Place/region names: Use English alphabet ONLY. Write "Florida", NEVER katakana.`;
-}
-
-// ============================================================
-// Build enhanced research prompt for Clone (with external data)
-// ============================================================
-function buildCloneResearchPrompt(cultivarName: string, genus: string, ext: ExternalData): string {
-  const externalContext = buildExternalDataContext(ext);
-  const hasExternalData = externalContext.length > 0;
-
-  return `You are a botanical taxonomist researching the origin of the CLONE cultivar "${cultivarName}" (genus: ${genus}).
-A "clone" is a vegetatively propagated selection — a specific individual chosen for unique traits (variegation, color, leaf shape).
-${externalContext}
-=== CRITICAL RULES — VIOLATIONS WILL INVALIDATE YOUR RESPONSE ===
-
-1. Use information from academic papers, patents, monographs, and botanical databases you know from training data. Citing published data is encouraged — this is NOT guessing.
-   Only write null when NO published source exists.
-   NEVER write "believed to be", "thought to be", "possibly", "likely", "speculated", "assumed", or "presumed".
-
-2. NEVER attribute discovery to plant SELLERS or NURSERIES unless they are the
-   VERIFIED original selector/discoverer with published evidence. These are SELLERS, not discoverers:
-   NSE Tropicals, Ecuagenera, LCA Plants, Aroid Greenhouses, Gabriella Plants,
-   Peace Love Happiness Club, Steve's Leaves, Logee's, etc.
-
-3. SOURCE PRIORITY (strict order):
-   a. External database results shown above (if any) — HIGHEST PRIORITY, do NOT contradict
-   b. Plant patent records (USPTO USPP) — very reliable for clones
-   c. Peer-reviewed academic papers (Aroideana, Phytotaxa, etc.)
-   d. Tissue culture laboratory records with published evidence
-   e. NOTHING ELSE is reliable for factual claims about origin.
-
-4. NEVER use information from: nursery product pages, Instagram, Reddit,
-   Facebook groups, Japanese blogs, Yahoo Auctions JP, Mercari JP.
-
-=== CLONE-SPECIFIC GUIDELINES ===
-- Focus on ORIGIN STORY: How was this clone discovered or selected?
-- Was it a natural mutation (sport), tissue culture mutation, or deliberate selection?
-- If it has a plant patent (USPP), cite the patent number and inventor.
-- Who discovered or first propagated this clone?
-- What makes this clone DISTINCT from the typical species form?
-- If it originated from tissue culture (e.g., Thai Constellation), note the laboratory/company.
-${hasExternalData ? "- The external data above has been verified from databases. Incorporate it into your description." : "- No external data was found. Research from your training data only, following strict rules above."}
-
-=== OUTPUT FORMAT ===
-Return ONLY valid JSON (no markdown):
-{
-  "origins": [
-    {
-      "source_tier": "${hasExternalData ? "B" : "C"} | adjust based on your confidence",
-      "source_name": "Name of source",
-      "source_url": "URL or empty string",
-      "description_en": "Factual English description (100-250 words). Focus on origin story, discoverer, and distinguishing traits.",
-      "description_jp": "日本語の完全な説明文 (100-250文字)。発見経緯・特徴に焦点。学名・人名・地名は英語のまま。",
-      "parentage": "Parent species or null",
-      "discovery_year": null,
-      "discoverer_or_breeder": "Name or null",
-      "native_region": "Where discovered or null",
-      "first_description": "Patent number or publication or null",
-      "confidence": 0.0
-    }
-  ],
-  "cultivar_summary_en": "One-sentence factual summary",
-  "cultivar_summary_jp": "事実の一文要約"
-}
-
-=== RULES ===
-- Return 1 origin only. Quality over quantity.
-- confidence: YOUR confidence this info is accurate (0.0-1.0). Be honest.
-${hasExternalData ? "- External data was found: set confidence higher (0.5-0.9) if it corroborates your knowledge." : "- No external data found: be conservative with confidence."}
-- If you truly cannot find reliable info, return confidence: 0.2 with tier "D".
-- description_jp MUST be a complete Japanese paragraph, not a stub.
-
-=== WRITING STYLE ===
-- Write for plant enthusiasts, not scientists. Keep it readable and engaging.
-- Even if origin is UNKNOWN, describe the clone's APPEARANCE (leaf shape, color, variegation pattern, growth habit).
-- Do NOT include specific size measurements. Sizes vary greatly between individuals.
-- For unknown origins, be CONCISE: "由来は不明。" then describe the plant itself.
-- 日本語: 自然で読みやすい文章。冗長な表現は避ける。
-
-=== MANDATORY WRITING RULES FOR JAPANESE TEXT ===
-CRITICAL: In ALL Japanese text fields, the following MUST be written in Latin/English alphabet. NEVER transliterate to katakana:
-- Species/cultivar names: Use Latin scientific names ONLY. Write "Anthurium crystallinum", NEVER katakana.
-- Person names: Use English alphabet ONLY. Write "John Banta", NEVER katakana.
-- Place/region names: Use English alphabet ONLY. Write "Florida", NEVER katakana.`;
-}
-
-// ============================================================
 // Build keyword research prompt for CLONE/Hybrid (allows community sources)
 // ============================================================
 function buildKeywordResearchPrompt(
@@ -1614,119 +1345,6 @@ CRITICAL: In ALL Japanese text fields:
 }
 
 // ============================================================
-// Build verification prompt for user-written CLONE/Hybrid origins
-// ============================================================
-function buildVerificationPrompt(
-  cultivarName: string,
-  genus: string,
-  plantType: string,
-  userText: string,
-  userSources: string[],
-  ext: ExternalData
-): string {
-  const externalContext = buildExternalDataContext(ext);
-  const sourcesBlock = userSources.length > 0
-    ? `\n=== USER-PROVIDED SOURCE LINKS ===\n${userSources.map((u, i) => `${i + 1}. ${u}`).join("\n")}\n`
-    : "\n(No source links provided by user)\n";
-
-  return `You are a botanical FACT-CHECKER verifying a user-written description of the ${plantType} cultivar "${cultivarName}" (genus: ${genus}).
-
-=== USER'S DESCRIPTION ===
-${userText}
-${sourcesBlock}${externalContext}
-=== YOUR TASK ===
-Cross-reference the user's claims against the external database results above and your own knowledge.
-Extract each factual claim from the user's text and determine if it can be verified.
-
-=== CRITICAL RULES ===
-1. Do NOT rewrite, improve, or modify the user's text. You are ONLY evaluating accuracy.
-2. Be fair: "unverifiable" does NOT mean "false". Community knowledge that cannot be formally confirmed should be rated honestly.
-3. If external data confirms a claim, cite the specific source.
-4. If external data contradicts a claim, flag it as a warning with the correct information.
-5. Include any reliable sources you discover during verification in found_sources.
-
-=== SOURCE RELIABILITY RANKING ===
-- academic: Peer-reviewed papers, taxonomic journals (Aroideana, Phytotaxa, etc.) → Tier A
-- database: Official databases (Wikidata, IPNI, USPTO patents, botanical garden records) → Tier B
-- community: Hobbyist publications, collector forums, nursery records with evidence → Tier C
-- unverifiable: No corroborating sources found → Tier D
-
-=== OUTPUT FORMAT ===
-Return ONLY valid JSON (no markdown):
-{
-  "verification_tier": "A|B|C|D",
-  "confidence": 0.0-1.0,
-  "claims_verified": [
-    {
-      "claim": "short description of the factual claim",
-      "status": "verified|partially_verified|unverifiable|contradicted",
-      "source": "what source verified or contradicted this (or empty string)"
-    }
-  ],
-  "source_quality": "academic|database|community|unverifiable",
-  "found_sources": [
-    {
-      "url": "https://...",
-      "label": "Source name (year)",
-      "reliability": "high|medium|low"
-    }
-  ],
-  "verification_summary_jp": "検証結果の1-2文要約（日本語）",
-  "verification_summary_en": "1-2 sentence verification summary",
-  "warnings": ["Any contradictions or red flags (empty array if none)"]
-}
-
-=== TIER ASSIGNMENT RULES ===
-- A: Key claims verified by academic papers or patent records
-- B: Key claims verified by official databases (Wikidata, institutional records)
-- C: Claims match community/collector knowledge but no formal verification
-- D: Claims cannot be verified or are contradicted by evidence
-- confidence: How confident you are in your verification assessment (0.0-1.0)`;
-}
-
-// ============================================================
-// Calculate trust from verification result
-// ============================================================
-function calculateVerificationTrust(
-  verificationTier: string,
-  confidence: number
-): number {
-  const tier = verificationTier || "D";
-  const tierInfo = TIER_CONFIG[tier] || TIER_CONFIG.D;
-  const conf = Math.max(0, Math.min(1, confidence || 0));
-  let trust = Math.round(tierInfo.base_min + (tierInfo.base_max - tierInfo.base_min) * conf);
-  trust = Math.max(tierInfo.base_min, Math.min(tierInfo.base_max, trust));
-  return trust;
-}
-
-// ============================================================
-// Enhanced trust calculation for external data
-// ============================================================
-function calculateEnhancedTrust(
-  ext: ExternalData,
-  aiTier: string,
-  aiConfidence: number
-): { tier: string; trust: number } {
-  // If academic papers found → bump to A tier
-  if (ext.papers.length > 0) {
-    const tierInfo = TIER_CONFIG.A;
-    const trust = Math.round(tierInfo.base_min + (tierInfo.base_max - tierInfo.base_min) * Math.max(aiConfidence, 0.3));
-    return { tier: "A", trust: Math.max(tierInfo.base_min, Math.min(tierInfo.base_max, trust)) };
-  }
-
-  // If Wikidata has parentage or breeder → bump to B tier minimum
-  if (ext.wikidata && (ext.wikidata.parentage || ext.wikidata.breeder)) {
-    const effectiveTier = aiTier === "A" ? "A" : "B";
-    const tierInfo = TIER_CONFIG[effectiveTier];
-    const trust = Math.round(tierInfo.base_min + (tierInfo.base_max - tierInfo.base_min) * Math.max(aiConfidence, 0.4));
-    return { tier: effectiveTier, trust: Math.max(tierInfo.base_min, Math.min(tierInfo.base_max, trust)) };
-  }
-
-  // No external data → use AI's own tier/confidence (existing logic)
-  return { tier: aiTier, trust: -1 }; // -1 signals: use existing calculation
-}
-
-// ============================================================
 // Main Handler
 // ============================================================
 serve(async (req: Request) => {
@@ -1765,7 +1383,8 @@ serve(async (req: Request) => {
       );
     }
 
-    const { cultivar_id, genus, cultivar_name, type, manual_origins, user_text, user_sources, preview, keywords, youtube_channels, llm, searches } = await req.json();
+    // manual_origins / user_text / user_sources are no longer read (2026-11-30): the AI never sees or rewrites a person's record
+    const { cultivar_id, genus, cultivar_name, type, preview, keywords, youtube_channels, llm, searches } = await req.json();
     _usageCultivar = cultivar_name || "";
     // engine: the Secret AI_MODEL ("openai" or a Claude model id); an admin may pick one per request (model comparison)
     const defaultLlm = Deno.env.get("AI_MODEL") || "openai";
@@ -1892,57 +1511,39 @@ serve(async (req: Request) => {
 
     // (this request was logged above, before the counts)
 
-    // ── manual_origins can replace existing origins wholesale, so only the
-    //    cultivar owner or an admin may supply them. The origin-contribution
-    //    flow never sends manual_origins (it uses the DB-preserve path). ──
-    if (manual_origins) {
-      if (!Array.isArray(manual_origins) || manual_origins.length > 50 ||
-          JSON.stringify(manual_origins).length > 100000) {
-        return new Response(
-          JSON.stringify({ error: "Invalid manual_origins payload" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (cultivar_id && !isAdmin) {
-        const { data: ownRow } = await serviceClient
-          .from("cultivars")
-          .select("user_id")
-          .eq("id", cultivar_id)
-          .single();
-        if (!ownRow || !ownRow.user_id || ownRow.user_id !== authUser.id) {
-          return new Response(
-            JSON.stringify({ error: "Permission denied: only the cultivar owner can supply manual_origins" }),
-            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-      }
-    }
-
-    // ── A run with cultivar_id rewrites that record's AI origins, so a non-admin may start one only
-    //    for a record that is theirs (registration), or one they added an origin to within the last
-    //    hour (the add-an-origin → AI check flow), and only under the record's own name. ──
-    if (cultivar_id && !preview && !isAdmin) {
-      const forbid = async (message: string) => {
+    // ── A run with cultivar_id adds one AI record to that entry. A non-admin may start one only for an entry
+    //    that is theirs (registration of a Clone posted without words), under the entry's own name.
+    //    (The old "added an origin within the hour" permission is gone: adding a record no longer starts the AI.) ──
+    let entryTags: string[] = [];
+    if (cultivar_id && !preview) {
+      const forbid = async (message: string, status = 403) => {
         if (logRow?.id) await serviceClient.from("research_origin_requests").delete().eq("id", logRow.id);
-        return new Response(JSON.stringify({ error: message }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ error: message }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       };
       const { data: target } = await serviceClient
         .from("cultivars")
-        .select("user_id, cultivar_name")
+        .select("user_id, cultivar_name, type, tags, origins")
         .eq("id", cultivar_id)
         .maybeSingle();
       if (!target || target.cultivar_name !== cultivar_name) {
         return await forbid("Permission denied: cultivar_id and cultivar_name do not match");
       }
-      if (!target.user_id || target.user_id !== authUser.id) {
-        const { count: appended } = await serviceClient
-          .from("origin_append_log")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", authUser.id)
-          .eq("cultivar_id", cultivar_id)
-          .gte("created_at", oneHourAgo);
-        if (!appended) {
-          return await forbid("Permission denied: only the cultivar owner, or someone who just added an origin, can start AI research");
+      entryTags = Array.isArray(target.tags) ? target.tags : [];
+      if (!isAdmin) {
+        if (!target.user_id || target.user_id !== authUser.id) {
+          return await forbid("Permission denied: only the entry's poster or an admin can start AI research");
+        }
+        if (String(target.type || "").toLowerCase() !== "clone") {
+          return await forbid("AI research on posting is for Clones only");
+        }
+        // safety valve: the entry already has a person's words (an old page still open, a second tap) → nothing to do
+        const hasPersonText = (Array.isArray(target.origins) ? target.origins : []).some((o: any) =>
+          o && typeof o === "object" && !o._type && String(o.body || "").trim() &&
+          (o.source_type === "manual" || o.provenance === "contributor" || o.provenance === "generated" || (o.author && o.author.isAI === false)));
+        if (hasPersonText) {
+          if (logRow?.id) await serviceClient.from("research_origin_requests").delete().eq("id", logRow.id);
+          return new Response(JSON.stringify({ success: false, reason: "has_person_record" }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
       }
     }
@@ -1972,28 +1573,6 @@ serve(async (req: Request) => {
     const openaiApiKey = Deno.env.get("OPENAI_API_KEY") || "";
     const youtubeApiKey = Deno.env.get("YOUTUBE_API_KEY") || "";
 
-    // Preserve non-AI origins (user-written, user-verified, manual)
-    // Priority: use manual_origins passed directly from frontend (avoids race condition)
-    // Fallback: fetch from DB for re-research scenarios (admin "AI再調査" button)
-    let preservedOrigins: any[] = [];
-    if (manual_origins && Array.isArray(manual_origins) && manual_origins.length > 0) {
-      preservedOrigins = manual_origins;
-      console.log(`[Preserved] Using ${preservedOrigins.length} origins passed from frontend`);
-    } else if (!preview) {
-      const { data: existingRow } = await supabase
-        .from("cultivars")
-        .select("origins")
-        .eq("id", cultivar_id)
-        .single();
-      // Keep all non-AI origins: manual, user_verified, and any user-written origins
-      preservedOrigins = (existingRow?.origins || []).filter(
-        (o: any) => o.source_type === "manual" || o.source_type === "user_verified" || (o.author && o.author.isAI === false)
-      );
-      if (preservedOrigins.length > 0) {
-        console.log(`[Preserved] Kept ${preservedOrigins.length} user origins from DB`);
-      }
-    }
-
     // Update status to researching (skip in preview mode)
     if (!preview) {
       await supabase
@@ -2013,71 +1592,14 @@ serve(async (req: Request) => {
     // ROUTE A: Species → POWO/IPNI direct lookup
     // ================================================================
     if (plantType === "species" && speciesName) {
-      console.log(`[Species] Querying botanical DBs for: ${parsed.genus} ${speciesName}`);
-      const botResult = await queryBotanicalDBs(parsed.genus, speciesName);
+      console.log(`[Species] Querying botanical DBs for: ${parsed.genus} ${speciesName}${parsed.infra ? " " + parsed.infra.rank + " " + parsed.infra.epithet : ""}`);
+      const botResult = await queryBotanicalDBs(parsed.genus, speciesName, parsed.infra);
 
       if (botResult) {
         researchSource = "ipni-powo";
 
-        // AI structured data: collector, collection_year, type_locality, known_habitats, notes
-        const structuredPrompt = buildSpeciesStructuredPrompt(botResult) + SEARCH_INSTRUCTIONS;
-        let aiStructured: any = null;
-        let speciesGrounding: { url: string; label: string }[] = [];
-
-        // LLM cascade: OpenAI w/ web search (primary) → Groq → Gemini (grounded, last resort)
-        if (openaiApiKey || _llm !== "openai") {
-          try {
-            console.log("[Structured] Trying OpenAI (web search)...");
-            const { text, sources: oSources } = await callOpenAI(
-              openaiApiKey,
-              "You are a botanical researcher. Return ONLY valid JSON, no markdown.",
-              structuredPrompt, 2000, true, "species-structured",
-              // the botanical databases already gave the protologue facts: one search for the rest, else three
-              _speciesSearches || (botResult.authors && botResult.publicationYear && botResult.nativeDistribution.length ? 1 : 3)
-            );
-            const parsed = extractJson(text);
-            if (parsed?.notes) {
-              aiStructured = parsed;
-              speciesGrounding = oSources.slice(0, 3);
-              console.log("[Structured] OpenAI OK");
-            }
-          } catch (e) {
-            console.log("[Structured] OpenAI FAILED:", String(e));
-          }
-        }
-
-        if (!aiStructured && groqApiKey) {
-          try {
-            console.log("[Structured] Trying Groq...");
-            const text = await callGroq(
-              groqApiKey, GROQ_MODEL,
-              "You are a botanical researcher. Return ONLY valid JSON, no markdown.",
-              structuredPrompt, 2000
-            );
-            const parsed = extractJson(text);
-            if (parsed?.notes) {
-              aiStructured = parsed;
-              console.log("[Structured] Groq OK");
-            }
-          } catch (e) {
-            console.log("[Structured] Groq FAILED:", String(e));
-          }
-        }
-
-        if (!aiStructured && geminiApiKey) {
-          try {
-            console.log("[Structured] Trying Gemini (grounded, last resort)...");
-            const { text, sources: gSources } = await callGemini(geminiApiKey, structuredPrompt, 2048, true);
-            const parsed = extractJson(text);
-            if (parsed?.notes) {
-              aiStructured = parsed;
-              speciesGrounding = gSources.slice(0, 3);
-              console.log("[Structured] Gemini OK");
-            }
-          } catch (e) {
-            console.log("[Structured] Gemini FAILED:", String(e));
-          }
-        }
+        // Database values only (はれ 11-30): no web-search AI is mixed into a name the databases know.
+        // A field the databases do not give stays 不明 / empty, and the only source links are the database pages.
 
         // Build body text from structured data for backward compatibility
         const dist = botResult.nativeDistribution.join(", ");
@@ -2091,10 +1613,6 @@ serve(async (req: Request) => {
           .replace(/(?:^|,|\s)\s*(?:figs?|t|tab|pl)\.?(?:\s*[\d,\s-]+)?$/i, "").replace(/,\s*(\d)/, " $1").replace(/\s*\.\s*$/, "").trim();
         const ipniCollectorForBody = botResult.collectorTeam ? botResult.collectorTeam.replace(/\s+\d+$/, "") : "";
         const ipniLocalityForBody = botResult.typeLocality && botResult.typeLocality !== "sine loc." ? botResult.typeLocality : "";
-        // The web-search model sometimes leaves markdown citations "([ipni.org](https://…))" in prose — the links live in sources
-        const stripMd = (t: string) => String(t || "").replace(/\s*\(\[[^\]]*\]\([^)]*\)\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim();
-        const aiNotesJp = stripMd(aiStructured?.notes);
-        const aiNotesEn = stripMd(aiStructured?.notes_en);
         let bodyJp = `${botResult.name} は ${botResult.publicationYear ? botResult.publicationYear + " 年、" : ""}${botResult.authors} が${pubClean ? " " + pubClean + " で" : ""}記載した。`;
         // type locality and distribution with the same value are said once (BOARD 10-07 T70)
         let locJp = "";
@@ -2109,13 +1627,11 @@ serve(async (req: Request) => {
         else if (locJp) bodyJp += `タイプ産地は${locJp}。`;
         if (ipniCollectorForBody) bodyJp += `採集者は ${ipniCollectorForBody}${botResult.collectionDate ? "（" + botResult.collectionDate.replace(/^.*?(\d{4}).*$/, "$1") + " 年採集）" : ""}。`;
         if (dist && !sameRange) bodyJp += `分布は${distJp}。`;
-        if (aiNotesJp) bodyJp += aiNotesJp;
         let bodyEn = `${botResult.name} was described by ${botResult.authors}${botResult.publicationYear ? " in " + botResult.publicationYear : ""}${pubClean ? " in " + pubClean : ""}.`;
         if (sameRange) bodyEn += ` Type locality and distribution: ${ipniLocalityForBody}.`;
         else if (ipniLocalityForBody) bodyEn += ` Type locality: ${ipniLocalityForBody}.`;
         if (ipniCollectorForBody) bodyEn += ` Collected by ${ipniCollectorForBody}${botResult.collectionDate ? " (" + botResult.collectionDate.replace(/^.*?(\d{4}).*$/, "$1") + ")" : ""}.`;
         if (dist && !sameRange) bodyEn += ` Distribution: ${dist}.`;
-        if (aiNotesEn) bodyEn += " " + aiNotesEn;
 
         const tierInfo = TIER_CONFIG.S;
         const ipniId = botResult.fqId.replace("urn:lsid:ipni.org:names:", "");
@@ -2150,8 +1666,6 @@ serve(async (req: Request) => {
             ? `${botResult.authors}, ${pubClean}${botResult.publicationYear ? " (" + botResult.publicationYear + ")" : ""}`
             : `${botResult.authors}${botResult.publicationYear ? " (" + botResult.publicationYear + ")" : ""}`,
           structured: (() => {
-            // Helper: treat "不明" as empty so fallback chain works
-            const known = (v: any) => v && v !== "不明" ? v : "";
             const ipniCollector = botResult.collectorTeam ? botResult.collectorTeam.replace(/\s+\d+$/, "") : "";
             const ipniLocality = botResult.typeLocality && botResult.typeLocality !== "sine loc." ? botResult.typeLocality : "";
             return {
@@ -2164,12 +1678,12 @@ serve(async (req: Request) => {
                 const m = String(botResult.collectionDate || "").match(/\b(\d{4})\b/);
                 return ipniCollector && m ? parseInt(m[1]) : null;
               })(),
-              // type locality: type data first; an AI value is accepted only because the prompt requires a cited protologue quote
-              type_locality: ipniLocality || known(aiStructured?.type_locality) || null,
+              // type locality: IPNI type-specimen data only
+              type_locality: ipniLocality || null,
               // distribution: POWO native only
               known_habitats: dist || null,
               notes: "",
-              citation_links: [...dbLinks, ...speciesGrounding.filter((g) => !dbLinks.some((d) => d.url === g.url))],
+              citation_links: [...dbLinks],
             };
           })(),
           author: {
@@ -2177,7 +1691,7 @@ serve(async (req: Request) => {
             isAI: true,
             date: new Date().toISOString().split("T")[0],
           },
-          sources: [...dbLinks, ...speciesGrounding.filter((g) => !dbLinks.some((d) => d.url === g.url))],
+          sources: [...dbLinks],
           votes: { agree: 0, disagree: 0 },
           verified: true,
         });
@@ -2187,22 +1701,19 @@ serve(async (req: Request) => {
     }
 
     // ================================================================
-    // ROUTE B: CLONE/Hybrid → AI VERIFICATION of user text
-    //          Species not found → AI generation (legacy)
+    // ROUTE B: Clone/Hybrid → research from the name (one AI record; no verification of anyone's text)
+    //          Species not in the databases (sp. / aff. / cf. …) → undescribed-species research
     // ================================================================
     if (originEntries.length === 0) {
       const epithetMatch = cultivar_name.match(/'([^']+)'/);
       const cultivarEpithet = epithetMatch ? epithetMatch[1] : cultivar_name.split(/\s+/).slice(1).join(" ");
       const effectiveGenus = genus || parsed.genus;
 
-      // ---- CLONE/Hybrid: Keyword research or verify user text ----
+      // ---- Clone/Hybrid: research from the name, with the admin's keywords / channels as hints ----
       if (plantType === "hybrid" || plantType === "clone") {
-        // Keyword research mode: use research prompts with optional keywords as hints
-        // Also triggers when no user_text and no keywords (pure name-based research)
         const keywordsText = (keywords || "").trim();
         const hasYtChannels = Array.isArray(youtube_channels) && youtube_channels.length > 0;
-        const useKeywordResearch = keywordsText || hasYtChannels || (!user_text && !preservedOrigins.some((o: any) => o.source_type === "manual" || (o.author && o.author.isAI === false)));
-        if (useKeywordResearch) {
+        {
           console.log(`[KeywordResearch] Researching ${plantType}: ${cultivar_name} with keywords: ${keywordsText || '(none, name-based)'}`);
 
           // Gather external data + YouTube in parallel
@@ -2226,7 +1737,11 @@ serve(async (req: Request) => {
           }
 
           // Build keyword research prompt — allows community/SNS sources for clone/hybrid
-          const researchPrompt = buildKeywordResearchPrompt(cultivar_name, effectiveGenus, plantType, keywordsText, externalData) + youtubeContext + SEARCH_INSTRUCTIONS;
+          // a Clone the poster marked as a selection of the species itself (tag parentage:species)
+          const parentageContext = plantType === "clone" && entryTags.includes("parentage:species")
+            ? `\n=== PARENTAGE ===\nThe poster marked this clone as a selected individual of the species itself, not a hybrid. Do not invent hybrid parents. The species' own description (author, year) may be used as background, but report the clone's own origin (who selected or named it, where, when).\n`
+            : "";
+          const researchPrompt = buildKeywordResearchPrompt(cultivar_name, effectiveGenus, plantType, keywordsText, externalData) + youtubeContext + parentageContext + SEARCH_INSTRUCTIONS;
 
           let researchResult: any = null;
           let researchGrounding: { url: string; label: string }[] = [];
@@ -2355,307 +1870,9 @@ serve(async (req: Request) => {
               });
             }
           }
-        } else {
-        // Resolve user text: prefer passed user_text, fallback to DB manual origins
-        let effectiveUserText = (user_text || "").trim();
-        let effectiveUserSources: string[] = Array.isArray(user_sources) ? user_sources.filter(Boolean) : [];
-
-        if (!effectiveUserText) {
-          // Try to find user text from manual_origins or DB
-          const userOrigin = preservedOrigins.find(
-            (o: any) => o.source_type === "user_verified" || o.source_type === "manual" || (o.author && o.author.isAI === false)
-          );
-          if (userOrigin) {
-            effectiveUserText = userOrigin.body || "";
-            effectiveUserSources = (userOrigin.sources || []).map((s: any) => s.url || s.text || "").filter(Boolean);
-          }
         }
 
-        if (!effectiveUserText) {
-          // No user text available — skip AI, just mark completed
-          console.log(`[Verify] No user text for ${plantType} "${cultivar_name}", skipping verification`);
-          researchSource = "none";
-        } else {
-          console.log(`[Verify] Verifying user text for ${plantType}: ${cultivar_name} (${effectiveUserText.length} chars)`);
-
-          // Gather external data for cross-referencing
-          let externalData: ExternalData = { wikidata: null, papers: [] };
-          console.log(`[Verify] Gathering external data for ${plantType}: ${effectiveGenus} ${cultivarEpithet}`);
-          externalData = await gatherExternalData(effectiveGenus, cultivarEpithet);
-          const hasWd = externalData.wikidata ? "yes" : "no";
-          const paperCount = externalData.papers.length;
-          console.log(`[Verify] External data: wikidata=${hasWd}, papers=${paperCount}`);
-
-          // Build verification prompt
-          const verifyPrompt = buildVerificationPrompt(
-            cultivar_name, effectiveGenus, plantType,
-            effectiveUserText, effectiveUserSources, externalData
-          );
-
-          let verifyResult: any = null;
-          let verifyGrounding: { url: string; label: string }[] = [];
-
-          // LLM cascade for verification (primary model gets live web search)
-          if (openaiApiKey || _llm !== "openai") {
-            try {
-              console.log("[Verify] Trying OpenAI (web search)...");
-              const { text, sources: oSources } = await callOpenAI(
-                openaiApiKey,
-                "You are a botanical fact-checker. Respond ONLY with valid JSON, no markdown.",
-                verifyPrompt + SEARCH_INSTRUCTIONS, 3000, true, "verify", 3
-              );
-              verifyResult = extractJson(text);
-              if (verifyResult?.verification_tier) {
-                researchSource = "openai-verify-web";
-                verifyGrounding = oSources.slice(0, 5);
-                console.log(`[Verify] OpenAI OK: tier=${verifyResult.verification_tier}`);
-              } else {
-                verifyResult = null;
-              }
-            } catch (e) {
-              console.log("[Verify] OpenAI failed:", String(e));
-            }
-          }
-
-          if (!verifyResult && groqApiKey) {
-            try {
-              console.log("[Verify] Trying Groq...");
-              const text = await callGroq(
-                groqApiKey, GROQ_MODEL,
-                "You are a botanical fact-checker. Respond ONLY with valid JSON, no markdown.",
-                verifyPrompt, 3000
-              );
-              verifyResult = extractJson(text);
-              if (verifyResult?.verification_tier) {
-                researchSource = "groq-verify";
-                console.log(`[Verify] Groq OK: tier=${verifyResult.verification_tier}`);
-              }
-            } catch (e) {
-              console.log("[Verify] Groq failed:", String(e));
-            }
-          }
-
-          if (!verifyResult && geminiApiKey) {
-            try {
-              console.log("[Verify] Trying Gemini (grounded)...");
-              const { text, sources: gSources } = await callGemini(geminiApiKey, verifyPrompt + SEARCH_INSTRUCTIONS, 3000, true);
-              verifyResult = extractJson(text);
-              if (verifyResult?.verification_tier) {
-                researchSource = "gemini-verify-grounded";
-                verifyGrounding = gSources.slice(0, 5);
-                console.log(`[Verify] Gemini OK: tier=${verifyResult.verification_tier}`);
-              } else {
-                verifyResult = null;
-              }
-            } catch (e) {
-              console.log("[Verify] Gemini failed:", String(e));
-            }
-          }
-
-          // Build verified origin entry
-          if (verifyResult?.verification_tier) {
-            const vTier = verifyResult.verification_tier || "D";
-            const vConf = Math.max(0, Math.min(1, verifyResult.confidence || 0));
-            const trust = calculateVerificationTrust(vTier, vConf);
-            const tierInfo = TIER_CONFIG[vTier] || TIER_CONFIG.D;
-
-            let trustClass = "trust--low";
-            if (trust >= 70) trustClass = "trust--high";
-            else if (trust >= 40) trustClass = "trust--mid";
-
-            // Build sources: user sources + AI-found sources + grounded search pages + external DB sources
-            const sourcesArr: any[] = effectiveUserSources.map(u => ({ url: u, label: u }));
-            const foundSources = verifyResult.found_sources || [];
-            for (const fs of foundSources) {
-              if (fs.url) sourcesArr.push({ url: fs.url, label: fs.label || fs.url });
-            }
-            for (const gs of verifyGrounding) {
-              sourcesArr.push(gs);
-            }
-            if (externalData.wikidata) {
-              sourcesArr.push({ url: externalData.wikidata.wikidataUrl, label: "Wikidata" });
-            }
-            for (const paper of externalData.papers) {
-              sourcesArr.push({ url: `https://doi.org/${paper.doi}`, label: `${paper.journal} (${paper.year})` });
-            }
-
-            // Extract structured data for clone/hybrid/seedling
-            let cultivarStructured: any = null;
-            const structPrompt = buildCultivarStructuredPrompt(
-              cultivar_name, effectiveGenus, plantType, effectiveUserText, verifyResult
-            );
-
-            // LLM cascade for structured extraction
-            if (openaiApiKey || _llm !== "openai") {
-              try {
-                console.log("[CultivarStructured] Trying OpenAI...");
-                const { text } = await callOpenAI(
-                  openaiApiKey,
-                  "You are a botanical researcher. Return ONLY valid JSON, no markdown.",
-                  structPrompt, 2000, false, "cultivar-structured"
-                );
-                cultivarStructured = extractJson(text);
-                if (cultivarStructured) console.log("[CultivarStructured] OpenAI OK");
-              } catch (e) {
-                console.log("[CultivarStructured] OpenAI FAILED:", String(e));
-              }
-            }
-            if (!cultivarStructured && groqApiKey) {
-              try {
-                console.log("[CultivarStructured] Trying Groq...");
-                const text = await callGroq(
-                  groqApiKey, GROQ_MODEL,
-                  "You are a botanical researcher. Return ONLY valid JSON, no markdown.",
-                  structPrompt, 2000
-                );
-                cultivarStructured = extractJson(text);
-                if (cultivarStructured) console.log("[CultivarStructured] Groq OK");
-              } catch (e) {
-                console.log("[CultivarStructured] Groq FAILED:", String(e));
-              }
-            }
-            if (!cultivarStructured && geminiApiKey) {
-              try {
-                console.log("[CultivarStructured] Trying Gemini...");
-                const { text } = await callGemini(geminiApiKey, structPrompt);
-                cultivarStructured = extractJson(text);
-                if (cultivarStructured) console.log("[CultivarStructured] Gemini OK");
-              } catch (e) {
-                console.log("[CultivarStructured] Gemini FAILED:", String(e));
-              }
-            }
-
-            // Build structured object from AI result
-            const cs = cultivarStructured || {};
-            const structuredObj: any = { origin_type: plantType };
-            // the body below is the person's words; these fields are the AI's reading of it, marked as such
-            // (board 9: AI values carry their own provenance; an unknown is empty, never the string 不明)
-            const realVal = (v: any) => (v && v !== "不明" ? v : null);
-            if (plantType === "clone") {
-              structuredObj.namer = realVal(cs.namer);
-              structuredObj.naming_year = cs.naming_year || null;
-            } else if (plantType === "hybrid") {
-              structuredObj.breeder = realVal(cs.breeder);
-              structuredObj.naming_year = cs.naming_year || null;
-            } else if (plantType === "seedling") {
-              structuredObj.breeder = realVal(cs.breeder);
-              structuredObj.sowing_date = cs.sowing_date || null;
-            }
-            if (cs.formula && (cs.formula.parentA || cs.formula.parentB)) {
-              structuredObj.formula = {
-                parentA: cs.formula.parentA || "",
-                parentB: cs.formula.parentB || "",
-              };
-            }
-            // notes are the AI's own summary when it gives one; the person's text is the body and is not copied here
-            structuredObj.notes = realVal(cs.notes);
-            structuredObj.ai_draft_fields = ["namer", "breeder", "naming_year", "sowing_date", "formula", "notes"].filter((f) => structuredObj[f] != null);
-            structuredObj.citation_links = sourcesArr
-              .filter((s: any) => s.url)
-              .map((s: any) => ({ url: s.url, label: s.label || s.url }));
-
-            originEntries.push({
-              body: effectiveUserText,
-              body_en: cs.notes_en || "",
-              body_en_by: cs.notes_en ? "ai" : undefined,
-              trust,
-              trustClass,
-              source_type: "ai_verified",
-              source_tier: vTier,
-              source_tier_label_en: tierInfo.label_en,
-              source_tier_label_jp: tierInfo.label_jp,
-              source_name: "",
-              source_url: "",
-              source_language: "ja",
-              parentage: structuredObj.formula
-                ? `${structuredObj.formula.parentA} × ${structuredObj.formula.parentB}`
-                : null,
-              discovery_year: structuredObj.naming_year || null,
-              discoverer_or_breeder: structuredObj.namer || structuredObj.breeder || null,
-              native_region: null,
-              first_description: null,
-              structured: structuredObj,
-              verification: {
-                claims: verifyResult.claims_verified || [],
-                summary_jp: verifyResult.verification_summary_jp || "",
-                summary_en: verifyResult.verification_summary_en || "",
-                warnings: verifyResult.warnings || [],
-                source_quality: verifyResult.source_quality || "unverifiable",
-                found_sources: foundSources,
-                verified_at: new Date().toISOString(),
-              },
-              author: {
-                name: "User",
-                isAI: false,
-                date: new Date().toISOString().split("T")[0],
-              },
-              sources: sourcesArr,
-              votes: { agree: 0, disagree: 0 },
-              verified: false,
-            });
-          } else {
-            // Verification LLM failed — save user text without verification
-            console.log("[Verify] All LLMs failed, saving user text without verification");
-            const tierInfo = TIER_CONFIG.D;
-            const fallbackStructured: any = { origin_type: plantType };
-            if (plantType === "clone") {
-              fallbackStructured.namer = null;
-              fallbackStructured.naming_year = null;
-            } else if (plantType === "hybrid") {
-              fallbackStructured.breeder = null;
-              fallbackStructured.naming_year = null;
-            } else if (plantType === "seedling") {
-              fallbackStructured.breeder = null;
-              fallbackStructured.sowing_date = null;
-            }
-            fallbackStructured.notes = null;
-            fallbackStructured.citation_links = effectiveUserSources
-              .filter(Boolean)
-              .map(u => ({ url: u, label: u }));
-
-            originEntries.push({
-              body: effectiveUserText,
-              body_en: "",
-              trust: 20,
-              trustClass: "trust--low",
-              source_type: "ai_fallback",
-              source_tier: "D",
-              source_tier_label_en: tierInfo.label_en,
-              source_tier_label_jp: tierInfo.label_jp,
-              source_name: "",
-              source_url: "",
-              source_language: "ja",
-              parentage: null,
-              discovery_year: null,
-              discoverer_or_breeder: null,
-              native_region: null,
-              first_description: null,
-              structured: fallbackStructured,
-              author: {
-                name: "User",
-                isAI: false,
-                date: new Date().toISOString().split("T")[0],
-              },
-              sources: effectiveUserSources.map(u => ({ url: u, label: u })),
-              votes: { agree: 0, disagree: 0 },
-              verified: false,
-            });
-          }
-        }
-
-        // Remove preserved origins that have the same source_type as new AI entries
-        // to avoid exact duplicates, but keep user-originated origins (user_verified, manual)
-        if (originEntries.length > 0) {
-          const aiSourceTypes = new Set(originEntries.map((o: any) => o.source_type));
-          const before = preservedOrigins.length;
-          preservedOrigins = preservedOrigins.filter((o: any) => !aiSourceTypes.has(o.source_type));
-          if (before !== preservedOrigins.length) {
-            console.log(`[Verify] Removed ${before - preservedOrigins.length} duplicate origins, kept ${preservedOrigins.length}`);
-          }
-        }
-        } // end of keyword-research else (verification path)
-
-      // ---- Species fallback: AI generation (unchanged) ----
+      // ---- Species not in the databases: undescribed-species research (search only, no database values mixed in) ----
       } else {
         console.log(`[Research] AI research for: ${cultivar_name} (type: ${plantType})`);
 
@@ -2821,64 +2038,11 @@ serve(async (req: Request) => {
       }
     }
 
-    // ================================================================
-    // If no origins found at all, create a placeholder
-    // ================================================================
-    if (originEntries.length === 0) {
-      const tierInfo = TIER_CONFIG.D;
-      const placeholderBodyJp = `${cultivar_name}の由来は不明です。正確な作出者・交配親についての学術的な記録は確認されていません。`;
-      originEntries.push({
-        body: placeholderBodyJp,
-        body_en: `The origin of ${cultivar_name} is unknown. No academic records confirming the creator or parentage have been verified.`,
-        trust: 20,
-        trustClass: "trust--low",
-        source_type: "none",
-        source_tier: "D",
-        source_tier_label_en: tierInfo.label_en,
-        source_tier_label_jp: tierInfo.label_jp,
-        source_name: "No source available",
-        source_url: "",
-        source_language: "en",
-        parentage: null,
-        discovery_year: null,
-        discoverer_or_breeder: null,
-        native_region: null,
-        first_description: null,
-        structured: (function() {
-          const pt = plantType || "species";
-          const base: any = { origin_type: pt, notes: pt === "species" ? "" : placeholderBodyJp, citation_links: [] };
-          if (pt === "species") {
-            base.author_name = "不明"; base.publication_year = null;
-            base.collector = "不明"; base.collection_year = null;
-            base.type_locality = "不明"; base.known_habitats = "不明";
-          } else if (pt === "clone") {
-            base.namer = "不明"; base.naming_year = null;
-          } else if (pt === "hybrid") {
-            base.breeder = "不明"; base.naming_year = null;
-          } else if (pt === "seedling") {
-            base.breeder = "不明"; base.sowing_date = null;
-          }
-          return base;
-        })(),
-        author: {
-          name: "System",
-          isAI: true,
-          date: new Date().toISOString().split("T")[0],
-        },
-        sources: [],
-        votes: { agree: 0, disagree: 0 },
-        verified: false,
-      });
-    }
-
-    // Merge: AI origins + preserved manual origins
-    originEntries = [...originEntries, ...preservedOrigins];
-
-    // Sort by trust descending
+    // Nothing found → nothing is added (decision C). The best account found is the AI's one record.
     originEntries.sort((a, b) => b.trust - a.trust);
 
     // ================================================================
-    // Update database (AI origins + preserved manual origins)
+    // Save: one AI record, added at the end (append_ai_origin); a person's records are never touched
     // ================================================================
     const bestTrust = originEntries[0]?.trust || 0;
 
@@ -2897,19 +2061,31 @@ serve(async (req: Request) => {
       );
     }
 
-    const { error: updateError } = await supabase
-      .from("cultivars")
-      .update({
-        origins: originEntries,
-        ai_status: "completed",
-        ai_research_data: {
-          research_source: researchSource,
-          origins_count: originEntries.length,
-          best_trust: bestTrust,
-          researched_at: new Date().toISOString(),
-        },
-      })
-      .eq("id", cultivar_id);
+    const modelName = _llm === "openai" ? OPENAI_MODEL : _llm;
+    const best = originEntries[0] || null;
+    let updateError: any = null;
+    if (best) {
+      const aiRecord: any = { ...best, author: { isAI: true, name: "AI", date: new Date().toISOString().split("T")[0] }, provenance: "ai" };
+      delete aiRecord.verified;
+      const { data: appended, error: appendError } = await supabase.rpc("append_ai_origin", { p_cultivar_id: cultivar_id, p_origin: aiRecord });
+      if (appendError || !appended?.success) updateError = appendError || appended;
+    }
+    if (!updateError) {
+      const { error } = await supabase
+        .from("cultivars")
+        .update({
+          ai_status: "completed",
+          ai_research_data: {
+            research_source: researchSource,
+            model: modelName,
+            origins_count: best ? 1 : 0,
+            best_trust: bestTrust,
+            researched_at: new Date().toISOString(),
+          },
+        })
+        .eq("id", cultivar_id);
+      updateError = error;
+    }
 
     if (updateError) {
       console.error("DB update error:", updateError);
@@ -2929,12 +2105,10 @@ serve(async (req: Request) => {
       JSON.stringify({
         success: true,
         cultivar_id,
-        origins_count: originEntries.length,
+        origins_count: best ? 1 : 0,
         best_trust: bestTrust,
         research_source: researchSource,
         ai_status: "completed",
-        debug_body_length: originEntries[0]?.body?.length || 0,
-        debug_has_fallback: (originEntries[0]?.body || "").includes("サトイモ科"),
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

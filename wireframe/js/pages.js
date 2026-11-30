@@ -893,11 +893,14 @@ function renderTierBadge(tier, name, labelJp) {
   return h;
 }
 
-function renderVoteButtons(i, votes) {
+// a vote goes to the record by its id (由来モデル 11-30); data-origin-idx is the record's place in the stored list,
+// kept only for a record that has no id yet
+function renderVoteButtons(rawIdx, votes, originId) {
   var agreeCount = votes ? votes.agree : 0;
   var disagreeCount = votes ? votes.disagree : 0;
-  var h = '<button class="vote-btn" data-origin-idx="' + i + '" data-vote="agree" aria-label="' + t('vote_agree') + ' (' + agreeCount + ')">' + escHtml(t('vote_word_agree')) + (agreeCount > 0 ? ' <span class="vote-btn__badge">' + agreeCount + '</span>' : '') + '</button>';
-  h += '<button class="vote-btn vote-btn--down" data-origin-idx="' + i + '" data-vote="disagree" aria-label="' + t('vote_disagree') + ' (' + disagreeCount + ')">' + escHtml(t('vote_word_disagree')) + (disagreeCount > 0 ? ' <span class="vote-btn__badge">' + disagreeCount + '</span>' : '') + '</button>';
+  var ref = (originId ? ' data-origin-id="' + escHtml(String(originId)) + '"' : '') + ' data-origin-idx="' + rawIdx + '"';
+  var h = '<button class="vote-btn"' + ref + ' data-vote="agree" aria-label="' + t('vote_agree') + ' (' + agreeCount + ')">' + escHtml(t('vote_word_agree')) + (agreeCount > 0 ? ' <span class="vote-btn__badge">' + agreeCount + '</span>' : '') + '</button>';
+  h += '<button class="vote-btn vote-btn--down"' + ref + ' data-vote="disagree" aria-label="' + t('vote_disagree') + ' (' + disagreeCount + ')">' + escHtml(t('vote_word_disagree')) + (disagreeCount > 0 ? ' <span class="vote-btn__badge">' + disagreeCount + '</span>' : '') + '</button>';
   return h;
 }
 
@@ -1110,8 +1113,14 @@ function renderOriginsInner(cultivarName, container) {
     if (originsHead) originsHead.style.display = 'none';
     return;
   }
+  // while the AI looks the name up (a Clone posted without words), the page says so under the records (11-30)
+  var researchingHtml = '';
+  if (data && (data._aiStatus === 'researching' || data._aiStatus === 'pending')) {
+    var upd = data._updatedAt ? new Date(data._updatedAt).getTime() : 0;
+    if (!upd || Date.now() - upd < 72 * 3600 * 1000) researchingHtml = '<p class="record__researching mono">' + escHtml(t('gate_title_researching')) + '</p>';
+  }
   if (!data || !data.origins || data.origins.length === 0) {
-    container.innerHTML = '<div class="text-center text-muted p-xl">' + t('no_origin_data') + '</div>';
+    container.innerHTML = researchingHtml || '<div class="text-center text-muted p-xl">' + t('no_origin_data') + '</div>';
     if (data && data.formula) {
       container.innerHTML = buildFormulaHtml(data, isSeedling, _sb) + container.innerHTML;
     }
@@ -1128,13 +1137,10 @@ function renderOriginsInner(cultivarName, container) {
     return String(text || '').split(/\n\s*\n/).map(function(p) { return p.trim(); }).filter(Boolean)
       .map(function(p) { return '<p>' + italicizeSciNames(escHtml(p)).replace(/\n/g, '<br>') + '</p>'; }).join('');
   }
-  var seenBodies = {};
   origins.forEach(function(origin, i) {
     // the cross formula is drawn above; a record with no words, fields or sources is not drawn (board 11)
     if (!origin || origin._type === 'formula') return;
-    var bodyKey = String(origin.body || '').replace(/\s+/g, ' ').trim();
-    var dupOfEarlier = bodyKey.length > 20 && seenBodies[bodyKey];
-    if (bodyKey.length > 20) seenBodies[bodyKey] = true;
+    var rawIdx = data.origins.indexOf(origin);
     if (!String(origin.body || '').trim() && !String(origin.body_en || '').trim() && !origin.structured && !(origin.sources || []).length) return;
     var rh = '';
     var trustNum = Math.max(0, Math.min(100, parseInt(origin.trust, 10) || 0));
@@ -1161,7 +1167,7 @@ function renderOriginsInner(cultivarName, container) {
       var metaParts = meta.map(escHtml);
       if (metaHtml.length) metaParts.splice(meta[0] && /^(出典|Source) /.test(meta[0]) ? 1 : 0, 0, metaHtml[0]);
       rh += '<span class="record__meta">' + metaParts.join(' · ') + '</span>';
-      if (hasSources) rh += '<span class="record__trust ' + getTrustClass(trustNum) + '" data-trust-idx="' + i + '">' + trustNum + '%</span>';
+      if (hasSources) rh += '<span class="record__trust ' + getTrustClass(trustNum) + '" data-trust-idx="' + rawIdx + '">' + trustNum + '%</span>';
       if (recDate) rh += '<span class="record__date num">' + escHtml(recDate) + '</span>';
       rh += '</header>';
     }
@@ -1178,32 +1184,6 @@ function renderOriginsInner(cultivarName, container) {
     } else if (origin.structured) {
       rh += '<div class="record__body record__body--fields">' + renderStructuredOrigin(origin.structured) + '</div>';
     }
-    // Verification details (AI-verified records only; a contributor's own record carries no AI verdict)
-    if (origin.source_type === 'user_verified' && origin.verification && !isUser) {
-      var v = origin.verification;
-      var vid = 'verify-detail-' + i;
-      rh += '<div class="verification-details">';
-      rh += '<button class="verification-toggle mono" onclick="document.getElementById(\'' + vid + '\').classList.toggle(\'d-none\');">' + (currentLang === 'en' ? 'Verification' : '検証詳細') + '</button>';
-      rh += '<div id="' + vid + '" class="variation-detail d-none">';
-      if (v.summary_jp) rh += '<div class="text-sm variation-summary">' + escHtml(v.summary_jp) + '</div>';
-      // a claim backed only by the model's own knowledge (no URL) is not shown as checked (board 17 T224)
-      var claimsWithUrl = (v.claims || []).filter(function(c) { return c && /https?:\/\//.test(String(c.source || '')); });
-      if (claimsWithUrl.length > 0) {
-        claimsWithUrl.forEach(function(c) {
-          var si = '?', sc = 'claim--unverifiable';
-          if (c.status === 'verified') { si = '\u2713'; sc = 'claim--verified'; }
-          else if (c.status === 'partially_verified') { si = '~'; sc = 'claim--partial'; }
-          else if (c.status === 'contradicted') { si = '!'; sc = 'claim--contradicted'; }
-          rh += '<div class="claim ' + sc + '">' + si + ' ' + escHtml(c.claim);
-          if (c.source) rh += ' <span class="text-gray text-xs">(' + escHtml(c.source) + ')</span>';
-          rh += '</div>';
-        });
-      }
-      if (v.warnings && v.warnings.length > 0) {
-        v.warnings.forEach(function(w) { rh += '<div class="verification-warnings">' + escHtml(w) + '</div>'; });
-      }
-      rh += '</div></div>';
-    }
     // Sources: one mono label, then the links
     var srcHtml = '';
     srcList.forEach(function(src) {
@@ -1219,19 +1199,17 @@ function renderOriginsInner(cultivarName, container) {
     // Footer: who recorded it and when · votes (正確 / 疑問)
     var whoHtml = isDb ? 'IPNI / Kew' : (origin.author && origin.author.isAI ? escHtml(origin.author.name || 'AI') : recordWriterHtml(recordWriter(origin, data)));
     rh += '<footer class="record__foot mono"><span>' + (isSeedling ? whoHtml + (origin.author && origin.author.date ? ' · ' + escHtml(String(origin.author.date).slice(0, 10).replace(/-/g, '.')) : '') : '') + '</span>';
-    rh += '<span class="vote-group">' + renderVoteButtons(i, origin.votes) + '</span></footer>';
+    rh += '<span class="vote-group">' + renderVoteButtons(rawIdx, origin.votes, origin.id) + '</span></footer>';
     rh += '</article>';
     // AI text without a citable source and low trust is a draft: folded, not a record
-    if (dupOfEarlier) {
-      html += '<details class="record record--draft"><summary class="mono">' + (currentLang === 'en' ? 'The same text once more (folded)' : '同じ本文の記録がもう 1 件あります（畳んでいます）') + '</summary>' + rh.replace('class="record"', 'class="record record__inner"') + '</details>';
-    } else if (window.RecordGate && window.RecordGate.isDraft(origin) && !(data && data._verifiedAt)) {
+    if (window.RecordGate && window.RecordGate.isDraft(origin) && !(data && data._verifiedAt)) {
       html += '<details class="record record--draft"><summary class="mono">' + t('draft_label').replace('{n}', trustNum) + '</summary>' + rh.replace('class="record"', 'class="record record__inner"') + '</details>';
     } else {
       html += rh;
     }
   });
 
-  container.innerHTML = html;
+  container.innerHTML = html + researchingHtml;
   container.setAttribute('data-records-for', cultivarName);
   if (window.linkGlossaryTerms) window.linkGlossaryTerms(container);
   loadRecordWriters(origins, data, function() {
@@ -2118,7 +2096,7 @@ document.addEventListener('keydown', function(e) {
     }).catch(function(err) {
       editBtn.disabled = false;
       editBtn.style.opacity = '';
-      showToast(err.message || '検証エラー', true);
+      showToast(err.message || '確認できませんでした', true);
     });
   });
 })();
