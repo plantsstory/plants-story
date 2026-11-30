@@ -12,7 +12,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261130d">
+  <link rel="stylesheet" href="css/admin.css?v=20261130e">
+  <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
+  <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/record-gate.js?v=20261127b"></script>
   <script src="js/entry-meta.js?v=20261127b"></script>
@@ -44,7 +46,7 @@
 </div>
 
 <!-- ============ LOGIN SCREEN ============ -->
-<div id="login-screen" class="login-container d-none">
+<div id="login-screen" class="login-container hidden">
   <div class="login-box">
     <h1>Aroid Origins Admin</h1>
     <div id="login-error" class="login-error"></div>
@@ -841,8 +843,8 @@ var ACCESS_CODE_HASH = '14438b9e3bf65f61e89443ff1ccee7f52a65af06154c1429d58784e8
 // On page load, check if gate was already passed in this session
 (function() {
   if (sessionStorage.getItem('admin_gate_passed') === 'true') {
-    document.getElementById('access-gate').style.display = 'none';
-    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('access-gate').classList.add('hidden');
+    document.getElementById('login-screen').classList.remove('hidden');
   }
 })();
 
@@ -871,8 +873,8 @@ document.getElementById('btn-gate').addEventListener('click', async function() {
   }
 
   sessionStorage.setItem('admin_gate_passed', 'true');
-  document.getElementById('access-gate').style.display = 'none';
-  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('access-gate').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
 });
 
 document.getElementById('gate-code').addEventListener('keydown', function(e) {
@@ -1040,8 +1042,8 @@ document.getElementById('btn-logout').addEventListener('click', async function()
   currentSession = null;
   sessionStorage.removeItem('admin_gate_passed');
   document.getElementById('admin-app').classList.add('hidden');
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('access-gate').style.display = 'flex';
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('access-gate').classList.remove('hidden');
 });
 
 // Check existing session on load
@@ -1058,7 +1060,8 @@ document.getElementById('btn-logout').addEventListener('click', async function()
 })();
 
 function enterAdmin(user) {
-  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('access-gate').classList.add('hidden');
+  document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('admin-app').classList.remove('hidden');
   document.getElementById('admin-email').textContent = user.email;
   var navEmail = document.getElementById('nav-email');
@@ -3570,11 +3573,11 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 });
 </script>
 <script src="js/admin-entry.js?v=20261128d"></script>
-<script src="js/admin-reports.js?v=20261130d"></script>
+<script src="js/admin-reports.js?v=20261130e"></script>
 <script src="js/admin-inbox.js?v=20261128a"></script>
 <script src="js/admin-mobile.js?v=20261127t"></script>
-<script src="js/admin-poster.js?v=20261130d"></script>
-<script src="js/admin-cases.js?v=20261130d"></script>
+<script src="js/admin-poster.js?v=20261130e"></script>
+<script src="js/admin-cases.js?v=20261130e"></script>
 <script src="js/admin-photo-owners.js?v=20261128b"></script>
 <script src="js/admin-groups.js?v=20261128b"></script>
 <script src="js/admin-record-edit.js?v=20261128a"></script>
