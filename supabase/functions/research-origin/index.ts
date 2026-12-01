@@ -65,6 +65,51 @@ function tierFromUrls(urls: (string | undefined)[]): { tier: string; distinctHos
   return { tier: best, distinctHosts: hosts.size };
 }
 
+// Same page, ignoring scheme, "www.", query, fragment and a trailing slash.
+function pageKey(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.hostname.replace(/^www\./, "").toLowerCase() + u.pathname.replace(/\/+$/, "");
+  } catch { return ""; }
+}
+// The model's own source_url counts only when it is one of the pages the search actually cited.
+function citedOnly(url: string | undefined, cited: { url: string }[]): string {
+  if (!url || !/^https?:\/\//i.test(url)) return "";
+  const key = pageKey(url);
+  return key && cited.some((c) => pageKey(c.url) === key) ? url : "";
+}
+// Tier earned by evidence (12-01 proposal):
+//  - readUrls: pages the web search cited (read by the model) → their domain tier
+//  - seenUrls: items the model only saw as a title/description we passed in (YouTube, CrossRef, Wikidata) → at most C
+//  - the model's own tier can only LOWER the result, never raise it
+//  - nothing read or seen → D (不明・未検証)
+// Pages that count as read: ones the search cited, plus pages the search actually returned this run
+// that the model names in source_url / used_sources. A URL the search never returned (memory, guess) never counts.
+function verifiedPages(
+  cited: { url: string; label: string }[],
+  searched: { url: string; label: string }[] | undefined,
+  claimed: unknown[],
+): { url: string; label: string }[] {
+  const want = new Set(claimed.filter((u) => typeof u === "string").map((u) => pageKey(u as string)).filter(Boolean));
+  const out = [...cited];
+  for (const s of searched || []) {
+    const k = pageKey(s.url);
+    if (k && want.has(k) && !out.some((o) => pageKey(o.url) === k)) out.push(s);
+  }
+  return out.slice(0, 6);
+}
+
+function earnedTier(readUrls: (string | undefined)[], seenUrls: (string | undefined)[], modelTier?: string): { tier: string; distinctHosts: number } {
+  const read = tierFromUrls(readUrls);
+  const seen = tierFromUrls(seenUrls);
+  const distinctHosts = read.distinctHosts + seen.distinctHosts;
+  if (distinctHosts === 0) return { tier: "D", distinctHosts: 0 };
+  const seenCapped = seen.distinctHosts > 0 ? (TIER_RANK[seen.tier] > TIER_RANK.C ? "C" : seen.tier) : "D";
+  let tier = bestTier(read.distinctHosts > 0 ? read.tier : "D", seenCapped);
+  if (modelTier && TIER_RANK[modelTier] && TIER_RANK[modelTier] < TIER_RANK[tier]) tier = modelTier;
+  return { tier, distinctHosts };
+}
+
 // ============================================================
 // POWO + IPNI: Search and get botanical data
 // ============================================================
@@ -738,7 +783,7 @@ function buildExternalDataContext(ext: ExternalData): string {
   if (ext.wikidata) {
     const wd = ext.wikidata;
     let wdInfo = `[Wikidata] ${wd.wikidataUrl}`;
-    if (wd.parentage) wdInfo += `\n  Parentage: ${wd.parentage}`;
+    // wd.parentage comes from P171 (parent TAXON, e.g. the genus), not hybrid parents → not passed
     if (wd.breeder) wdInfo += `\n  Creator/Breeder: ${wd.breeder}`;
     if (wd.year) wdInfo += `\n  Year: ${wd.year}`;
     if (wd.country) wdInfo += `\n  Country of origin: ${wd.country}`;
@@ -757,7 +802,7 @@ function buildExternalDataContext(ext: ExternalData): string {
     return "";
   }
 
-  return `\n=== EXTERNAL DATABASE RESULTS (verified data — do NOT contradict) ===\n${sections.join("\n\n")}\n`;
+  return `\n=== EXTERNAL DATABASE CANDIDATES (unchecked — matched loosely by name; use a fact only if a page you read confirms it, and never because it is listed here) ===\n${sections.join("\n\n")}\n`;
 }
 
 // ============================================================
@@ -771,6 +816,9 @@ interface GeminiResponse {
   text: string;
   // Real URLs the model actually visited via Google Search grounding
   sources: { url: string; label: string }[];
+  // Claude only: every page its web search returned this run (the model received these pages' text).
+  // Not proof of use by itself; the caller keeps one only when the model also names it as used.
+  searched?: { url: string; label: string }[];
 }
 
 async function callGemini(
@@ -841,7 +889,7 @@ primary source. Useful queries:
 - The exact cultivar/species name + "origin", "breeder", "parentage", "history", "protologue", "type specimen", "patent USPP"
 - "International Aroid Society", "Aroideana" + the name
 - The breeder's own website / Instagram / YouTube announcements (primary sources)
-Cross-check what you find against your training knowledge. Base your answer on the
+Do NOT add facts from memory or training knowledge that no page you read states. Base your answer on the
 BEST evidence found, and put the REAL URLs of pages you actually found into the
 source_url / found_sources / citation_links fields. NEVER invent URLs.
 If web search finds nothing reliable, say so honestly via a low tier/confidence.`;
@@ -939,6 +987,8 @@ async function callClaude(
   let text = "";
   const seen = new Set<string>();
   const sources: { url: string; label: string }[] = [];
+  const searched: { url: string; label: string }[] = [];
+  const seenSearched = new Set<string>();
   let inTok = 0, outTok = 0, searches = 0, servedBy = _llm;
   // a long server-side search loop can pause; resume it (at most twice) by sending the turn back
   for (let round = 0; round < 3; round++) {
@@ -960,6 +1010,16 @@ async function callClaude(
     searches += (res.usage as any)?.server_tool_use?.web_search_requests || 0;
     if (res.stop_reason === "refusal") throw new Error("Claude declined the request");
     for (const block of res.content) {
+      // deno-lint-ignore no-explicit-any
+      const bb = block as any;
+      if (bb.type === "web_search_tool_result" && Array.isArray(bb.content)) {
+        for (const r of bb.content) {
+          if (r?.type === "web_search_result" && r.url && !seenSearched.has(r.url)) {
+            seenSearched.add(r.url);
+            searched.push({ url: r.url, label: r.title || r.url });
+          }
+        }
+      }
       if (block.type !== "text") continue;
       text += block.text || "";
       for (const c of block.citations || []) {
@@ -983,7 +1043,8 @@ async function callClaude(
     output_tokens: outTok,
     web_search_calls: searches,
   });
-  return { text, sources };
+  if (useSearch) console.log(`[Claude ${servedBy}] web search: ${sources.length} cited, ${searched.length} pages returned`);
+  return { text, sources, searched };
 }
 
 async function callOpenAI(
@@ -1256,13 +1317,11 @@ function buildKeywordResearchPrompt(
   const typeGuide = plantType === "hybrid"
     ? `- Focus on PARENTAGE (Parent A × Parent B) — most important for hybrids.
 - Identify the BREEDER/CREATOR who made this cross.
-- Note when the cross was first made, registered, or named.
-- Describe distinctive features compared to parents.`
+- Note when the cross was first made, registered, or named.`
     : `- Focus on ORIGIN STORY: How was this clone discovered or selected?
 - Was it a natural mutation (sport), tissue culture mutation, or deliberate selection?
 - If it has a plant patent (USPP), cite the patent number and inventor.
-- Who discovered or first propagated this clone?
-- What makes this clone DISTINCT from the typical species form?`;
+- Who discovered or first propagated this clone?`;
 
   return `You are an expert plant researcher investigating the origin of the ${typeLabel} cultivar "${cultivarName}" (genus: ${genus}).
 
@@ -1299,10 +1358,10 @@ When researching, mentally search with combinations like:
 ${typeGuide}
 
 === CRITICAL RULES ===
-1. Use ALL available knowledge from your training data — including social media posts, forum discussions, breeder announcements, and community knowledge.
+1. Write ONLY facts that a page you read in this search, or the YouTube / paper / Wikidata items listed above, actually states. Do NOT fill gaps from memory or training knowledge. A fact no source states is left null (Japanese: 「不明」).
 2. NEVER attribute creation to plant SELLERS or RESELLERS unless they are the VERIFIED original breeder. These are SELLERS, not creators: NSE Tropicals, Ecuagenera, LCA Plants, Aroid Greenhouses, Gabriella Plants, Peace Love Happiness Club, Steve's Leaves, Logee's, etc.
-3. NEVER write "believed to be", "thought to be", "possibly", "likely" — state facts or write "由来は不明".
-4. Do NOT include specific size measurements. Sizes vary greatly between individuals.
+3. Attribute every claim to its source: "According to <source>, …" / 「〈出典〉によると…」. When sources disagree, say so and name both. Do not restate a single post's claim as settled fact.
+4. Do NOT describe the plant's appearance, size or care. Write only its origin: who bred, selected, discovered or named it, the parents, where and when.
 5. If you cannot find reliable info, return confidence: 0.2 with tier "D" — do NOT fabricate.
 
 === OUTPUT FORMAT ===
@@ -1310,11 +1369,12 @@ Return ONLY valid JSON (no markdown):
 {
   "origins": [
     {
-      "source_tier": "B|C|D — assign based on source quality",
+      "source_tier": "B|C|D — your view of the best source you actually read (the server decides the final tier from the pages)",
       "source_name": "Name of the most reliable source found",
       "source_url": "URL if available, or empty string",
-      "description_en": "Factual English description (100-250 words). Focus on origin story, parentage, breeder, and distinctive features.",
-      "description_jp": "日本語の由来説明文（150-300文字）。自然で読みやすい日本語の文章で書くこと。品種名・学名・人名・地名は英語（Latin alphabet）のまま表記。交配親・作出者・特徴を中心に記述。",
+      "description_en": "Origin only (60-250 words): who bred/selected/named it, parents, where, when — each fact attributed to its source. No appearance, size or care.",
+      "description_jp": "日本語の由来説明文（80-300文字）。自然で読みやすい日本語の文章で書くこと。品種名・学名・人名・地名は英語（Latin alphabet）のまま表記。作出者・選抜や命名の経緯・交配親・年・場所だけを、出典ごとに「〈出典〉によると…」の形で書く。見た目・大きさ・育て方は書かない。出典に無い事柄は書かない。",
+      "used_sources": ["Exact URLs of every web page you read in this search and took a fact from, plus the YouTube / paper / Wikidata items listed above that you actually used (empty array if none)"],
       "parentage": "Parent A × Parent B (or null if unknown)",
       "discovery_year": null,
       "discoverer_or_breeder": "Name or null",
@@ -1333,7 +1393,7 @@ Return ONLY valid JSON (no markdown):
 - description_jp MUST be a complete, natural Japanese paragraph — not a word-for-word translation of English.
   Write as if explaining to a Japanese plant enthusiast. Use proper Japanese grammar and sentence structure.
   Only species/cultivar names, person names, and place names should remain in English.
-- If truly no info found: set confidence 0.2, tier "D", and write "由来は不明。" followed by a brief physical description.
+- If truly no info found: set confidence 0.2, tier "D", and write only "由来は不明。" (no description of the plant).
 
 === MANDATORY WRITING RULES FOR JAPANESE TEXT ===
 CRITICAL: In ALL Japanese text fields:
@@ -1341,7 +1401,7 @@ CRITICAL: In ALL Japanese text fields:
 - Person names: English alphabet ONLY. Write "John Banta", NEVER katakana.
 - Place/region names: English alphabet ONLY. Write "Florida", NEVER katakana.
 - Everything else (connecting words, descriptions, explanations): Write in natural Japanese.
-  例: "John Bantaによって Florida で作出された交配種で、Anthurium crystallinum × Anthurium magnificum の交配により誕生した。"`;
+  例: "作出者本人の Instagram 投稿によると、John Banta が Florida で作出した交配種で、交配親は Anthurium crystallinum × Anthurium magnificum。"`;
 }
 
 // ============================================================
@@ -1733,7 +1793,7 @@ serve(async (req: Request) => {
             const ytLines = ytResults.map((yt, i) =>
               `  ${i + 1}. "${yt.title}" by ${yt.channelTitle}\n     ${yt.description.substring(0, 300)}${yt.description.length > 300 ? "..." : ""}\n     URL: ${yt.videoUrl}`
             );
-            youtubeContext = `\n=== YOUTUBE VIDEO DATA ===\nThe following YouTube videos were found. Extract any origin/parentage/breeder information:\n${ytLines.join("\n")}\n`;
+            youtubeContext = `\n=== YOUTUBE VIDEO DATA ===\nThese are only the titles and descriptions of videos found by name (not watched). Use a fact only if a title or description states it, attribute it to that channel, and list that video's URL in used_sources:\n${ytLines.join("\n")}\n`;
           }
 
           // Build keyword research prompt — allows community/SNS sources for clone/hybrid
@@ -1745,17 +1805,19 @@ serve(async (req: Request) => {
 
           let researchResult: any = null;
           let researchGrounding: { url: string; label: string }[] = [];
+          let researchSearched: { url: string; label: string }[] = [];
 
           if (openaiApiKey || _llm !== "openai") {
             try {
               console.log("[KeywordResearch] Trying OpenAI (web search)...");
-              const { text, sources: oSources } = await callOpenAI(openaiApiKey,
+              const { text, sources: oSources, searched: oSearched } = await callOpenAI(openaiApiKey,
                 "You are a botanical taxonomist. Respond ONLY with valid JSON, no markdown.",
                 researchPrompt, 3000, true, "keyword-research", 4);
               researchResult = extractJson(text);
               if (researchResult?.origins?.length) {
                 researchSource = "openai-web-search";
                 researchGrounding = oSources.slice(0, 5);
+                researchSearched = oSearched || [];
                 console.log(`[KeywordResearch] OpenAI OK: ${researchResult.origins.length} origins`);
               } else { researchResult = null; }
             } catch (e) { console.log("[KeywordResearch] OpenAI failed:", String(e)); }
@@ -1789,12 +1851,31 @@ serve(async (req: Request) => {
           }
 
           if (researchResult?.origins?.length) {
+            const searchCited = researchGrounding;
             for (const origin of researchResult.origins) {
-              const tier = origin.source_tier || "D";
+              researchGrounding = verifiedPages(searchCited, researchSearched,
+                [origin.source_url, ...(Array.isArray(origin.used_sources) ? origin.used_sources : [])]);
+              // Sources: only pages the web search cited or returned (and the model names as used), plus the YouTube / paper / Wikidata items we passed in
+              // that the model says it used (matched against what we passed, so no invented URLs get through).
+              origin.source_url = citedOnly(origin.source_url, researchGrounding);
+              if (!origin.source_url) origin.source_name = ""; // a source the search never cited is not shown
+              const provided: { url: string; label: string }[] = [
+                ...(externalData.wikidata ? [{ url: externalData.wikidata.wikidataUrl, label: "Wikidata" }] : []),
+                ...externalData.papers.map((p) => ({ url: `https://doi.org/${p.doi}`, label: `${p.journal} (${p.year})` })),
+                ...ytResults.filter((yt) => yt.videoUrl).map((yt) => ({ url: yt.videoUrl, label: `YouTube: ${yt.channelTitle}` })),
+              ];
+              const usedKeys = new Set((Array.isArray(origin.used_sources) ? origin.used_sources : [])
+                .filter((u: any) => typeof u === "string").map((u: string) => pageKey(u)).filter(Boolean));
+              const usedProvided = provided.filter((p) => usedKeys.has(pageKey(p.url)));
+
+              // Tier is earned by what was read; the model's own tier can only lower it. Nothing read → D.
+              const evidence = earnedTier(researchGrounding.map((g) => g.url), usedProvided.map((p) => p.url), origin.source_tier);
+              const tier = evidence.tier;
               const aiConf = Math.max(0, Math.min(1, origin.confidence || 0));
               const tierInfo = TIER_CONFIG[tier] || TIER_CONFIG.D;
               let trust = Math.round(tierInfo.base_min + (tierInfo.base_max - tierInfo.base_min) * aiConf);
               trust = Math.max(tierInfo.base_min, Math.min(tierInfo.base_max, trust));
+              console.log(`[KeywordResearch] tier ${tier} (model ${origin.source_tier || "-"}, read ${researchGrounding.length}, used provided ${usedProvided.length}) → trust ${trust}`);
 
               let bodyJp = origin.description_jp || "";
               const bodyEn = origin.description_en || "";
@@ -1805,21 +1886,8 @@ serve(async (req: Request) => {
               else if (trust >= 40) trustClass = "trust--mid";
 
               const sourcesArr: any[] = origin.source_url ? [{ url: origin.source_url, label: origin.source_name }] : [];
-              // Real pages found via Google Search grounding
-              for (const gs of researchGrounding) {
-                sourcesArr.push(gs);
-              }
-              if (externalData.wikidata) {
-                sourcesArr.push({ url: externalData.wikidata.wikidataUrl, label: "Wikidata" });
-              }
-              for (const paper of externalData.papers) {
-                sourcesArr.push({ url: `https://doi.org/${paper.doi}`, label: `${paper.journal} (${paper.year})` });
-              }
-              // Add YouTube sources if available
-              for (const yt of ytResults) {
-                if (yt.videoUrl) {
-                  sourcesArr.push({ url: yt.videoUrl, label: `YouTube: ${yt.channelTitle}` });
-                }
+              for (const s of [...researchGrounding, ...usedProvided]) {
+                if (!sourcesArr.some((x: any) => pageKey(x.url) === pageKey(s.url))) sourcesArr.push(s);
               }
 
               const citLinks = sourcesArr.filter((s: any) => s.url).map((s: any) => ({ url: s.url, label: s.label || s.url }));
@@ -1883,11 +1951,12 @@ serve(async (req: Request) => {
 
         let researchResult: any = null;
         let fallbackGrounding: { url: string; label: string }[] = [];
+        let fallbackSearched: { url: string; label: string }[] = [];
 
         if (openaiApiKey || _llm !== "openai") {
           try {
             console.log("Trying OpenAI (web search) for cultivar research...");
-            const { text, sources: oSources } = await callOpenAI(
+            const { text, sources: oSources, searched: oSearched } = await callOpenAI(
               openaiApiKey,
               "You are a botanical taxonomist. Respond ONLY with valid JSON, no markdown.",
               researchPrompt, 3000, true, "fallback-research", 4
@@ -1896,6 +1965,7 @@ serve(async (req: Request) => {
             if (researchResult?.origins?.length) {
               researchSource = "openai-web-search";
               fallbackGrounding = oSources.slice(0, 5);
+              fallbackSearched = oSearched || [];
             } else {
               researchResult = null;
             }
@@ -1937,11 +2007,15 @@ serve(async (req: Request) => {
         }
 
         if (researchResult?.origins?.length) {
+          const fallbackCited = fallbackGrounding;
           for (const origin of researchResult.origins) {
             // Tier is earned by the pages actually cited; the model's own tier can only lower it to what it read.
-            const evidence = tierFromUrls([origin.source_url, ...fallbackGrounding.map((g) => g.url)]);
-            let tier = evidence.distinctHosts > 0 ? bestTier(evidence.tier, origin.source_tier) : (origin.source_tier || "D");
-            if (evidence.distinctHosts === 0 && TIER_RANK[tier] > TIER_RANK.C) tier = "C"; // no page read → cannot claim A/B
+            fallbackGrounding = verifiedPages(fallbackCited, fallbackSearched,
+              [origin.source_url, ...(Array.isArray(origin.used_sources) ? origin.used_sources : [])]);
+            origin.source_url = citedOnly(origin.source_url, fallbackGrounding);
+            if (!origin.source_url) origin.source_name = ""; // a source the search never cited is not shown
+            const evidence = earnedTier(fallbackGrounding.map((g) => g.url), [], origin.source_tier);
+            const tier = evidence.tier;
             let aiConf = Math.max(0, Math.min(1, origin.confidence || 0));
             if (evidence.distinctHosts >= 3) aiConf = Math.max(aiConf, 0.6); // several independent pages agree
             const tierInfo = TIER_CONFIG[tier] || TIER_CONFIG.D;
@@ -1959,7 +2033,7 @@ serve(async (req: Request) => {
 
             const sourcesArr: any[] = origin.source_url ? [{ url: origin.source_url, label: origin.source_name }] : [];
             for (const gs of fallbackGrounding) {
-              sourcesArr.push(gs);
+              if (!sourcesArr.some((s: any) => pageKey(s.url) === pageKey(gs.url))) sourcesArr.push(gs);
             }
 
             // Build structured fields from AI research result — adapt to plantType
