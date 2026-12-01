@@ -3674,7 +3674,8 @@
     p.querySelectorAll('input[name="cultivar-type"]').forEach(function (r) {
       r.addEventListener('change', function () {
         if (!stepped()) return;
-        setTimeout(function () { if (isSeedling() ? step === 1 : false) go(2, false); else go(step, false); }, 60);
+        // the person stays where they tapped (questions 1 and 2 are halfway down the page): only a seedling moves on to its step
+        setTimeout(function () { if (isSeedling() ? step === 1 : false) go(2, false); else go(step, false, true); }, 60);
       });
     });
     p.addEventListener('click', function (e) {
@@ -3859,7 +3860,8 @@
     setTimeout(review, 50);
   });
   window.aoContributeReview = function () { if ($('cstep-review') && step === LAST) review(); };
-  function go(n, push) {
+  // keep: redraw the step where the person is (a choice on screen changed which step this is), without the jump to the top
+  function go(n, push, keep) {
     var seed = isSeedling(), first = seed ? 2 : 1;
     n = Math.max(first, Math.min(LAST, n));
     step = n;
@@ -3886,6 +3888,7 @@
     if (n === LAST) review();
     p.setAttribute('data-cstep-now', String(n === first ? 1 : n));
     var ln = $('cstep-login'); if (ln) ln.hidden = !!window._currentUser;
+    if (keep) return;
     // a name-check notice from the previous step is not left on screen (R8)
     document.querySelectorAll('#toast-container .toast-error').forEach(function (t) { t.remove(); });
     if (push) history.pushState({ page: 'contribute', cstep: n }, '', location.href);
@@ -3939,7 +3942,7 @@
   // named.js moves 原種 + はい between its two steps with the same step line, bar and Back
   window.aoCstep = { go: function (n, push) { if (stepped()) go(n, push); }, now: function () { return stepped() ? step : 1; },
     // relabel the step line and the bar where the person is, without moving the page
-    refresh: function () { if (!stepped()) return; var y = window.pageYOffset; go(step, false); window.scrollTo(0, y); } };
+    refresh: function () { if (stepped()) go(step, false, true); } };
   document.addEventListener('ao:page', function (e) { if (e.detail !== 'contribute') document.body.classList.remove('cstep-on'); });
   // a failed check on submit points at a field in some step: show that step
   var sb = $('contribute-submit-btn');
