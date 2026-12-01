@@ -220,6 +220,28 @@ function escHtml(str) {
 }
 psExport('escHtml', escHtml);
 
+// An Instagram or X account as typed into a profile: "@name", "＠name", "name", " @ name ", a pasted
+// profile URL (with or without https://, www., m., a trailing slash or ?igsh=…) all give the bare handle.
+// '' when what is left is not a handle the service allows, so no broken link is ever drawn (12-01).
+function snsHandle(v, kind) {
+  v = String(v || '');
+  if (v.normalize) v = v.normalize('NFKC');           // full-width ＠ and letters → @ and ASCII
+  v = v.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+  var host = kind === 'x' ? '(?:x|twitter)\\.com' : '(?:instagram\\.com|instagr\\.am)';
+  var bare = v.replace(new RegExp('^(?:https?:)?(?:\\/\\/)?(?:(?:www|m|mobile)\\.)?' + host + '\\/', 'i'), '');
+  // after the service's own address, only the first path part is the account; elsewhere a / means it isn't one
+  v = (bare !== v ? bare.replace(/[\/?#].*$/, '') : bare.replace(/\/$/, '')).replace(/^@+/, '');
+  var ok = kind === 'x' ? /^[A-Za-z0-9_]{1,15}$/ : /^[A-Za-z0-9._]{1,30}$/;
+  return ok.test(v) ? v : '';
+}
+psExport('snsHandle', snsHandle);
+function snsUrl(v, kind) {
+  var h = snsHandle(v, kind);
+  if (!h) return '';
+  return kind === 'x' ? 'https://x.com/' + h : 'https://www.instagram.com/' + h + '/';
+}
+psExport('snsUrl', snsUrl);
+
 // Safe DOM query by data-key attribute (avoids CSS selector injection)
 function findByDataKey(selector, key) {
   var els = document.querySelectorAll(selector);

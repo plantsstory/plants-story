@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261201b')
+var _translationsReady = fetch('i18n/translations.json?v=20261201c')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2637,6 +2637,13 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (!dlg._wired) {
       dlg._wired = true;
       if (kindBox) kindBox.addEventListener('change', notePlaceholder);
+      // "@" stands before the box, so one typed or pasted at the start is dropped and never shows twice (12-01)
+      var igBox = document.getElementById('photo-sheet-ig');
+      if (igBox) igBox.addEventListener('input', function() {
+        var v = igBox.value, nv = v.replace(/^[\s@＠]+/, '');
+        if (/^(?:https?:|\/\/|(?:www\.|m\.)?(?:instagram\.com|instagr\.am)\/)/i.test(nv)) nv = igHandle(nv) || nv;
+        if (nv !== v) igBox.value = nv;
+      });
       document.getElementById('photo-sheet-cancel').addEventListener('click', function() { dlg.close(); });
       dlg.addEventListener('click', function(ev) { if (ev.target === dlg) dlg.close(); });
       document.getElementById('photo-sheet-send').addEventListener('click', function() {
@@ -2955,13 +2962,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   try { if (localStorage.getItem('ao-photo-notes-off') === '1') document.documentElement.classList.add('photo-notes-off'); } catch (er) {}
   // an Instagram name as written in a profile (name, @name or an instagram.com address) → the bare name, or ''
-  function igHandle(v) {
-    v = String(v || '').trim();
-    var m = v.match(/^https?:\/\/(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})\/?(?:[?#].*)?$/i);
-    if (m) v = m[1];
-    v = v.replace(/^@/, '');
-    return /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : '';
-  }
+  function igHandle(v) { return snsHandle(v, 'ig'); }   // ＠, spaces and pasted URLs too (12-01)
   window.igHandle = igHandle;
   function creditLine(name, uid, ym, ig) {
     var base = (typeof _basePath !== 'undefined' ? _basePath : '/');

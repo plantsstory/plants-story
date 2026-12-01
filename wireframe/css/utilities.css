@@ -181,6 +181,7 @@ button:focus-visible,
 
 /* Username input with prefix/suffix icons */
 .input-with-icons { position: relative; }
+.form-input--at { padding-left: 24px; }
 .input-icon-left { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--color-gray); font-size: 14px; }
 .input-icon-right { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; }
 

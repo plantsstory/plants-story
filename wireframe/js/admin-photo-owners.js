@@ -118,7 +118,7 @@
   var accounts = null;      // every account from admin_list_users (null until read)
   var accountsTotal = 0;
   var accountsError = '';
-  function igName(v) { return String(v || '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^@/, '').replace(/\/$/, ''); }
+  function igName(v) { return String(v || '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/^[\s@＠]+/, '').replace(/\/$/, ''); }
   function acctName(u) { return String(u.display_name || '').trim() || '（表示名なし）'; }
   function photosOf(id) { return rows.filter(function (r) { return r.user_id === id; }).length; }
 

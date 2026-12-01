@@ -41,15 +41,14 @@
   function renderSnsLinks(el, profile) {
     if (!el) return;
     var html = '';
-    if (profile.sns_instagram) {
-      var igUrl = profile.sns_instagram.indexOf('http') === 0 ? profile.sns_instagram :
-        'https://www.instagram.com/' + profile.sns_instagram.replace(/^@/, '');
-      html += '<a href="' + escHtml(igUrl) + '" target="_blank" rel="noopener" class="profile-sns__ig" title="Instagram"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/></svg></a>';
+    // the handle as stored may carry @, ＠, spaces or a pasted URL; snsUrl makes one clean link (12-01)
+    var igUrl = snsUrl(profile.sns_instagram, 'ig');
+    if (igUrl) {
+      html += '<a href="' + escHtml(igUrl) + '" target="_blank" rel="noopener" class="profile-sns__ig" title="Instagram @' + escHtml(snsHandle(profile.sns_instagram, 'ig')) + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/></svg></a>';
     }
-    if (profile.sns_twitter) {
-      var twUrl = profile.sns_twitter.indexOf('http') === 0 ? profile.sns_twitter :
-        'https://x.com/' + profile.sns_twitter.replace(/^@/, '');
-      html += '<a href="' + escHtml(twUrl) + '" target="_blank" rel="noopener" class="profile-sns__x" title="X"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>';
+    var twUrl = snsUrl(profile.sns_twitter, 'x');
+    if (twUrl) {
+      html += '<a href="' + escHtml(twUrl) + '" target="_blank" rel="noopener" class="profile-sns__x" title="X @' + escHtml(snsHandle(profile.sns_twitter, 'x')) + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>';
     }
     // the page's own link, beside the SNS marks (owner, 11-28): a tap copies it and says so for a moment
     html += '<button type="button" class="profile-sns__share" id="profile-copy-link" title="このページのリンクをコピー" aria-label="このページのリンクをコピー"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>';
@@ -351,8 +350,9 @@
           document.getElementById('edit-display-name').value = res.data.display_name || '';
           document.getElementById('edit-username').value = res.data.username || '';
           document.getElementById('edit-bio').value = res.data.bio || '';
-          document.getElementById('edit-sns-instagram').value = res.data.sns_instagram || '';
-          document.getElementById('edit-sns-twitter').value = res.data.sns_twitter || '';
+          // the box shows @ itself, so only the handle goes in (a value it can't read is shown as it is, to fix)
+          document.getElementById('edit-sns-instagram').value = snsFieldValue(res.data.sns_instagram, 'ig');
+          document.getElementById('edit-sns-twitter').value = snsFieldValue(res.data.sns_twitter, 'x');
           renderAvatar(document.getElementById('edit-avatar-preview'), res.data.avatar_url, userId);
           if (bioCountEl) bioCountEl.textContent = (res.data.bio || '').length;
           // Store current avatar URL for save (a Google account photo is not kept: it cannot be shown here)
@@ -624,12 +624,36 @@
     });
   }
 
+  // Instagram / X boxes: "@" is fixed in front of the box (12-01), so an @ or ＠ typed or pasted at the start
+  // is dropped at once and never shows twice; a pasted profile URL becomes its handle
+  function snsFieldValue(v, kind) {
+    var raw = String(v || '').trim();
+    return snsHandle(raw, kind) || raw.replace(/^[\s@＠]+/, '');
+  }
+  [['edit-sns-instagram', 'ig'], ['edit-sns-twitter', 'x']].forEach(function(f) {
+    var box = document.getElementById(f[0]);
+    if (!box) return;
+    box.addEventListener('input', function() {
+      var v = box.value, nv = v.replace(/^[\s@＠]+/, '');
+      if (/^(?:https?:|\/\/|(?:www\.|m\.|mobile\.)?(?:instagram\.com|instagr\.am|x\.com|twitter\.com)\/)/i.test(nv)) nv = snsHandle(nv, f[1]) || nv;
+      if (nv !== v) box.value = nv;
+    });
+    box.addEventListener('blur', function() { box.value = snsFieldValue(box.value, f[1]); });
+  });
+
   // Save profile
   var saveBtn = document.getElementById('edit-profile-save');
   if (saveBtn) {
     saveBtn.addEventListener('click', function() {
       var sb = window._supabaseClient;
       if (!sb || !window._currentUser) return;
+
+      // saved as the bare handle; something that is not a handle is not saved (its link would not open)
+      var igRaw = document.getElementById('edit-sns-instagram').value.trim();
+      var xRaw = document.getElementById('edit-sns-twitter').value.trim();
+      var igVal = snsHandle(igRaw, 'ig'), xVal = snsHandle(xRaw, 'x');
+      if (igRaw && !igVal) { showToast('Instagram のユーザー名を確かめてください（英数字・ . ・ _ 、30文字まで）', true); return; }
+      if (xRaw && !xVal) { showToast('X のユーザー名を確かめてください（英数字・ _ 、15文字まで）', true); return; }
 
       saveBtn.textContent = '保存中...';
       saveBtn.disabled = true;
@@ -638,8 +662,8 @@
       sb.rpc('upsert_profile', {
         p_display_name: document.getElementById('edit-display-name').value.trim(),
         p_bio: document.getElementById('edit-bio').value.trim(),
-        p_sns_instagram: document.getElementById('edit-sns-instagram').value.trim(),
-        p_sns_twitter: document.getElementById('edit-sns-twitter').value.trim(),
+        p_sns_instagram: igVal,
+        p_sns_twitter: xVal,
         p_avatar_url: window._editAvatarUrl || '',
         p_username: usernameVal
       }).then(function(res) {
