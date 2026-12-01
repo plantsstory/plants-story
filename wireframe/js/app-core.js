@@ -991,6 +991,7 @@ function navigateTo(page, options, pushHistory) {
     if (typeof gtag === 'function') {
       gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
     }
+    if (window.aoCountView) window.aoCountView();
   }
 
   // Accessibility: focus the page heading after SPA navigation
@@ -1045,6 +1046,7 @@ window.addEventListener('popstate', function(e) {
   if (typeof gtag === 'function') {
     gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
   }
+  if (window.aoCountView) window.aoCountView();
   // Restore scroll position if saved
   if (state._scrollY !== undefined) restoreScroll(state._scrollY, state._navKey);
   _isPopstate = false;
@@ -1680,6 +1682,42 @@ if (false) {
       }, true);
     }
   } catch(e) { console.warn('Supabase init failed:', e); }
+
+  // --- Daily visit count for the admin screen (owner 2026-12-01): logged in or not, per Japan-time day.
+  // Nothing personal is sent: a browser that is not logged in sends a random id made anew each Japan-time day,
+  // a logged-in one sends nothing (the server counts the account once a day, hashed). Robots are skipped.
+  // Server side: record_visit() in migration 20261201120000_visit_counts.sql.
+  (function () {
+    var timer = null, memId = null;
+    var skip = !supabase || navigator.webdriver ||
+      /bot|crawl|spider|slurp|lighthouse|headless|facebookexternalhit|prerender/i.test(navigator.userAgent || '');
+    function jstDay() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+    function visitorId() {
+      var d = jstDay(), v = null;
+      try { v = JSON.parse(localStorage.getItem('ao_vid') || 'null'); } catch (e) {}
+      if (!v && memId) v = memId;
+      if (v && v.d === d && /^[A-Za-z0-9_-]{16,64}$/.test(v.id || '')) return v.id;
+      var id = '';
+      try {
+        var a = new Uint8Array(16); window.crypto.getRandomValues(a);
+        for (var i = 0; i < a.length; i++) id += ('0' + a[i].toString(16)).slice(-2);
+      } catch (e) { while (id.length < 32) id += Math.random().toString(36).slice(2); id = id.slice(0, 32); }
+      memId = { d: d, id: id };
+      try { localStorage.setItem('ao_vid', JSON.stringify(memId)); } catch (e) {}
+      return id;
+    }
+    window.aoCountView = function () {
+      if (skip) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        supabase.auth.getSession().then(function (r) {
+          var s = r && r.data && r.data.session;
+          return supabase.rpc('record_visit', { p_visitor: s ? null : visitorId() });
+        }).then(function () {}, function () {});
+      }, 1500);
+    };
+    window.aoCountView();
+  })();
 
   // --- Genera: load genus config from DB and generate DOM ---
   window._generaData = [];

@@ -851,3 +851,19 @@ body {
 .ap-comment { white-space: pre-wrap; border-left: 3px solid #ccc; padding-left: 8px; margin: 6px 0; font-size: var(--font-size-sm); }
 .cm-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
 .cm-tools .form-input { flex: 1 1 200px; }
+
+/* アクセス数 (12-01) */
+.vis-legend { display: flex; flex-wrap: wrap; gap: var(--space-md); font-size: var(--font-size-sm); color: var(--color-gray); margin-bottom: var(--space-sm); align-items: center; }
+.vis-legend .vis-max { margin-left: auto; }
+.vis-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.vis-chart { display: flex; align-items: stretch; gap: 2px; height: 160px; }
+.vis-col { flex: 1 1 0; min-width: 0; display: flex; }
+.vis-stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+.vis-in { background: var(--color-primary); }
+.vis-out { background: #9cc9a8; }
+.vis-stack .vis-in, .vis-stack .vis-out { width: 100%; }
+.vis-stack > div:first-child { border-radius: 2px 2px 0 0; }
+.vis-axis { display: flex; justify-content: space-between; font-size: var(--font-size-xs); color: var(--color-gray); margin-top: 4px; }
+.vis-table td, .vis-table th { white-space: nowrap; }
+.vis-table .vis-sub { display: block; font-size: var(--font-size-xs); color: var(--color-gray); }
+.vis-table tfoot td { font-weight: 500; border-top: 2px solid var(--color-border, #ddd); }

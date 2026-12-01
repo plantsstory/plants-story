@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261201g">
+  <link rel="stylesheet" href="css/admin.css?v=20261201h">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -31,6 +31,7 @@
   <script src="js/admin-shops.js?v=20261127c"></script>
   <script src="js/admin-articles.js?v=20261127b"></script>
   <script src="js/admin-nurseries.js?v=20261127b"></script>
+  <script src="js/admin-visits.js?v=20261201h"></script>
 </head>
 <body>
 
@@ -94,6 +95,7 @@
       <a href="#" data-section="keyword-research">キーワードリサーチ</a>
       <div class="nav-group">運営</div>
       <a href="#" data-section="dashboard">サイトの状況</a>
+      <a href="#" data-section="visits">アクセス数</a>
       <a href="#" data-section="ai-usage">AI の利用と費用</a>
       <a href="#" data-section="error-logs">エラー</a>
       <a href="#" data-section="bulk">書き出し</a>
@@ -219,6 +221,22 @@
         <h3 class="section-heading">属別品種数</h3>
         <div id="genus-distribution" class="d-flex gap-sm flex-wrap"></div>
         <div id="member-interest-count" class="stat-card" style="margin-top:var(--space-lg);"></div>
+      </section>
+
+      <!-- ---- VISITS (12-01) ---- -->
+      <section id="sec-visits" class="hidden">
+        <h2 class="section-title">アクセス数</h2>
+        <p class="desc-text">サイトを開いた人の数を、ログインしている人・していない人に分けて日ごと（日本時間）に数えています。「人」はその日に来た人数（同じ人が何度開いても1人）、「回」は開いたページの数です。IP やアカウントは記録していません。あなた（管理者）の閲覧と、検索エンジンなどのロボットは数えません。その日のうちにログインした人は、ログイン前と後で両方に1人ずつ数えられることがあります。</p>
+        <div class="toolbar">
+          <select id="visits-range">
+            <option value="14">14 日</option>
+            <option value="30" selected>30 日</option>
+            <option value="90">90 日</option>
+            <option value="365">1 年</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="btn-refresh-visits">更新</button>
+        </div>
+        <div id="visits-root"></div>
       </section>
 
       <!-- ---- AI USAGE ---- -->
@@ -1116,6 +1134,7 @@ var SECTION_LOADERS = {
   'nurseries': function() { if (window.loadNurseriesAdmin) window.loadNurseriesAdmin(); },
   'shops': function() { if (window.loadShops) window.loadShops(); },
   'affiliates': function() { loadAffiliates(); },
+  'visits': function() { if (window.loadVisits) window.loadVisits(); },
   'dashboard': function() { loadDashboard(); if (window.loadMemberInterestCount) window.loadMemberInterestCount(); },
   'users': function() { usersPage = 0; loadUsers(); },
   'poster': function() { if (window.loadPosterLookup) window.loadPosterLookup(); },
