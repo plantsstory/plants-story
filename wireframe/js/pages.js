@@ -104,7 +104,7 @@
         // the same two-line rows as every other list (BOARD 10-07 T62), in three groups: 個体 · 実生 · 名前 (board 16 C3)
         var isInd = function(r) { return (r.tags || []).indexOf('individual') !== -1; };
         var groups = [
-          { id: 'profile-grid-ind', title: '個体', rows: rows.filter(isInd) },
+          { id: 'profile-grid-ind', title: '原種Clone（ネームド個体）', rows: rows.filter(isInd) },
           { id: 'profile-grid-seed', title: '実生', rows: rows.filter(function(r) { return r.type === 'seedling'; }) },
           { id: 'profile-grid-names', title: '名前', rows: rows.filter(function(r) { return r.type !== 'seedling' && !isInd(r); }) }
         ].filter(function(g) { return g.rows.length; });
@@ -2055,6 +2055,11 @@ document.addEventListener('click', function(e) {
   if (navEl) {
     e.preventDefault();
     var page = navEl.getAttribute('data-nav');
+    // 「＋ 原種Clone（ネームド個体）を追加」 on a species page: its own page, with the species filled in (12-01)
+    if (page === 'contribute' && navEl.getAttribute('data-contribute-type') === 'individual' && typeof window.aoOpenNamed === 'function') {
+      window.aoOpenNamed({ id: navEl.getAttribute('data-species-id'), name: navEl.getAttribute('data-species-name'), genus: navEl.getAttribute('data-genus') });
+      return;
+    }
     // posting needs a login: ask first, before anything is typed, and come back to the same form
     if (page === 'contribute' && navEl.getAttribute('data-edit') !== 'true' && !window._currentUser && window._supabaseClient && typeof window.requireLogin === 'function') {
       var _ct = navEl.getAttribute('data-contribute-type');

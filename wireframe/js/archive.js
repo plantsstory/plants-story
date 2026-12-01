@@ -2496,7 +2496,7 @@
       sure_cf: ['たぶんこの種', 'probably this species'], sure_aff: ['近い別の種', 'near, but another species'], sure_sp: ['種が未確定', 'species not known'],
       rank_var: ['変種', 'variety'], rank_ssp: ['亜種', 'subspecies'], infra_var: ['変種名', 'variety name'], infra_ssp: ['亜種名', 'subspecies name'],
       loc: ['産地・呼び名', 'locality / label'], loc_sp: ['産地・呼び名', 'locality / label'], num: ['番号（自動）', 'number (automatic)'],
-      cv: ['品種名', 'cultivar name'], clone: ['1 株の名前', 'name of one plant'], clone_sp: ['個体の名前・番号', 'plant name / number'],
+      cv: ['品種名', 'cultivar name'], clone: ['1 株の名前', 'name of one plant'], clone_sp: ['原種Clone（ネームド個体）の名前・番号', 'plant name / number'],
       mother: ['母', 'seed parent'], father: ['父', 'pollen parent'], cross: ['', '']
     };
     function drawParts(parts) {
@@ -2803,9 +2803,9 @@
         asClone = r;
         epithet.value = r.epithet;
         tidying = true; epithet.dispatchEvent(new Event('input', { bubbles: true })); tidying = false;
-        tidyNote((en ? "'" + esc(r.cultivar) + "' is the name of one plant (a numbered individual), so it was taken out of the species epithet. "
-          : '「' + esc(r.cultivar) + '」は 1 株につけた名前（ナンバリング）なので、種小名から外しました。')
-          + '<button type="button" class="nf-link" data-nb-as-clone>' + (en ? 'Record it as a numbered individual' : 'ナンバリング個体（原種の 1 株）として登録する') + '</button>');
+        tidyNote((en ? "'" + esc(r.cultivar) + "' is the name of one plant (a species clone, named), so it was taken out of the species epithet. "
+          : '「' + esc(r.cultivar) + '」は 1 株につけた名前（番号・産地名など）なので、種小名から外しました。')
+          + '<button type="button" class="nf-link" data-nb-as-clone>' + (en ? 'Record it as a species clone (named)' : '原種Clone（ネームド個体）として登録する') + '</button>');
         return;
       }
       if (!r || !r.epithet || r.clone || r.other || (r.q && r.q !== 'var' && r.q !== 'ssp' && type === 'species')) return;
@@ -3448,7 +3448,7 @@
       var k = a.getAttribute('data-appbar');
       if (k === pageId || (k === 'genus' && pageId === 'cultivar')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    document.body.classList.toggle('appbar-hidden', pageId === 'contribute' && !!$('page-contribute') && $('page-contribute').classList.contains('contribute--stepped'));
+    document.body.classList.toggle('appbar-hidden', pageId === 'named' || pageId === 'contribute' && !!$('page-contribute') && $('page-contribute').classList.contains('contribute--stepped'));
   }
   document.addEventListener('ao:page', function (e) { document.body.classList.remove('appbar-away'); markBar(e.detail); if (e.detail === 'contribute') setTimeout(stepperInit, 0); });
   var post = $('appbar-post');
@@ -3559,7 +3559,7 @@
     var band = $('intent-band');
     if (!band) { band = document.createElement('div'); band.id = 'intent-band'; band.className = 'intent-band'; }
     if (band.parentNode !== bar) bar.appendChild(band);
-    band.innerHTML = '<span>' + (act === 'photo' ? '写真を追加する名前を選んでください' : '個体を追加する原種を選んでください') + '</span><button type="button" id="intent-band-stop">やめる</button>';
+    band.innerHTML = '<span>' + (act === 'photo' ? '写真を追加する名前を選んでください' : '原種Clone（ネームド個体）の原種を選んでください') + '</span><button type="button" id="intent-band-stop">やめる</button>';
     band.hidden = false;
     setTimeout(function () { var si = document.querySelector('#page-explore .search-bar__input'); if (si) si.focus(); }, 350);
   };
@@ -3578,6 +3578,7 @@
     var map = { photo: 'detail-add-photo-btn', record: 'detail-add-record-btn', individual: 'detail-add-individual', seedling: 'detail-add-seedling' };
     if (_sheetOnEntry && map[act]) { var el = $(map[act]); if (el) el.click(); return; }
     var base = (typeof _basePath !== 'undefined' ? _basePath : '/');
+    if (act === 'individual-any' && window.aoOpenNamed) { window.aoOpenNamed({}); return; }
     if (act === 'photo' || act === 'individual-any') {
       // off a plant page: the name is chosen first (any name, not only the ones without a photo); its page then
       // opens the photo sheet or the individual form by itself (board 15 B7)
@@ -3666,7 +3667,12 @@
     p.addEventListener('click', function (e) {
       var o = e.target.closest && e.target.closest('[data-type-other]');
       if (!o) return;
-      if (o.getAttribute('data-type-other') === 'individual') { if (window.aoStartPick) window.aoStartPick('individual'); return; }
+      if (o.getAttribute('data-type-other') === 'individual') {
+        // what was typed in the main form goes with it (genus, epithet, the plant's name)
+        var gv = ($('contribute-genus-select') || {}).value || '', ev = ($('nb-epithet') || {}).value || '', cv = ($('nb-cultivar') || {}).value || '';
+        if (window.aoOpenNamed) window.aoOpenNamed({ genus: gv, epithet: ev.trim(), code: cv.trim() }); else if (window.aoStartPick) window.aoStartPick('individual');
+        return;
+      }
       var sr = p.querySelector('input[name="cultivar-type"][value="seedling"]'); if (sr) sr.click();
     });
     // step 1 says the login comes at the end and nothing typed is lost (board 17 T216)
@@ -3795,12 +3801,12 @@
     var spEp = spc ? val('nb-epithet').toLowerCase().replace(/\s+/g, '') : '';
     var spName = spEp ? genus + ' ' + spEp : '';
     var spHit = spName && window.findContributeDuplicate ? window.findContributeDuplicate(spName, genus).exact : null;
-    if (spc && !priv) scope = spName ? '原種「' + (spHit || spName) + '」のページに、ナンバリング個体として並びます' : scope;
+    if (spc && !priv) scope = spName ? '原種「' + (spHit || spName) + '」のページに、原種Clone（ネームド個体）として並びます' : scope;
     var hf = $('hybrid-formula-unknown'), hc = $('hybrid-formula-complex');
     var crossText = cross || (type === 'hybrid' && hc && hc.checked ? '複合交配（2 つに書けない）' : type === 'hybrid' && hf && hf.checked ? '親が不明' : '');
     var rows = [
       ['登録名', sciHtml(full.replace(' [Seedling]', '')), 1],
-      ['区分', spc ? 'ナンバリング個体（原種の 1 株）' : esc(kindLine), 1],
+      ['区分', spc ? '原種Clone（ネームド個体）' : esc(kindLine), 1],
       ['本文', words ? '<span class="cstep-words">' + esc(words) + '</span><span class="cstep-note">あなたの文のまま載ります。編集部と AI は書き換えません</span>' : '<span class="absent">（本文なし。項目から 1 行を作ります）</span>', 2]
     ];
     if (spc) rows.splice(2, 0, ['原種のページ', spName ? sciHtml(spHit || spName) + ' <span class="cstep-tag">' + (spHit ? '登録済み' : '未登録') + '</span>'

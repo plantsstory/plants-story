@@ -1517,7 +1517,7 @@
     "en": "Species epithet (links it to that species page)"
   },
   "nb_clone_name_species": {
-    "jp": "クローン名・番号（ナンバリング）",
+    "jp": "原種Clone（ネームド個体）の名前・番号",
     "en": "Clone name or number"
   },
   "nb_hybrid_name": {
@@ -1677,16 +1677,16 @@
     "en": "As written (original language)"
   },
   "individuals_title": {
-    "jp": "個体（番号・名前のついた株）",
-    "en": "Individuals (numbered or named plants)"
+    "jp": "原種Clone（ネームド個体）",
+    "en": "Species clones (named)"
   },
   "individuals_count": {
-    "jp": "個体 {n}",
-    "en": "{n} individuals"
+    "jp": "ネームド個体 {n}",
+    "en": "{n} named"
   },
   "individuals_add": {
-    "jp": "+ 個体を追加",
-    "en": "+ Add an individual"
+    "jp": "+ 原種Clone（ネームド個体）を追加",
+    "en": "+ Add a species clone (named)"
   },
   "individuals_empty": {
     "jp": "この原種に番号や名前をつけて育てている株は、まだ記録されていません。",
@@ -1701,8 +1701,8 @@
     "en": "Species"
   },
   "individual_form_title": {
-    "jp": "個体を登録",
-    "en": "Record an individual"
+    "jp": "原種Clone（ネームド個体）を登録",
+    "en": "Record a species clone (named)"
   },
   "individual_form_desc": {
     "jp": "原種の1株に付けた番号や名前を記録します。名前はシングルクォートで表示されます（例: carlablackiae 'HR1'）。",
@@ -1737,8 +1737,8 @@
     "en": "Save individual"
   },
   "individual_login": {
-    "jp": "個体の登録にはログインが必要です",
-    "en": "Sign in to record an individual"
+    "jp": "原種Clone（ネームド個体）の登録にはログインが必要です",
+    "en": "Sign in to record a species clone (named)"
   },
   "individual_code_required": {
     "jp": "個体名か番号を入力してください",
@@ -1749,8 +1749,8 @@
     "en": "That number from that person is already recorded"
   },
   "individual_saved": {
-    "jp": "個体を登録しました",
-    "en": "Individual recorded"
+    "jp": "原種Clone（ネームド個体）を登録しました",
+    "en": "Species clone (named) recorded"
   },
   "state_none": {
     "jp": "記録なし",
@@ -1913,8 +1913,8 @@
     "en": "Add a record"
   },
   "detail_add_individual": {
-    "jp": "個体を追加",
-    "en": "Add an individual"
+    "jp": "原種Clone（ネームド個体）を追加",
+    "en": "Add a species clone (named)"
   },
   "detail_edit": {
     "jp": "編集",
@@ -2225,7 +2225,7 @@
     "en": "Article 9-2 Fees"
   },
   "terms_9a_body": {
-    "jp": "本サービスの閲覧、投稿（原種・Hybrid・不明・Clone・ナンバリング個体・実生）、写真の追加、標本ラベルの印刷、記録の書き出しは無料です。有料の会員制度はありません。将来、有料の機能を設ける場合は、開始の30日前までにサイトでお知らせします。それまでに記録したものは、その後も残ります。",
+    "jp": "本サービスの閲覧、投稿（原種・Hybrid・不明・Clone・原種Clone（ネームド個体）・実生）、写真の追加、標本ラベルの印刷、記録の書き出しは無料です。有料の会員制度はありません。将来、有料の機能を設ける場合は、開始の30日前までにサイトでお知らせします。それまでに記録したものは、その後も残ります。",
     "en": "Reading, contributing (species, hybrids, clones, individuals and seedlings), adding photos, printing specimen labels and exporting your records are free. There is no paid membership. Should a paid feature be introduced, it will be announced on the site at least 30 days before it starts, and whatever you recorded before then stays."
   },
   "tokushoho_notice": {
@@ -2313,12 +2313,12 @@
     "en": "Undescribed"
   },
   "individuals_siblings_title": {
-    "jp": "同じ原種のほかの個体",
-    "en": "Other individuals of the same species"
+    "jp": "同じ原種のほかの原種Clone（ネームド個体）",
+    "en": "Other species clones (named) of the same species"
   },
   "individuals_siblings_none": {
-    "jp": "この原種のほかの個体は、まだ記録されていません。",
-    "en": "No other individual of this species is recorded yet."
+    "jp": "この原種のほかの原種Clone（ネームド個体）は、まだ記録されていません。",
+    "en": "No other species clone (named) of this species is recorded yet."
   },
   "kind_synonym": {
     "jp": "異名",
@@ -2629,12 +2629,12 @@
     "en": "Register this name →"
   },
   "post_intent_species_only": {
-    "jp": "個体は原種のページから追加します。原種を選んでください",
-    "en": "An individual is added from a species page. Choose a species"
+    "jp": "原種Clone（ネームド個体）は原種を選んでから登録します。原種を選んでください",
+    "en": "A species clone (named) starts from its species. Choose a species"
   },
   "individual_same_note": {
-    "jp": "株分けや組織培養で増えた株は、同じ個体です。新しく登録せず、その個体のページに写真を追加してください。",
-    "en": "Divisions and tissue-cultured plants are the same individual: add a photo to its page instead of recording it again."
+    "jp": "株分けや組織培養で増えた株は、同じ原種Clone（ネームド個体）です。新しく登録せず、そのページに写真を追加してください。",
+    "en": "Divisions and tissue-cultured plants are the same species clone (named): add a photo to its page instead of recording it again."
   },
   "btn_close": {
     "jp": "閉じる",

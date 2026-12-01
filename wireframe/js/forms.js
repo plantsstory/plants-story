@@ -1113,6 +1113,51 @@ document.addEventListener('click', function(e) {
     showTypeFields('species');
   }
 
+
+  // Saves one 原種Clone（ネームド個体） under its species (target: { id, name, genus }); resolves with the stored name.
+  // Shared by the compact form and the page for it (named.js, 12-01).
+  window.aoSaveIndividual = function(target, f) {
+    var code = f.code, namer = f.namer, year = f.year || null, note = f.note || '';
+    var acq = f.acq || '', from = f.from || '', region = acq === 'wild' ? (f.region || '') : '';
+    // a number is someone's number: the same 'RA1' from another person is another plant, kept under its own name (11-03)
+    var fullName = target.name + " '" + code + "'";
+    var sameKeeper = function(e) {
+      var o = (e && e.origins && e.origins[0]) || {}, s = o.structured || {};
+      return String(s.namer || s.introduced_by || o.discoverer_or_breeder || '').trim().toLowerCase() === namer.toLowerCase();
+    };
+    if (cultivarData[fullName]) {
+      if (sameKeeper(cultivarData[fullName])) return Promise.reject(new Error(t('individual_dup')));
+      fullName = target.name + " '" + code + "' (" + namer + ")";
+      if (cultivarData[fullName]) return Promise.reject(new Error(t('individual_dup')));
+    }
+    var today = new Date().toISOString().split('T')[0];
+    // a number is given, not bred or published: 「〜がつけた番号・名前」 (board 15 T1)
+    var bodyJp = "'" + code + "' は、" + namer + ' が' + (year ? ' ' + year + ' 年に' : '') + ' ' + target.name + ' の 1 株につけた番号・名前。' + (note ? note : '');
+    // the site's own sentence has an English twin; a note is the person's words and is translated with the owner's
+    // approval like any other record (11-27), so the English twin is kept only when there is no note
+    var bodyEn = note ? '' : "'" + code + "' is the number or name " + namer + ' gave to one plant of ' + target.name + (year ? ' in ' + year : '') + '.';
+    var origin = { body: bodyJp, body_en: bodyEn, trust: 30, trustClass: 'trust--low', source_type: 'manual', source_tier: null, source_name: '', source_url: '', source_language: 'ja',
+      parentage: null, discovery_year: year, discoverer_or_breeder: null, native_region: null, first_description: null,
+      structured: { origin_type: 'clone', namer: namer || null, naming_year: year, notes: note || '', citation_links: [],
+        individual_code: code, acquisition: acq || null, acquired_from: from || null, origin_region: region || null },
+      author: { isAI: false, name: 'User', date: today }, sources: [], votes: { agree: 0, disagree: 0 }, verified: false };
+    var spId = parseInt(target.id, 10) || null;
+    var entry = { origins: [origin], _tags: ['individual'], _selectedFrom: spId, _type: 'clone', _created_at: new Date().toISOString() };
+    return addUserCultivar(fullName, entry, { genus: target.genus, type: 'clone', meta: { selected_from_id: spId, tags: ['individual'] } })
+      .then(function(rpc) {
+        entry._id = rpc && rpc.id ? rpc.id : null;
+        entry._userId = window._currentUser.id;
+        entry._posterName = (window._profileCache && window._profileCache[window._currentUser.id]) || '';
+        cultivarData[fullName] = entry;
+        var slug = String(target.genus).toLowerCase();
+        if (!_genusItems[slug]) _genusItems[slug] = [];
+        _genusItems[slug].push({ fullName: fullName, entry: entry, meta: { genus: target.genus, type: 'clone', created_at: entry._created_at, user_id: entry._userId, id: entry._id } });
+        return fullName;
+      }, function(err) {
+        var msg = (err && err.message) || String(err);
+        throw new Error(/duplicate|unique/i.test(msg) ? t('individual_dup') : msg);
+      });
+  };
   // ---- Individuals: "+ 個体を追加" on a species page opens this compact form (species fixed) ----
   (function individualForm() {
     var page = document.getElementById('page-contribute'), form = document.getElementById('individual-form');
@@ -1156,40 +1201,10 @@ document.addEventListener('click', function(e) {
       var namer = $('ind-namer').value.trim(), year = parseInt($('ind-year').value, 10) || null, note = $('ind-note').value.trim();
       if (!namer) { showToast(t('individual_namer_required'), true); $('ind-namer').focus(); return; }
       var acq = $('ind-acq').value, from = $('ind-from').value.trim(), region = acq === 'wild' ? $('ind-region').value.trim() : '';
-      // a number is someone's number: the same 'RA1' from another person is another plant, kept under its own name (11-03)
-      var fullName = target.name + " '" + code + "'";
-      var sameKeeper = function(e) {
-        var o = (e && e.origins && e.origins[0]) || {}, s = o.structured || {};
-        return String(s.namer || s.introduced_by || o.discoverer_or_breeder || '').trim().toLowerCase() === namer.toLowerCase();
-      };
-      if (cultivarData[fullName]) {
-        if (sameKeeper(cultivarData[fullName])) { showToast(t('individual_dup'), true); return; }
-        fullName = target.name + " '" + code + "' (" + namer + ")";
-        if (cultivarData[fullName]) { showToast(t('individual_dup'), true); return; }
-      }
-      var today = new Date().toISOString().split('T')[0];
-      // a number is given, not bred or published: 「〜がつけた番号・名前」 (board 15 T1)
-      var bodyJp = "'" + code + "' は、" + namer + ' が' + (year ? ' ' + year + ' 年に' : '') + ' ' + target.name + ' の 1 株につけた番号・名前。' + (note ? note : '');
-      // the site's own sentence has an English twin; a note is the person's words and is translated with the owner's
-      // approval like any other record (11-27), so the English twin is kept only when there is no note
-      var bodyEn = note ? '' : "'" + code + "' is the number or name " + namer + ' gave to one plant of ' + target.name + (year ? ' in ' + year : '') + '.';
-      var origin = { body: bodyJp, body_en: bodyEn, trust: 30, trustClass: 'trust--low', source_type: 'manual', source_tier: null, source_name: '', source_url: '', source_language: 'ja',
-        parentage: null, discovery_year: year, discoverer_or_breeder: null, native_region: null, first_description: null,
-        structured: { origin_type: 'clone', namer: namer || null, naming_year: year, notes: note || '', citation_links: [],
-          individual_code: code, acquisition: acq || null, acquired_from: from || null, origin_region: region || null },
-        author: { isAI: false, name: 'User', date: today }, sources: [], votes: { agree: 0, disagree: 0 }, verified: false };
-      var entry = { origins: [origin], _tags: ['individual'], _selectedFrom: parseInt(target.id, 10) || null, _type: 'clone', _created_at: new Date().toISOString() };
       var btn = this; btn.disabled = true;
-      addUserCultivar(fullName, entry, { genus: target.genus, type: 'clone', meta: { selected_from_id: parseInt(target.id, 10) || null, tags: ['individual'] } })
-        .then(function(rpc) {
+      window.aoSaveIndividual(target, { code: code, namer: namer, year: year, note: note, acq: acq, from: from, region: region })
+        .then(function(fullName) {
           btn.disabled = false;
-          entry._id = rpc && rpc.id ? rpc.id : null;
-          entry._userId = window._currentUser.id;
-          entry._posterName = (window._profileCache && window._profileCache[window._currentUser.id]) || '';
-          cultivarData[fullName] = entry;
-          var slug = String(target.genus).toLowerCase();
-          if (!_genusItems[slug]) _genusItems[slug] = [];
-          _genusItems[slug].push({ fullName: fullName, entry: entry, meta: { genus: target.genus, type: 'clone', created_at: entry._created_at, user_id: entry._userId, id: entry._id } });
           showToast(t('individual_saved'));
           window.setIndividualMode(null);
           navigateTo('cultivar', { cultivar: fullName });
