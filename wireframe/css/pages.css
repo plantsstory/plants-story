@@ -316,6 +316,9 @@
   font-size: var(--font-size-xl);
   color: var(--color-dark);
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .profile-info {
@@ -363,8 +366,14 @@
     align-items: center;
     text-align: center;
   }
-  .profile-sns {
+  .profile-sns,
+  .profile-name-row,
+  .profile-stats {
     justify-content: center;
+  }
+  /* the name block takes the card's full width, so a short name sits in the middle (owner, 12-01) */
+  .profile-info {
+    align-self: stretch;
   }
 }
 
