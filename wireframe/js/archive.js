@@ -3298,6 +3298,29 @@
       document.querySelectorAll('[data-pv-for="' + id + '"]').forEach(function (el) { el.setAttribute('data-pv-state', on ? 'private' : 'public'); });
     });
     // the bar under the plant's name, for its owner only: where it stands now, in words, and the switch
+    // the seedling form: the same switch, kept on the form's checkbox until the record is sent (owner, 12-01)
+    function paintForm() {
+      var bar = document.getElementById('seedling-pv'), cb = document.getElementById('seedling-private');
+      if (!bar || !cb) return;
+      var on = !!cb.checked;
+      bar.setAttribute('data-pv-state', on ? 'private' : 'public');
+      bar.querySelectorAll('[data-pv-set]').forEach(function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-pv-set') === 'private') === on)); });
+      var sw = bar.querySelector('.pv-switch'); if (sw) sw.setAttribute('aria-label', T('pv_group'));
+    }
+    window.aoPaintSeedlingFormPrivacy = paintForm;
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#seedling-pv [data-pv-set]');
+      if (!b) return;
+      e.preventDefault();
+      var cb = document.getElementById('seedling-private'); if (!cb) return;
+      var next = b.getAttribute('data-pv-set') === 'private';
+      if (cb.checked === next) return;
+      cb.checked = next;
+      cb.dispatchEvent(new Event('change', { bubbles: true }));
+      cb.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    ['change', 'input'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.id === 'seedling-private') paintForm(); }); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintForm); else paintForm();
     window.refreshPrivateButton = function (entry) {
       var bar = document.getElementById('seedling-bar');
       if (!bar) return;

@@ -2811,5 +2811,21 @@
   "seedling_day_n": {
     "jp": "{n}日目",
     "en": "day {n}"
+  },
+  "pv_form_public": {
+    "jp": "公開で記録",
+    "en": "Public record"
+  },
+  "pv_form_private": {
+    "jp": "非公開で記録",
+    "en": "Private record"
+  },
+  "pv_form_note_public": {
+    "jp": "だれでも見られます。実生ノートとプロフィールにも並びます。あとから非公開にもできます。",
+    "en": "Anyone can see it. It appears in the seedling notes and on your profile. You can make it private later."
+  },
+  "pv_form_note_private": {
+    "jp": "あなただけが見られます。一覧・検索・共有リンクにも出ず、写真もほかの人には出ません。あとから公開にもできます。",
+    "en": "Only you can see it: it stays out of lists, search and shared links, photos included. You can make it public later."
   }
 }

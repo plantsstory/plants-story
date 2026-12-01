@@ -2764,13 +2764,13 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .pv-switch { display: inline-flex; flex: 0 0 auto; padding: 3px; gap: 2px; background: var(--color-paper); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-md); }
 .pv-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; min-width: 76px; padding: 0 14px; border: 0; border-radius: var(--radius-sm); background: transparent; font-family: var(--font-primary); font-size: 0.9375rem; font-weight: 500; color: var(--color-mid); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s, color .15s; }
 .pv-switch button[aria-pressed="true"] { color: #fff; cursor: default; }
-.pv-switch button[data-pv-to="public"][aria-pressed="true"] { background: var(--color-primary); }
-.pv-switch button[data-pv-to="private"][aria-pressed="true"] { background: var(--color-accent-warm); }
+.pv-switch button[data-pv-to="public"][aria-pressed="true"], .pv-switch button[data-pv-set="public"][aria-pressed="true"] { background: var(--color-primary); }
+.pv-switch button[data-pv-to="private"][aria-pressed="true"], .pv-switch button[data-pv-set="private"][aria-pressed="true"] { background: var(--color-accent-warm); }
 .pv-switch button[aria-pressed="false"]:hover { color: var(--color-ink); background: var(--color-lighter); }
 .pv-switch button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .pv-switch.is-busy { opacity: .6; pointer-events: none; }
 .pv-switch__dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.pv-switch button[data-pv-to="public"][aria-pressed="false"] .pv-switch__dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.pv-switch button[data-pv-to="public"][aria-pressed="false"] .pv-switch__dot, .pv-switch button[data-pv-set="public"][aria-pressed="false"] .pv-switch__dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 .pv-switch__lock { flex: 0 0 auto; }
 .mypost-acts .pv-switch button { min-width: 64px; padding: 0 11px; text-decoration: none; color: var(--color-mid); background: transparent; }
 .mypost-acts .pv-switch button[aria-pressed="true"] { color: #fff; }
@@ -2809,3 +2809,7 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .sheet--plate.sheet--seedling { border-style: dashed; border-color: var(--color-primary-light); }
 .sheet--plate.sheet--seedling .sheet__pv { display: none; }
 .gallery-thumbs__cap .num { font-family: inherit; letter-spacing: 0; }
+/* the same bar on the seedling form (owner, 12-01) */
+.seedling-bar--form { margin: 0 0 var(--space-lg); }
+.seedling-bar--form .pv-switch button[aria-pressed="true"] { cursor: pointer; }
+@media (max-width: 380px) { .seedling-bar--form .pv-switch button { min-width: 64px; padding: 0 10px; } }
