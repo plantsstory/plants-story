@@ -2219,6 +2219,8 @@ html.pv-label .hero__credit { margin-top: var(--s1); }
 @media (min-width: 641px) { html.pv-label .hero img { height: 380px; } }
 /* list: every name is a tile; the ones with a photo first, then the ones without, under a "No image" plate (11-13) */
 html.pv-label #page-genus .genus-content .card--no-pad:has(.entry__sub) { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s4) 10px; padding-top: var(--s3); border-top: 0 !important; }
+/* the seedling notes are a list, not tiles: it takes the whole width (it sat in one tile column, 12-01) */
+html.pv-label #page-genus .genus-content .seedling-list > ol.entries { grid-column: 1 / -1; }
 html.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) { order: 0; display: block; min-height: 0; padding: 0; border: 0; }
 html.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .cultivar-row__thumb { flex: none; width: 100%; height: auto; aspect-ratio: 1; border: 0; background: var(--color-lighter); }
 html.pv-label #page-genus .genus-content .cultivar-row .cultivar-row__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
