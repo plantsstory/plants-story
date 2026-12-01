@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261201f')
+var _translationsReady = fetch('i18n/translations.json?v=20261201g')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2950,6 +2950,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     item.setAttribute('data-user-upload', 'true');
     if (opts.imageId) item.setAttribute('data-image-id', opts.imageId);
     if (opts.storagePath) item.setAttribute('data-storage-path', opts.storagePath);
+    if (opts.day) item.setAttribute('data-day', opts.day);
     if (opts.isLocal) item.setAttribute('data-gallery-idx', opts.localIdx);
     var realVotes = opts.realVotes || 0;
     var fakeVotes = opts.fakeVotes || 0;
@@ -3115,7 +3116,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
             ownerId: img.user_id,
             // the photographer the uploader named, else the uploader's display name (filled in below)
             creditName: img.credit || '',
-            creditYm: String(img.taken_on || img.created_at || '').slice(0, 7).replace('-', '.')
+            creditYm: String(img.taken_on || img.created_at || '').slice(0, 7).replace('-', '.'),
+            day: String(img.taken_on || img.created_at || '').slice(0, 10)
           });
           if (standIn) item.style.display = 'none';
           fresh.push(url);

@@ -2731,5 +2731,85 @@
   "clone_ai_hint": {
     "jp": "由来を書かずに投稿すると、AIが調べて「AIの記録」を1件付けます。書いた由来はそのまま載ります",
     "en": "Post without an origin and the AI researches the name and adds one \"AI record\". An origin you write is published as you wrote it"
+  },
+  "pv_group": {
+    "jp": "公開の設定",
+    "en": "Who can see it"
+  },
+  "pv_public": {
+    "jp": "公開",
+    "en": "Public"
+  },
+  "pv_private": {
+    "jp": "非公開",
+    "en": "Private"
+  },
+  "pv_state_public": {
+    "jp": "公開中",
+    "en": "Public"
+  },
+  "pv_state_private": {
+    "jp": "非公開",
+    "en": "Private"
+  },
+  "pv_note_public": {
+    "jp": "だれでも見られます。実生ノートとプロフィールにも並びます。",
+    "en": "Anyone can see it. It is listed in the seedling notes and on your profile."
+  },
+  "pv_note_private": {
+    "jp": "あなただけが見られます。写真もほかの人には出ません。",
+    "en": "Only you can see it, photos included."
+  },
+  "pv_now_public": {
+    "jp": "公開しました。だれでも見られます",
+    "en": "Now public: anyone can see it"
+  },
+  "pv_now_private": {
+    "jp": "非公開にしました。あなただけが見られます",
+    "en": "Now private: only you can see it"
+  },
+  "pv_failed": {
+    "jp": "切り替えられませんでした。もう一度お試しください",
+    "en": "Could not change it. Please try again"
+  },
+  "seedling_add_growth": {
+    "jp": "成長を記録",
+    "en": "Record growth"
+  },
+  "seedling_memo_title": {
+    "jp": "栽培メモ",
+    "en": "Growing notes"
+  },
+  "seedling_since_sowing": {
+    "jp": "播種から {n}",
+    "en": "{n} since sowing"
+  },
+  "seedling_days": {
+    "jp": "{n}日",
+    "en": "{n} days"
+  },
+  "seedling_months": {
+    "jp": "{n}か月",
+    "en": "{n} months"
+  },
+  "seedling_years": {
+    "jp": "{y}年{m}か月",
+    "en": "{y} y {m} mo"
+  },
+  "seedling_plate_empty": {
+    "jp": "成長の記録はまだありません",
+    "en": "No growth records yet"
+  },
+  "seedling_plate_note": {
+    "jp": "写真を足すと日付順に並び、育っていく様子をあとから追えます。",
+    "en": "Photos line up by date, so you can follow the plant as it grows."
+  },
+  "seedling_growth_count": {
+    "jp": "成長の記録 {n} 回",
+    "en": "{n} growth records"
+  },
+  "seedling_day_n": {
+    "jp": "{n}日目",
+    "en": "day {n}"
   }
 }

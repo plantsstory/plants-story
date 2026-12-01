@@ -420,7 +420,7 @@
     return '<li class="entry"><a class="entry__link" href="' + esc(d.href) + '" data-nav="cultivar" data-key="' + esc(d.fullName) + '">'
       + '<span class="entry__thumb' + (thumb ? '' : ' entry__thumb--empty') + '" aria-hidden="true">' + thumb + '</span>'
       + '<span class="entry__main"><span class="entry__name">' + sciNameHtml(d.shownName) + '</span>'
-      + '<span class="entry__sub">' + entrySubHtml(d, opts) + entryStateHtml(d) + '</span></span>'
+      + '<span class="entry__sub">' + entrySubHtml(d, opts) + entryStateHtml(d) + (opts.isPrivate ? '<span class="entry__pv"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' + esc(T('pv_private')) + '</span>' : '') + '</span></span>'
       + '</a></li>';
   };
 
@@ -1428,6 +1428,31 @@
     var key = v === 'sine_loc' ? 'absent_sine_loc' : v === 'not_applicable' ? 'absent_na' : 'absent_none';
     return '<span class="absent' + (key === 'absent_none' ? ' absent--none' : '') + '">' + esc(T(key)) + '</span>';
   }
+  // a seedling's age: 「播種から 34日」, then months, then years and months (12-01)
+  function seedlingAge(sowing, at) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(sowing || ''));
+    if (!m) return '';
+    var from = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    var to = at ? new Date(at) : new Date();
+    var toDay = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+    var days = Math.floor((toDay - from) / 864e5);
+    if (!(days >= 0)) return '';
+    if (days < 60) return T('seedling_days').replace('{n}', days);
+    var months = (to.getFullYear() - +m[1]) * 12 + (to.getMonth() - (+m[2] - 1)) - (to.getDate() < +m[3] ? 1 : 0);
+    if (months < 24) return T('seedling_months').replace('{n}', months);
+    return T('seedling_years').replace('{y}', Math.floor(months / 12)).replace('{m}', months % 12);
+  }
+  window.aoSeedlingAge = seedlingAge;
+  window.aoSeedlingDay = function (sowing, at) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(sowing || '')), a = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(at || ''));
+    if (!m || !a) return null;
+    var n = Math.floor((Date.UTC(+a[1], +a[2] - 1, +a[3]) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 864e5);
+    return n >= 0 ? n : null;
+  };
+  function sinceSowingHtml(sowing) {
+    var age = seedlingAge(sowing);
+    return age ? '<span class="specimen__since">' + esc(T('seedling_since_sowing').replace('{n}', age)) + '</span>' : '';
+  }
   function renderSpecimen(d, all) {
     var el = document.getElementById('specimen-label');
     if (!el) return;
@@ -1459,7 +1484,7 @@
       else if (d.type === 'clone' && !d.breeder && d.namer) cells += cell('spec_namer', linkPeople(d.namer));
       else if (d.breederSaid) cells += cell('spec_breeder', esc(d.breederSaid) + ' <span class="absent">' + esc(T('parentage_unconfirmed')) + '</span>');
       else cells += cell('spec_breeder', linkPeople(d.breeder || d.namer || d.creator) || (d.type === 'seedling' || d.isIndividual ? '' : absentHtml(d, 'breeder')));
-      cells += cell(d.type === 'seedling' ? 'spec_sowing' : d.isIndividual ? 'individual_year' : 'spec_year', d.type === 'seedling' ? esc(/^\d{4}-\d{2}-\d{2}/.test(d.sowing) ? fmtDate(d.sowing) : d.sowing) : ((d.namingYear || d.year) ? '<span class="num">' + (d.namingYear || d.year) + '</span>' : ''));
+      cells += cell(d.type === 'seedling' ? 'spec_sowing' : d.isIndividual ? 'individual_year' : 'spec_year', d.type === 'seedling' ? (d.sowing ? esc(/^\d{4}-\d{2}-\d{2}/.test(d.sowing) ? fmtDate(d.sowing) : d.sowing) + sinceSowingHtml(d.sowing) : '') : ((d.namingYear || d.year) ? '<span class="num">' + (d.namingYear || d.year) + '</span>' : ''));
       var unconfirmed = d.tags.indexOf('parentage_unconfirmed') !== -1;
       if (d.parentA || d.parentB) cells += cell('spec_parents', parentHtml(all, d.parentA || T('lineage_unknown')) + ' × ' + parentHtml(all, d.parentB || T('lineage_unknown')) + (unconfirmed ? ' <span class="absent">' + esc(T('parentage_unconfirmed')) + '</span>' : ''));
       else if (d.type === 'hybrid') cells += cell('spec_parents', d.formulaStatus === 'unknown' ? esc(T('lineage_unknown')) : absentHtml(d, 'formula'));
@@ -2180,6 +2205,7 @@
     if (!_authority) loadAuthority(function () { renderDetail(); });
     setUnrecorded(false);
     var d = describe(key in store ? key : (store[displayName] ? displayName : (store[displayName + ' [Seedling]'] ? displayName + ' [Seedling]' : key)), entry, entry._type || _detailArgs[2]);
+    window._seedlingSowing = d.type === 'seedling' ? d.sowing : '';
     renderSpecimen(d, all);
     if (LABEL) { window._labelLast = { d: d, all: all }; renderLabelExtras(d, all); }
     if (window.releaseStaticEntry) setTimeout(window.releaseStaticEntry, 0);
@@ -2224,7 +2250,7 @@
     if (window.refreshRerunButton) window.refreshRerunButton(entry);
     if (window.refreshPrivateButton) window.refreshPrivateButton(entry);
     var pnote = document.getElementById("detail-private-note");
-    if (pnote) pnote.classList.toggle("d-none", !entry._isPrivate);
+    if (pnote) pnote.classList.toggle("d-none", !entry._isPrivate || !!(window._currentUser && entry._userId === window._currentUser.id));
   }
   function setUnrecorded(on) {
     var page = document.getElementById('page-cultivar');
@@ -3217,36 +3243,78 @@
      PRIVATE SEEDLINGS: owner-only records
      ============================================================ */
   (function privateToggle() {
+    // a seedling's 公開 / 非公開 (owner, 12-01): one tap on the plant's page and in 自分の株, the state always in sight.
+    // The server lets only the owner (or an admin) change it (set_cultivar_private); photos follow the record.
     var btn = document.getElementById('detail-private-btn');
-    if (!btn) return;
-    var _entry = null;
-    window.refreshPrivateButton = function (entry) {
-      _entry = entry;
-      var owner = entry && window._currentUser && entry._userId === window._currentUser.id;
-      var isSeedling = entry && entry._type === 'seedling';
-      if (!owner || !isSeedling) { btn.classList.add('d-none'); return; }
-      btn.classList.remove('d-none');
-      btn.textContent = entry._isPrivate ? T('private_toggle_to_public') : T('private_toggle_to_private');
-    };
-    btn.addEventListener('click', function () {
+    if (btn) btn.classList.add('d-none');   // the old button in その他 gives way to the bar under the name
+    function storeOf() { return window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {}); }
+    // one place to change it: the server first, then every copy on the page
+    window.aoSetSeedlingPrivate = function (id, next) {
       var sb = window._supabaseClient;
-      var id = parseInt(document.getElementById('page-cultivar').getAttribute('data-cultivar-id'), 10);
-      if (!sb || !id || !_entry) return;
-      var next = !_entry._isPrivate;
-      btn.disabled = true;
-      sb.rpc('set_cultivar_private', { p_cultivar_id: id, p_private: next }).then(function (res) {
-        btn.disabled = false;
-        if (res.error || !res.data || !res.data.success) {
-          showToast((res.error && res.error.message) || (res.data && res.data.error) || 'error', true);
-          return;
-        }
-        _entry._isPrivate = next;
-        btn.textContent = next ? T('private_toggle_to_public') : T('private_toggle_to_private');
-        showToast(next ? T('private_on') : T('private_off'));
-        var note = document.getElementById('detail-private-note');
-        if (note) note.classList.toggle('d-none', !next);
+      id = parseInt(id, 10);
+      if (!sb || !id) return Promise.reject(new Error('no client'));
+      return sb.rpc('set_cultivar_private', { p_cultivar_id: id, p_private: !!next }).then(function (res) {
+        if (res.error || !res.data || !res.data.success) throw new Error((res.error && res.error.message) || (res.data && res.data.error) || 'error');
+        var store = storeOf();
+        Object.keys(store).forEach(function (k) { if (store[k] && String(store[k]._id) === String(id)) store[k]._isPrivate = !!next; });
+        document.dispatchEvent(new CustomEvent('ao:seedling-privacy', { detail: { id: String(id), private: !!next } }));
+        if (typeof gtag === 'function') gtag('event', 'seedling_privacy', { to: next ? 'private' : 'public' });
+        return !!next;
       });
+    };
+    // the switch: two halves, the present one filled; a tap on the other half changes it
+    window.aoPrivacySwitch = function (id, isPrivate, opts) {
+      opts = opts || {};
+      return '<span class="pv-switch' + (opts.small ? ' pv-switch--sm' : '') + '" role="group" aria-label="' + esc(T('pv_group')) + '" data-pv-id="' + esc(id) + '" data-pv-state="' + (isPrivate ? 'private' : 'public') + '">'
+        + '<button type="button" data-pv-to="public" aria-pressed="' + !isPrivate + '"><span class="pv-switch__dot" aria-hidden="true"></span>' + esc(T('pv_public')) + '</button>'
+        + '<button type="button" data-pv-to="private" aria-pressed="' + !!isPrivate + '"><svg class="pv-switch__lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' + esc(T('pv_private')) + '</button></span>';
+    };
+    function paint(sw, isPrivate) {
+      sw.setAttribute('data-pv-state', isPrivate ? 'private' : 'public');
+      sw.querySelectorAll('[data-pv-to]').forEach(function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-pv-to') === 'private') === isPrivate)); });
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.pv-switch [data-pv-to]');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var sw = b.closest('.pv-switch'), id = sw.getAttribute('data-pv-id');
+      var next = b.getAttribute('data-pv-to') === 'private';
+      if ((sw.getAttribute('data-pv-state') === 'private') === next || sw.classList.contains('is-busy')) return;
+      sw.classList.add('is-busy');
+      paint(sw, next);   // at once; put back if the server says no
+      window.aoSetSeedlingPrivate(id, next).then(function () {
+        sw.classList.remove('is-busy');
+        showToast(T(next ? 'pv_now_private' : 'pv_now_public'));
+      }, function (err) {
+        sw.classList.remove('is-busy');
+        paint(sw, !next);
+        showToast(T('pv_failed') + (err && err.message ? '（' + err.message + '）' : ''), true);
+      });
+    }, true);
+    // every switch and bar for the plant follows the change
+    document.addEventListener('ao:seedling-privacy', function (e) {
+      var id = e.detail.id, on = e.detail.private;
+      document.querySelectorAll('.pv-switch[data-pv-id="' + id + '"]').forEach(function (sw) { paint(sw, on); });
+      document.querySelectorAll('[data-pv-for="' + id + '"]').forEach(function (el) { el.setAttribute('data-pv-state', on ? 'private' : 'public'); });
     });
+    // the bar under the plant's name, for its owner only: where it stands now, in words, and the switch
+    window.refreshPrivateButton = function (entry) {
+      var bar = document.getElementById('seedling-bar');
+      if (!bar) return;
+      var id = (entry && entry._id) || parseInt(document.getElementById('page-cultivar').getAttribute('data-cultivar-id'), 10);
+      var owner = entry && window._currentUser && entry._userId === window._currentUser.id;
+      if (!owner || entry._type !== 'seedling' || !id) { bar.classList.add('d-none'); bar.innerHTML = ''; return; }
+      var on = !!entry._isPrivate;
+      bar.classList.remove('d-none');
+      bar.setAttribute('data-pv-for', String(id));
+      bar.setAttribute('data-pv-state', on ? 'private' : 'public');
+      bar.innerHTML = '<div class="seedling-bar__now">'
+        + '<p class="seedling-bar__state seedling-bar__state--public"><span class="pv-switch__dot" aria-hidden="true"></span>' + esc(T('pv_state_public')) + '</p>'
+        + '<p class="seedling-bar__state seedling-bar__state--private"><svg class="pv-switch__lock" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' + esc(T('pv_state_private')) + '</p>'
+        + '</div>' + window.aoPrivacySwitch(id, on)
+        + '<p class="seedling-bar__note seedling-bar__note--public">' + esc(T('pv_note_public')) + '</p>'
+        + '<p class="seedling-bar__note seedling-bar__note--private">' + esc(T('pv_note_private')) + '</p>';
+    };
   })();
 
   /* ---------- interactions ---------- */
@@ -3345,6 +3413,7 @@
   var LABEL = root.classList.contains('pv-label');
   function on() { return root.classList.contains('app-ui'); }
   function $(id) { return document.getElementById(id); }
+  function T(key) { return (typeof t === 'function') ? t(key) : key; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function currentPage() { var a = document.querySelector('.page.active'); return a ? a.id.replace(/^page-/, '') : ''; }
   function entryName() { var h = document.querySelector('#page-cultivar h1'); return h && typeof h1Key === 'function' ? h1Key(h) : ''; }
@@ -3902,21 +3971,24 @@
             var thumb = first[r.cultivar_name] && baseUrl ? (window.galleryImg ? window.galleryImg(first[r.cultivar_name], 120) : baseUrl + '/storage/v1/object/public/gallery-images/' + first[r.cultivar_name]) : '';
             var line = window.entryLine(d, { thumb: thumb, noPerson: true });
             var n = count[r.cultivar_name] || 0;
-            var acts = (r.is_private ? '<span class="mypost-acts__note">非公開（写真もあなただけ）</span> ' : '')
-              + (r._photoOnly ? '<span class="mypost-acts__note">写真を載せた名前</span> ' : '')
-              + '<button type="button" data-my="pick" data-key="' + esc(r.cultivar_name) + '">写真を追加</button>'
+            var seedling = r.type === 'seedling' && !r._photoOnly;
+            var acts = (r._photoOnly ? '<span class="mypost-acts__note">写真を載せた名前</span> ' : '')
+              + '<button type="button" data-my="pick" data-key="' + esc(r.cultivar_name) + '">' + (seedling ? esc(T('seedling_add_growth')) : '写真を追加') + '</button>'
                 + (r.type === 'seedling' ? '' : (LABEL ? ' ' : ' · ') + '<button type="button" data-my="record" data-key="' + esc(r.cultivar_name) + '">記録を追加</button>');
             // the last photo's day (撮影 when the photo carries it), else the day the plant was added
             var last = lastAt[r.cultivar_name];
             var sep = LABEL ? '、' : ' · ';
             var meta = n ? '写真 <span class="num">' + n + '</span>' + sep + last.label + ' <span class="num">' + esc(day(last.day)) + '</span>' : '写真なし' + sep + '登録 <span class="num">' + esc(day(r.created_at)) + '</span>';
-            line = line.replace(/<\/li>$/, '<p class="mypost-acts"><span class="mypost-acts__meta">' + meta + '</span>' + acts + '</p></li>');
+            // a seedling: 公開 / 非公開 on its own line, one tap (owner, 12-01)
+            var pv = seedling && r.id && window.aoPrivacySwitch ? '<span class="mypost-pv">' + window.aoPrivacySwitch(r.id, !!r.is_private, { small: true }) + '</span>' : '';
+            line = line.replace(/<\/li>$/, '<p class="mypost-acts"><span class="mypost-acts__meta">' + meta + '</span>' + acts + pv + '</p></li>');
+            if (seedling && r.id) line = line.replace('<li class="entry"', '<li class="entry entry--pv" data-pv-for="' + esc(r.id) + '" data-pv-state="' + (r.is_private ? 'private' : 'public') + '"');
             items.push({ r: r, n: n, name: d.shownName || shown(r.cultivar_name), fold: foldQ(shown(r.cultivar_name)), at: n ? String(last.day) : '', html: line });
           });
           var state = { f: 'all', sort: 'new', q: '' };
           var many = items.length >= 8;
           var noPhoto = items.filter(function (x) { return !x.n; }).length;
-          var head = '<p class="mypost-counts">株 <span class="num">' + items.length + '</span>' + (priv ? ' · 非公開 <span class="num">' + priv + '</span>' : '') + '</p>'
+          var head = '<p class="mypost-counts">株 <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 非公開 <span class="num">' + priv + '</span></span></p>'
             + '<div id="mypost-updates"></div>'
             + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto">写真のない株が <span class="num">' + noPhoto + '</span> 件あります → 写真を足す</button></p>' : '');
           if (many) {
@@ -3929,6 +4001,19 @@
           var foot = (seeds >= 15 && !window._MEMBER_PAUSED ? '<p class="mypost-quota">実生 <span class="num">' + seeds + ' / 20</span>（無料） <span id="mypost-notify"></span></p>' : '')
             + '<p class="mypost-foot"><button type="button" class="mypost-notify-btn" data-my-export>記録を書き出す（CSV）</button></p>';
           grid.innerHTML = head + '<p class="mypost-filtered" hidden><span></span> <button type="button" class="mypost-notify-btn" data-my-filter="all">すべて表示</button></p><ol class="entries" id="mypost-entries"></ol>' + foot;
+          // a switch changed: the list keeps the new state when it is drawn again, and the count follows
+          if (window._mypostPv) document.removeEventListener('ao:seedling-privacy', window._mypostPv);
+          document.addEventListener('ao:seedling-privacy', window._mypostPv = function (ev) {
+            var hit = items.filter(function (x) { return String(x.r.id) === ev.detail.id && x.r.type === 'seedling'; })[0];
+            if (!hit) return;
+            hit.r.is_private = ev.detail.private;
+            var st = ev.detail.private ? 'private' : 'public', other = ev.detail.private ? 'public' : 'private';
+            hit.html = hit.html.replace('data-pv-state="' + other + '"', 'data-pv-state="' + st + '"').replace('data-pv-state="' + other + '"', 'data-pv-state="' + st + '"')
+              .replace(/(data-pv-to="public" aria-pressed=")(true|false)/, '$1' + !ev.detail.private).replace(/(data-pv-to="private" aria-pressed=")(true|false)/, '$1' + ev.detail.private);
+            var np = items.filter(function (x) { return x.r.is_private; }).length;
+            var pc = grid.querySelector('.mypost-counts__priv');
+            if (pc) { pc.hidden = !np; pc.querySelector('.num').textContent = np; }
+          });
           function draw() {
             var list = items.filter(function (x) {
               if (state.f === 'nophoto' && x.n) return false;
@@ -4387,6 +4472,7 @@
   if (!document.documentElement.classList.contains('pv-label')) return;
   var gal = document.querySelector('#gallery-carousel .gallery');
   if (!gal || !window.MutationObserver) return;
+  function T(key) { return (typeof t === 'function') ? t(key) : key; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var strip = document.createElement('div'); strip.className = 'gallery-thumbs'; strip.hidden = true;
   var count = document.createElement('p'); count.className = 'gallery-count'; count.hidden = true;
@@ -4404,9 +4490,15 @@
     strip.hidden = !many; count.hidden = !many;
     strip.classList.toggle('is-many', items.length > 5);
     var left = strip.scrollLeft;   // drawing the row again would send it back to the start
+    // a seedling's photos are its growth: each small one carries its day and the plant's age then (12-01)
+    var page = document.getElementById('page-cultivar'), seed = !!(page && page.classList.contains('is-seedling'));
+    var sowing = seed ? window._seedlingSowing : '';
+    strip.classList.toggle('gallery-thumbs--growth', seed);
     strip.innerHTML = many ? items.map(function (it, i) {
       var im = it.querySelector('img');
-      return '<button type="button" data-k="' + esc(keyOf(it)) + '" aria-pressed="' + (it === cur) + '" aria-label="写真 ' + (i + 1) + '"><img src="' + esc(im ? im.getAttribute('src') : '') + '" alt="" decoding="async"></button>';
+      var day = it.getAttribute('data-day') || '', n = seed && window.aoSeedlingDay ? window.aoSeedlingDay(sowing, day) : null;
+      var cap = seed && day ? '<span class="gallery-thumbs__cap"><span class="num">' + esc(day.slice(2).replace(/-/g, '.')) + '</span>' + (n !== null ? '<span class="gallery-thumbs__age">' + esc(T('seedling_day_n').replace('{n}', n)) + '</span>' : '') + '</span>' : '';
+      return '<button type="button" data-k="' + esc(keyOf(it)) + '" aria-pressed="' + (it === cur) + '" aria-label="写真 ' + (i + 1) + (day ? ' ' + esc(day) : '') + '"><img src="' + esc(im ? im.getAttribute('src') : '') + '" alt="" decoding="async">' + cap + '</button>';
     }).join('') : '';
     strip.scrollLeft = left;
     var on = strip.querySelector('[aria-pressed="true"]');
@@ -4414,7 +4506,7 @@
       var x = on.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
       if (x < strip.scrollLeft || x + on.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = x - (strip.clientWidth - on.offsetWidth) / 2;
     }
-    count.textContent = many ? '写真 ' + items.length + ' 枚' + (items.length > 5 ? '（小さな写真は横にずらせます）' : '') : '';
+    count.textContent = many ? (seed ? T('seedling_growth_count').replace('{n}', items.length) : '写真 ' + items.length + ' 枚') + (items.length > 5 ? '（小さな写真は横にずらせます）' : '') : '';
   }
   // at once, before the next paint: a 30 ms wait let every photo show at full height for a frame and push the page down (CLS, 11-26)
   new MutationObserver(function () { layout(); }).observe(gal, { childList: true });

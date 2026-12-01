@@ -1144,7 +1144,29 @@ function renderOriginsInner(cultivarName, container) {
   var isSeedling = data && data._type === 'seedling';
   var _sb = window._supabaseClient;
   var originsHead = container.parentNode && container.parentNode.querySelector('h2.section-title');
-  if (originsHead) originsHead.style.display = '';
+  if (originsHead) {
+    originsHead.style.display = '';
+    // a seedling's record is the grower's own notes: 栽培メモ, not 由来の記録 (12-01)
+    var headKey = isSeedling ? 'seedling_memo_title' : 'origins';
+    if (originsHead.getAttribute('data-i18n') !== headKey) { originsHead.setAttribute('data-i18n', headKey); originsHead.textContent = t(headKey); }
+  }
+  if (isSeedling) {
+    // the cross and the sowing day are on the label; here only what the grower wrote, without votes
+    var notes = (data.origins || []).filter(function(o) { return o && !o._type; }).map(function(o) {
+      var rt = window.RecordText ? window.RecordText.recordText(o, currentLang) : { text: o.body, state: 'ok' };
+      return String((rt.state === 'pending' ? rt.original : rt.text) || (o.structured && o.structured.notes) || '').trim();
+    }).filter(Boolean);
+    if (!notes.length) {
+      container.innerHTML = '';
+      if (originsHead) originsHead.style.display = 'none';
+      return;
+    }
+    container.innerHTML = '<div class="seedling-memo">' + notes.map(function(n) {
+      return String(n).split(/\n\s*\n/).map(function(p) { return p.trim(); }).filter(Boolean)
+        .map(function(p) { return '<p>' + italicizeSciNames(escHtml(p)).replace(/\n/g, '<br>') + '</p>'; }).join('');
+    }).join('') + '</div>';
+    return;
+  }
   if (isSeedling && !(data && data.formula) && !(data && (data.origins || []).some(function(o) { return o && !o._type && (String(o.body || '').trim() || o.structured); }))) {
     // a seedling with nothing written yet: the cross formula and photos above say what there is (board 11 T153)
     container.innerHTML = '';
@@ -1433,6 +1455,19 @@ function updateCultivarDetail(cultivarName, rowEl) {
   // a public seedling takes photos from its owner (growth records); private ones wait for T125 (board 9)
   var ownSeedling = isSeedlingDetail && cData && window._currentUser && cData._userId === window._currentUser.id;
   if (addPhotoBtn) addPhotoBtn.style.display = (isSeedlingDetail && !ownSeedling) ? 'none' : '';
+  // a seedling's photos are its growth: the buttons and the empty frame say so (owner, 12-01: 「経過を追加」のような言葉)
+  var photoKey = isSeedlingDetail ? 'seedling_add_growth' : 'detail_add_photo';
+  [addPhotoBtn, document.getElementById('plate-empty-cta')].forEach(function(b) { if (b) { b.setAttribute('data-i18n', photoKey); b.textContent = t(photoKey); } });
+  var plateEmpty = detailPage.querySelector('.sheet--plate');
+  if (plateEmpty) {
+    var pt = plateEmpty.querySelector('.sheet__title'), pn = plateEmpty.querySelector('.sheet__note');
+    if (pt) { pt.setAttribute('data-i18n', isSeedlingDetail ? 'seedling_plate_empty' : 'plate_empty'); pt.textContent = t(pt.getAttribute('data-i18n')); }
+    if (pn) { pn.setAttribute('data-i18n', isSeedlingDetail ? 'seedling_plate_note' : 'plate_empty_note'); pn.textContent = t(pn.getAttribute('data-i18n')); }
+    plateEmpty.classList.toggle('sheet--seedling', !!isSeedlingDetail);
+    var cta = document.getElementById('plate-empty-cta');
+    if (cta) cta.style.display = (isSeedlingDetail && !ownSeedling) ? 'none' : '';
+  }
+  detailPage.classList.toggle('is-seedling', !!isSeedlingDetail);
   // a seedling has no record form, so its 「記録を追加」 would do nothing
   var addRecordBtn = document.getElementById('detail-add-record-btn');
   if (addRecordBtn) addRecordBtn.style.display = isSeedlingDetail ? 'none' : '';
@@ -1744,7 +1779,8 @@ function paginateGenusFromMemory(genusEl, page) {
         // the same two-line rows as every other list (board 17 T223)
         var sk = filtered[i].fullName, sd = window._describeEntry(sk, filtered[i].entry, 'seedling');
         var stp = (typeof _thumbMap !== 'undefined' && _thumbMap[sk.replace(' [Seedling]', '')]) || '';
-        html += window.entryLine(sd, { thumb: stp && window.galleryImg ? window.galleryImg(stp, 120) : '' });
+        // the owner's own private seedlings are listed for them only, marked 非公開 (12-01)
+        html += window.entryLine(sd, { thumb: stp && window.galleryImg ? window.galleryImg(stp, 120) : '', isPrivate: !!filtered[i].entry._isPrivate });
         continue;
       }
       html += buildRowHtml(filtered[i].fullName, filtered[i].entry, filtered[i].meta);
