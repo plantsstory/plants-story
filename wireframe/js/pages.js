@@ -790,9 +790,11 @@ function loadCultivarThumbnails() {
     if (typeof window.refreshEntriesLedger === 'function') window.refreshEntriesLedger();
     return;
   }
+  // each plant's first photo in its page's order: a photo added later goes first (12-02), so the lists change
   sb.from('cultivar_images')
     .select('cultivar_name, storage_path, created_at')
-    .order('created_at', { ascending: true })
+    .order('display_order', { ascending: true })
+    .order('created_at', { ascending: false })
     .then(function(res) {
       _thumbMapLoaded = true;
       if (res.error || !res.data) return;

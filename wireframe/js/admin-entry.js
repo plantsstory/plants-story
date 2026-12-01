@@ -124,7 +124,7 @@
     if (window.recordEditAfterRender) window.recordEditAfterRender();
 
     // photos: the full rows (credit, caption, link)
-    var pr = await sb.from('cultivar_images').select('*').in('id', photos.map(function (p) { return p.id; }).concat([-1])).order('display_order').order('created_at');
+    var pr = await sb.from('cultivar_images').select('*').in('id', photos.map(function (p) { return p.id; }).concat([-1])).order('display_order').order('created_at', { ascending: false });
     var ph = document.getElementById('entry-photos');
     if (ph) { ph.innerHTML = ((pr && pr.data) || []).map(function (img) { return photoCardHtml(img, { noEntry: true }); }).join('') || '<p class="desc-text">写真はありません</p>'; fillPrivateImages(ph); }
     fillPrivateImages(root);

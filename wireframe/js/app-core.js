@@ -3503,7 +3503,9 @@ if (false) {
     // Fetch thumbnails
     var thumbPromise;
     if (supabase && baseUrl) {
-      thumbPromise = supabase.from('cultivar_images').select('cultivar_name, storage_path').in('cultivar_name', names).then(function(res) {
+      // each plant's first photo in its page's order (newest first, 12-02)
+      thumbPromise = supabase.from('cultivar_images').select('cultivar_name, storage_path').in('cultivar_name', names)
+        .order('display_order', { ascending: true }).order('created_at', { ascending: false }).then(function(res) {
         var map = {};
         if (res.data) res.data.forEach(function(img) { if (!map[img.cultivar_name]) map[img.cultivar_name] = img.storage_path; });
         return map;
@@ -3572,6 +3574,7 @@ if (false) {
         var thumbPromise = supabase.from('cultivar_images')
           .select('cultivar_name, storage_path')
           .in('cultivar_name', names)
+          .order('display_order', { ascending: true }).order('created_at', { ascending: false })
           .then(function(imgRes) {
             var map = {};
             if (imgRes.data) imgRes.data.forEach(function(img) { if (!map[img.cultivar_name]) map[img.cultivar_name] = img.storage_path; });

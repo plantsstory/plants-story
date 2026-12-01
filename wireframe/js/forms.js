@@ -798,7 +798,7 @@ document.addEventListener('click', function(e) {
         .select('id, storage_path, caption, link_url, display_order')
         .eq('cultivar_name', editDisplayName)
         .order('display_order', { ascending: true })
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
         .then(function(res) {
           if (res.error || !res.data || res.data.length === 0) return;
           var editImages = res.data;
@@ -2568,13 +2568,31 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     return getSupabaseUrl() + '/storage/v1/object/public/' + BUCKET_NAME + '/' + storagePath;
   }
 
+  // the display_order that puts photos in front of the plant's photos: one less than the smallest there (12-02,
+  // 追加した写真を先頭に). Resolves to 0 for a plant without photos, or when the list can't be read.
+  function frontOrder(cultivarName) {
+    var sb = getSupabase();
+    if (!sb) return Promise.resolve(0);
+    return sb.from('cultivar_images').select('display_order')
+      .eq('cultivar_name', String(cultivarName || '').replace(' [Seedling]', ''))
+      .order('display_order', { ascending: true }).limit(1)
+      .then(function(r) {
+        var m = r && !r.error && r.data && r.data[0] ? Number(r.data[0].display_order) : NaN;
+        return isFinite(m) ? m - 1 : 0;
+      }, function() { return 0; });
+  }
+
   function uploadToSupabase(file, cultivarName, caption, linkUrl, displayOrder, extra) {
     // photos are filed under the shown name: a seedling's ' [Seedling]' is not part of it (renderGalleryForCultivar reads it so)
     cultivarName = String(cultivarName || '').replace(' [Seedling]', '');
     var sb = getSupabase();
     if (!sb) return Promise.reject('No Supabase');
     var safeName = cultivarName.replace(/[^a-zA-Z0-9_' -]/g, '_');
-    return Promise.all([compressImage(file), getUserIp()]).then(function(results) {
+    // no order given: the new photo goes first
+    var toFront = typeof displayOrder !== 'number';
+    var orderReady = typeof displayOrder === 'number' ? Promise.resolve(displayOrder) : frontOrder(cultivarName);
+    return Promise.all([compressImage(file), getUserIp(), orderReady]).then(function(results) {
+      displayOrder = results[2];
       var compressed = results[0];
       var userIp = results[1];
       var ext = 'jpg';
@@ -2603,8 +2621,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           if (dbRes.error) throw dbRes.error;
           // the photo list is read once a visit: a photo added now joins it, so the list, the new names and the
           // photo counts show it without a reload (11-15: a new entry with a photo read 「No image」)
+          // the list shows a plant's first photo, and a new photo goes first (12-02)
           var tm = window._thumbMap;
-          if (tm && !priv && !tm[cultivarName]) tm[cultivarName] = row.storage_path;
+          if (tm && !priv && (!tm[cultivarName] || toFront)) tm[cultivarName] = row.storage_path;
           if (window._photoTimes) window._photoTimes.push(new Date().toISOString());
           return dbRes.data[0];
         });
@@ -2890,15 +2909,17 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   window._aoFrame = { make: makeFramer, out: exportFramed, ratio: [FRAME_W, FRAME_H] };   // for the checks
   function sendPhotos(cultivarName, files, captions, link, extra) {
-    var total = files.length, done = 0;
+    var total = files.length, done = 0, base = null;
     captions = captions.slice();
     // the photos being sent show at once in the gallery, marked 送信中 (T128); the redraw after sending replaces them
     var gal = document.getElementById('gallery-upload'), pending = [];
     var onPage = (function() { var h = document.querySelector('#page-cultivar h1'); return h && h1Key(h).replace(' [Seedling]', '') === String(cultivarName).replace(' [Seedling]', ''); })();
+    // shown in front, where they will be once sent (12-02)
+    var firstShown = gal && gal.parentNode.querySelector('.gallery__item');
     if (gal && onPage) files.forEach(function(f) {
       var it = createGalleryItem(URL.createObjectURL(f), { caption: '送信中…', status: true });
       it.classList.add('gallery__item--sending'); it.removeAttribute('data-user-upload');
-      gal.parentNode.insertBefore(it, gal); pending.push(it);
+      gal.parentNode.insertBefore(it, firstShown || gal); pending.push(it);
     });
     var clearPending = function() { pending.forEach(function(it) { it.remove(); }); pending = []; };
     var sending = showToast('写真を送っています… 0 / ' + total, false, { sticky: true });
@@ -2916,7 +2937,12 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         return;
       }
       if (msg) msg.textContent = '写真を送っています… ' + (done + 1) + ' / ' + total;
-      uploadToSupabase(files[0], cultivarName, captions[0] || '', link, undefined, extra).then(function() {
+      // the photos go in front of the plant's photos, in the order they were picked (12-02)
+      (base === null ? frontOrder(cultivarName).then(function(o) { base = o - (total - 1); return base; }) : Promise.resolve(base))
+      .then(function(b) { return uploadToSupabase(files[0], cultivarName, captions[0] || '', link, b + done, extra); }).then(function(row) {
+        // the first of them is now the plant's first photo, so the lists show it (12-02)
+        var tm = window._thumbMap;
+        if (done === 0 && tm && row && row.storage_path && !/^pv:/.test(row.storage_path)) tm[String(cultivarName).replace(' [Seedling]', '')] = row.storage_path;
         files.shift(); captions.shift(); done++;
         trackEvent('gallery_upload', { cultivar_name: cultivarName, via: 'sheet' });
         next();
@@ -2936,8 +2962,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     return sb.from('cultivar_images')
       .select('*')
       .eq('cultivar_name', cultivarName)
+      // a photo added later goes first (12-02): it gets a smaller display_order when it is sent, and among
+      // photos with the same number the newer one comes first
       .order('display_order', { ascending: true })
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .then(function(res) {
         if (res.error) throw res.error;
         return res.data || [];
