@@ -3678,6 +3678,33 @@
         setTimeout(function () { if (isSeedling() ? step === 1 : false) go(2, false); else go(step, false, true); }, 60);
       });
     });
+    // answering 1 or 2 brings the next question up, smoothly (owner, 12-01): only after a person's own tap (a form
+    // reset or a link that picks the answers moves nothing), and only when the next question is not already in view
+    function bringUp(next) {
+      if (!next || !next.offsetParent || !stepped()) return;
+      var r = next.getBoundingClientRect(), top = 64, bar = $('cstep-bar');
+      var bottom = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : window.innerHeight; // the bar is fixed: offsetParent is always null
+      // in view: its heading and its first answers (or the whole of it, when it is short) show between the bars
+      if (r.top >= top - 8 && r.top + Math.min(r.height, 220) <= bottom) return;
+      var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: Math.max(0, r.top + window.pageYOffset - top), behavior: calm ? 'auto' : 'smooth' });
+    }
+    // a person's own tap or key: a radio picked by the page's code (a reset, a link that picks the answers) fires no pointer
+    var lastHand = 0;
+    ['pointerdown', 'keydown'].forEach(function (t) { p.addEventListener(t, function (e) { if (e.isTrusted) lastHand = Date.now(); }, true); });
+    function byHand() { return Date.now() - lastHand < 1500; }
+    // click, not change: 原種 and いいえ are picked from the start, and tapping one of them moves on all the same
+    p.addEventListener('click', function (e) {
+      var nm = e.target && e.target.type === 'radio' && e.target.name;
+      if (!byHand() || (nm !== 'cultivar-parentage' && nm !== 'kind-clone-yn')) return;
+      // 1 → 2; 2 → 3 (原種・はい) or the name (every other answer)
+      setTimeout(function () { bringUp(nm === 'cultivar-parentage' ? $('kind-clone-q') : p.classList.contains('contribute--named') ? $('contribute-named') : $('name-builder')); }, 180);
+    });
+    // the name's way of writing (a tile): the boxes it opens come up the same way
+    p.addEventListener('click', function (e) {
+      var tile = byHand() && e.target.closest && e.target.closest('#name-builder .nb-tile');
+      if (tile) setTimeout(function () { bringUp($('nb-box')); }, 180);
+    });
     p.addEventListener('click', function (e) {
       var o = e.target.closest && e.target.closest('[data-type-other]');
       if (!o) return;
