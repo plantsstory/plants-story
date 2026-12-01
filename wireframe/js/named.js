@@ -87,6 +87,11 @@
       '<div class="named__photos" id="named-photos"></div>' +
       '<input type="file" id="named-file" accept="image/*" multiple hidden></section>' +
 
+      '';
+    // the second step, the same as the other kinds' 「次へ」 → 由来 (owner, 12-01): who named it, when, where from, its origin
+    var hostB = document.createElement('div');
+    hostB.id = 'contribute-named-b'; hostB.className = 'card cnamed cnamed--b'; hostB.setAttribute('data-cstep', '2');
+    hostB.innerHTML =
       '<section class="cnamed__step">' + q(6, '名前をつけた人', 'Who gave the name', L('わからなければ空欄で', 'blank if unknown')) +
       '<div class="named__row"><input type="text" class="form-input" id="named-namer" autocomplete="off" maxlength="80" aria-label="' + esc(L('名前をつけた人', 'Who gave the name')) + '">' +
       '<input type="number" class="form-input" id="named-year" min="1900" max="2100" inputmode="numeric" placeholder="' + esc(L('つけた年（任意）', 'Year (optional)')) + '" aria-label="' + esc(L('つけた年', 'Year')) + '"></div>' +
@@ -105,10 +110,11 @@
       '</div></section>' +
 
       '<div class="named__sum d-none" id="named-sum"></div>' +
-      // the same bottom bar as the stepped form; it stands in for 「次へ」 while this part is shown
-      '<div class="cstep-bar cnamed__bar"><button type="button" class="btn btn--secondary" id="named-cancel">' + esc(L('やめる', 'Cancel')) + '</button>' +
-      '<button type="button" class="btn btn--primary" id="named-submit">' + esc(L('登録する', 'Save')) + '</button></div>';
+      // the stepped form records from its own bar; this button is for the one-page form (?preview=off)
+      '<p class="cnamed__submit-row"><button type="button" class="btn btn--primary" id="named-submit">' + esc(L('登録する', 'Save')) + '</button></p>';
     nb.insertAdjacentElement('afterend', host);
+    var card = nb.closest('.card');
+    (card || host).insertAdjacentElement('afterend', hostB);
     var up = $('contribute-upload-area'), ic = up && up.closest('.card');
     if (ic) ic.classList.add('cnamed-imgcard');
     state.built = true;
@@ -218,11 +224,6 @@
       drawPhotos();
     });
     $('named-acq').addEventListener('change', function () { $('named-region-row').classList.toggle('d-none', this.value !== 'wild'); });
-    // the same as the stepped form's first 「やめる」
-    $('named-cancel').addEventListener('click', function () {
-      if (history.length > 1) history.back();
-      else if (typeof navigateTo === 'function') navigateTo('top');
-    });
     $('named-submit').addEventListener('click', submit);
   }
 
@@ -244,6 +245,8 @@
     if (want === state.on) { if (want) draw(); return; }
     state.on = want;
     p.classList.toggle('contribute--named', want);
+    // the step line and the bar say 1 / 2 and 2 / 2 for this kind
+    if (window.aoCstep) window.aoCstep.refresh();
     if (want) {
       // what was already typed in the name's fields comes along (and goes back on 「いいえ」)
       setField($('named-epithet'), cleanEpithet(($('nb-epithet') || {}).value));
@@ -308,19 +311,42 @@
     }, 30);
   }
 
-  function submit() {
-    if (state.busy) return;
+  // the first step's fields: the species and the plant's name (the second step is all optional)
+  function checkFirst() {
     var c = cur();
     var fail = function (el, msg) {
-      if (el && typeof showFieldError === 'function') { if (typeof clearAllFieldErrors === 'function') clearAllFieldErrors(page()); showFieldError(el, msg); }
-      else showToast(msg, true);
-      if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+      // a problem on the first step, seen from the second: go back to it first
+      if (window.aoCstep && window.aoCstep.now() !== 1) window.aoCstep.go(1, true);
+      setTimeout(function () {
+        if (el && typeof showFieldError === 'function') { if (typeof clearAllFieldErrors === 'function') clearAllFieldErrors(page()); showFieldError(el, msg); }
+        else showToast(msg, true);
+        if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+      }, 0);
+      return false;
     };
     if (!c.genus) return fail($('contribute-genus-select'), L('属を選んでください', 'Choose the genus'));
     if (!c.epithet) return fail($('named-epithet'), L('原種の種小名を入れてください', 'Enter the species epithet'));
     if (!/^[a-z][a-z.\- ]*$/.test(c.epithet) || c.epithet.split(' ').length > 3) return fail($('named-epithet'), L('種小名は英字で入れてください（例: papillilaminum）', 'Type the epithet in Latin letters (e.g. papillilaminum)'));
     if (c.sp && !c.sp.isSpecies) return fail($('named-epithet'), L('「' + c.sp.name + '」は原種ではない区分で登録されています', '"' + c.sp.name + '" is not recorded as a species'));
     if (!c.code) return fail($('named-code'), L('この株の名前（番号・産地名など）を入れてください', 'Enter the plant\'s name or number'));
+    return true;
+  }
+  // the stepped form's 「次へ」 / 「登録する」 while 原種 + はい is on (archive.js hands them over)
+  window.aoNamedNext = function (step) {
+    if (step === 1) {
+      if (!checkFirst()) return;
+      if (typeof clearAllFieldErrors === 'function') clearAllFieldErrors(page());
+      if (typeof window.saveContributeDraft === 'function') window.saveContributeDraft();
+      draw();
+      window.aoCstep.go(2, true);
+      return;
+    }
+    submit();
+  };
+  function submit() {
+    if (state.busy) return;
+    var c = cur();
+    if (!checkFirst()) return;
     var namer = $('named-namer').value.trim();
     if (!window._currentUser) {
       if (typeof window.saveContributeDraft === 'function') window.saveContributeDraft(true);
@@ -332,9 +358,9 @@
       code: c.code, namer: namer, year: parseInt($('named-year').value, 10) || null, note: $('named-note').value.trim(),
       acq: $('named-acq').value, from: $('named-from').value.trim(), region: $('named-region').value.trim()
     };
-    var btn = $('named-submit'), files = state.files.slice();
-    state.busy = true; btn.disabled = true; btn.textContent = L('登録しています…', 'Saving…');
-    var done = function () { state.busy = false; btn.disabled = false; btn.textContent = L('登録する', 'Save'); };
+    var files = state.files.slice(), btns = [$('named-submit'), $('cstep-next')].filter(Boolean), labels = btns.map(function (b) { return b.textContent; });
+    state.busy = true; btns.forEach(function (b) { b.disabled = true; b.textContent = L('登録しています…', 'Saving…'); });
+    var done = function () { state.busy = false; btns.forEach(function (b, i) { b.disabled = false; b.textContent = labels[i]; }); };
     window.aoSpeciesFor(c.genus, c.epithet).then(function (sp) {
       return window.aoSaveIndividual({ id: sp.id, name: sp.name, genus: c.genus }, f);
     }).then(function (fullName) {

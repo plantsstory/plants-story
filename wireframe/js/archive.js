@@ -3646,6 +3646,8 @@
       else if (typeof navigateTo === 'function') navigateTo('top');
     });
     $('cstep-next').addEventListener('click', function () {
+      // 原種 + はい has two steps of its own: 名前と写真 → 由来, and records from the second (named.js)
+      if (page().classList.contains('contribute--named') && window.aoNamedNext) { window.aoNamedNext(step); return; }
       if (step === LAST) { var sbtn = $('contribute-submit-btn'); if (sbtn) sbtn.click(); return; }
       if (!check(step)) return;
       // what is on screen is kept as a draft each time the person moves on (owner, 11-27)
@@ -3854,15 +3856,17 @@
       var show = at.indexOf(String(n)) !== -1 || (seed && n === 2 && at.indexOf('1') !== -1);
       el.classList.toggle('cstep-off', !show);
     });
-    $('cstep-count').textContent = (n - first + 1) + ' / ' + (LAST - first + 1);
-    $('cstep-name').textContent = seed && n === 2 ? '記録' : n === 2 && ctype() !== 'species' ? '由来と交配親' : STEPS[n - 1];
+    var named = p.classList.contains('contribute--named');
+    if (named && n > 2) { n = 2; step = 2; }
+    $('cstep-count').textContent = named ? n + ' / 2' : (n - first + 1) + ' / ' + (LAST - first + 1);
+    $('cstep-name').textContent = named ? STEPS[n - 1] : seed && n === 2 ? '記録' : n === 2 && ctype() !== 'species' ? '由来と交配親' : STEPS[n - 1];
     // a seedling's name comes from its cross, so its photos come after the cross; any other kind has them under the name
     var ic = $('contribute-upload-area') && $('contribute-upload-area').closest('.card'), oc = $('origin-card');
     if (ic && oc) { if (seed && oc.nextElementSibling !== ic) oc.insertAdjacentElement('afterend', ic); else if (!seed && ic.nextElementSibling !== oc) oc.insertAdjacentElement('beforebegin', ic); }
-    Array.prototype.forEach.call($('cstep-head').querySelectorAll('li'), function (li, i) { li.classList.toggle('is-done', i < n); li.hidden = seed && i === 0; });
+    Array.prototype.forEach.call($('cstep-head').querySelectorAll('li'), function (li, i) { li.classList.toggle('is-done', i < n); li.hidden = (seed && i === 0) || (named && i === 2); });
     $('cstep-back').textContent = n === first ? 'やめる' : '戻る';
     // the last step: the bar's main button records (the form's own submit button is hidden while stepped)
-    $('cstep-next').textContent = n === LAST ? 'この内容で記録する' : '次へ';
+    $('cstep-next').textContent = named ? (n === 2 ? '登録する' : '次へ') : n === LAST ? 'この内容で記録する' : '次へ';
     var ttl = $('contribute-page-title'); if (ttl) ttl.textContent = seed ? '実生を記録' : '新しい種・品種を登録';
     if (n === LAST) review();
     p.setAttribute('data-cstep-now', String(n === first ? 1 : n));
@@ -3917,6 +3921,10 @@
   window.addEventListener('popstate', function (e) {
     if (e.state && e.state.page === 'contribute' && e.state.cstep && stepped()) setTimeout(function () { go(e.state.cstep, false); }, 0);
   });
+  // named.js moves 原種 + はい between its two steps with the same step line, bar and Back
+  window.aoCstep = { go: function (n, push) { if (stepped()) go(n, push); }, now: function () { return stepped() ? step : 1; },
+    // relabel the step line and the bar where the person is, without moving the page
+    refresh: function () { if (!stepped()) return; var y = window.pageYOffset; go(step, false); window.scrollTo(0, y); } };
   document.addEventListener('ao:page', function (e) { if (e.detail !== 'contribute') document.body.classList.remove('cstep-on'); });
   // a failed check on submit points at a field in some step: show that step
   var sb = $('contribute-submit-btn');

@@ -2824,11 +2824,13 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 #page-contribute.contribute--named .cnamed-imgcard,
 #page-contribute.contribute--named #cstep-review,
 #page-contribute.contribute--named #contribute-submit-btn,
-#page-contribute.contribute--named #cstep-bar,
-#page-contribute.contribute--named #cstep-head,
 #page-contribute.contribute--named #type-other,
 #page-contribute.contribute--named .type-def--hint { display: none !important; }
-#page-contribute:not(.contribute--named) #contribute-named { display: none !important; }
+#page-contribute:not(.contribute--named) #contribute-named,
+#page-contribute:not(.contribute--named) #contribute-named-b { display: none !important; }
+/* the stepped form records from its bar (2 / 2 「登録する」) */
+#page-contribute.contribute--stepped .cnamed__submit-row { display: none; }
+.cnamed__submit-row { margin: var(--s4) 0 0; }
 .cnamed .d-none { display: none; }
 .cnamed__step { border-top: 1px solid var(--color-rule, #ddd); padding: 16px 0 6px; margin-top: 10px; }
 .cnamed__opt { font-weight: normal; font-size: 0.8rem; color: var(--color-mid); }
@@ -2868,5 +2870,3 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .named__bar .btn { flex: 1; }
 .named__bar .btn--primary { flex: 2; }
 .named__nw { white-space: nowrap; }
-.contribute--stepped .cnamed__bar .btn { flex: 1; min-height: var(--tap); }
-.contribute--stepped .cnamed__bar .btn--primary { flex: 2; }
