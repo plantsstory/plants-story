@@ -1815,6 +1815,48 @@ function renderPaginationUI(scope, page, totalPages, totalCount, searchQuery) {
   }
 }
 
+// ---- User search (12-01): only the columns the profile page already shows publicly ----
+function searchUsers(query, cb) {
+  var sb = window._supabaseClient;
+  var raw = String(query || '').trim().replace(/^[@\uFF20]+/, '').replace(/\*/g, '').slice(0, 40);
+  if (!sb || raw.length < 2) return;
+  // the search text is matched as typed: % _ and \ are not wildcards
+  var pat = '%' + raw.replace(/[\\%_]/g, '\\$&') + '%';
+  var cols = 'id, display_name, username, avatar_url';
+  Promise.all([
+    sb.from('profiles').select(cols).ilike('display_name', pat).limit(20),
+    sb.from('profiles').select(cols).ilike('username', pat).limit(20)
+  ]).then(function(res) {
+    var seen = {}, rows = [], q = raw.toLowerCase();
+    res.forEach(function(r) {
+      (r && r.data || []).forEach(function(p) {
+        if (!p || !p.id || seen[p.id]) return;
+        if (!(p.display_name || '').trim() && !p.username) return;
+        seen[p.id] = true; rows.push(p);
+      });
+    });
+    var rank = function(p) {
+      var u = (p.username || '').toLowerCase(), d = (p.display_name || '').trim().toLowerCase();
+      return u === q ? 0 : d === q ? 1 : u.indexOf(q) === 0 ? 2 : d.indexOf(q) === 0 ? 3 : 4;
+    };
+    rows.sort(function(a, b) { return rank(a) - rank(b) || String(a.display_name || a.username).localeCompare(String(b.display_name || b.username)); });
+    cb(rows);
+  }).catch(function() {});
+}
+function searchUsersHtml(users) {
+  var base = (typeof _basePath === 'string') ? _basePath : '/';
+  var rows = users.map(function(p) {
+    var name = (p.display_name || '').trim() || '@' + p.username;
+    var href = base + 'profile/' + (p.username ? '@' + encodeURIComponent(p.username) : encodeURIComponent(p.id));
+    var src = (typeof usableAvatarUrl === 'function' && usableAvatarUrl(p.avatar_url)) || defaultAvatarUrl(p.id);
+    return '<li><a href="' + escHtml(href) + '" data-nav="profile" data-userid="' + escHtml(p.id) + '">'
+      + '<img class="search-user__av" src="' + escHtml(src) + '" alt="" loading="lazy" data-uid="' + escHtml(p.id) + '">'
+      + '<span>' + escHtml(name) + '</span>'
+      + '<span class="num">' + (p.username && (p.display_name || '').trim() ? '@' + escHtml(p.username) : '') + '</span></a></li>';
+  });
+  return '<h2 class="section-heading search-extra__h">' + (window.currentLang === 'en' ? 'Users' : 'ユーザー') + '</h2><ul class="explore__list search-extra search-users">' + rows.join('') + '</ul>';
+}
+
 // ---- Global search (top page + search page) ----
 function globalSearch(query) {
   var q = query.toLowerCase().trim();
@@ -1911,6 +1953,25 @@ function globalSearch(query) {
       // no plant by that name, but a person or a place: the empty sheet should not read as 「nothing」
       var emptyTitle = cultivarList && !cultivarResults.length && cultivarList.querySelector('.sheet__title');
       if (emptyTitle && more) emptyTitle.textContent = '品種の名前では見つかりませんでした。下の人物・産地をご覧ください。';
+    });
+  }
+
+  // users by display name or @username, as a small group under the plants (12-01, Yuta)
+  var usersEl = document.getElementById('search-users');
+  if (usersEl) {
+    usersEl.innerHTML = '';
+    searchUsers(query, function(users) {
+      if (globalSearch._shown !== query || !users.length) return;
+      usersEl.innerHTML = searchUsersHtml(users.slice(0, 8));
+      usersEl.querySelectorAll('img.search-user__av').forEach(function(img) {
+        img.addEventListener('error', function() {
+          var fb = defaultAvatarUrl(img.getAttribute('data-uid'));
+          if (img.getAttribute('src') !== fb) img.src = fb;
+        });
+      });
+      if (summaryEl) summaryEl.textContent += (window.currentLang === 'en' ? ' · users: ' + users.length : '・ユーザー ' + users.length + '件');
+      var emptyTitle = cultivarList && !cultivarResults.length && cultivarList.querySelector('.sheet__title');
+      if (emptyTitle) emptyTitle.textContent = window.currentLang === 'en' ? 'No plant by that name. See the users below.' : '品種の名前では見つかりませんでした。下の検索結果をご覧ください。';
     });
   }
 

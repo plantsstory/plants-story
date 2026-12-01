@@ -1905,6 +1905,9 @@ body.menu-open .pwa-install-banner { display: none !important; }
 .suggest__all { grid-template-columns: 1fr; color: var(--color-primary); font-size: var(--fs-small); }
 .suggest a:active, .suggest__all:active { background: var(--color-paper); }
 .search-extra__h { margin-top: var(--s4); }
+/* 12-01: users found by name — the round icon, the name, then @username */
+.search-users .search-user__av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--color-lighter); border: 1px solid var(--color-rule); }
+.search-users a > span:first-of-type { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* board 14 T181: 自分の株 — one next step, the tools from 8 plants, the CSV at the end */
 .mypost-next { margin: var(--s2) 0 var(--s3); }
 .mypost-next button { display: flex; align-items: center; width: 100%; min-height: var(--tap); padding: var(--s2) var(--s3); background: var(--color-paper-2); border: 1px solid var(--color-primary); border-radius: 2px; color: var(--color-primary); font: inherit; font-size: var(--fs-body); font-weight: 500; text-align: left; cursor: pointer; }
