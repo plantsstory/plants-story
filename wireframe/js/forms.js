@@ -1117,7 +1117,7 @@ document.addEventListener('click', function(e) {
   // Saves one 原種Clone（ネームド個体） under its species (target: { id, name, genus }); resolves with the stored name.
   // Shared by the compact form and the page for it (named.js, 12-01).
   window.aoSaveIndividual = function(target, f) {
-    var code = f.code, namer = f.namer, year = f.year || null, note = f.note || '';
+    var code = f.code, namer = String(f.namer || '').trim(), year = f.year || null, note = f.note || '';
     var acq = f.acq || '', from = f.from || '', region = acq === 'wild' ? (f.region || '') : '';
     // a number is someone's number: the same 'RA1' from another person is another plant, kept under its own name (11-03)
     var fullName = target.name + " '" + code + "'";
@@ -1127,15 +1127,22 @@ document.addEventListener('click', function(e) {
     };
     if (cultivarData[fullName]) {
       if (sameKeeper(cultivarData[fullName])) return Promise.reject(new Error(t('individual_dup')));
-      fullName = target.name + " '" + code + "' (" + namer + ")";
+      // a namer may be unknown (12-01): then the poster's own name tells the two apart
+      var keeper = namer || (window._currentUser && window._profileCache && window._profileCache[window._currentUser.id]) || '';
+      if (!keeper) return Promise.reject(new Error(t('individual_dup')));
+      fullName = target.name + " '" + code + "' (" + keeper + ")";
       if (cultivarData[fullName]) return Promise.reject(new Error(t('individual_dup')));
     }
     var today = new Date().toISOString().split('T')[0];
     // a number is given, not bred or published: 「〜がつけた番号・名前」 (board 15 T1)
-    var bodyJp = "'" + code + "' は、" + namer + ' が' + (year ? ' ' + year + ' 年に' : '') + ' ' + target.name + ' の 1 株につけた番号・名前。' + (note ? note : '');
+    var bodyJp = namer
+      ? "'" + code + "' は、" + namer + ' が' + (year ? ' ' + year + ' 年に' : '') + ' ' + target.name + ' の 1 株につけた番号・名前。' + (note ? note : '')
+      : "'" + code + "' は、" + (year ? year + ' 年に ' : '') + target.name + ' の 1 株につけられた番号・名前（つけた人はわかっていない）。' + (note ? note : '');
     // the site's own sentence has an English twin; a note is the person's words and is translated with the owner's
     // approval like any other record (11-27), so the English twin is kept only when there is no note
-    var bodyEn = note ? '' : "'" + code + "' is the number or name " + namer + ' gave to one plant of ' + target.name + (year ? ' in ' + year : '') + '.';
+    var bodyEn = note ? '' : namer
+      ? "'" + code + "' is the number or name " + namer + ' gave to one plant of ' + target.name + (year ? ' in ' + year : '') + '.'
+      : "'" + code + "' is the number or name given to one plant of " + target.name + (year ? ' in ' + year : '') + '; who gave it is not known.';
     var origin = { body: bodyJp, body_en: bodyEn, trust: 30, trustClass: 'trust--low', source_type: 'manual', source_tier: null, source_name: '', source_url: '', source_language: 'ja',
       parentage: null, discovery_year: year, discoverer_or_breeder: null, native_region: null, first_description: null,
       structured: { origin_type: 'clone', namer: namer || null, naming_year: year, notes: note || '', citation_links: [],

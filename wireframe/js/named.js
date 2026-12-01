@@ -87,11 +87,11 @@
       '<div class="named__photos" id="named-photos"></div>' +
       '<input type="file" id="named-file" accept="image/*" multiple hidden></section>' +
 
-      '<section class="cnamed__step">' + q(6, '名前をつけた人', 'Who gave the name') +
+      '<section class="cnamed__step">' + q(6, '名前をつけた人', 'Who gave the name', L('わからなければ空欄で', 'blank if unknown')) +
       '<div class="named__row"><input type="text" class="form-input" id="named-namer" autocomplete="off" maxlength="80" aria-label="' + esc(L('名前をつけた人', 'Who gave the name')) + '">' +
       '<input type="number" class="form-input" id="named-year" min="1900" max="2100" inputmode="numeric" placeholder="' + esc(L('つけた年（任意）', 'Year (optional)')) + '" aria-label="' + esc(L('つけた年', 'Year')) + '"></div>' +
-      '<p class="named__help named__help--after">' + esc(L('自分でつけた名前なら、そのままで大丈夫です。ほかの人がつけた名前なら、その人の名前に変えてください。',
-        'If you named it, leave this as it is. If someone else did, put their name.')) + '</p>' +
+      '<p class="named__help named__help--after">' + esc(L('自分でつけた名前なら、そのままで大丈夫です。ほかの人がつけた名前なら、その人の名前に変えてください。わからなければ、名前も年も空欄で登録できます。',
+        'If you named it, leave this as it is. If someone else did, put their name. If you do not know, leave the name and year blank.')) + '</p>' +
       '<button type="button" class="named__more" id="named-more" aria-expanded="false">' + esc(L('＋ 株の由来・入手先・説明を書く（任意）', '+ Origin, source and notes (optional)')) + '</button>' +
       '<div class="named__extra d-none" id="named-extra">' +
       '<label class="form-label" for="named-acq">' + esc(L('株の由来', 'Origin of the plant')) + '</label>' +
@@ -184,13 +184,15 @@
   }
   function fillNamer() {
     var nm = $('named-namer');
-    if (nm && !nm.value && window._currentUser) nm.value = myName();
+    if (nm && !nm.value && !state.namerTouched && window._currentUser) nm.value = myName();
   }
 
   function wire() {
     var host = $('contribute-named');
     ['named-epithet', 'named-code'].forEach(function (id) { $(id).addEventListener('input', draw); });
     $('named-epithet').addEventListener('focus', draw);
+    // a namer cleared on purpose (unknown) is not filled in again (12-01)
+    $('named-namer').addEventListener('input', function () { state.namerTouched = true; });
     $('named-epithet').addEventListener('blur', function () { setTimeout(draw, 150); });
     $('contribute-genus-select').addEventListener('change', draw);
     host.addEventListener('click', function (e) {
@@ -321,7 +323,6 @@
     if (c.sp && !c.sp.isSpecies) return fail($('named-epithet'), L('「' + c.sp.name + '」は原種ではない区分で登録されています', '"' + c.sp.name + '" is not recorded as a species'));
     if (!c.code) return fail($('named-code'), L('この株の名前（番号・産地名など）を入れてください', 'Enter the plant\'s name or number'));
     var namer = $('named-namer').value.trim();
-    if (!namer) return fail($('named-namer'), L('名前をつけた人を入れてください', 'Enter who gave the name'));
     if (!window._currentUser) {
       if (typeof window.saveContributeDraft === 'function') window.saveContributeDraft(true);
       if (window.requireLogin) window.requireLogin({ a: 'contribute', path: base() + 'contribute' });
@@ -353,6 +354,7 @@
 
   // after saving, the form starts again empty, with 2 back at 「いいえ」
   function reset() {
+    state.namerTouched = false;
     ['named-epithet', 'named-code', 'named-year', 'named-note', 'named-from', 'named-region', 'named-namer', 'nb-epithet', 'nb-cultivar'].forEach(function (id) { var el = $(id); if (el) el.value = ''; });
     $('named-acq').value = ''; $('named-region-row').classList.add('d-none');
     $('named-extra').classList.add('d-none'); $('named-more').setAttribute('aria-expanded', 'false');
