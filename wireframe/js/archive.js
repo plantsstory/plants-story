@@ -454,9 +454,12 @@
   function siteCounts() {
     var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
     var thumbs = window._thumbMap || {};
-    var seen = {}, n = { species: 0, undescribed: 0, synonyms: 0, cultivar: 0, hybrid: 0, unknown: 0, clone: 0, wanted: 0 }, people = {}, places = {};
+    var seen = {}, n = { species: 0, undescribed: 0, synonyms: 0, cultivar: 0, hybrid: 0, unknown: 0, clone: 0, wanted: 0, seedling: 0 }, people = {}, places = {};
     Object.keys(store).forEach(function (k) {
-      var e = store[k]; if (!e || seen[e._id || k] || / \[Seedling\]$/.test(k)) return; seen[e._id || k] = true;
+      var e = store[k]; if (!e || seen[e._id || k]) return;
+      // 「実生記録を見る」 counts the seedlings of the shown genera that this reader can see (owner, 12-01)
+      if (/ \[Seedling\]$/.test(k) || e._type === 'seedling') { seen[e._id || k] = true; if (shownGenus({ genus: k.split(' ')[0] })) n.seedling++; return; }
+      seen[e._id || k] = true;
       var d; try { d = describe(k, e, e._type); } catch (er) { return; }
       if (d.state !== 'ok' || d.type === 'seedling' || !shownGenus(d)) return;
       if (!d.isIndividual) { peopleOf(d).forEach(function (p) { people[p] = 1; }); if (d.country) places[d.country] = 1; }
@@ -986,6 +989,11 @@
       setTimeout(function () {
         var pg = document.getElementById('page-genus');
         if (!pg || !pg.classList.contains('active') || window._kindTouched) return;
+        var tabs = document.querySelector('#page-genus .genus-content:not([style*="none"]) .genus-tabs');
+        var want = kind === 'seedling' ? 'seedlings' : 'species-clones';
+        var tab = tabs && tabs.querySelector('.genus-tab[data-tab="' + want + '"]');
+        if (tab && !tab.classList.contains('active')) tab.click();
+        if (kind === 'seedling') return;
         var chip = document.querySelector('#page-genus .filter-chip[data-filter-type="' + kind + '"], .page.active .filter-chip[data-filter-type="' + kind + '"]');
         if (chip && !chip.classList.contains('active')) chip.click();
       }, ms);
@@ -994,6 +1002,7 @@
   });
   function readerChose() { window._kindTouched = true; forgetKind(); }
   document.addEventListener('click', function (e) {
+    if (e.isTrusted && e.target.closest && e.target.closest('#page-genus .genus-tab')) { readerChose(); return; }
     var c = e.target.closest && e.target.closest('.filter-chip[data-filter-type]');
     if (!c) return;
     if (e.isTrusted) readerChose();
