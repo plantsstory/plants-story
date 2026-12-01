@@ -2770,7 +2770,7 @@
         tidying = true; epithet.dispatchEvent(new Event('input', { bubbles: true })); tidying = false;
         tidyNote((en ? "'" + esc(r.cultivar) + "' is the name of one plant (a numbered individual), so it was taken out of the species epithet. "
           : '「' + esc(r.cultivar) + '」は 1 株につけた名前（ナンバリング）なので、種小名から外しました。')
-          + '<button type="button" class="nf-link" data-nb-as-clone>' + (en ? 'Record it as a numbered individual' : '原種の 1 株の名前として登録する') + '</button>');
+          + '<button type="button" class="nf-link" data-nb-as-clone>' + (en ? 'Record it as a numbered individual' : 'ナンバリング個体（原種の 1 株）として登録する') + '</button>');
         return;
       }
       if (!r || !r.epithet || r.clone || r.other || (r.q && r.q !== 'var' && r.q !== 'ssp' && type === 'species')) return;
@@ -3603,6 +3603,9 @@
       if (type === 'species' && q === 'sp' && ex && !ex.value.trim() && !nlSt.on) return fieldError(ex, 'sp. の名前には、産地か呼び名が要ります（例: Peru）。分からなければ「名前なし」に');
       if (ep && !ep.hidden && !ep.closest('[hidden]') && ep.value.trim() && !/^[a-z]+(-[a-z]+)*$/.test(ep.value.trim().normalize ? ep.value.trim().normalize('NFKC') : ep.value.trim()))
         return fieldError(ep, '種小名は英字の小文字とハイフンだけで書きます（例: crystallinum）');
+      // 原種 + Clone hangs off its species page (owner, 12-01), so the epithet is needed
+      var spc1 = type === 'clone' && window.aoKindChoice && window.aoKindChoice().parentage === 'species';
+      if (spc1 && ep && !ep.value.trim()) return fieldError(ep, '種小名を入れてください。種がわからない株は、1 の質問で「不明」を選んでください');
       var nm = $('cultivar-name-input');
       if (nm && !nm.value.trim()) {
         var f = window.nameBuilderPrimaryField ? window.nameBuilderPrimaryField(type) : null;
@@ -3685,13 +3688,22 @@
     var scope = priv ? 'あなただけが見られます（非公開の実生）'
       : gate && gate !== 'ok' ? '載ります。ただ、このままだと一覧の終わりの「記録が足りない名前」にまとめられます。' + short + 'を足すと、ふつうに並びます'
       : '一覧・検索に出て、共有もできます';
+    // 原種 + Clone is recorded as a numbered individual of its species (owner, 12-01): which species page, and
+    // whether that page is already here or is made now with the name only
+    var spc = type === 'clone' && window.aoKindChoice && window.aoKindChoice().parentage === 'species';
+    var spEp = spc ? val('nb-epithet').toLowerCase().replace(/\s+/g, '') : '';
+    var spName = spEp ? genus + ' ' + spEp : '';
+    var spHit = spName && window.findContributeDuplicate ? window.findContributeDuplicate(spName, genus).exact : null;
+    if (spc && !priv) scope = spName ? '原種「' + (spHit || spName) + '」のページに、ナンバリング個体として並びます' : scope;
     var hf = $('hybrid-formula-unknown'), hc = $('hybrid-formula-complex');
     var crossText = cross || (type === 'hybrid' && hc && hc.checked ? '複合交配（2 つに書けない）' : type === 'hybrid' && hf && hf.checked ? '親が不明' : '');
     var rows = [
       ['登録名', sciHtml(full.replace(' [Seedling]', '')), 1],
-      ['区分', esc(kindLine), 1],
+      ['区分', spc ? 'ナンバリング個体（原種の 1 株）' : esc(kindLine), 1],
       ['本文', words ? '<span class="cstep-words">' + esc(words) + '</span><span class="cstep-note">あなたの文のまま載ります。編集部と AI は書き換えません</span>' : '<span class="absent">（本文なし。項目から 1 行を作ります）</span>', 2]
     ];
+    if (spc) rows.splice(2, 0, ['原種のページ', spName ? sciHtml(spHit || spName) + ' <span class="cstep-tag">' + (spHit ? '登録済み' : '未登録') + '</span>'
+      + (spHit ? '' : '<span class="cstep-note">名前だけの原種のページを一緒に作ります。この株の由来や写真は、原種のページには入りません</span>') : '<span class="absent">（種小名がありません）</span>', 1]);
     // only the rows that belong to this kind (board 17 T216)
     if (type !== 'species') rows.push(['交配式', crossText ? (cross ? crossText : esc(crossText)) : '<span class="absent">（なし）</span>', 2]);
     if (aiFields.length) rows.push(['AI 下書き', esc(aiFields.map(function (f) { return FIELD[f] || f; }).join('・')) + ' <span class="cstep-tag">確かめてください</span>', 2]);

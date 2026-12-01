@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261201d')
+var _translationsReady = fetch('i18n/translations.json?v=20261201e')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1486,6 +1486,42 @@ document.addEventListener('click', function(e) {
     return { exact: exact, near: exact ? [] : near.slice(0, 3) };
   };
 
+  // The species page a numbered individual hangs off (owner, 12-01): the one already here (by its name or one of its
+  // other names), else a new species row made in the same step with the name only. It carries nothing from the
+  // individual's form, so it sits under 「記録が足りない名前」 until someone writes its record, and the quick_post tag
+  // lets the people who check new names find it.
+  window.aoSpeciesFor = function(genus, epithet) {
+    var name = genus + ' ' + String(epithet || '').trim().toLowerCase();
+    var hit = cultivarData[name] ? name : window.findContributeDuplicate(name, genus).exact;
+    var notSpecies = function(n) { return new Error(currentLang === 'en' ? '"' + n + '" is recorded here, but not as a species. Please check the name.' : '「' + n + '」は原種ではない区分で登録されています。名前を確かめてください'); };
+    if (hit && cultivarData[hit]) {
+      if (cultivarData[hit]._type !== 'species') return Promise.reject(notSpecies(hit));
+      if (cultivarData[hit]._id) return Promise.resolve({ id: cultivarData[hit]._id, name: hit, created: false });
+    }
+    var sb = window._supabaseClient;
+    var look = sb ? sb.from('cultivars').select('id, cultivar_name, type').eq('genus', genus)
+      .ilike('cultivar_name', name.replace(/[\\%_]/g, '\\$&')).limit(1) : Promise.resolve({ data: [] });
+    return Promise.resolve(look).then(function(res) {
+      var row = res && res.data && res.data[0];
+      if (row) {
+        if (row.type !== 'species') throw notSpecies(row.cultivar_name);
+        return { id: row.id, name: row.cultivar_name, created: false };
+      }
+      var entry = { origins: [], _type: 'species', _tags: ['quick_post'], _created_at: new Date().toISOString() };
+      return addUserCultivar(name, entry, { genus: genus, type: 'species', meta: { tags: ['quick_post'] } }).then(function(rpc) {
+        entry._id = rpc && rpc.id ? rpc.id : null;
+        if (!entry._id) throw new Error(currentLang === 'en' ? 'The species page could not be made.' : '原種のページを作れませんでした');
+        entry._userId = window._currentUser ? window._currentUser.id : null;
+        entry._posterName = (window._profileCache && entry._userId && window._profileCache[entry._userId]) || '';
+        cultivarData[name] = entry;
+        var slug = String(genus).toLowerCase();
+        if (!_genusItems[slug]) _genusItems[slug] = [];
+        _genusItems[slug].push({ fullName: name, entry: entry, meta: { genus: genus, type: 'species', created_at: entry._created_at, user_id: entry._userId, id: entry._id } });
+        return { id: entry._id, name: name, created: true };
+      });
+    });
+  };
+
   // Duplicate detection (skip in edit mode): exact → stop, look-alike → a note only
   if (contributeName && duplicateAlert) {
     contributeName.addEventListener('input', function() {
@@ -1543,6 +1579,15 @@ document.addEventListener('click', function(e) {
         var nbTarget = (window.nameBuilderPrimaryField && window.nameBuilderPrimaryField(type)) || contributeName;
         showFieldError(nbTarget, t('error_name_required'));
         if (!hasError && nbTarget) { nbTarget.focus(); hasError = true; }
+      }
+      // 原種 + Clone is a numbered individual of its species (owner, 12-01): the species epithet says which species
+      // page it hangs off, so it is needed here (a plant whose species is not known is 不明 + Clone)
+      var spClone = !editMode && type === 'clone' && !!(window.aoKindChoice && window.aoKindChoice().parentage === 'species');
+      var spEpEl = document.getElementById('nb-epithet');
+      var spEpithet = spEpEl ? String(spEpEl.value || '').normalize('NFKC').toLowerCase().replace(/\s+/g, '') : '';
+      if (spClone && name && !spEpithet) {
+        showFieldError(spEpEl || contributeName, currentLang === 'en' ? 'Enter the species epithet. If the species is not known, choose 「Unknown」 in question 1.' : '種小名を入れてください。種がわからない株は、1 の質問で「不明」を選んでください');
+        if (!hasError && spEpEl) { spEpEl.focus(); hasError = true; }
       }
       if (hasError) return;
 
@@ -2061,7 +2106,23 @@ document.addEventListener('click', function(e) {
       // After parent photos are ready, save to DB, upload gallery images, then update UI
       photoUploadPromise.then(function() {
         var _privEl = document.getElementById('seedling-private');
-        return addUserCultivar(fullName, newEntry, { genus: genus, type: type, is_private: type === 'seedling' && _privEl ? !!_privEl.checked : false, meta: (newEntry._tags || newEntry._formulaStatus) ? Object.assign({}, newEntry._tags ? { tags: newEntry._tags } : {}, newEntry._formulaStatus ? { formula_status: newEntry._formulaStatus } : {}) : null });
+        var baseMeta = (newEntry._tags || newEntry._formulaStatus) ? Object.assign({}, newEntry._tags ? { tags: newEntry._tags } : {}, newEntry._formulaStatus ? { formula_status: newEntry._formulaStatus } : {}) : null;
+        if (!spClone) return addUserCultivar(fullName, newEntry, { genus: genus, type: type, is_private: type === 'seedling' && _privEl ? !!_privEl.checked : false, meta: baseMeta });
+        // 原種 + Clone: saved as a numbered individual linked to its species (owner, 12-01). The species page is found,
+        // or made first with the name only; everything the person wrote stays on the individual's own entry
+        return window.aoSpeciesFor(genus, spEpithet).then(function(sp) {
+          var code = (fullName.match(/'([^']+)'$/) || [])[1];
+          var renamed = code ? sp.name + " '" + code + "'" : fullName;
+          if (renamed !== fullName && sp.name.toLowerCase() !== (genus + ' ' + spEpithet).toLowerCase()) {
+            // the epithet was another name of a species already here: the individual goes under the species' own name
+            if (cultivarData[renamed]) throw new Error(t('error_duplicate'));
+            fullName = renamed; galleryName = renamed;
+          }
+          newEntry._selectedFrom = sp.id;
+          newEntry._tags = (newEntry._tags || []).filter(function(x) { return x !== 'individual'; }).concat(['individual']);
+          return addUserCultivar(fullName, newEntry, { genus: genus, type: 'clone', is_private: false,
+            meta: Object.assign({}, baseMeta || {}, { selected_from_id: sp.id, tags: newEntry._tags }) });
+        });
       }).then(function(rpcResult) {
         // 名前なし: the number is used now; 教えてほしい株: the question goes on the new row (11-29)
         if (window.spNamelessUsed) window.spNamelessUsed(fullName);
