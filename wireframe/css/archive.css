@@ -2814,11 +2814,24 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .seedling-bar--form .pv-switch button[aria-pressed="true"] { cursor: pointer; }
 @media (max-width: 380px) { .seedling-bar--form .pv-switch button { min-width: 64px; padding: 0 10px; } }
 
-/* 原種Clone（ネームド個体）を登録 (/named, 12-01): one page, four numbered steps, the bar stays at the bottom */
-#page-named .named { padding-bottom: var(--space-lg); }
-.named__lead { color: var(--color-mid); line-height: 1.8; margin: 0 0 var(--space-md); }
-.named__login { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; margin: 0 0 var(--space-md); border: 1px solid var(--color-rule-strong, var(--color-ink)); }
-.named__login p { margin: 0; font-size: var(--fs-small, 14px); }
+/* 原種Clone（ネームド個体） in the main form (12-01, one way in): 1 原種 + 2 はい shows #contribute-named (js/named.js)
+   in place of the name, the photo card, the origin step and the step bar */
+#page-contribute.contribute--named #name-builder,
+#page-contribute.contribute--named #origin-card,
+#page-contribute.contribute--named .cnamed-imgcard,
+#page-contribute.contribute--named #cstep-review,
+#page-contribute.contribute--named #contribute-submit-btn,
+#page-contribute.contribute--named #cstep-bar,
+#page-contribute.contribute--named #cstep-head,
+#page-contribute.contribute--named #type-other,
+#page-contribute.contribute--named .type-def--hint { display: none !important; }
+#page-contribute:not(.contribute--named) #contribute-named { display: none !important; }
+.cnamed .d-none { display: none; }
+.cnamed__step { border-top: 1px solid var(--color-rule, #ddd); padding: 16px 0 6px; margin-top: 10px; }
+.cnamed__opt { font-weight: normal; font-size: 0.8rem; color: var(--color-mid); }
+.cnamed__ep { display: flex; align-items: center; gap: 8px; }
+.cnamed__g { font-family: var(--font-display); font-size: 1.1rem; white-space: nowrap; }
+.cnamed__ep input { flex: 1; min-width: 0; }
 .named__step { border-top: 1px solid var(--color-ink); padding: 18px 0 10px; }
 .named__step h2 { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0 0 4px; font-family: var(--font-heading); font-size: 1.15rem; }
 .named__step h2 .n { font-family: var(--font-mono); color: var(--color-accent-warm, #9a6a2f); font-size: 0.95rem; }
@@ -2851,6 +2864,6 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .named__bar { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 8px; margin-top: var(--space-md); padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--color-paper); border-top: 1px solid var(--color-rule-strong, var(--color-ink)); }
 .named__bar .btn { flex: 1; }
 .named__bar .btn--primary { flex: 2; }
-#page-named .d-none { display: none; }
 .named__nw { white-space: nowrap; }
-.kind-clone-go button { margin: 0 2px 0 0; padding: 0; border: 0; background: none; color: var(--color-primary); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.contribute--stepped .cnamed__bar .btn { flex: 1; min-height: var(--tap); }
+.contribute--stepped .cnamed__bar .btn--primary { flex: 2; }

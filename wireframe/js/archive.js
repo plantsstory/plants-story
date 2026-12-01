@@ -3448,7 +3448,7 @@
       var k = a.getAttribute('data-appbar');
       if (k === pageId || (k === 'genus' && pageId === 'cultivar')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    document.body.classList.toggle('appbar-hidden', pageId === 'named' || pageId === 'contribute' && !!$('page-contribute') && $('page-contribute').classList.contains('contribute--stepped'));
+    document.body.classList.toggle('appbar-hidden', pageId === 'contribute' && !!$('page-contribute') && $('page-contribute').classList.contains('contribute--stepped'));
   }
   document.addEventListener('ao:page', function (e) { document.body.classList.remove('appbar-away'); markBar(e.detail); if (e.detail === 'contribute') setTimeout(stepperInit, 0); });
   var post = $('appbar-post');
@@ -3535,7 +3535,6 @@
     $('post-sheet-photo-t').textContent = _sheetOnEntry ? '写真を追加' : '図鑑にある種・品種に写真を載せる';
     $('post-sheet-photo-d').textContent = _sheetOnEntry ? 'このページの名前に、自分で撮った写真を' : '名前を選んで、写真を足すだけ（約 30 秒）';
     // off a plant page the individual row leads to choosing a species; on one, the row below does it
-    $('post-sheet-ind-any').classList.toggle('d-none', _sheetOnEntry);
     $('post-sheet-seedling-d').textContent = _sheetOnEntry ? '親の欄にこの名前を入れて、交配式と播種日' : '自分で種を播いた株の交配式と播種日';
     var ind = $('detail-add-individual'), sdl = $('detail-add-seedling'), rec = $('detail-add-record-btn'), ph = $('detail-add-photo-btn');
     $('post-sheet-entry-more').classList.toggle('d-none', !_sheetOnEntry);
@@ -3578,7 +3577,6 @@
     var map = { photo: 'detail-add-photo-btn', record: 'detail-add-record-btn', individual: 'detail-add-individual', seedling: 'detail-add-seedling' };
     if (_sheetOnEntry && map[act]) { var el = $(map[act]); if (el) el.click(); return; }
     var base = (typeof _basePath !== 'undefined' ? _basePath : '/');
-    if (act === 'individual-any' && window.aoOpenNamed) { window.aoOpenNamed({}); return; }
     if (act === 'photo' || act === 'individual-any') {
       // off a plant page: the name is chosen first (any name, not only the ones without a photo); its page then
       // opens the photo sheet or the individual form by itself (board 15 B7)
@@ -3668,9 +3666,8 @@
       var o = e.target.closest && e.target.closest('[data-type-other]');
       if (!o) return;
       if (o.getAttribute('data-type-other') === 'individual') {
-        // what was typed in the main form goes with it (genus, epithet, the plant's name)
-        var gv = ($('contribute-genus-select') || {}).value || '', ev = ($('nb-epithet') || {}).value || '', cv = ($('nb-cultivar') || {}).value || '';
-        if (window.aoOpenNamed) window.aoOpenNamed({ genus: gv, epithet: ev.trim(), code: cv.trim() }); else if (window.aoStartPick) window.aoStartPick('individual');
+        // 1 原種 and 2 はい, here in the form (what was typed in the name comes along)
+        if (window.aoNamedHere) window.aoNamedHere();
         return;
       }
       var sr = p.querySelector('input[name="cultivar-type"][value="seedling"]'); if (sr) sr.click();

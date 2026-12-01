@@ -686,8 +686,8 @@ function showGenus(genusName) {
 
 // ---- Path-based routing (History API) ----
 // Known simple pages (no sub-parameters)
-var noStubPages = ['search', 'contribute', 'mypost', 'named'];   // no static stub, so no trailing slash
-var simplePages = ['search', 'contribute', 'about', 'terms', 'privacy', 'contact', 'tokushoho', 'mypost', 'guide', 'glossary', 'pricing', 'wanted', 'ig', 'reading', 'nurseries', 'explore', 'named'];
+var noStubPages = ['search', 'contribute', 'mypost'];   // no static stub, so no trailing slash
+var simplePages = ['search', 'contribute', 'about', 'terms', 'privacy', 'contact', 'tokushoho', 'mypost', 'guide', 'glossary', 'pricing', 'wanted', 'ig', 'reading', 'nurseries', 'explore'];
 // Known genus names for URL mapping
 var knownGenera = []; // Populated dynamically from genera table
 // Base path: '/' on custom domain, '/plants-story/' on GitHub Pages
@@ -794,6 +794,12 @@ function parseRoute() {
     try { history.replaceState(null, '', _basePath + 'explore'); } catch (e) {}
     return { page: 'explore' };
   }
+  // /named (12-01, a separate page for an hour): 原種Clone（ネームド個体） is entered in the main form now
+  if (first === 'named') {
+    window._openNamed = true;
+    try { history.replaceState(null, '', _basePath + 'contribute'); } catch (e) {}
+    return { page: 'contribute' };
+  }
   // People index / person page
   if (first === 'people') {
     return segments[1] ? { page: 'people', person: segments[1] } : { page: 'people' };
@@ -844,7 +850,6 @@ function navigateTo(page, options, pushHistory) {
   if (page === 'locality' && typeof window.renderLocalityPage === 'function') window.renderLocalityPage(options.place || '');
   if (page === 'names' && typeof window.renderNamesPage === 'function') window.renderNamesPage(options.nameSlug || '');
   if (page === 'wanted' && typeof window.renderWantedPage === 'function') window.renderWantedPage();
-  if (page === 'named' && typeof window.renderNamedPage === 'function') window.renderNamedPage(options.named || null);
   if (page === 'ig' && typeof window.renderIgPage === 'function') window.renderIgPage();
   if (page === 'reading' && typeof window.renderReadingPage === 'function') window.renderReadingPage();
   if (page === 'nurseries' && typeof window.renderNurseriesPage === 'function') window.renderNurseriesPage();
@@ -898,7 +903,6 @@ function navigateTo(page, options, pushHistory) {
       search: '検索結果 - ' + _defaultTitle,
       mypost: '自分の株 - ' + _defaultTitle,
       wanted: '写真を募集中 — 写真のないアンスリウム | Aroid Origins',
-      named: '原種Clone（ネームド個体）を登録 | Aroid Origins',
       ig: 'Instagram の図版 | Aroid Origins',
       reading: '読みもの — アンスリウムの分類・交配・現地の記事 | Aroid Origins',
       nurseries: 'ナーセリー — アンスリウムの販売サイト一覧 | Aroid Origins',
