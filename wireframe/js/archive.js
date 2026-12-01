@@ -2544,7 +2544,7 @@
       // the example matches the kind: 'Dark Mama' is a Hybrid, 'Fort Sherman' a numbered papillilaminum, 'King of Spades' a Clone
       if (cultivarName) cultivarName.placeholder = (type === 'hybrid' ? '例: Dark Mama' : spClone ? '例: Fort Sherman' : '例: King of Spades') + '（引用符は不要）';
       // the kind decides which field comes first (CSS), and what the chosen chip means is said under the chips
-      var pg = $('page-contribute'); if (pg) pg.setAttribute('data-ctype', type);
+      var pg = $('page-contribute'); if (pg) { pg.setAttribute('data-ctype', type); pg.setAttribute('data-cpar', par || ''); }
       var help = $('subcat-help');
       // what the chosen answer means, and how it is written (the plain words are the choice; the Latin follows)
       if (help) help.textContent = (lang() === 'en' ? {

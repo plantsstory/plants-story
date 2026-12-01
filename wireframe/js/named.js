@@ -92,13 +92,16 @@
       '<input type="number" class="form-input" id="named-year" min="1900" max="2100" inputmode="numeric" placeholder="' + esc(L('つけた年（任意）', 'Year (optional)')) + '" aria-label="' + esc(L('つけた年', 'Year')) + '"></div>' +
       '<p class="named__help named__help--after">' + esc(L('自分でつけた名前なら、そのままで大丈夫です。ほかの人がつけた名前なら、その人の名前に変えてください。わからなければ、名前も年も空欄で登録できます。',
         'If you named it, leave this as it is. If someone else did, put their name. If you do not know, leave the name and year blank.')) + '</p>' +
-      '<button type="button" class="named__more" id="named-more" aria-expanded="false">' + esc(L('＋ 株の由来・入手先・説明を書く（任意）', '+ Origin, source and notes (optional)')) + '</button>' +
-      '<div class="named__extra d-none" id="named-extra">' +
-      '<label class="form-label" for="named-acq">' + esc(L('株の由来', 'Origin of the plant')) + '</label>' +
+      '</section>' +
+
+      // the plant's own origin, shown open (owner, 12-01: 「由来の欄がない」); it all goes into the poster's record
+      '<section class="cnamed__step">' + q(7, 'この株の由来', 'Origin of this plant', L('任意', 'optional')) +
+      '<textarea class="form-input" id="named-note" rows="4" maxlength="1500" aria-label="' + esc(L('この株の由来', 'Origin of this plant')) + '" placeholder="' + esc(L('例: 2015 年にパナマの Fort Sherman 付近で採集された株。〇〇さんが番号をつけて流通させた', 'e.g. Collected near Fort Sherman, Panama, in 2015; numbered and distributed by ...')) + '"></textarea>' +
+      '<div class="named__extra" id="named-extra">' +
+      '<label class="form-label" for="named-acq">' + esc(L('どこから来た株か', 'Where the plant came from')) + '</label>' +
       '<select class="form-input" id="named-acq"><option value="">' + esc(L('選んでください（任意）', 'Choose (optional)')) + '</option><option value="wild">' + esc(L('野生採集の株', 'Wild-collected plant')) + '</option><option value="seed">' + esc(L('栽培下の実生', 'Seedling raised in cultivation')) + '</option><option value="unsure">' + esc(L('わからない', 'Unknown')) + '</option></select>' +
       '<div class="d-none" id="named-region-row"><label class="form-label" for="named-region">' + esc(L('採集地（国・県まで）', 'Collecting locality (country, province)')) + '</label><input type="text" class="form-input" id="named-region" maxlength="80" autocomplete="off" placeholder="Colombia, Chocó"></div>' +
       '<label class="form-label" for="named-from">' + esc(L('入手先（任意）', 'Obtained from (optional)')) + '</label><input type="text" class="form-input" id="named-from" maxlength="80" autocomplete="off" placeholder="' + esc(L('店名・人の名前など', 'Shop or person')) + '">' +
-      '<label class="form-label" for="named-note">' + esc(L('説明（任意）', 'Notes (optional)')) + '</label><textarea class="form-input" id="named-note" rows="4" maxlength="1500" placeholder="' + esc(L('選抜の経緯、親株との関係など', 'How it was selected, its parent plant, etc.')) + '"></textarea>' +
       '</div></section>' +
 
       '<div class="named__sum d-none" id="named-sum"></div>' +
@@ -213,10 +216,6 @@
       if (fs.length > room) showToast(L('写真は 3 枚までです。最初の ' + room + ' 枚を入れました', 'Up to 3 photos: the first ' + room + ' were added'), true);
       fs.slice(0, room).forEach(function (f) { state.files.push(f); state.urls.push(URL.createObjectURL(f)); });
       drawPhotos();
-    });
-    $('named-more').addEventListener('click', function () {
-      var x = $('named-extra'), open = x.classList.contains('d-none');
-      x.classList.toggle('d-none', !open); this.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
     $('named-acq').addEventListener('change', function () { $('named-region-row').classList.toggle('d-none', this.value !== 'wild'); });
     // the same as the stepped form's first 「やめる」
@@ -357,7 +356,6 @@
     state.namerTouched = false;
     ['named-epithet', 'named-code', 'named-year', 'named-note', 'named-from', 'named-region', 'named-namer', 'nb-epithet', 'nb-cultivar'].forEach(function (id) { var el = $(id); if (el) el.value = ''; });
     $('named-acq').value = ''; $('named-region-row').classList.add('d-none');
-    $('named-extra').classList.add('d-none'); $('named-more').setAttribute('aria-expanded', 'false');
     clearPhotos();
     if (typeof window.clearContributeDraft === 'function') window.clearContributeDraft();
     pick('kind-clone-yn', 'no');

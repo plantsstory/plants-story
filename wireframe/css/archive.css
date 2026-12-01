@@ -2435,6 +2435,9 @@ html.pv-label.app-ui body.menu-open .appbar__item[aria-current="page"] { box-sha
 /* 11-25: Clone is a tick under the three kinds, set apart by a rule */
 #page-contribute .kind-clone { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px dashed var(--color-rule); }  /* 11-27: question 2 */
 #page-contribute .kind-clone > .type-def { margin: 0 0 var(--s2); }
+/* question 2's line follows question 1 (owner, 12-01): 原種 shows the named-plant line, Hybrid / 不明 the Clone line */
+#page-contribute[data-cpar="species"] .kind-clone > .kind-clone-cv,
+#page-contribute:not([data-cpar="species"]) .kind-clone > .kind-clone-sp { display: none; }
 #page-contribute .kind-legacy, #page-contribute .kind-legacy[hidden] { display: none !important; }
 /* the name sits right under the kind on the first step */
 #page-contribute.contribute--stepped #name-builder { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--color-rule); }
