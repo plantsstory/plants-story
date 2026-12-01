@@ -30,6 +30,10 @@
     hybrid: [['breeder', '作出者'], ['naming_year', '名付けた年', 'num'], ['formula', '交配式', 'formula']],
     seedling: [['breeder', '作出者'], ['sowing_date', '播種日'], ['formula', '交配式', 'formula']]
   };
+  // a numbered or named plant of a species (tag individual): what the registration form asks, labelled as the
+  // public page labels it (archive.js: 株の由来・入手先・採集地) (12-01, Yuta: 管理画面で直せるように)
+  FIELDS.individual = [['namer', '名付けた人'], ['naming_year', '名付けた年', 'num'], ['acquisition', '株の由来', 'acq'], ['acquired_from', '入手先'], ['origin_region', '採集地・産地（国・県まで）']];
+  var ACQ = [['wild', '野生採集の株'], ['seed', '栽培下の実生'], ['unsure', 'わからない']];
   var COMMON = [['notes', '補足', 'long'], ['citation_links', '引用', 'links']];
   var OLD = [['discoverer_or_breeder', '発見者・作出者（古い欄）'], ['discovery_year', '発見年（古い欄）', 'num'], ['native_region', '自生地域（古い欄）']];
 
@@ -41,7 +45,43 @@
     return window.EntryMeta ? window.EntryMeta.parentage(c) : (c.type === 'hybrid' ? 'hybrid' : c.type === 'species' ? 'species' : 'unknown');
   }
   function basicsOf(c) {
-    return { name: c.cultivar_name || '', genus: c.genus || '', par: parentageOf(c), clone: c.type === 'clone', aliases: (c.aliases || []).slice(), locality: c.locality || '' };
+    return { name: c.cultivar_name || '', genus: c.genus || '', par: parentageOf(c), clone: c.type === 'clone', aliases: (c.aliases || []).slice(), locality: c.locality || '', from: c.selected_from_id || null };
+  }
+  function isInd() { return !!(st && st.snap && (st.snap.tags || []).indexOf('individual') !== -1); }
+  function entryById(id) { return id ? (window.allCultivars || []).find(function (x) { return x.id === Number(id); }) : null; }
+  // what the link may point to: for a numbered plant the species of its genus; for any other Clone the entries of its genus
+  function fromCandidates() {
+    var b = st.d.b;
+    return (window.allCultivars || []).filter(function (x) {
+      if (x.id === st.id || x.genus !== b.genus) return false;
+      return isInd() ? x.type === 'species' && (x.tags || []).indexOf('individual') === -1 : true;
+    }).map(function (x) { return x.cultivar_name; }).sort();
+  }
+
+  // ---------- the site's own sentence for a numbered plant (forms.js submitIndividual) ----------
+  // 「'HR1' は、はれ が 2024 年に Anthurium papillilaminum の 1 株につけた番号・名前。」 — when the namer, the year,
+  // the number or the species changes here, the sentence follows, as long as the record still starts with it
+  function facts() {
+    var r = firstRec(), s = (r && r.structured) || {}, b = st.d.b, spE = entryById(b.from);
+    var m = String(b.name || '').match(/^(.*?) '([^']+)'/);
+    return { code: (m && m[2]) || clean(s.individual_code), sp: spE ? spE.cultivar_name : (m ? m[1] : ''), namer: clean(s.namer), year: s.naming_year || '' };
+  }
+  function firstRec() { var r = null; st.d.origins.forEach(function (o) { if (!r && o && !o._type) r = o; }); return r; }
+  function sentence(f, en) {
+    if (!f.code || !f.sp) return '';
+    if (en) return f.namer ? "'" + f.code + "' is the number or name " + f.namer + ' gave to one plant of ' + f.sp + (f.year ? ' in ' + f.year : '') + '.'
+      : "'" + f.code + "' is the number or name given to one plant of " + f.sp + (f.year ? ' in ' + f.year : '') + '; who gave it is not known.';
+    return f.namer ? "'" + f.code + "' は、" + f.namer + ' が' + (f.year ? ' ' + f.year + ' 年に' : '') + ' ' + f.sp + ' の 1 株につけた番号・名前。'
+      : "'" + f.code + "' は、" + (f.year ? f.year + ' 年に ' : '') + f.sp + ' の 1 株につけられた番号・名前（つけた人はわかっていない）。';
+  }
+  function resync(f0) {
+    if (!isInd() || !f0) return;
+    var r = firstRec(), f1 = facts();
+    if (!r) return;
+    var j0 = sentence(f0), j1 = sentence(f1), e0 = sentence(f0, true), e1 = sentence(f1, true);
+    if (j0 && j1 && j0 !== j1 && String(r.body || '').indexOf(j0) === 0) r.body = j1 + String(r.body).slice(j0.length);
+    if (e0 && e1 && e0 !== e1 && clean(r.body_en) === e0) r.body_en = e1;
+    if (r.structured && r.structured.individual_code && f1.code) r.structured.individual_code = f1.code;
   }
   function start(c) {
     st = { id: c.id, snap: clone(c), d: { b: basicsOf(c), origins: clone(c.origins || []), files: {} }, editing: null, before: null };
@@ -68,6 +108,10 @@
     var p = path.split('.');
     if (p[0] === 'b') {
       if (p[1] === 'kind') { st.d.b.par = v.par; st.d.b.clone = v.par === 'seedling' ? false : v.clone; return; }
+      if (p[1] === 'from' && isInd()) {
+        var oldE = entryById(st.d.b.from), newE = entryById(v), nm = String(st.d.b.name || '');
+        if (oldE && newE && nm.indexOf(oldE.cultivar_name + ' ') === 0) st.d.b.name = newE.cultivar_name + nm.slice(oldE.cultivar_name.length);
+      }
       st.d.b[p[1]] = v; return;
     }
     if (p[0] === 'f') {
@@ -112,6 +156,7 @@
     if (b.par !== s0.par || b.clone !== s0.clone) out.push('区分');
     if (!same(b.aliases, s0.aliases)) out.push('別名');
     if (b.locality !== s0.locality) out.push('産地');
+    if ((b.from || null) !== (s0.from || null)) out.push(isInd() ? 'つながる原種' : '選抜元');
     var o0 = st.snap.origins || [];
     st.d.origins.forEach(function (o, i) {
       var a = o0[i];
@@ -164,6 +209,7 @@
     if (path === 'b.kind') return esc(kindLabel());
     if (path === 'b.aliases') return v && v.length ? '<span class="pe-k">別名</span>' + v.map(esc).join(' / ') : empty('＋ 別名を書く');
     if (path === 'b.locality') return clean(v) ? '<span class="pe-k">産地</span>' + esc(v) : empty('＋ 産地を書く');
+    if (path === 'b.from') { var fe = entryById(v); return '<span class="pe-k">' + (isInd() ? 'どの原種の個体か' : '選抜元') + '</span>' + (fe ? esc(fe.cultivar_name) : v ? esc('#' + v + '（見つかりません）') : empty(isInd() ? '＋ つながる原種を選ぶ' : '＋ 選抜元を選ぶ')); }
     if (p[0] === 'f') return esc(v) || empty(p[1] === 'parentA' ? '母株の名前' : p[1] === 'parentB' ? '父株の名前' : p[1] === 'creatorName' ? '作出者' : '播種日');
     var o = originOf(+p[1]);
     if (p[2] === 'body') return clean(v) ? paragraphs(v) : empty('＋ 本文を書く（本文があると、下の項目のかわりに本文が出ます）');
@@ -182,6 +228,7 @@
       var f = fieldDef(p[3]);
       var label = '<span class="pe-k">' + esc(f[1]) + '</span>';
       if (f[2] === 'formula') { var fm = v || {}; return label + (fm.parentA || fm.parentB ? esc(fm.parentA || '?') + ' <b>×</b> ' + esc(fm.parentB || '?') : empty('空')); }
+      if (f[2] === 'acq') { var aq = ACQ.find(function (a) { return a[0] === v; }); return label + (aq ? esc(aq[1]) : empty('空')); }
       if (f[2] === 'links') { var ls = (v || []).map(function (l) { return typeof l === 'string' ? l : l.url; }).filter(Boolean); return label + (ls.length ? ls.map(function (u) { return '<span class="pe-src">' + esc(shortUrl(u)) + '</span>'; }).join('') : empty('空')); }
       return label + (clean(v) ? esc(v) : empty('空'));
     }
@@ -189,7 +236,7 @@
   }
   function shortUrl(u) { return String(u || '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 48); }
   function fieldDef(key) {
-    var all = [].concat(FIELDS.species, FIELDS.clone, FIELDS.hybrid, FIELDS.seedling, COMMON, OLD);
+    var all = [].concat(FIELDS.species, FIELDS.individual, FIELDS.clone, FIELDS.hybrid, FIELDS.seedling, COMMON, OLD);
     return all.find(function (f) { return f[0] === key; }) || [key, key];
   }
   function sourcesShown(o) {
@@ -216,6 +263,13 @@
         + '<button type="button" class="btn btn-primary btn-sm" data-pe-done>決める</button></div>';
     }
     if (path === 'b.aliases') return '<div class="pe-panel"><span class="pe-k">別名</span><input class="pe-in" value="' + esc((v || []).join(' / ')) + '" placeholder="例: A. warocqueanum T.Moore / Queen"><p class="pe-help">いくつかあるときは「 / 」で区切ります。</p></div>';
+    if (path === 'b.from') {
+      var fe2 = entryById(v);
+      return '<div class="pe-panel"><span class="pe-k">' + (isInd() ? 'どの原種の個体か' : '選抜元') + '</span><input class="pe-in" list="pe-from-list" value="' + esc(fe2 ? fe2.cultivar_name : '') + '" placeholder="名前を入れると候補が出ます" autocomplete="off">'
+        + '<datalist id="pe-from-list">' + fromCandidates().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>'
+        + '<p class="pe-help">' + (isInd() ? '同じ属の原種から選びます。変えると、名前の頭と本文の「〜がつけた」の文も合わせて変わります（保存前に確かめられます）。' : '同じ属の名前から選びます。') + '空にすると、つながりを外します。</p>'
+        + '<button type="button" class="btn btn-primary btn-sm" data-pe-done>決める</button></div>';
+    }
     if (path === 'b.locality') return '<div class="pe-panel"><span class="pe-k">産地</span><input class="pe-in" value="' + esc(v) + '" placeholder="例: Colombia, Chocó"></div>';
     if (p[0] === 'f') return '<input class="pe-in" value="' + esc(v) + '"' + (p[1] === 'sowingDate' ? ' placeholder="例: 2025-01"' : '') + '>';
     var o = originOf(+p[1]);
@@ -242,6 +296,7 @@
       var f = fieldDef(p[3]);
       var label = '<span class="pe-k">' + esc(f[1]) + '</span>';
       if (f[2] === 'formula') { var fm = v || {}; return '<div class="pe-panel">' + label + '<div class="pe-formula"><input class="pe-in" data-fa value="' + esc(fm.parentA || '') + '" placeholder="母株"><b>×</b><input class="pe-in" data-fb value="' + esc(fm.parentB || '') + '" placeholder="父株"></div><button type="button" class="btn btn-primary btn-sm" data-pe-done>決める</button></div>'; }
+      if (f[2] === 'acq') return '<div class="pe-panel">' + label + '<select class="pe-in"><option value="">空</option>' + ACQ.map(function (a) { return '<option value="' + a[0] + '"' + (v === a[0] ? ' selected' : '') + '>' + esc(a[1]) + '</option>'; }).join('') + '</select></div>';
       if (f[2] === 'links') return '<div class="pe-panel">' + label + '<textarea class="pe-in" rows="3" placeholder="1 行に 1 つの URL">' + esc((v || []).map(function (l) { return typeof l === 'string' ? l : l.url; }).join('\n')) + '</textarea></div>';
       if (f[2] === 'long') return '<div class="pe-panel">' + label + '<textarea class="pe-in" rows="3">' + esc(v) + '</textarea></div>';
       return '<div class="pe-panel">' + label + '<input class="pe-in"' + (f[2] === 'num' ? ' inputmode="numeric" placeholder="例: 1898"' : '') + ' value="' + esc(v == null ? '' : v) + '"></div>';
@@ -258,6 +313,14 @@
       var on = el.querySelector('[data-kind].on');
       return { par: on ? on.getAttribute('data-kind') : st.d.b.par, clone: !!(el.querySelector('[data-kind-clone]') || {}).checked };
     }
+    if (path === 'b.from') {
+      var typed = clean(el.querySelector('input').value);
+      if (!typed) return null;
+      var hit = (window.allCultivars || []).find(function (x) { return x.id !== st.id && x.cultivar_name.toLowerCase() === typed.toLowerCase(); });
+      if (!hit) { toast('「' + typed + '」は見つかりません。候補から選んでください'); return st.before; }
+      if (isInd() && hit.type !== 'species') { toast('原種を選んでください（' + hit.cultivar_name + ' は原種ではありません）'); return st.before; }
+      return hit.id;
+    }
     if (path === 'b.aliases') return el.querySelector('input').value.split(/\s*\/\s*|\n/).map(clean).filter(Boolean);
     if (p[2] === 'tt') { var t = el.querySelector('[data-tier].on'); return { tier: t ? t.getAttribute('data-tier') : '', trust: parseInt(el.querySelector('[data-trust]').value, 10) || 0 }; }
     if (p[2] === 'src') return Array.prototype.map.call(el.querySelectorAll('.pe-row'), function (r) { return { text: r.querySelector('[data-st]').value, url: r.querySelector('[data-su]').value }; });
@@ -265,7 +328,7 @@
       var f = fieldDef(p[3]);
       if (f[2] === 'formula') { var a = clean(el.querySelector('[data-fa]').value), b = clean(el.querySelector('[data-fb]').value); return a || b ? Object.assign({}, get(path) || {}, { parentA: a, parentB: b }) : ''; }
       if (f[2] === 'links') return el.querySelector('textarea').value.split('\n').map(clean).filter(Boolean).map(function (u) { return { url: u }; });
-      var raw = el.querySelector('input, textarea').value;
+      var raw = el.querySelector('input, textarea, select').value;
       if (f[2] === 'num') return parseInt(raw, 10) || null;
       return clean(raw);
     }
@@ -288,10 +351,13 @@
       h += '<details class="pe-more"' + (changedPath('o.' + i + '.body_en') ? ' open' : '') + '><summary>英語の本文（英語で見たときに出ます）</summary>' + editable('o.' + i + '.body_en', displayHtml('o.' + i + '.body_en'), { cls: 'pe-body pe-body--en' }) + '</details>';
     }
     h += editable('o.' + i + '.src', displayHtml('o.' + i + '.src'), { cls: 'pe-sources' });
-    var keys = (FIELDS[type] || FIELDS.species).concat(COMMON);
+    var keys = (FIELDS[isInd() && type === 'clone' ? 'individual' : type] || FIELDS.species).concat(COMMON);
     var filled = keys.filter(function (f) { var v = s[f[0]]; return v && (typeof v !== 'object' || (Array.isArray(v) ? v.length : (v.parentA || v.parentB))); }).length;
     var fieldsChanged = keys.some(function (f) { return changedPath('o.' + i + '.s.' + f[0]); });
-    h += '<details class="pe-more pe-fields"' + (!hasBody || fieldsChanged ? ' open' : '') + '><summary>' + (hasBody
+    var ind = isInd() && type === 'clone';
+    h += '<details class="pe-more pe-fields"' + (!hasBody || fieldsChanged || ind ? ' open' : '') + '><summary>' + (ind
+      ? '項目 — 公開ページの名札の表に出ます（本文があっても出ます）'
+      : hasBody
       ? '項目（' + filled + ' 件）— 本文があるので公開ページには出ません'
       : '項目 — 本文がないので、公開ページにはこの表が出ます') + '</summary><div class="pe-grid">'
       + keys.map(function (f) { return editable('o.' + i + '.s.' + f[0], displayHtml('o.' + i + '.s.' + f[0]), { cls: 'pe-field' + (f[2] === 'long' || f[2] === 'links' || f[2] === 'formula' ? ' pe-field--wide' : '') }); }).join('')
@@ -332,6 +398,7 @@
       + editable('b.kind', displayHtml('b.kind'), { tag: 'span', cls: 'pe-inline pe-badge' }) + '</div>';
     h += '<div class="pe-line">' + editable('b.aliases', displayHtml('b.aliases'), { tag: 'span', cls: 'pe-inline' })
       + editable('b.locality', displayHtml('b.locality'), { tag: 'span', cls: 'pe-inline' }) + '</div>';
+    if (isInd() || st.d.b.from || st.snap.selected_from_id) h += '<div class="pe-line">' + editable('b.from', displayHtml('b.from'), { tag: 'span', cls: 'pe-inline' }) + '</div>';
     if (st.d.b.par === 'seedling') h += '<h2 class="pe-h2">交配式</h2>' + formulaHtml(c);
     var recs = [];
     st.d.origins.forEach(function (o, i) { if (o && !o._type) recs.push(i); });
@@ -378,7 +445,7 @@
     var cur = document.querySelector('.pe-edit.editing');
     // closing the other piece may draw the panel again: find this piece anew
     if (cur && cur !== el) { close(cur, true); el = document.querySelector('[data-pe="' + path + '"]'); if (!el) return; }
-    st.editing = path; st.before = clone(get(path));
+    st.editing = path; st.before = clone(get(path)); st.factsBefore = isInd() ? facts() : null;
     el.classList.add('editing');
     el.innerHTML = editorHtml(path);
     var box = el.querySelector('textarea, input:not([type=checkbox]):not([type=range]), select, button');
@@ -389,6 +456,12 @@
     var path = el.getAttribute('data-pe');
     if (keep) set(path, readEditor(el, path)); else set(path, st.before);
     st.editing = null;
+    // a numbered plant: its namer, year, number or species is also in the record's first sentence
+    if (keep && isInd() && /^(b\.name|b\.from|o\.\d+\.s\.(namer|naming_year))$/.test(path)) {
+      var bodyWas = JSON.stringify(st.d.origins);
+      resync(st.factsBefore);
+      if (path === 'b.from' || JSON.stringify(st.d.origins) !== bodyWas) { redrawAll(); return; }
+    }
     // a change of kind or a new body moves pieces around: draw the whole panel again
     if (path === 'b.kind' || /\.body$/.test(path) || /\.src$/.test(path) || /\.tt$/.test(path)) { redrawAll(); return; }
     redrawPiece(el);
@@ -490,12 +563,17 @@
     var fresh = await sb.from('cultivars').select('*').eq('id', st.id).single();
     if (fresh.error || !fresh.data) return fail('読み込めませんでした: ' + ((fresh.error && fresh.error.message) || '記録がありません'));
     var f = fresh.data, s = st.snap;
-    var watch = ['cultivar_name', 'genus', 'type', 'tags', 'aliases', 'locality', 'origins'];
+    var watch = ['cultivar_name', 'genus', 'type', 'tags', 'aliases', 'locality', 'origins', 'selected_from_id'];
     if (watch.some(function (k) { return !same(f[k], s[k]); })) return fail('開いたあとに、この記録がほかで変わりました。「取り消す」で読み込み直してから、もう一度書き換えてください。');
 
     var up = {};
     var s0 = basicsOf(s);
-    if (b.name !== s0.name) up.cultivar_name = clean(b.name);
+    // a new name goes through the same rename as the public edit (update_with_edit_key_hash): the photos, the
+    // favourites and the votes, which are kept under the name, move with it, the old name stays as another name,
+    // and a species' numbered plants are renamed with it. Before, the name alone changed and the photos fell off.
+    var newName = b.name !== s0.name ? clean(b.name) : '';
+    if (newName && (window.allCultivars || []).some(function (x) { return x.id !== st.id && x.cultivar_name === newName; })) return fail('「' + newName + '」はもう収録されています');
+    if ((b.from || null) !== (s0.from || null)) up.selected_from_id = b.from || null;
     if (b.genus !== s0.genus) up.genus = b.genus;
     if (b.par !== s0.par || b.clone !== s0.clone) {
       var type = b.par === 'seedling' ? 'seedling' : b.clone ? 'clone' : (b.par === 'species' ? 'species' : 'hybrid');
@@ -537,6 +615,15 @@
     var res = await sb.from('cultivars').update(up).eq('id', st.id).select('id');
     if (res.error) return fail('保存できませんでした: ' + res.error.message);
     if (res.data && !res.data.length) return fail('保存が許可されませんでした（権限）');
+    if (newName) {
+      var rn = await sb.rpc('update_with_edit_key_hash', { p_cultivar_name: s.cultivar_name, p_new_cultivar_name: newName });
+      var rd = rn.data || {};
+      if (rn.error || rd.success === false) {
+        toast('名前のほかは保存しました。名前は変えられませんでした: ' + ((rn.error && rn.error.message) || rd.error || ''));
+        st = null; await loadAllCultivars(); if (window.loadDashboard) window.loadDashboard();
+        return;
+      }
+    }
     Object.keys(files).forEach(function (k) { if (files[k].preview) URL.revokeObjectURL(files[k].preview); });
     toast('保存しました（' + list.join('、') + '）');
     st = null;
