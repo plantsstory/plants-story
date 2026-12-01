@@ -2870,3 +2870,20 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .named__bar .btn { flex: 1; }
 .named__bar .btn--primary { flex: 2; }
 .named__nw { white-space: nowrap; }
+/* 写真を追加: the name chooser (photo-pick.js) */
+.photo-pick__lead { margin: var(--s1) 0 var(--s2); font-size: var(--fs-small); color: var(--color-mid); }
+.photo-pick #photo-pick-q { width: 100%; }
+.photo-pick__head { margin: var(--s3) 0 0; font-size: var(--fs-small); color: var(--color-mid); }
+.photo-pick__rows { margin-top: var(--s1); }
+.photo-pick__rows button { gap: var(--s2); }
+.photo-pick__rows button > span.photo-pick__txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.photo-pick__thumb { flex: 0 0 48px; width: 48px; height: 64px; display: flex; align-items: center; justify-content: center; background: var(--color-paper-2); border: 1px solid var(--color-rule); overflow: hidden; font-size: 10px; color: var(--color-mid); text-align: center; line-height: 1.3; }
+.photo-pick__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.photo-pick__go { flex: 0 0 auto; font-size: var(--fs-small); text-decoration: underline; text-underline-offset: 3px; }
+.photo-pick__none { margin: var(--s3) 0; color: var(--color-mid); font-size: var(--fs-small); }
+.photo-pick__new { margin: var(--s3) 0; font-size: var(--fs-small); color: var(--color-mid); }
+.photo-pick__new button { background: none; border: 0; padding: 0; font: inherit; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* the step form's photos go up through the photo sheet after recording (12-01): no note or link per photo here */
+.contribute--stepped .upload-preview__meta { display: none; }
+/* a seedling's own photos say whose they are (they sit under the parents' photos) */
+.cstep-photo-for { margin: 0 0 var(--s2); font-weight: 700; }

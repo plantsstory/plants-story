@@ -3532,8 +3532,9 @@
     var h1 = document.querySelector('#page-cultivar h1');
     $('post-sheet-kind').textContent = _sheetOnEntry && std ? std.textContent.trim() : '';
     $('post-sheet-name').innerHTML = _sheetOnEntry && h1 ? h1.innerHTML : '何を記録しますか';
-    $('post-sheet-photo-t').textContent = _sheetOnEntry ? '写真を追加' : '図鑑にある種・品種に写真を載せる';
-    $('post-sheet-photo-d').textContent = _sheetOnEntry ? 'このページの名前に、自分で撮った写真を' : '名前を選んで、写真を足すだけ（約 30 秒）';
+    // 写真を追加 is the first row everywhere (owner, 12-01); off a plant page it opens the name chooser (photo-pick.js)
+    $('post-sheet-photo-t').textContent = '写真を追加';
+    $('post-sheet-photo-d').textContent = _sheetOnEntry ? 'このページの名前に、自分で撮った写真を' : '図鑑にある株に、自分で撮った写真を';
     // off a plant page the individual row leads to choosing a species; on one, the row below does it
     $('post-sheet-seedling-d').textContent = _sheetOnEntry ? '親の欄にこの名前を入れて、交配式と播種日' : '自分で種を播いた株の交配式と播種日';
     var ind = $('detail-add-individual'), sdl = $('detail-add-seedling'), rec = $('detail-add-record-btn'), ph = $('detail-add-photo-btn');
@@ -3572,11 +3573,18 @@
     if (!b) return;
     var act = b.getAttribute('data-post-act');
     ps.close();
+    // 閉じる only closes (it fell through to the new-name form, or the login sheet when logged out: 12-01)
+    if (act === 'close') return;
     // each row hands over to the button that already does it (same login check, same form)
     if (typeof gtag === 'function') gtag('event', 'post_sheet_choice', { choice: act, on_entry: _sheetOnEntry ? 1 : 0 });
     var map = { photo: 'detail-add-photo-btn', record: 'detail-add-record-btn', individual: 'detail-add-individual', seedling: 'detail-add-seedling' };
     if (_sheetOnEntry && map[act]) { var el = $(map[act]); if (el) el.click(); return; }
     var base = (typeof _basePath !== 'undefined' ? _basePath : '/');
+    if (act === 'photo' && window.aoOpenPhotoPick) {
+      // off a plant page: the name is chosen in a sheet of its own, your own plants first (owner, 12-01 案A)
+      window.aoOpenPhotoPick();
+      return;
+    }
     if (act === 'photo' || act === 'individual-any') {
       // off a plant page: the name is chosen first (any name, not only the ones without a photo); its page then
       // opens the photo sheet or the individual form by itself (board 15 B7)
@@ -3627,6 +3635,11 @@
     imgCard.setAttribute('data-cstep', '1');
     var imgHead = imgCard.querySelector('h2');
     if (imgHead) { imgHead.removeAttribute('data-i18n'); imgHead.textContent = '株の写真'; }
+    // a seedling's own photos sit under its parents' photos: they say whose they are (card headings are hidden here; 12-01)
+    var forSeed = document.createElement('p');
+    forSeed.className = 'cstep-photo-for'; forSeed.id = 'cstep-photo-for'; forSeed.hidden = true;
+    forSeed.textContent = 'この実生の写真（自分で育てている株）';
+    imgCard.insertBefore(forSeed, imgCard.firstChild);
     // the last step: a label of what will be recorded, then the existing submit button
     var review = document.createElement('div');
     review.className = 'cstep-review'; review.id = 'cstep-review'; review.setAttribute('data-cstep', '3');
@@ -3680,7 +3693,8 @@
     login.textContent = '記録するときに Google のログインが要ります（入力した内容は残ります）。';
     typeGroup.insertBefore(login, typeGroup.firstChild);
     var up = p.querySelector('#contribute-upload-area .upload-area__text');
-    if (up) up.textContent = '写真を選ぶ・撮る · 3 枚まで（あとから足せます）';
+    // the photos go up through the photo sheet once the name is recorded: its frame, date and own-photo check (12-01)
+    if (up) up.textContent = '写真を選ぶ・撮る · 3 枚まで（記録のあと、位置と日付を合わせて載せます）';
     review.addEventListener('click', function (e) { var a = e.target.closest('[data-goto]'); if (a) { e.preventDefault(); go(+a.getAttribute('data-goto'), true); } });
     built = true;
   }
@@ -3863,6 +3877,7 @@
     // a seedling's name comes from its cross, so its photos come after the cross; any other kind has them under the name
     var ic = $('contribute-upload-area') && $('contribute-upload-area').closest('.card'), oc = $('origin-card');
     if (ic && oc) { if (seed && oc.nextElementSibling !== ic) oc.insertAdjacentElement('afterend', ic); else if (!seed && ic.nextElementSibling !== oc) oc.insertAdjacentElement('beforebegin', ic); }
+    var pf = $('cstep-photo-for'); if (pf) pf.hidden = !seed;
     Array.prototype.forEach.call($('cstep-head').querySelectorAll('li'), function (li, i) { li.classList.toggle('is-done', i < n); li.hidden = (seed && i === 0) || (named && i === 2); });
     $('cstep-back').textContent = n === first ? 'やめる' : '戻る';
     // the last step: the bar's main button records (the form's own submit button is hidden while stepped)
@@ -4367,7 +4382,7 @@
       });
     });
   }
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mine-photo]')) { if (window.aoStartPick) window.aoStartPick('photo'); } });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mine-photo]')) { if (window.aoOpenPhotoPick) window.aoOpenPhotoPick(); else if (window.aoStartPick) window.aoStartPick('photo'); } });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(mineLine, 200); if (e.detail === 'mypost') markMineDot(0); });
   document.addEventListener('ao:auth', function () { setTimeout(mineLine, 200); });
   setTimeout(function () { if (window._currentUser) { mineLine(); } }, 2500);

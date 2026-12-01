@@ -2847,6 +2847,12 @@ if (false) {
         if (typeof navigateTo === 'function') navigateTo('mypost', {}, true);
         return;
       }
+      if (ri.a === 'photo-pick') {
+        // ＋投稿 → 写真を追加 before the login: the name chooser opens again (12-01)
+        if (typeof window.aoOpenPhotoPick === 'function') window.aoOpenPhotoPick();
+        showToast('ログインしました。写真を載せる名前を選んでください');
+        return;
+      }
       var wantedBtn = ri.a === 'photo' && ri.k && /\/wanted\/?$/.test(location.pathname)
         ? [].filter.call(document.querySelectorAll('[data-wanted-pick]'), function(b) { return b.getAttribute('data-wanted-pick') === ri.k; })[0] : null;
       if (ri.a === 'photo' && /\/wanted\/?$/.test(location.pathname)) {

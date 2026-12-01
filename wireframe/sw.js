@@ -24,6 +24,7 @@ var STATIC_ASSETS = [
   './js/dialogs.js?v=' + ASSET_VERSION,
   './js/sp-ask.js?v=' + ASSET_VERSION,
   './js/named.js?v=' + ASSET_VERSION,
+  './js/photo-pick.js?v=' + ASSET_VERSION,
   './js/gtag-init.js?v=' + ASSET_VERSION,
   './js/sw-register.js?v=' + ASSET_VERSION,
   './css/variables.css?v=' + ASSET_VERSION,

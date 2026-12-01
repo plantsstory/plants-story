@@ -2124,6 +2124,10 @@ document.addEventListener('click', function(e) {
       var galleryLinkUrls = typeof window.getContributeLinkUrls === 'function' ? window.getContributeLinkUrls() : [];
       // Gallery uses display name (without [Seedling]) to match h1 and detail page
       var galleryName = fullName.replace(' [Seedling]', '');
+      // the step form (phones): the photos go up through the photo sheet once the name is recorded, so they get its
+      // frame, date and own-photo check like every other photo (owner, 12-01). Its 一言 starts with what was written
+      var _cp = document.getElementById('page-contribute');
+      var photosViaSheet = galleryFiles.length > 0 && typeof window.openPhotoSheet === 'function' && !!_cp && _cp.classList.contains('contribute--stepped');
 
       // After parent photos are ready, save to DB, upload gallery images, then update UI
       photoUploadPromise.then(function() {
@@ -2153,7 +2157,7 @@ document.addEventListener('click', function(e) {
         if (newId && _askSel && _askSel.topics && window.spAskSave) return window.spAskSave(newId, _askSel, fullName);
       }).then(function() {
         // Upload gallery images after DB record exists
-        if (galleryFiles.length > 0 && typeof window.uploadGalleryImage === 'function') {
+        if (galleryFiles.length > 0 && !photosViaSheet && typeof window.uploadGalleryImage === 'function') {
           return Promise.all(galleryFiles.map(function(file, fi) {
             return window.uploadGalleryImage(file, galleryName, galleryCaptions[fi] || '', galleryLinkUrls[fi] || '', fi).catch(function(err) {
               console.warn('Gallery image upload failed:', file.name, err);
@@ -2167,6 +2171,14 @@ document.addEventListener('click', function(e) {
         } catch (finishErr) {
           console.error('finishSubmit error:', finishErr);
           showToast(t('toast_submit_error'), true);
+        }
+        if (photosViaSheet) {
+          var note = galleryCaptions.filter(function(c) { return c && c !== 'Clone'; }).join(' · ');
+          setTimeout(function() {
+            window.openPhotoSheet(galleryName, galleryFiles);
+            var capEl = document.getElementById('photo-sheet-caption');
+            if (capEl && note && !capEl.value) capEl.value = note.slice(0, 200);
+          }, 700);
         }
         if (typeof window.loadCultivarThumbnails === 'function') {
           setTimeout(window.loadCultivarThumbnails, 500);

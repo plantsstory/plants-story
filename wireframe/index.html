@@ -1836,8 +1836,8 @@
     <p class="sheet-dialog__kind" id="post-sheet-kind"></p>
     <h3 class="dialog-title" id="post-sheet-name"></h3>
     <ul class="sheet-rows">
+      <li><button type="button" data-post-act="photo"><span><span class="sheet-rows__t" id="post-sheet-photo-t">写真を追加</span><span class="sheet-rows__d" id="post-sheet-photo-d">図鑑にある株に、自分で撮った写真を</span></span> <span aria-hidden="true">→</span></button></li>
       <li id="post-sheet-new-li"><button type="button" data-post-act="new"><span><span class="sheet-rows__t" id="post-sheet-new-t">新しい種・品種を登録する</span><span class="sheet-rows__d">まだ図鑑にない原種・Clone・Hybrid</span></span> <span aria-hidden="true">→</span></button></li>
-      <li><button type="button" data-post-act="photo"><span><span class="sheet-rows__t" id="post-sheet-photo-t">図鑑にある種・品種に写真を載せる</span><span class="sheet-rows__d" id="post-sheet-photo-d">名前を選んで、写真を足すだけ（約 30 秒）</span></span> <span aria-hidden="true">→</span></button></li>
       <li><button type="button" data-post-act="seedling"><span><span class="sheet-rows__t">実生を記録する</span><span class="sheet-rows__d" id="post-sheet-seedling-d">自分で種を播いた株の交配式と播種日</span></span> <span aria-hidden="true">→</span></button></li>
     </ul>
     <ul class="sheet-rows sheet-rows--more" id="post-sheet-entry-more">
@@ -1955,6 +1955,7 @@
   <script src="js/dialogs.js?v=20261201l"></script>
   <script src="js/sp-ask.js?v=20261201l"></script>
   <script src="js/named.js?v=20261201l"></script>
+  <script src="js/photo-pick.js?v=20261201l"></script>
 
   <!-- AI re-research request dialog -->
   <!-- Asked before anything is typed: posting, photos and records need a login (2026-10-08 app-ux) -->
