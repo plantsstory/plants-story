@@ -2620,6 +2620,10 @@
     "jp": "写真を載せました",
     "en": "Photo added"
   },
+  "strip_photo_wanted": {
+    "jp": "写真募集中",
+    "en": "Photo wanted"
+  },
   "new_entries_title_quiet": {
     "jp": "最近加わった名前",
     "en": "Recently added names"

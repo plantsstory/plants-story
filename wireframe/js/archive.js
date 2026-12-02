@@ -1497,6 +1497,10 @@
     newTitle(titleKey);
     try { localStorage.setItem('ao-new-title', titleKey); } catch (e) {}
     var weekAgo = Date.now() - 7 * 864e5;
+    // a card with no photo asks for one, quietly, under the leaf (owner, 12-02)
+    var wantedWord = T('strip_photo_wanted');
+    if (wantedWord === 'strip_photo_wanted') wantedWord = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'Photo wanted' : '写真募集中';
+    var wanted = '<span class="nstrip__wanted">' + esc(wantedWord) + '</span>';
     var cards = items.map(function (item) {
       var cached = (typeof cultivarData !== 'undefined' && cultivarData[item.cultivar_name]) || null;
       var origins = (item.origins || []).filter(function (o) { return !(o && o._type === 'formula'); });
@@ -1508,7 +1512,7 @@
       return function (hidden) {
         return '<a class="nstrip__card" href="' + esc(d.href) + '" data-nav="cultivar" data-key="' + esc(d.fullName) + '"'
           + (hidden ? ' aria-hidden="true" tabindex="-1"' : '') + '>'
-          + '<span class="nstrip__img' + (src ? '' : ' nstrip__img--none') + '">' + (src ? '<img src="' + esc(src) + '" alt="" width="128" height="128" decoding="async">' : LEAF) + '</span>'
+          + '<span class="nstrip__img' + (src ? '' : ' nstrip__img--none') + '">' + (src ? '<img src="' + esc(src) + '" alt="" width="128" height="128" decoding="async">' : LEAF + wanted) + '</span>'
           + '<span class="nstrip__name">' + sciNameHtml(shortGenus(d.shownName)) + '</span>'
           + '<span class="nstrip__kind">' + (isNew ? '<b>NEW</b> ' : '') + esc(kindWord(d)) + '</span></a>';
       };
