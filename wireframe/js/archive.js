@@ -2763,8 +2763,9 @@
       if (infraLabel) infraLabel.textContent = q === 'ssp' ? (lang() === 'en' ? 'Subspecies name' : '亜種名') : (lang() === 'en' ? 'Variety name' : '変種名');
       syncTpl();
       if (cultivarLabel) cultivarLabel.textContent = type === 'hybrid' ? T('nb_hybrid_name') : spClone ? T('nb_clone_name_species') : T('nb_clone_name');
-      // the example matches the kind: 'Dark Mama' is a Hybrid, 'Fort Sherman' a numbered papillilaminum, 'King of Spades' a Clone
-      if (cultivarName) cultivarName.placeholder = (type === 'hybrid' ? '例: Dark Mama' : spClone ? '例: Fort Sherman' : '例: King of Spades') + '（引用符は不要）';
+      // the example matches the kind: 'Dark Mama' is a Hybrid, 'Fort Sherman' a numbered papillilaminum,
+      // 'Ace of Spades' an 不明・Clone, 'King of Spades' a Hybrid・Clone
+      if (cultivarName) cultivarName.placeholder = (type === 'hybrid' ? '例: Dark Mama' : spClone ? '例: Fort Sherman' : par === 'unknown' ? '例: Ace of Spades' : '例: King of Spades') + '（引用符は不要）';
       // the kind decides which field comes first (CSS), and what the chosen chip means is said under the chips
       var pg = $('page-contribute'); if (pg) { pg.setAttribute('data-ctype', type); pg.setAttribute('data-cpar', par || ''); }
       var help = $('subcat-help');
@@ -4847,7 +4848,7 @@
   var TERMS = {
     species: ['原種', '自然の中に生えている野生の種そのものです。学名（例: Anthurium crystallinum）がついています。人が交配して作ったものではありません。'],
     hybrid: ['Hybrid', '人が 2 つ以上の種や品種を交配して作った植物です。作った人やナーセリー（作出者）が説明していることが多いです。'],
-    unknown: ['不明', '野生の種なのか、交配で作られたのか、はっきり書いた情報が見つからない名前です。迷ったらこれで大丈夫です。'],
+    unknown: ['不明', '野生の種なのか、交配で作られたのか、はっきり書いた情報が見つからない名前です。迷ったらこれで大丈夫です。不明の名前はいつも 1 株だけの名前（Clone）として登録します。'],
     clone: ['Clone', '1 株と、その株から株分けや組織培養で増やした株だけが名乗る名前です。種から育てた兄弟の株は、同じ名前を名乗れません。'],
     qualifier: ['分類', 'ほとんどの場合は「記載種」のままで大丈夫です。sp. などは、学名がまだ決まっていない株や、亜種・変種のときに使います。'],
     author: ['記載者', 'その種の学名を、論文などで初めて発表した人です。Engl.（エングラー）のように略して書かれます。わからなければ空欄で大丈夫です。「AI自動記入」でも調べられます。'],

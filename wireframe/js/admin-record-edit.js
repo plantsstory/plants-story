@@ -107,7 +107,7 @@
   function set(path, v) {
     var p = path.split('.');
     if (p[0] === 'b') {
-      if (p[1] === 'kind') { st.d.b.par = v.par; st.d.b.clone = v.par === 'seedling' ? false : v.clone; return; }
+      if (p[1] === 'kind') { st.d.b.par = v.par; st.d.b.clone = v.par === 'seedling' ? false : v.par === 'unknown' ? true : v.clone; return; }  // 不明 is always a Clone (owner, 12-02)
       if (p[1] === 'from' && isInd()) {
         var oldE = entryById(st.d.b.from), newE = entryById(v), nm = String(st.d.b.name || '');
         if (oldE && newE && nm.indexOf(oldE.cultivar_name + ' ') === 0) st.d.b.name = newE.cultivar_name + nm.slice(oldE.cultivar_name.length);
@@ -258,8 +258,8 @@
     if (path === 'b.genus') return '<select class="pe-in">' + (window._adminGeneraData || []).map(function (g) { return '<option' + (g.name === v ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select>';
     if (path === 'b.kind') {
       return '<div class="pe-panel"><div class="pe-seg" role="radiogroup" aria-label="区分">' + KINDS.map(function (k) { return '<button type="button" data-kind="' + k[0] + '" class="' + (v.par === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join('') + '</div>'
-        + '<label class="pe-check"><input type="checkbox" data-kind-clone' + (v.clone ? ' checked' : '') + (v.par === 'seedling' ? ' disabled' : '') + '> 1 株だけの名前（Clone）</label>'
-        + '<p class="pe-help">原種＝野生の種。Hybrid＝交配でできた株。不明＝野生か交配か確かめられる出典がない。実生＝種から育てた株（Clone は付けません）。</p>'
+        + '<label class="pe-check"><input type="checkbox" data-kind-clone' + (v.clone || v.par === 'unknown' ? ' checked' : '') + (v.par === 'seedling' || v.par === 'unknown' ? ' disabled' : '') + '> 1 株だけの名前（Clone）</label>'
+        + '<p class="pe-help">原種＝野生の種。Hybrid＝交配でできた株。不明＝野生か交配か確かめられる出典がない（いつも Clone）。実生＝種から育てた株（Clone は付けません）。</p>'
         + '<button type="button" class="btn btn-primary btn-sm" data-pe-done>決める</button></div>';
     }
     if (path === 'b.aliases') return '<div class="pe-panel"><span class="pe-k">別名</span><input class="pe-in" value="' + esc((v || []).join(' / ')) + '" placeholder="例: A. warocqueanum T.Moore / Queen"><p class="pe-help">いくつかあるときは「 / 」で区切ります。</p></div>';
@@ -481,7 +481,7 @@
     var t = e.target;
     var piece = t.closest('.pe-edit');
     if (t.closest('[data-pe-done]')) { var ed = t.closest('.pe-edit'); if (ed) close(ed, true); return; }
-    if (t.closest('[data-kind]')) { var g = t.closest('.pe-seg'); g.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t.closest('[data-kind]')); }); var cb = g.parentNode.querySelector('[data-kind-clone]'); var seed = t.closest('[data-kind]').getAttribute('data-kind') === 'seedling'; cb.disabled = seed; if (seed) cb.checked = false; return; }
+    if (t.closest('[data-kind]')) { var g = t.closest('.pe-seg'); g.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t.closest('[data-kind]')); }); var cb = g.parentNode.querySelector('[data-kind-clone]'); var kd = t.closest('[data-kind]').getAttribute('data-kind'), seed = kd === 'seedling'; cb.disabled = seed || kd === 'unknown'; if (seed) cb.checked = false; if (kd === 'unknown') cb.checked = true; return; }
     if (t.closest('[data-tier]')) {
       var tb = t.closest('[data-tier]'), panel = tb.closest('.pe-panel');
       panel.querySelectorAll('[data-tier]').forEach(function (b) { b.classList.toggle('on', b === tb); });

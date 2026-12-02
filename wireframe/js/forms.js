@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261201z')
+var _translationsReady = fetch('i18n/translations.json?v=20261202a')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1276,12 +1276,22 @@ document.addEventListener('click', function(e) {
       var c = choice(), r = radio('cultivar-type', typeFor(c));
       page.setAttribute('data-parentage', c.parentage);
       if (r && !r.checked) { syncing = true; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); syncing = false; }
-      // 不明 without Clone: its parents are unknown by definition (ticked here, and unticked again on leaving 不明)
-      var hu = document.getElementById('hybrid-formula-unknown');
-      if (hu && c.parentage === 'unknown' && !c.clone && !hu.checked) { hu.checked = true; autoHu = true; }
-      else if (hu && autoHu && (c.parentage !== 'unknown' || c.clone)) { hu.checked = false; autoHu = false; }
     }
-    var autoHu = false;
+    // 不明 is always a Clone (owner, 12-02: 「不明は必ず clone の中にあります」): choosing 不明 sets question 2 to
+    // はい and takes いいえ away; leaving 不明 puts back the answer that was there before
+    var cloneBeforeUnknown = null;
+    function lockForUnknown() {
+      var unk = choice().parentage === 'unknown';
+      if (unk && cloneBeforeUnknown === null) {
+        cloneBeforeUnknown = !!cloneBox.checked;
+        if (!cloneBox.checked) { cloneBox.checked = true; apply(); }
+      } else if (!unk && cloneBeforeUnknown !== null) {
+        var was = cloneBeforeUnknown; cloneBeforeUnknown = null;
+        if (cloneBox.checked !== was) { cloneBox.checked = was; apply(); }
+      }
+      yn.forEach(function (r) { if (r.value === 'no') r.disabled = unk; });
+      showYn();
+    }
     // question 2 (はい / いいえ) is the box's face: a choice there sets the box; the box set from elsewhere shows there
     var yn = page.querySelectorAll('input[name="kind-clone-yn"]');
     function showYn() { yn.forEach(function (r) { r.checked = (r.value === 'yes') === !!cloneBox.checked; }); }
@@ -1292,16 +1302,17 @@ document.addEventListener('click', function(e) {
         cloneBox.dispatchEvent(new Event('change', { bubbles: true }));
       });
     });
-    page.querySelectorAll('input[name="cultivar-parentage"]').forEach(function (r) { r.addEventListener('change', apply); });
+    page.querySelectorAll('input[name="cultivar-parentage"]').forEach(function (r) { r.addEventListener('change', function () { apply(); lockForUnknown(); }); });
     cloneBox.addEventListener('change', apply);
     cloneBox.addEventListener('change', showYn);
     page.querySelectorAll('input[name="cultivar-type"]').forEach(function (r) {
       r.addEventListener('change', function () {
         if (syncing || !r.checked) return;
         if (r.value === 'species') { setParentage('species'); cloneBox.checked = false; }
-        else if (r.value === 'hybrid') { if (choice().parentage === 'species') setParentage('hybrid'); cloneBox.checked = false; }
+        else if (r.value === 'hybrid') { if (choice().parentage !== 'hybrid') setParentage('hybrid'); cloneBox.checked = false; }  // a Clone-less name is never 不明
         else if (r.value === 'clone') cloneBox.checked = true;
-        showYn();
+        cloneBeforeUnknown = null;
+        lockForUnknown();
       });
     });
     // what the review shows, and the tag the record keeps
@@ -1313,9 +1324,9 @@ document.addEventListener('click', function(e) {
     };
     window.aoKindTags = function (type) { return type === 'clone' || type === 'hybrid' ? ['parentage:' + choice().parentage] : []; };
     // an edit shows the stored kind (the controls are locked then, like the type radios)
-    window.aoSetKind = function (parentage, clone) { setParentage(parentage || 'species'); cloneBox.checked = !!clone; showYn(); };
+    window.aoSetKind = function (parentage, clone) { setParentage(parentage || 'species'); cloneBox.checked = !!clone; cloneBeforeUnknown = null; showYn(); };
     setParentage(choice().parentage);
-    showYn();
+    lockForUnknown();
   })();
 
   // Helper: get selected species subcategory
