@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261202a')
+var _translationsReady = fetch('i18n/translations.json?v=20261202b')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2831,7 +2831,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var k = document.querySelector('#photo-sheet-kind:not(.d-none) input:checked');
     var v = k ? k.value : '';
     inp.placeholder = v === 'f_seedling' ? '例: F2。親は自家の株。葉の筋が太め'
-      : v === 'original' ? '例: 正規タグつきで入手した組織培養の株'
+      : v === 'original' ? '例: 正規タグつきで入手した、茎からの組織培養の株'
       : '例: 温室で 2 年目。新しい葉が開いたところ';
   }
   /* ---- the frame (owner, 11-13): every photo is shown 3 wide to 4 tall. In the sheet the photo sits in that

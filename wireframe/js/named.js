@@ -76,8 +76,8 @@
       '<div class="named__picked d-none" id="named-picked"></div></section>' +
 
       '<section class="cnamed__step">' + q(4, 'この株の名前', 'The plant\'s name') +
-      '<p class="named__help">' + esc(L('番号・産地名・愛称など、この 1 株を呼ぶ名前。株分けや組織培養で増えた株は同じ名前のままです。',
-        'A number, place name or nickname for this one plant. Divisions and tissue-cultured plants keep the same name.')) + '</p>' +
+      '<p class="named__help">' + esc(L('番号・産地名・愛称など、この 1 株を呼ぶ名前。株分けや茎からの組織培養で増えた株は同じ名前のままです。',
+        'A number, place name or nickname for this one plant. Divisions and plants tissue-cultured from its stem keep the same name.')) + '</p>' +
       '<p class="named__chips"><span>' + esc(L('番号 例: HR1', 'Number e.g. HR1')) + '</span><span>' + esc(L('産地名 例: Fort Sherman', 'Place e.g. Fort Sherman')) + '</span><span>' + esc(L('愛称 例: Dark Star', 'Nickname e.g. Dark Star')) + '</span></p>' +
       '<input type="text" class="form-input" id="named-code" autocomplete="off" maxlength="40" aria-label="' + esc(L('この株の名前', 'The plant\'s name')) + '">' +
       '<p class="named__name d-none" id="named-name"><small>' + esc(L('図鑑ではこう載ります', 'Listed as')) + '</small><span></span></p></section>' +

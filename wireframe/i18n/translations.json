@@ -2641,8 +2641,8 @@
     "en": "A species clone (named) starts from its species. Choose a species"
   },
   "individual_same_note": {
-    "jp": "株分けや組織培養で増えた株は、同じ原種Clone（ネームド個体）です。新しく登録せず、そのページに写真を追加してください。",
-    "en": "Divisions and tissue-cultured plants are the same species clone (named): add a photo to its page instead of recording it again."
+    "jp": "株分けや茎からの組織培養で増えた株は、同じ原種Clone（ネームド個体）です。新しく登録せず、そのページに写真を追加してください。",
+    "en": "Divisions and plants tissue-cultured from its stem are the same species clone (named): add a photo to its page instead of recording it again."
   },
   "btn_close": {
     "jp": "閉じる",
