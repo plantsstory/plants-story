@@ -2702,6 +2702,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var dateEl = document.getElementById('photo-sheet-date'), hint = document.getElementById('photo-sheet-date-hint');
     dateEl.value = ''; hint.textContent = '';
     document.getElementById('photo-sheet-caption').value = '';
+    var linkIn0 = document.getElementById('photo-sheet-link'); if (linkIn0) linkIn0.value = '';
     // Instagram, asked once (owner, 11-28): only when the profile has none and it was not asked before. It goes to
     // the profile and shows beside the name under each of their photos
     var igRow = document.getElementById('photo-sheet-ig-row'), igIn = document.getElementById('photo-sheet-ig');
@@ -2765,7 +2766,11 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         if (ownRow && !ownRow.classList.contains('d-none') && ownChk && !ownChk.checked) { showToast('自分で撮った写真かどうか、確かめてください', true); return; }
         if (ownRow && !ownRow.classList.contains('d-none')) { try { localStorage.setItem('ao-photo-own-ok', '1'); } catch (er) {} }
         var note = document.getElementById('photo-sheet-caption').value.trim();
-        var link = '';   // a free link per photo is no longer asked: the poster's Instagram comes from their profile
+        // 関連リンク (owner, 12-02): where the same photo is posted elsewhere (Instagram etc.). A web address only;
+        // one typed without https:// gets it. The table allows the same shape (cultivar_images_link_url_web)
+        var linkEl = document.getElementById('photo-sheet-link');
+        var link = linkEl ? photoLink(linkEl.value) : '';
+        if (link === null) { showToast('関連リンクは https:// で始まるアドレスを入れてください', true); if (linkEl) linkEl.focus(); return; }
         var igRowS = document.getElementById('photo-sheet-ig-row');
         var igVal = '';
         if (igRowS && !igRowS.classList.contains('d-none')) {
@@ -2802,6 +2807,13 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     window.aoReopenPhotoSheet = function() { if (!dlg.open && _sheetFiles && _sheetFiles.length) dlg.showModal(); };
   };
   var _sheetDates = [], _sheetFrames = [];
+  // '' when empty, the address when it is a web address, null when it is not one
+  function photoLink(v) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(v) && /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#]|$)/i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+    return v.length <= 500 && /^https?:\/\/[^\s<>"]+$/i.test(v) ? v : null;
+  }
   // the example in the 一言 box follows the kind of plant chosen
   function notePlaceholder() {
     var inp = document.getElementById('photo-sheet-caption'); if (!inp) return;
@@ -3031,8 +3043,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       overlayHtml = '<div class="gallery__overlay photo-note">';
       if (caption) overlayHtml += '<div class="gallery__overlay-caption" data-ui-keep>' + escHtml(caption) + '</div>';
       if (linkUrl && /^https?:\/\//i.test(linkUrl)) {
-        var displayLink = linkUrl.replace(/^https?:\/\//, '').substring(0, 40);
-        overlayHtml += '<div class="gallery__overlay-link"><a href="' + escHtml(linkUrl) + '" target="_blank" rel="noopener nofollow ugc">' + escHtml(displayLink) + '</a></div>';
+        // 関連リンク and the site's name (owner, 12-02), not the whole address
+        var linkHost = (linkUrl.replace(/^https?:\/\//i, '').split(/[\/?#]/)[0] || '').replace(/^www\./i, '').replace(/:\d+$/, '').substring(0, 40);
+        overlayHtml += '<div class="gallery__overlay-link"><a href="' + escHtml(linkUrl) + '" target="_blank" rel="noopener nofollow ugc">関連リンク' + (linkHost ? '（' + escHtml(linkHost) + '）' : '') + '</a></div>';
       }
       overlayHtml += '<button type="button" class="photo-note__close" aria-label="メモを隠す">×</button></div>'
         + '<button type="button" class="photo-note__open">メモ</button>';
@@ -3072,7 +3085,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       note.querySelector('.photo-note__close').addEventListener('click', function(e) { e.stopPropagation(); setPhotoNotes(false); });
       item.querySelector('.photo-note__open').addEventListener('click', function(e) { e.stopPropagation(); setPhotoNotes(true); });
       note.addEventListener('click', function(e) {
-        if (e.target.closest('a, button')) return;
+        if (e.target.closest('a')) { e.stopPropagation(); return; }   // the link opens; the photo does not
+        if (e.target.closest('button')) return;
         e.stopPropagation();
         note.classList.toggle('is-open');
       });

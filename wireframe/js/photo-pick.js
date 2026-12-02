@@ -30,7 +30,7 @@
     });
     return out;
   }
-  var _myPhotoNames = [];
+  var _myPhotoNames = [], _readFor = '';
   function mine() {
     var me = window._currentUser && window._currentUser.id;
     if (!me) return [];
@@ -52,10 +52,22 @@
     });
     return hits.slice(0, 30);
   }
-  function thumb(name) {
+  // a plant's thumbnail: the archive's own (window._thumbMap, filled once the photos list arrives, 'ao:thumbs'), else the
+  // newest photo you put on it yourself, private ones included (12-02: a plant with photos showed 「写真なし」 when the
+  // sheet opened before the list arrived, and your own private photos never have a public thumbnail)
+  var _myThumb = {}, _pvUrl = {};
+  function thumbSrc(name) {
     var p = window._thumbMap && window._thumbMap[name];
-    var src = p && window.galleryImg ? window.galleryImg(p, 120) : '';
-    return '<span class="photo-pick__thumb">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span>' + L('写真なし', 'No photo') + '</span>') + '</span>';
+    if (p && window.galleryImg) return window.galleryImg(p, 120);
+    p = _myThumb[name];
+    if (!p) return '';
+    if (/^pv:/.test(p)) return _pvUrl[p] || '';
+    return window.galleryImg ? window.galleryImg(p, 120) : '';
+  }
+  function thumb(name) {
+    var src = thumbSrc(name);
+    var wait = !src && ((_myThumb[name] && /^pv:/.test(_myThumb[name])) || !window._thumbsReady);
+    return '<span class="photo-pick__thumb">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span>' + (wait ? '…' : L('写真なし', 'No photo')) + '</span>') + '</span>';
   }
   function row(x) {
     return '<li><button type="button" data-photo-pick="' + esc(x.name) + '">' + thumb(x.name)
@@ -72,6 +84,19 @@
     box.innerHTML = html;
     $('photo-pick-new').classList.toggle('d-none', !q.trim() || list.length > 3);
   }
+  // draw again while the sheet is open, keeping the list where it was scrolled
+  var _redrawT = 0;
+  function redraw() {
+    clearTimeout(_redrawT);
+    _redrawT = setTimeout(function () {
+      var dlg = $('photo-pick'), box = $('photo-pick-list');
+      if (!dlg || !dlg.open) return;
+      var y = dlg.scrollTop, by = box.scrollTop;
+      draw();
+      dlg.scrollTop = y; box.scrollTop = by;
+    }, 30);
+  }
+  document.addEventListener('ao:thumbs', function () { window._thumbsReady = true; redraw(); });
   function build() {
     if ($('photo-pick')) return $('photo-pick');
     var dlg = document.createElement('dialog');
@@ -115,14 +140,28 @@
     $('photo-pick-q').value = '';
     draw();
     if (!dlg.open) dlg.showModal();
-    // the names you photographed count as yours too (only the names, once a visit)
+    // the archive's thumbnails, if they have not arrived yet (the sheet draws again on 'ao:thumbs')
+    if (!window._thumbsReady && typeof window.loadCultivarThumbnails === 'function') window.loadCultivarThumbnails();
+    // the names you photographed count as yours too, and your newest photo on each is its thumbnail (once a visit)
     var sb = window._supabaseClient, me = window._currentUser && window._currentUser.id;
-    if (sb && me && !_myPhotoNames._read) {
-      _myPhotoNames._read = true;
-      sb.from('cultivar_images').select('cultivar_name').eq('user_id', me).limit(500).then(function (r) {
-        if (r && r.data) r.data.forEach(function (x) { if (_myPhotoNames.indexOf(x.cultivar_name) === -1) _myPhotoNames.push(x.cultivar_name); });
-        if (dlg.open && !$('photo-pick-q').value.trim()) draw();
-      }, function () {});
+    if (sb && me && _readFor !== me) {
+      _readFor = me;
+      sb.from('cultivar_images').select('cultivar_name, storage_path, created_at').eq('user_id', me)
+        .order('created_at', { ascending: false }).limit(500).then(function (r) {
+          var pv = [];
+          ((r && r.data) || []).forEach(function (x) {
+            var n = shown(x.cultivar_name);
+            if (_myPhotoNames.indexOf(n) === -1) _myPhotoNames.push(n);
+            if (!_myThumb[n] && x.storage_path) { _myThumb[n] = x.storage_path; if (/^pv:/.test(x.storage_path)) pv.push(x.storage_path); }
+          });
+          redraw();
+          // a private photo is shown to its owner through a link that lasts an hour, as on the plant page (T125)
+          pv.forEach(function (p) {
+            sb.storage.from('private-images').createSignedUrl(p.slice(3), 3600).then(function (s) {
+              if (s && s.data && s.data.signedUrl) { _pvUrl[p] = s.data.signedUrl; redraw(); }
+            }, function () {});
+          });
+        }, function () { _readFor = ''; });
     }
   };
 })();

@@ -774,11 +774,12 @@ psExport('observeLazyImages', observeLazyImages);
 var _thumbMap = {};
 psExport('_thumbMap', _thumbMap);
 
-var _thumbMapLoaded = false;
+var _thumbMapLoaded = false, _thumbMapLoading = false;
 function loadCultivarThumbnails() {
   var sb = window._supabaseClient;
   var baseUrl = window._SUPABASE_URL;
   if (!sb || !baseUrl) return;
+  if (_thumbMapLoading) return;   // one list at a time (the photo picker may ask while the first is on its way)
   // Skip if already loaded (prevent redundant full-table fetches)
   if (_thumbMapLoaded && Object.keys(_thumbMap).length > 0) {
     (window._generaData || []).forEach(function(gObj) {
@@ -791,13 +792,15 @@ function loadCultivarThumbnails() {
     return;
   }
   // each plant's first photo in its page's order: a photo added later goes first (12-02), so the lists change
+  _thumbMapLoading = true;
   sb.from('cultivar_images')
     .select('cultivar_name, storage_path, created_at')
     .order('display_order', { ascending: true })
     .order('created_at', { ascending: false })
     .then(function(res) {
-      _thumbMapLoaded = true;
-      if (res.error || !res.data) return;
+      _thumbMapLoaded = true; _thumbMapLoading = false;
+      window._thumbsReady = true;   // read by the photo picker: from here on, no thumbnail means no photo
+      if (res.error || !res.data) { document.dispatchEvent(new CustomEvent('ao:thumbs')); return; }
       // for 「前回から」 (T124); photos of a genus the site does not show yet are not counted (11-30)
       var shownG = (window._generaData || []).map(function(g) { return g.name; });
       window._photoTimes = res.data.filter(function(img) { return !shownG.length || shownG.indexOf(String(img.cultivar_name || '').split(' ')[0]) !== -1; }).map(function(img) { return img.created_at; });
@@ -814,7 +817,7 @@ function loadCultivarThumbnails() {
         var section = document.getElementById('genus-' + gObj.slug);
         if (section) paginateGenus(section);
       });
-    });
+    }, function() { _thumbMapLoading = false; });
 }
 psExport('loadCultivarThumbnails', loadCultivarThumbnails);
 
