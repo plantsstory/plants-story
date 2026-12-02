@@ -1452,6 +1452,34 @@
      keyboard's focus) holds it still. With 「動きを減らす」 on, the cards stand still in a row that scrolls by hand.
      ============================================================ */
   var _stripArgs = null;
+  /* While the page loads (12-02): the heading is the one the last visit settled on, and the band's place holds
+     blank cards in the band's own shape, so nothing turns from the old list into the band once the names come.
+     The heading stays unseen (its room kept) until it is known. */
+  function newTitle(key) {
+    var h = document.querySelector('#front-new > .section-title');
+    if (!h) return;
+    h.setAttribute('data-i18n', key);
+    // the word list may not be in yet at the first look
+    var words = { new_entries_title: ['新着の名前', 'New names'], new_entries_title_quiet: ['最近加わった名前', 'Recently added names'] }[key];
+    var text = T(key);
+    h.textContent = text !== key ? text : words[typeof currentLang !== 'undefined' && currentLang === 'en' ? 1 : 0];
+    var sec = document.getElementById('front-new');
+    if (sec) sec.classList.add('is-titled');
+  }
+  window.newStripWaitHtml = function () {
+    var card = '<span class="nstrip__card"><span class="nstrip__img"></span>'
+      + '<span class="nstrip__name"><i class="nstrip__bar"></i></span><span class="nstrip__kind"><i class="nstrip__bar nstrip__bar--s"></i></span></span>';
+    return '<div class="nstrip nstrip--wait" aria-hidden="true"><div class="nstrip__track">' + new Array(9).join(card) + '</div></div>';
+  };
+  (function () {
+    var key = null;
+    try { key = localStorage.getItem('ao-new-title'); } catch (e) {}
+    if (key === 'new_entries_title' || key === 'new_entries_title_quiet') newTitle(key);
+    var grid = document.getElementById('recently-updated-grid');
+    if (grid && !grid.querySelector('.nstrip')) grid.innerHTML = window.newStripWaitHtml();
+    // never left without a heading if the names do not come
+    setTimeout(function () { var sec = document.getElementById('front-new'); if (sec) sec.classList.add('is-titled'); }, 5000);
+  })();
   var LEAF = '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 11 5 19 5c0 9-5 14-14 14Z"/><path d="M5 19C9 13 13 9 19 5"/></svg>';
   // 「Anthurium papillilaminum 'Ree garden's'」 → 「A. papillilaminum 'Ree garden's'」: two lines fit a card
   function shortGenus(name) {
@@ -1465,8 +1493,9 @@
     var time = function (it) { return new Date(it.created_at || it.updated_at || 0).getTime(); };
     // 「新着の名前」 while something came in the last two weeks, else 「最近加わった名前」 (as the list before it)
     var newest = items.reduce(function (m, it) { return Math.max(m, time(it)); }, 0);
-    var newH = document.querySelector('#front-new > .section-title');
-    if (newH) newH.textContent = T(Date.now() - newest > 14 * 864e5 ? 'new_entries_title_quiet' : 'new_entries_title');
+    var titleKey = Date.now() - newest > 14 * 864e5 ? 'new_entries_title_quiet' : 'new_entries_title';
+    newTitle(titleKey);
+    try { localStorage.setItem('ao-new-title', titleKey); } catch (e) {}
     var weekAgo = Date.now() - 7 * 864e5;
     var cards = items.map(function (item) {
       var cached = (typeof cultivarData !== 'undefined' && cultivarData[item.cultivar_name]) || null;

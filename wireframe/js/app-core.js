@@ -3454,7 +3454,8 @@ if (false) {
     if (!grid) return;
 
     if (supabase) {
-      grid.innerHTML = skeletonCards(5);
+      // the band's own shape while it loads (12-02), not the old cards' column
+      if (!grid.querySelector('.nstrip')) grid.innerHTML = window.newStripWaitHtml ? window.newStripWaitHtml() : skeletonCards(5);
       var visibleNames = (window._generaData || []).map(function(g) { return g.name; });
       // "New entries" includes seedlings: the ledger is the record of the archive growing
       var recentQuery = supabase.from('cultivars')

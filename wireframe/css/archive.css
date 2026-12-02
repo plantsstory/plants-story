@@ -2911,9 +2911,18 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .nstrip__kind { margin-top: 2px; font-size: .72rem; color: var(--color-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nstrip__kind b { font-family: var(--font-mono); font-weight: 400; color: var(--color-accent-warm); letter-spacing: .04em; }
 .nstrip__card:focus-visible .nstrip__img { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+/* while it loads (12-02): blank cards in the band's shape, standing still; the heading waits unseen until known */
+#front-new:not(.is-titled) > .section-title { visibility: hidden; }
+.nstrip--wait { pointer-events: none; }
+.nstrip--wait .nstrip__track { animation: none; transform: none; }
+.nstrip--wait .nstrip__img, .nstrip__bar { background: linear-gradient(90deg, var(--color-paper-2) 25%, #ECE7DC 50%, var(--color-paper-2) 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.5s ease-in-out infinite; }
+/* inline blocks: each bar sits in a line of the card's own height, so the real names take the same room */
+.nstrip__bar { display: inline-block; vertical-align: middle; height: .8em; width: 85%; border-radius: 2px; }
+.nstrip__bar--s { width: 45%; height: .9em; }
 /* 「動きを減らす」: the cards stand still in a row that scrolls by hand, each plant once */
 @media (prefers-reduced-motion: reduce) {
   .nstrip { overflow-x: auto; -webkit-mask-image: none; mask-image: none; padding-bottom: 4px; }
   .nstrip__track { animation: none; transform: none; padding: 0 var(--s2); }
   .nstrip__card[aria-hidden="true"] { display: none; }
+  .nstrip--wait .nstrip__img, .nstrip__bar { animation: none; }
 }
