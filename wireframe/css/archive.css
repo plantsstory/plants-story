@@ -2228,6 +2228,8 @@ html.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .cultiva
 html.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .entry__name { font-size: 1.0625rem; line-height: 1.25; }
 html.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .entry__sub { font-size: var(--fs-label); line-height: 1.5; }
 html.pv-label #page-genus .genus-content .cultivar-row:has(.entry__thumb--empty) { order: 2; }
+/* 新着順: the order the names came in, photo or not (owner, 12-02) */
+html.pv-label #page-genus .genus-content .card--no-pad.is-newest .cultivar-row:has(.entry__thumb--empty) { order: 0; }
 html.pv-label #page-genus .genus-content .cultivar-row .entry__thumb--empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--color-rule) !important; background: var(--color-paper-2); }
 html.pv-label #page-genus .genus-content .cultivar-row .entry__thumb--empty::before { content: ""; width: 40px; height: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9B1A0' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19C5 10 11 5 19 5c0 9-5 14-14 14Z'/%3E%3Cpath d='M5 19C9 13 13 9 19 5'/%3E%3C/svg%3E") center / contain no-repeat; }
 html.pv-label #page-genus .genus-content .cultivar-row .entry__thumb--empty::after { content: "No image"; font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0.04em; color: var(--color-mid); }
@@ -2894,7 +2896,11 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 #recently-updated-grid:has(.nstrip) { margin: 0 calc(-1 * var(--s2)); }
 .nstrip { overflow: hidden; padding: var(--s2) 0 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .nstrip__track { display: flex; width: max-content; animation: nstrip-flow var(--nstrip-time, 50s) linear infinite; will-change: transform; }
-.nstrip.is-held .nstrip__track, .nstrip:focus-within .nstrip__track { animation-play-state: paused; }
+.nstrip:focus-within .nstrip__track { animation-play-state: paused; }
+/* moved by script (drag either way, 12-02): no CSS animation; a sideways drag is the band's, an up-down one the page's */
+.nstrip.is-js { touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
+.nstrip.is-js.is-dragging { cursor: grabbing; }
+.nstrip.is-js .nstrip__track { animation: none; }
 @media (hover: hover) { .nstrip:hover .nstrip__track { animation-play-state: paused; } }
 @keyframes nstrip-flow { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .nstrip__card { flex: none; width: 128px; margin-right: 10px; display: flex; flex-direction: column; color: inherit; text-decoration: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }

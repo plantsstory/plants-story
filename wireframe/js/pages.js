@@ -1735,7 +1735,8 @@ function paginateGenusFromMemory(genusEl, page) {
       return tb - ta;
     }
     if (sortMode === 'newest') {
-      return (b.entry._created_at || '').localeCompare(a.entry._created_at || '');
+      // names added together share one time (a batch of 10-02): the later id first, as in the home's band (12-02)
+      return (b.entry._created_at || '').localeCompare(a.entry._created_at || '') || ((b.entry._id || 0) - (a.entry._id || 0));
     }
     // 名前順 = category first (原種 → Hybrid → Clone → 実生), then the name without quotes and sp./aff./cf.
     var rank = { species: 0, hybrid: 1, clone: 2, seedling: 3 };

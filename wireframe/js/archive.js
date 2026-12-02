@@ -1496,17 +1496,113 @@
     if (grid._stripHtml === html && grid.querySelector('.nstrip')) return;
     grid._stripHtml = html;
     grid.innerHTML = html;
+    if (window.aoBandSetup) window.aoBandSetup();
   };
   // a photo that arrives later fills its card
   document.addEventListener('ao:thumbs', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
-  // a finger on the band holds it; lifting it (or the page starting to scroll) lets it go on
-  (function () {
-    function hold(e, on) { var s = e.target && e.target.closest && e.target.closest('.nstrip'); if (s) s.classList.toggle('is-held', on); }
-    document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') hold(e, true); }, { passive: true });
-    ['pointerup', 'pointercancel'].forEach(function (t) {
-      document.addEventListener(t, function () { document.querySelectorAll('.nstrip.is-held').forEach(function (s) { s.classList.remove('is-held'); }); }, { passive: true });
-    });
-  })();
+  /* the band is moved by script, so a finger can drag it either way: left and right move it back and forth, a
+     flick lets it glide a little, and once let go it flows on (owner, 12-02). A drag is not a tap: the card under
+     the finger opens only on a tap. A finger resting on it, the mouse over it or the keyboard's focus in it holds it
+     still. With 「動きを減らす」 on, the CSS row that scrolls by hand stays as it is. */
+  var _band = null;
+  var _reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var _canHover = window.matchMedia ? window.matchMedia('(hover: hover)').matches : false;
+  function bandWrap(x) {
+    var w = _band.w;
+    if (!(w > 0)) return 0;
+    x = x % w;
+    if (x > 0) x -= w;
+    return x;
+  }
+  function bandPut() { _band.track.style.transform = 'translate3d(' + _band.x.toFixed(2) + 'px,0,0)'; }
+  function bandMeasure() {
+    _band.w = _band.track.scrollWidth / 2;
+    var secs = parseFloat(getComputedStyle(_band.el).getPropertyValue('--nstrip-time')) || 50;
+    _band.speed = _band.w / secs;
+  }
+  function bandSetup() {
+    var el = document.querySelector('.nstrip');
+    if (!el || (_reduce && _reduce.matches)) { if (el) el.classList.remove('is-js'); _band = null; return; }
+    var track = el.querySelector('.nstrip__track');
+    if (_band && _band.track === track) return;
+    var keep = _band ? _band.x : null;
+    el.classList.add('is-js');
+    _band = { el: el, track: track, x: 0, w: 0, speed: 0, drag: null, glide: 0, quiet: 0 };
+    bandMeasure();
+    _band.x = keep !== null ? bandWrap(keep) : -_band.w;
+    bandPut();
+  }
+  window.aoBandSetup = bandSetup;
+  var _last = 0;
+  function bandTick(now) {
+    requestAnimationFrame(bandTick);
+    var dt = _last ? Math.min((now - _last) / 1000, 0.1) : 0;
+    _last = now;
+    if (!_band || !dt || document.hidden || !_band.el.isConnected || !_band.el.offsetParent) return;
+    if (_band.drag) return;
+    if (Math.abs(_band.glide) > 8) {
+      _band.x = bandWrap(_band.x + _band.glide * dt);
+      _band.glide *= Math.exp(-dt * 3.5);
+      bandPut();
+      return;
+    }
+    _band.glide = 0;
+    if (_band.el.matches(':focus-within') || (_canHover && _band.el.matches(':hover'))) return;
+    _band.x = bandWrap(_band.x + _band.speed * dt);
+    bandPut();
+  }
+  requestAnimationFrame(bandTick);
+  document.addEventListener('pointerdown', function (e) {
+    if (!_band || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!e.target.closest || !_band.el.contains(e.target)) return;
+    _band.glide = 0;
+    _band.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, from: _band.x, moved: false, lx: e.clientX, lt: e.timeStamp, v: 0 };
+  }, { passive: true });
+  document.addEventListener('pointermove', function (e) {
+    var d = _band && _band.drag;
+    if (!d || e.pointerId !== d.id) return;
+    var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.moved) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { _band.drag = null; return; }   // the page is being scrolled
+      if (Math.abs(dx) < 8) return;
+      d.moved = true;
+      _band.el.classList.add('is-dragging');
+      try { _band.el.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    var dt = (e.timeStamp - d.lt) / 1000;
+    if (dt > 0) d.v = 0.7 * ((e.clientX - d.lx) / dt) + 0.3 * d.v;
+    d.lx = e.clientX; d.lt = e.timeStamp;
+    _band.x = bandWrap(d.from + dx);
+    bandPut();
+  }, { passive: true });
+  function bandRelease(e) {
+    var d = _band && _band.drag;
+    if (!d || e.pointerId !== d.id) return;
+    _band.drag = null;
+    if (!d.moved) return;
+    _band.el.classList.remove('is-dragging');
+    // a flick glides on; a finger that stopped before lifting does not
+    _band.glide = e.timeStamp - d.lt > 80 ? 0 : Math.max(-2400, Math.min(2400, d.v));
+    _band.quiet = Date.now();
+  }
+  document.addEventListener('pointerup', bandRelease, { passive: true });
+  document.addEventListener('pointercancel', bandRelease, { passive: true });
+  // the click that ends a drag opens nothing (caught before the page's own link handling)
+  window.addEventListener('click', function (e) {
+    if (!_band || !_band.quiet || Date.now() - _band.quiet > 400) return;
+    if (!e.target.closest || !e.target.closest('.nstrip')) return;
+    _band.quiet = 0;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('.nstrip')) e.preventDefault(); });
+  window.addEventListener('resize', function () { if (_band) { bandMeasure(); _band.x = bandWrap(_band.x); bandPut(); } });
+  if (_reduce && _reduce.addEventListener) _reduce.addEventListener('change', function () {
+    var el = document.querySelector('.nstrip');
+    if (el) { el.classList.remove('is-js'); el.querySelector('.nstrip__track').style.transform = ''; }
+    _band = null;
+    bandSetup();
+  });
 
   /* ============================================================
      DETAIL PAGE: specimen label + related entries
@@ -4616,6 +4712,12 @@
     if (!container || !document.documentElement.classList.contains('pv-label') || !container.closest('#page-genus')) return;
     var old = container.querySelector('.list-split');
     if (old) old.remove();
+    // 新着順 is the order the names came in, photo or not, as on the home's band (owner, 12-02)
+    var scope = container.closest('[data-genus-view]') || container.closest('.genus-content');
+    var sortChip = scope && scope.querySelector('.chip[data-sort].active');
+    var newest = !!sortChip && sortChip.getAttribute('data-sort') === 'newest';
+    container.classList.toggle('is-newest', newest);
+    if (newest) return;
     // the names folded under 「記録が足りない名前」 have their own place at the end and are not counted here
     var rows = container.querySelectorAll('.cultivar-row:not(.genus-short .cultivar-row)').length;
     var none = container.querySelectorAll('.cultivar-row:not(.genus-short .cultivar-row) .entry__thumb--empty').length;

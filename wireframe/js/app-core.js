@@ -3464,6 +3464,8 @@ if (false) {
       recentQuery
         // 「新着記録」= 収録が増えた順（更新順ではなく登録順）
         .order('created_at', { ascending: false, nullsFirst: false })
+        // names added together share one time (a batch of 10-02): the later id first, as in the list's 新着順
+        .order('id', { ascending: false })
         .limit(12)   // the flowing band shows the 12 newest (12-02)
         .then(function(res) {
           if (res.error || !res.data || res.data.length === 0) {
