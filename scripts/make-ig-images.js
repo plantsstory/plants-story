@@ -83,6 +83,7 @@ function entrySvg(c, photo) {
   const place = species ? (cc ? geo.countryJa(cc) : '') : ((c.parent_a_text || c.parent_b_text) ? (c.parent_a_text || '?').replace(genus + ' ', '') + ' × ' + (c.parent_b_text || '?').replace(genus + ' ', '') : '');
   let first = String(o.body || '').replace(/\s+/g, ' ').trim();
   const m = first.match(/^(.+?。)(.+?。)?/); first = m ? (m[1] + (m[2] || '')) : first;
+  const firstOnly = m ? m[1] : first;
   const kind = type === 'species' ? '原種' : (EntryMeta.kind(c) || KIND_JP[type] || type);
   const size = [...rest].length <= 14 ? 84 : [...rest].length <= 22 ? 64 : 50;
   const cite = [who, year, place].filter(Boolean).join(' · ');
@@ -101,7 +102,10 @@ function entrySvg(c, photo) {
   if (photo.w && photo.h) { const k = Math.min(boxW / photo.w, boxH / photo.h); pw = Math.round(photo.w * k); ph = Math.round(photo.h * k); }
   // a wide photo leaves room below: the photo and its text sit in the middle of the page together
   const lastBase = H - 150, lh = 46;
-  const fit = wrap(first, 28, Math.max(2, Math.min(5, Math.floor((lastBase - (boxY + ph + 214)) / lh) + 1)));
+  const maxLines = Math.max(2, Math.min(5, Math.floor((lastBase - (boxY + ph + 214)) / lh) + 1));
+  let fit = wrap(first, 28, maxLines);
+  // two sentences that do not fit end on a whole sentence, the first, rather than on '…' (12-02)
+  if (firstOnly !== first && /…$/.test(fit[fit.length - 1] || '')) { const f1 = wrap(firstOnly, 28, maxLines); if (!/…$/.test(f1[f1.length - 1] || '')) fit = f1; }
   const spare = lastBase - (boxY + ph + 214 + (fit.length - 1) * lh);
   const px = Math.round((W - pw) / 2), py = boxY + Math.max(0, Math.round(spare / 2));
   const pic = photo.w && photo.h
