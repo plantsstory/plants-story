@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261202c')
+var _translationsReady = fetch('i18n/translations.json?v=20261202d')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1289,7 +1289,13 @@ document.addEventListener('click', function(e) {
         var was = cloneBeforeUnknown; cloneBeforeUnknown = null;
         if (cloneBox.checked !== was) { cloneBox.checked = was; apply(); }
       }
-      yn.forEach(function (r) { if (r.value === 'no') r.disabled = unk; });
+      yn.forEach(function (r) {
+        if (r.value !== 'no') return;
+        r.disabled = unk;
+        // hide the いいえ row itself too: a stylesheet rule alone was not redrawn in Chrome when 1 changed (12-02)
+        var row = r.closest('.form-radio');
+        if (row) { if (unk) row.style.setProperty('display', 'none', 'important'); else row.style.removeProperty('display'); }
+      });
       showYn();
     }
     // question 2 (はい / いいえ) is the box's face: a choice there sets the box; the box set from elsewhere shows there

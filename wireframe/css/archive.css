@@ -2447,7 +2447,7 @@ html.pv-label.app-ui body.menu-open .appbar__item[aria-current="page"] { box-sha
 #page-contribute[data-parentage="unknown"] .kind-clone > .kind-clone-un { display: block; }
 #page-contribute[data-parentage="unknown"] .kind-clone > .kind-clone-cv,
 #page-contribute[data-parentage="unknown"] .kind-clone > .kind-clone-sp,
-#page-contribute[data-parentage="unknown"] .kind-clone-yn .form-radio:has(input[value="no"]) { display: none !important; }
+#page-contribute[data-parentage="unknown"] .kind-clone-yn .kind-clone-no { display: none !important; } /* a class, not :has(): Chrome kept the :has() row showing after 1 changed (12-02) */
 #page-contribute .kind-legacy, #page-contribute .kind-legacy[hidden] { display: none !important; }
 /* the name sits right under the kind on the first step */
 #page-contribute.contribute--stepped #name-builder { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--color-rule); }
