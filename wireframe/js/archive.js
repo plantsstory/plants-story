@@ -1001,6 +1001,38 @@
     setTimeout(forgetKind, 3000);
   });
   function readerChose() { window._kindTouched = true; forgetKind(); }
+  // 「もっと見る」 under the new plants (12-02) lands on the genus list in 新着順: ?sort=newest, or the link's
+  // data-sort-pick when the page changes in place. Chosen again at the same moments as the kind above; a sort
+  // the reader picks afterwards is theirs.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-sort-pick]');
+    if (a) window._pendingSort = a.getAttribute('data-sort-pick');
+  }, true);
+  document.addEventListener('ao:page', function (e) {
+    if (e.detail !== 'genus') return;
+    var sort = new URLSearchParams(location.search).get('sort') || window._pendingSort;
+    window._pendingSort = '';
+    if (sort !== 'newest' && sort !== 'trust') return;
+    window._sortTouched = false;
+    [80, 500, 1200, 2500].forEach(function (ms) {
+      setTimeout(function () {
+        var pg = document.getElementById('page-genus');
+        if (!pg || !pg.classList.contains('active') || window._sortTouched) return;
+        var bar = document.querySelector('#page-genus .genus-content:not([style*="none"]) .sort-bar') || document.querySelector('#page-genus .sort-bar');
+        var chip = bar && bar.querySelector('.chip[data-sort="' + sort + '"]');
+        if (!chip || chip.classList.contains('active')) return;
+        chip.click();
+        var sel = bar.querySelector('.sort-select');
+        if (sel) sel.value = sort;
+      }, ms);
+    });
+  });
+  document.addEventListener('click', function (e) {
+    if (e.isTrusted && e.target.closest && e.target.closest('#page-genus .chip[data-sort]')) window._sortTouched = true;
+  });
+  document.addEventListener('change', function (e) {
+    if (e.isTrusted && e.target && e.target.matches && e.target.matches('#page-genus .sort-select')) window._sortTouched = true;
+  });
   document.addEventListener('click', function (e) {
     if (e.isTrusted && e.target.closest && e.target.closest('#page-genus .genus-tab')) { readerChose(); return; }
     var c = e.target.closest && e.target.closest('.filter-chip[data-filter-type]');
@@ -1147,7 +1179,7 @@
     var allLink = document.getElementById('ledger-all-link');
     if (allLink && window._generaData && window._generaData[0]) {
       allLink.setAttribute('data-genus', window._generaData[0].slug);
-      allLink.setAttribute('href', base + window._generaData[0].slug + '/');
+      allLink.setAttribute('href', base + window._generaData[0].slug + '/?sort=newest');   // 「もっと見る」 = the list in 新着順 (12-02)
     }
   }
 
@@ -1413,6 +1445,68 @@
     html += '</ol>';
     grid.innerHTML = html;
   };
+
+  /* ============================================================
+     NEW PLANTS STRIP (12-02): the newest plants as photo cards that flow slowly from left to right, fade at the
+     edges and come round again. A tap opens the plant; a finger resting on the strip (or the mouse, or the
+     keyboard's focus) holds it still. With 「動きを減らす」 on, the cards stand still in a row that scrolls by hand.
+     ============================================================ */
+  var _stripArgs = null;
+  var LEAF = '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 11 5 19 5c0 9-5 14-14 14Z"/><path d="M5 19C9 13 13 9 19 5"/></svg>';
+  // 「Anthurium papillilaminum 'Ree garden's'」 → 「A. papillilaminum 'Ree garden's'」: two lines fit a card
+  function shortGenus(name) {
+    return String(name || '').replace(/^([A-Z])[a-z]+ (?=\S)/, '$1. ');
+  }
+  window.renderNewStrip = function (grid, items, thumbMap) {
+    _stripArgs = [grid, items, thumbMap];
+    if (!window._dataFullyLoaded) waitForData(function () { if (_stripArgs && _stripArgs[0] === grid) window.renderNewStrip.apply(null, _stripArgs); });
+    thumbMap = thumbMap || {};
+    var baseUrl = window._SUPABASE_URL || '';
+    var time = function (it) { return new Date(it.created_at || it.updated_at || 0).getTime(); };
+    // 「新着の名前」 while something came in the last two weeks, else 「最近加わった名前」 (as the list before it)
+    var newest = items.reduce(function (m, it) { return Math.max(m, time(it)); }, 0);
+    var newH = document.querySelector('#front-new > .section-title');
+    if (newH) newH.textContent = T(Date.now() - newest > 14 * 864e5 ? 'new_entries_title_quiet' : 'new_entries_title');
+    var weekAgo = Date.now() - 7 * 864e5;
+    var cards = items.map(function (item) {
+      var cached = (typeof cultivarData !== 'undefined' && cultivarData[item.cultivar_name]) || null;
+      var origins = (item.origins || []).filter(function (o) { return !(o && o._type === 'formula'); });
+      var d = describe(item.cultivar_name, cached || { origins: origins, _type: item.type, _id: item.id }, item.type);
+      if (!thumbMap[d.displayName] && window._thumbMap && window._thumbMap[d.displayName]) thumbMap[d.displayName] = window._thumbMap[d.displayName];
+      var path = thumbMap[d.displayName];
+      var src = path && baseUrl ? (window.galleryImg ? window.galleryImg(path, 240) : baseUrl + '/storage/v1/object/public/gallery-images/' + path) : '';
+      var isNew = time(item) >= weekAgo;
+      return function (hidden) {
+        return '<a class="nstrip__card" href="' + esc(d.href) + '" data-nav="cultivar" data-key="' + esc(d.fullName) + '"'
+          + (hidden ? ' aria-hidden="true" tabindex="-1"' : '') + '>'
+          + '<span class="nstrip__img' + (src ? '' : ' nstrip__img--none') + '">' + (src ? '<img src="' + esc(src) + '" alt="" width="128" height="128" decoding="async">' : LEAF) + '</span>'
+          + '<span class="nstrip__name">' + sciNameHtml(shortGenus(d.shownName)) + '</span>'
+          + '<span class="nstrip__kind">' + (isNew ? '<b>NEW</b> ' : '') + esc(kindWord(d)) + '</span></a>';
+      };
+    });
+    if (!cards.length) { grid.innerHTML = ''; grid._stripHtml = ''; return; }
+    // one half of the band: every plant once (read out), then copies (not read out) until it is wider than a
+    // screen; the other half repeats it, so moving the band by half its width brings it back where it started
+    var half = cards.map(function (c) { return c(false); }), copies = [];
+    while (half.length + copies.length < 10) copies = copies.concat(cards.map(function (c) { return c(true); }));
+    var n = half.length + copies.length;
+    var html = '<div class="nstrip" style="--nstrip-time:' + Math.round(n * 4.5) + 's">'
+      + '<div class="nstrip__track">' + half.join('') + copies.join('') + cards.map(function (c) { return c(true); }).join('') + copies.join('') + '</div></div>';
+    // redrawn only when something changed, so the band does not jump back to the start
+    if (grid._stripHtml === html && grid.querySelector('.nstrip')) return;
+    grid._stripHtml = html;
+    grid.innerHTML = html;
+  };
+  // a photo that arrives later fills its card
+  document.addEventListener('ao:thumbs', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
+  // a finger on the band holds it; lifting it (or the page starting to scroll) lets it go on
+  (function () {
+    function hold(e, on) { var s = e.target && e.target.closest && e.target.closest('.nstrip'); if (s) s.classList.toggle('is-held', on); }
+    document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') hold(e, true); }, { passive: true });
+    ['pointerup', 'pointercancel'].forEach(function (t) {
+      document.addEventListener(t, function () { document.querySelectorAll('.nstrip.is-held').forEach(function (s) { s.classList.remove('is-held'); }); }, { passive: true });
+    });
+  })();
 
   /* ============================================================
      DETAIL PAGE: specimen label + related entries

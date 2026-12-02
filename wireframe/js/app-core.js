@@ -3464,7 +3464,7 @@ if (false) {
       recentQuery
         // 「新着記録」= 収録が増えた順（更新順ではなく登録順）
         .order('created_at', { ascending: false, nullsFirst: false })
-        .limit(8)
+        .limit(12)   // the flowing band shows the 12 newest (12-02)
         .then(function(res) {
           if (res.error || !res.data || res.data.length === 0) {
             grid.innerHTML = '<div class="text-center text-muted grid-full empty-state">まだ品種が登録されていません。</div>';
@@ -3515,6 +3515,11 @@ if (false) {
     }
 
     thumbPromise.then(function(thumbMap) {
+      // the home's new plants: photo cards flowing slowly from left to right (12-02)
+      if (window.renderNewStrip && grid.id === 'recently-updated-grid') {
+        window.renderNewStrip(grid, items, thumbMap);
+        return;
+      }
       // Archive layer renders these as a ledger table when present
       if (window.renderEntriesLedger && grid.id === 'recently-updated-grid') {
         window.renderEntriesLedger(grid, items, thumbMap, { showDate: true, max: 4 });

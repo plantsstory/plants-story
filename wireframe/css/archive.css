@@ -2890,3 +2890,24 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .contribute--stepped .upload-preview__meta { display: none; }
 /* a seedling's own photos say whose they are (they sit under the parents' photos) */
 .cstep-photo-for { margin: 0 0 var(--s2); font-weight: 700; }
+/* the home's new plants (12-02): photo cards flowing slowly from left to right, fading at both edges */
+#recently-updated-grid:has(.nstrip) { margin: 0 calc(-1 * var(--s2)); }
+.nstrip { overflow: hidden; padding: var(--s2) 0 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.nstrip__track { display: flex; width: max-content; animation: nstrip-flow var(--nstrip-time, 50s) linear infinite; will-change: transform; }
+.nstrip.is-held .nstrip__track, .nstrip:focus-within .nstrip__track { animation-play-state: paused; }
+@media (hover: hover) { .nstrip:hover .nstrip__track { animation-play-state: paused; } }
+@keyframes nstrip-flow { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.nstrip__card { flex: none; width: 128px; margin-right: 10px; display: flex; flex-direction: column; color: inherit; text-decoration: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.nstrip__img { display: block; width: 128px; height: 128px; overflow: hidden; background: var(--color-paper-2); border: 1px solid var(--color-rule); }
+.nstrip__img img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
+.nstrip__img--none { display: flex; align-items: center; justify-content: center; color: #B9B1A0; }
+.nstrip__name { margin-top: 6px; font-family: var(--font-display); font-size: .95rem; line-height: 1.3; color: var(--color-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.nstrip__kind { margin-top: 2px; font-size: .72rem; color: var(--color-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nstrip__kind b { font-family: var(--font-mono); font-weight: 400; color: var(--color-accent-warm); letter-spacing: .04em; }
+.nstrip__card:focus-visible .nstrip__img { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+/* 「動きを減らす」: the cards stand still in a row that scrolls by hand, each plant once */
+@media (prefers-reduced-motion: reduce) {
+  .nstrip { overflow-x: auto; -webkit-mask-image: none; mask-image: none; padding-bottom: 4px; }
+  .nstrip__track { animation: none; transform: none; padding: 0 var(--s2); }
+  .nstrip__card[aria-hidden="true"] { display: none; }
+}

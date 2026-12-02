@@ -1576,6 +1576,10 @@
     "jp": "調査中",
     "en": "Researching"
   },
+  "new_more": {
+    "jp": "もっと見る →",
+    "en": "See more →"
+  },
   "new_entries_title": {
     "jp": "新着の名前",
     "en": "New names"
