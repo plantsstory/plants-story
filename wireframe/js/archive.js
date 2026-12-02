@@ -1283,15 +1283,14 @@
       html += '<p class="story__share"><button type="button" class="story__copy" data-story-share>' + esc(T('detail_share')) + '</button></p>';
       _storyD = d;
       // Instagram does not link a URL in a caption: the profile link goes to /ig/, where the plate number leads on
-      // (T147). Tags only from the registered name and its katakana alias, never guessed.
+      // (T147). Three tags only, the owner's rule (12-02): the site, the genus, and genus+epithet from the registered
+      // name, never guessed (a name with sp./aff./cf. has no epithet tag, so the Japanese genus name stands in)
       var plate = window.igPlateNo ? window.igPlateNo(d.fullName) : '';
-      var tags = ['#アンスリウム', '#Anthurium'];
-      var st = (window.cultivarData || {})[d.fullName] || {};
-      var kanaAlias = (st._aliases || []).filter(function (a) { return /[ァ-ヺー]/.test(a); })[0];
-      if (kanaAlias) tags.push('#' + kanaAlias.replace(/[・\s]/g, ''));
+      var g = String(d.genus || 'Anthurium');
+      var tags = ['#aroidorigins', '#' + g.toLowerCase()];
       if (!/\b(sp|aff|cf)\./.test(d.fullName) && d.genus && d.epithet) tags.push('#' + (d.genus + d.epithet).toLowerCase().replace(/[^a-z0-9]/g, ''));
-      tags.push('#AroidOrigins');
-      _storyPost = [d.shownName + (citeHtml(d) ? ' — ' + citeHtml(d).replace(/<[^>]+>/g, '') : ''), excerpt(text, 120), plate ? 'プロフィールのリンク → 図版 ' + plate : (window.getShareUrl ? window.getShareUrl(d.fullName) : ''), tags.join(' ')].filter(Boolean).join('\n\n');
+      else tags.push(g === 'Anthurium' ? '#アンスリウム' : '#aroid');
+      _storyPost = ['今日の一葉。', d.shownName + (citeHtml(d) ? ' — ' + citeHtml(d).replace(/<[^>]+>/g, '') : ''), excerpt(text, 120), plate ? 'プロフィールのリンク → 図版 ' + plate : (window.getShareUrl ? window.getShareUrl(d.fullName) : ''), tags.join(' ')].filter(Boolean).join('\n\n');
       window._storyIg = { name: d.shownName, img: base + 'images/ig/' + window.ogSlug(d.genus, d.fullName) + '.png' };
     }
     body.innerHTML = html;

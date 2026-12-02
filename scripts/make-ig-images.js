@@ -32,7 +32,7 @@ function topRecord(origins) {
 }
 // wrap Japanese / Latin text into lines of at most `cols` full-width columns
 function wrap(text, cols, maxLines) {
-  const out = []; let line = '', w = 0;
+  const out = []; let line = '', w = 0, cut = false;
   for (const ch of String(text || '')) {
     const cw = /[　-鿿＀-￯]/.test(ch) ? 2 : 1;
     if (w + cw > cols * 2) {
@@ -40,14 +40,19 @@ function wrap(text, cols, maxLines) {
       // quote or bracket does not hang at the end of a line (board 11)
       if (/[。、，．）」』！？]/.test(ch)) { line += ch; w += cw; continue; }
       let carry = '';
+      // a Latin word is not cut in two ('Floris / t'): the whole word goes to the next line (12-02)
+      const word = /[A-Za-z0-9.&'’\-]/.test(ch) ? line.match(/[A-Za-z0-9.&'’\-]+$/) : null;
       const m = line.match(/(['‘“「『（(]+)$/);
-      if (m && m[1].length < line.length) { carry = m[1]; line = line.slice(0, -carry.length); }
-      out.push(line); line = carry; w = carry.length; if (out.length === maxLines) break;
+      if (word && word[0].length < line.length) { carry = word[0]; line = line.slice(0, -carry.length); }
+      else if (m && m[1].length < line.length) { carry = m[1]; line = line.slice(0, -carry.length); }
+      out.push(line.replace(/\s+$/, '')); line = carry; w = [...carry].reduce((a, c) => a + (/[　-鿿＀-￯]/.test(c) ? 2 : 1), 0);
+      if (out.length === maxLines) { cut = true; break; }
+      if (!line && ch === ' ') continue; // a new line does not start with a space
     }
     line += ch; w += cw;
   }
   if (line && out.length < maxLines) out.push(line);
-  if (out.length === maxLines && String(text).length > out.join('').length) out[maxLines - 1] = out[maxLines - 1].replace(/.$/, '…');
+  if (cut) out[maxLines - 1] = out[maxLines - 1].replace(/.$/, '…');
   return out;
 }
 function textLines(lines, x, y, lh, attrs) {
@@ -78,19 +83,39 @@ function entrySvg(c, photo) {
   const place = species ? (cc ? geo.countryJa(cc) : '') : ((c.parent_a_text || c.parent_b_text) ? (c.parent_a_text || '?').replace(genus + ' ', '') + ' × ' + (c.parent_b_text || '?').replace(genus + ' ', '') : '');
   let first = String(o.body || '').replace(/\s+/g, ' ').trim();
   const m = first.match(/^(.+?。)(.+?。)?/); first = m ? (m[1] + (m[2] || '')) : first;
-  const plateY = 150, plateH = photo ? 640 : 0;
-  const plate = photo
-    ? `<rect x="80" y="${plateY}" width="${W - 160}" height="${plateH}" fill="${PLATE}" stroke="${INK}" stroke-width="1"/>
-       <image x="96" y="${plateY + 16}" width="${W - 192}" height="${plateH - 32}" preserveAspectRatio="xMidYMid meet" href="${photo}"/>`
-    : '';
-  const y0 = photo ? plateY + plateH + 90 : 300;
+  const kind = type === 'species' ? '原種' : (EntryMeta.kind(c) || KIND_JP[type] || type);
   const size = [...rest].length <= 14 ? 84 : [...rest].length <= 22 ? 64 : 50;
-  return frame(`
-  <text x="80" y="104" font-family="BIZ UDMincho" font-size="28" fill="${MID}">${esc(genus)} · ${esc(type === 'species' ? '原種' : (EntryMeta.kind(c) || KIND_JP[type] || type))}</text>
-  ${plate}
+  const cite = [who, year, place].filter(Boolean).join(' · ');
+  if (!photo) {
+    const y0 = 300;
+    return frame(`
+  <text x="80" y="104" font-family="BIZ UDMincho" font-size="28" fill="${MID}">${esc(genus)} · ${esc(kind)}</text>
   <text x="80" y="${y0}" font-family="Cormorant Garamond" font-weight="bold" font-style="${species ? 'italic' : 'normal'}" font-size="${size}" fill="${INK}">${esc(rest)}</text>
-  <text x="80" y="${y0 + 62}" font-family="BIZ UDMincho" font-size="32" fill="${INK}">${esc([who, year, place].filter(Boolean).join(' · '))}</text>
-  ${textLines(wrap(first, 26, photo ? 3 : 8), 80, y0 + 140, 50, `font-family="BIZ UDMincho" font-size="32" fill="${INK}"`)}`);
+  <text x="80" y="${y0 + 62}" font-family="BIZ UDMincho" font-size="32" fill="${INK}">${esc(cite)}</text>
+  ${textLines(wrap(first, 26, 8), 80, y0 + 140, 50, `font-family="BIZ UDMincho" font-size="32" fill="${INK}"`)}`);
+  }
+  // the photo is the post (12-02, the owner's choice): as large as the frame allows, whole (never cropped), with a
+  // thin rule round the picture itself; the kind moves into the line under the name
+  const boxX = 80, boxY = 72, boxW = W - 160, boxH = 850;
+  let pw = boxW, ph = boxH;
+  if (photo.w && photo.h) { const k = Math.min(boxW / photo.w, boxH / photo.h); pw = Math.round(photo.w * k); ph = Math.round(photo.h * k); }
+  // a wide photo leaves room below: the photo and its text sit in the middle of the page together
+  const lastBase = H - 150, lh = 46;
+  const fit = wrap(first, 28, Math.max(2, Math.min(5, Math.floor((lastBase - (boxY + ph + 214)) / lh) + 1)));
+  const spare = lastBase - (boxY + ph + 214 + (fit.length - 1) * lh);
+  const px = Math.round((W - pw) / 2), py = boxY + Math.max(0, Math.round(spare / 2));
+  const pic = photo.w && photo.h
+    ? `<image x="${px}" y="${py}" width="${pw}" height="${ph}" preserveAspectRatio="xMidYMid meet" href="${photo.uri}"/>
+       <rect x="${px + 0.5}" y="${py + 0.5}" width="${pw - 1}" height="${ph - 1}" fill="none" stroke="${INK}" stroke-width="1"/>`
+    : `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" fill="${PLATE}"/>
+       <image x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" preserveAspectRatio="xMidYMid meet" href="${photo.uri}"/>`;
+  const y0 = py + ph + 96;
+  const bodyTop = y0 + 118;
+  return frame(`
+  ${pic}
+  <text x="80" y="${y0}" font-family="Cormorant Garamond" font-weight="bold" font-style="${species ? 'italic' : 'normal'}" font-size="${size}" fill="${INK}">${esc(rest)}</text>
+  <text x="80" y="${y0 + 58}" font-family="BIZ UDMincho" font-size="30" fill="${MID}">${esc([kind, cite].filter(Boolean).join(' · '))}</text>
+  ${textLines(fit, 80, bodyTop, lh, `font-family="BIZ UDMincho" font-size="30" fill="${INK}"`)}`);
 }
 
 function launchSvgs(byName) {
@@ -144,23 +169,28 @@ let photoManifest = null;
 async function localPhotoDataUri(storagePath) {
   if (!photoManifest) photoManifest = Photos.loadManifest();
   const file = Photos.localFile(photoManifest, storagePath, 1080);
-  if (!file || !fs.existsSync(file)) return '';
+  if (!file || !fs.existsSync(file)) return null;
   try {
-    const jpg = await require('sharp')(file).jpeg({ quality: 85 }).toBuffer();
-    return 'data:image/jpeg;base64,' + jpg.toString('base64');
-  } catch (e) { return ''; }
+    const { data, info } = await require('sharp')(file).rotate().jpeg({ quality: 85 }).toBuffer({ resolveWithObject: true });
+    return { uri: 'data:image/jpeg;base64,' + data.toString('base64'), w: info.width, h: info.height };
+  } catch (e) { return null; }
 }
 async function photoDataUri(storagePath) {
-  if (!storagePath) return '';
+  if (!storagePath) return null;
   const local = await localPhotoDataUri(storagePath);
   if (local) return local;
   try {
     const r = await fetchPhoto(storagePath);
-    if (!r) return '';
+    if (!r) return null;
     const buf = Buffer.from(await r.arrayBuffer());
-    if (buf.length > 12 * 1024 * 1024) return '';
-    return 'data:' + ((r.headers.get('content-type') || '').split(';')[0] || (/\.png$/i.test(storagePath) ? 'image/png' : 'image/jpeg')) + ';base64,' + buf.toString('base64');
-  } catch (e) { return ''; }
+    if (buf.length > 12 * 1024 * 1024) return null;
+    // the size is needed to draw the photo large and whole; a JPEG copy also keeps resvg on a format it reads
+    try {
+      const { data, info } = await require('sharp')(buf).rotate().jpeg({ quality: 85 }).toBuffer({ resolveWithObject: true });
+      return { uri: 'data:image/jpeg;base64,' + data.toString('base64'), w: info.width, h: info.height };
+    } catch (e) {}
+    return { uri: 'data:' + ((r.headers.get('content-type') || '').split(';')[0] || (/\.png$/i.test(storagePath) ? 'image/png' : 'image/jpeg')) + ';base64,' + buf.toString('base64') };
+  } catch (e) { return null; }
 }
 
 async function main() {
