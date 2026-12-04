@@ -1500,6 +1500,12 @@
     var wantedWord = T('strip_photo_wanted');
     if (wantedWord === 'strip_photo_wanted') wantedWord = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'Photo wanted' : '写真募集中';
     var wanted = '<span class="nstrip__wanted">' + esc(wantedWord) + '</span>';
+    // the ones with a photo come first, newest first within each group, so the band doesn't open on a row of
+    // 写真募集中 (owner, 12-04); a photo that arrives later moves its card up on the next redraw
+    var shown = function (it) { var k = String(it.cultivar_name || '').replace(' [Seedling]', ''); return thumbMap[k] || (window._thumbMap && window._thumbMap[k]) ? 0 : 1; };
+    items = items.map(function (it, i) { return { it: it, i: i }; })
+      .sort(function (a, b) { return (shown(a.it) - shown(b.it)) || (a.i - b.i); })
+      .map(function (x) { return x.it; });
     var cards = items.map(function (item) {
       var cached = (typeof cultivarData !== 'undefined' && cultivarData[item.cultivar_name]) || null;
       var origins = (item.origins || []).filter(function (o) { return !(o && o._type === 'formula'); });
@@ -2133,8 +2139,8 @@
   function renderLabelExtras(d, all) {
     var host = document.getElementById('label-extras');
     var spec = document.getElementById('specimen-label');
-    // after the photos, before 由来の記録 — the photo stays near the top of the page
-    if (!host) { host = document.createElement('div'); host.id = 'label-extras'; var car = document.getElementById('gallery-carousel'); var anchor = car && car.parentNode && car.parentNode.classList.contains('mb-lg') ? car.parentNode : spec; if (anchor) anchor.insertAdjacentElement('afterend', host); else return; }
+    // after the label and its buttons, before 由来の記録 (the photo now sits above the label, 12-04)
+    if (!host) { host = document.createElement('div'); host.id = 'label-extras'; var anchor = document.getElementById('share-band') || document.getElementById('detail-actions') || spec; if (anchor) anchor.insertAdjacentElement('afterend', host); else return; }
     var html = '';
     if (d.type === 'species' && !d.isIndividual && d.author) {
       var people = splitPeople(d.author);
@@ -2162,8 +2168,11 @@
     // quotes and sp./aff./cf. do not decide the order (aff. besseae sits next to besseae)
     var sortKey = function (x) { return x.displayName.replace(/['"‘’“”]/g, '').replace(/\b(?:sp|aff|cf)\.\s*/g, ''); };
     var KIND_RANK = { species: 0, hybrid: 1, clone: 2, seedling: 3 };
-    var group = others.concat([d]).filter(function (x) { return x.genus === d.genus && (x.type === 'seedling') === (d.type === 'seedling') && !x.isIndividual && (x.type === 'seedling' || x.state === 'ok' || x.fullName === d.fullName); })
-      .sort(function (a, b) { return ((KIND_RANK[a.type] || 0) - (KIND_RANK[b.type] || 0)) || sortKey(a).localeCompare(sortKey(b), undefined, { sensitivity: 'base' }); });
+    // the same names the genus list counts as 収録 (individuals are in the list under Clone since 11-25): the
+    // position read 「40 / 42」 under a list of 44 (owner's check 12-04)
+    var rank = function (x) { return x.isIndividual ? KIND_RANK.clone : (KIND_RANK[x.type] || 0); };
+    var group = others.concat([d]).filter(function (x) { return x.genus === d.genus && (x.type === 'seedling') === (d.type === 'seedling') && (x.type === 'seedling' || x.state === 'ok' || x.fullName === d.fullName); })
+      .sort(function (a, b) { return (rank(a) - rank(b)) || sortKey(a).localeCompare(sortKey(b), undefined, { sensitivity: 'base' }); });
     var idx = -1;
     group.forEach(function (x, i) { if (x.fullName === d.fullName) idx = i; });
     var prev = idx > 0 ? group[idx - 1] : null;
@@ -3677,6 +3686,12 @@
   var post = $('appbar-post');
   if (post) post.addEventListener('click', function () {
     if (typeof gtag === 'function') gtag('event', 'appbar_click', { item: 'post' });
+    openPostSheet();
+  });
+  // the home's short intro ends in the same way in (owner, 12-04)
+  var ipost = $('hero-intro-post');
+  if (ipost) ipost.addEventListener('click', function () {
+    if (typeof gtag === 'function') gtag('event', 'appbar_click', { item: 'post_intro' });
     openPostSheet();
   });
   // wide screens have no bottom bar: the header's ＋投稿 opens the same sheet (owner, 11-24)

@@ -1985,6 +1985,11 @@ html.pv-label .masthead__title { position: absolute !important; width: 1px; heig
 html.pv-label .masthead > .search-bar { position: relative; z-index: 2; margin: -28px 0 0 !important; height: 56px; background: var(--color-paper-2) !important; border: 1px solid var(--color-rule-strong) !important; box-shadow: 0 12px 28px -12px rgba(30,38,34,.35); }
 html.pv-label .masthead > .search-bar .search-bar__input { font-size: var(--fs-body); }
 html.pv-label .masthead > .search-bar .search-bar__btn { width: 56px; background: var(--color-primary); color: var(--color-paper); }
+/* the intro under the search (owner, 12-04): one short paragraph, its last word the way in to post */
+.hero-intro { display: none; }
+html.pv-label .hero-intro { display: block; margin: var(--s4) 0 0; font-size: var(--fs-small); line-height: 1.7; color: var(--color-mid); text-wrap: pretty; }
+html.pv-label .hero-intro__post { display: inline-flex; align-items: center; min-height: var(--tap); margin: 0; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (min-width: 641px) { html.pv-label .hero-intro { font-size: var(--fs-body); } }
 /* sections: one heading grammar */
 html.pv-label h2.sec { font-family: var(--font-primary); font-weight: 700; font-size: var(--fs-h3); line-height: 1.4; margin: var(--s5) 0 var(--s3); text-wrap: balance; }
 html.pv-label h2.sec small { font-weight: 400; font-size: var(--fs-label); color: var(--color-mid); margin-left: var(--s2); }

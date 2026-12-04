@@ -1096,6 +1096,14 @@
     "jp": "閲覧・検索・投稿・実生ノート・標本ラベルの印刷は、すべて無料です。有料の会員はありません。",
     "en": "Reading, searching, contributing, seedling notes and specimen labels are all free. There is no paid membership."
   },
+  "hero_intro": {
+    "jp": "誰でも投稿できて、みんなで作り上げる図鑑です。知っている由来や、手元の株の写真を足せます。",
+    "en": "An archive anyone can add to, built together. Add an origin you know, or a photo of your plant."
+  },
+  "hero_intro_post": {
+    "jp": "＋投稿する",
+    "en": "+ Add"
+  },
   "hero_desc": {
     "jp": "誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑。",
     "en": "Who named it, when, and where — a sourced archive of aroid origins."

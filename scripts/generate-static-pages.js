@@ -124,9 +124,10 @@ function staticEntryHtml(c, ctx) {
   h += '<p class="detail-standard">' + escAttr(kind) + '</p>';
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
   if (aliases.length) h += '<p class="detail-aliases">別名・旧綴り: ' + escAttr(aliases.join(' / ')) + '</p>';
+  // the photo right under the name, as on the plant page (owner, 12-04)
+  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
   if (cells) h += '<div class="specimen">' + cells + '</div>';
   h += '<div class="static-entry__actions" aria-hidden="true"></div>';
-  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
   if (text) h += '<h2 class="section-title">由来の記録</h2><div class="record__body"><p>' + sciText(text) + '</p></div>';
   // links a crawler can follow from every entry (BOARD 10-07b T84): people, place, neighbours, the genus list
   const lk = (x, sci) => '<a href="' + escAttr(x.url) + '">' + (sci ? sciHtml(x.name) : escAttr(x.name)) + '</a>';
@@ -223,8 +224,24 @@ function safeDirName(name) {
   return name;
 }
 
+// The genera ride in every page as data (owner's check 12-04: a deep link stayed blank until the app had fetched
+// them from the database, because the first route waits for them). Not a script: a JSON block, which the CSP
+// leaves alone. `<` is escaped so no value can close the block.
+function withGeneraBoot(html, rows) {
+  const json = JSON.stringify(rows).replace(/</g, '\\u003c');
+  const block = '<script type="application/json" id="genera-boot">' + json + '</script>';
+  html = html.replace(/\s*<script type="application\/json" id="genera-boot">[\s\S]*?<\/script>/, '');
+  return html.replace('</head>', () => '  ' + block + '\n</head>');   // a function: a $ in the data is not a pattern
+}
+
 async function main() {
-  const template = fs.readFileSync(path.join(WIREFRAME, 'index.html'), 'utf8');
+  let template = fs.readFileSync(path.join(WIREFRAME, 'index.html'), 'utf8');
+  let generaBoot = await fetchJSON('/rest/v1/genera?select=*&is_visible=eq.true&order=display_order');
+  if (!Array.isArray(generaBoot)) generaBoot = await fetchJSON('/rest/v1/genera?select=*&order=display_order');
+  if (Array.isArray(generaBoot) && generaBoot.length) {
+    template = withGeneraBoot(template, generaBoot);
+    fs.writeFileSync(path.join(WIREFRAME, 'index.html'), template);
+  }
 
   let genera = await fetchJSON('/rest/v1/genera?select=slug,name&is_visible=eq.true&order=display_order');
   if (!Array.isArray(genera)) {

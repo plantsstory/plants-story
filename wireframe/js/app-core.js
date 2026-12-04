@@ -448,7 +448,7 @@ var _isCustomDomain = location.hostname !== 'plantsstory.github.io';
 var _siteBase = _isCustomDomain ? 'https://aroidorigins.com/' : 'https://plantsstory.github.io/plants-story/';
 var _defaultTitle = 'Aroid Origins';
 var _defaultDesc = '誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑。';
-var _defaultOgImage = 'https://aroidorigins.com/images/og-default-2026-09.png';
+var _defaultOgImage = 'https://aroidorigins.com/images/og-default-2026-12.png';
 // Share card of a cultivar (scripts/lib/og-slug.js and the share function carry the same rule)
 window.ogSlug = function(genus, name) {
   var rest = String(name || '').replace(' [Seedling]', '');
@@ -466,7 +466,7 @@ function updateMeta(opts) {
   // one canonical form: the trailing-slash URL the static stubs and the sitemap use
   if (path && path.indexOf('?') === -1 && !/\/$/.test(path)) path += '/';
   var url = _siteBase + (path ? path : '');
-  var image = opts.image || (_siteBase + 'images/og-default.png');
+  var image = opts.image || _defaultOgImage;
   document.title = title;
   var metaDesc = document.querySelector('meta[name="description"]');
   if (metaDesc) metaDesc.setAttribute('content', desc);
@@ -1729,7 +1729,39 @@ if (false) {
   window._generaData = [];
   window._generaLoaded = null; // Will be set to a Promise
 
+  // the genera the deploy wrote into the page (scripts/generate-static-pages.js): with them the first route needs
+  // no database round trip, so a deep link draws at once (owner's check 12-04: about 1–2 s of blank page)
+  function generaFromPage() {
+    try {
+      var el = document.getElementById('genera-boot');
+      var rows = el ? JSON.parse(el.textContent || '[]') : null;
+      return Array.isArray(rows) && rows.length && rows.every(function(g) { return g && g.slug && g.name; }) ? rows : null;
+    } catch (e) { return null; }
+  }
+
+  function fetchGenera() {
+    return supabase.from('genera').select('*').eq('is_visible', true).order('display_order').then(function(res) {
+      if (res.error) return supabase.from('genera').select('*').order('display_order');
+      return res;
+    });
+  }
+
   function loadGenera() {
+    var fromPage = generaFromPage();
+    if (fromPage) {
+      window._generaData = fromPage;
+      applyGeneraData();
+      // the database may have changed since the deploy: redrawn only when it did, and not under a genus list that is
+      // already drawn (the next page load has it)
+      if (supabase) fetchGenera().then(function(res) {
+        if (res.error || !res.data || !res.data.length) return;
+        if (JSON.stringify(res.data) === JSON.stringify(window._generaData)) return;
+        window._generaData = res.data;
+        var active = document.querySelector('.page.active');
+        if (!active || active.id !== 'page-genus') applyGeneraData();
+      }).catch(function() {});
+      return Promise.resolve();
+    }
     if (!supabase) {
       // Fallback: hardcoded genera if Supabase is not available
       window._generaData = [

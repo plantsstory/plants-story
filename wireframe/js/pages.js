@@ -923,6 +923,26 @@ psExport('getBadgeInfo', getBadgeInfo);
 function getTrustClass(pct) {
   return pct >= 70 ? 'trust--high' : (pct >= 40 ? 'trust--mid' : 'trust--low');
 }
+// a record's head in words, not codes (owner, 12-04: 「出典 S · 95%」 read as a code). The source kind by its tier,
+// the trust as 高 / 中 / 低 on the same lines as getTrustClass; the number stays in the tooltip
+var TIER_WORDS = {
+  S: { jp: 'IPNI・POWO', en: 'IPNI · POWO' },
+  A: { jp: '学術論文', en: 'journal paper' },
+  B: { jp: '園芸書・学会資料', en: 'books · societies' },
+  C: { jp: 'コレクターの情報', en: 'collectors' },
+  D: { jp: '未確認の情報', en: 'unconfirmed' }
+};
+function tierWords(tier) {
+  var w = TIER_WORDS[String(tier || '').toUpperCase()];
+  var en = typeof currentLang !== 'undefined' && currentLang === 'en';
+  return w ? (en ? 'Source: ' + w.en : '出典：' + w.jp) : (en ? 'Source ' + tier : '出典 ' + tier);
+}
+function trustWords(pct) {
+  var en = typeof currentLang !== 'undefined' && currentLang === 'en';
+  var lv = pct >= 70 ? (en ? 'high' : '高') : pct >= 40 ? (en ? 'medium' : '中') : (en ? 'low' : '低');
+  return en ? 'Trust: ' + lv : '信頼度 ' + lv;
+}
+window.trustWords = trustWords;
 
 // Darkened so white text passes WCAG AA on every tier chip
 var TIER_COLORS = { S: '#6d28d9', A: '#1d4ed8', B: '#047857', C: '#b45309', D: '#b91c1c' };
@@ -1215,10 +1235,10 @@ function renderOriginsInner(cultivarName, container) {
     var hasSources = isDb || srcList.some(function(s) { return !!safeUrl(s.url); }) || !!safeUrl(origin.source_url || '');
     rh += '<article class="record" data-record-idx="' + i + '">';
     if (!isSeedling) {
-      // header: 出典 S · 95% · 2026.04.02 — the source names are in the 情報元 line below;
+      // header: 出典：IPNI・POWO · 信頼度 高 · 2026.04.02 — the source names are in the 情報元 line below;
       // 記録 N only when there is more than one record
       var meta = [];
-      if (hasSources && origin.source_tier) meta.push((currentLang === 'en' ? 'Source ' : '出典 ') + origin.source_tier);
+      if (hasSources && origin.source_tier) meta.push(tierWords(origin.source_tier));
       var metaHtml = [];
       if (!isDb) {
         if (origin.author && origin.author.isAI) meta.push('AI');
@@ -1230,9 +1250,9 @@ function renderOriginsInner(cultivarName, container) {
       if (origins.length > 1) rh += '<span class="record__rank">' + (currentLang === 'en' ? 'Record ' : '記録 ') + (i + 1) + '</span>';
       // the writer's name is a link, so it is built as HTML; the rest of the line is text
       var metaParts = meta.map(escHtml);
-      if (metaHtml.length) metaParts.splice(meta[0] && /^(出典|Source) /.test(meta[0]) ? 1 : 0, 0, metaHtml[0]);
+      if (metaHtml.length) metaParts.splice(meta[0] && /^(出典|Source)[ ：:]/.test(meta[0]) ? 1 : 0, 0, metaHtml[0]);
       rh += '<span class="record__meta">' + metaParts.join(' · ') + '</span>';
-      if (hasSources) rh += '<span class="record__trust ' + getTrustClass(trustNum) + '" data-trust-idx="' + rawIdx + '">' + trustNum + '%</span>';
+      if (hasSources) rh += '<span class="record__trust ' + getTrustClass(trustNum) + '" data-trust-idx="' + rawIdx + '" title="' + trustNum + '%">' + escHtml(trustWords(trustNum)) + '</span>';
       if (recDate) rh += '<span class="record__date num">' + escHtml(recDate) + '</span>';
       rh += '</header>';
     }

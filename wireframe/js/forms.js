@@ -223,7 +223,7 @@ document.addEventListener('click', function(e) {
           fill.className = 'trust__fill ' + getTrustClass(result.new_trust);
         }
         if (label) label.textContent = result.new_trust + '%';
-        else if (trustEl.classList.contains('record__trust')) { trustEl.textContent = result.new_trust + '%'; trustEl.className = 'record__trust ' + getTrustClass(result.new_trust); }
+        else if (trustEl.classList.contains('record__trust')) { trustEl.textContent = window.trustWords ? window.trustWords(result.new_trust) : result.new_trust + '%'; trustEl.title = result.new_trust + '%'; trustEl.className = 'record__trust ' + getTrustClass(result.new_trust); }
       }
     }
     btn.disabled = false;
@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261204a')
+var _translationsReady = fetch('i18n/translations.json?v=20261204b')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
