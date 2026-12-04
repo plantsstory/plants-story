@@ -1694,6 +1694,15 @@ body:has(.pwa-install-banner--visible) { padding-bottom: 64px; }
   html.app-ui body.appbar-away #toast-container { bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 640px) and (display-mode: standalone) { html.app-ui body.appbar-away .appbar { transform: none; visibility: visible; } }
+/* owner 12-01: in the home-screen app on an iPhone the bottom bar sometimes stayed halfway up the screen with the list
+   running on under it. After the keyboard closes iOS can leave the page's frame short, and bottom: 0 follows the
+   frame, not the screen. The app has no browser toolbar, so the bars are pinned to the full screen height (100lvh,
+   which the keyboard never changes) instead. In Safari itself bottom: 0 stays, so the bar keeps riding on the toolbar. */
+@supports (top: 100lvh) {
+  @media (max-width: 640px) and (display-mode: standalone) {
+    html.app-ui .appbar, body:not(.kb-open) .contribute--stepped .cstep-bar { top: 100lvh; bottom: auto; translate: 0 -100%; }
+  }
+}
 @media (prefers-reduced-motion: reduce) { html.app-ui .appbar { transition: none; } }
 /* the update notice: Japanese in the sans, 44px buttons, above the bottom bar */
 #sw-update-banner { font-family: var(--font-primary) !important; font-size: var(--fs-small) !important; letter-spacing: 0.02em !important; bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
