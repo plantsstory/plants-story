@@ -3630,7 +3630,7 @@
   function build() {
     var page = document.getElementById('page-glossary');
     if (!page || page.querySelector('.glossary-toc')) return;
-    var heads = page.querySelectorAll('.legal-page > h2');
+    var heads = page.querySelectorAll('.legal-page > h2, .glossary-body > h2'); // h2s sit inside .glossary-body since the English overlay (12-04)
     if (heads.length < 3) return;
     var items = '';
     heads.forEach(function (h, i) {

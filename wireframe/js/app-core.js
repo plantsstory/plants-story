@@ -934,7 +934,7 @@ function navigateTo(page, options, pushHistory) {
       explore: '原種の一覧、交配と系統、人物索引、産地索引、記載史年表、名前の違い、用語集。アンスリウムの由来へのすべての入口。',
       people: 'アロイド品種の記載者・採集者・作出者の索引。人物ごとに関連する品種をたどれます',
       locality: 'タイプ産地（国）ごとに原種をたどる索引。コロンビア、パナマ、ペルーなど',
-      glossary: 'sp. / aff. / cf.、記載者、タイプ産地、交配式、F1、クローン、TC など由来を読むための用語集',
+      glossary: 'sp. / aff. / cf.、記載者、タイプ産地、交配式、F1、クローン、TC など由来を読むための用語集。葉脈・葉柄・仏炎苞などアンスリウムの部位の名前も写真で解説',
       pricing: 'Aroid Origins の料金とサービス内容。閲覧も投稿も実生ノートもすべて無料で、有料の会員はありません。事業者向けの取扱店の掲載について'
     };
     if (page === 'genus' && options.genus) {
@@ -959,7 +959,10 @@ function navigateTo(page, options, pushHistory) {
         var _dt = document.getElementById(options.term);
         if (_dt) {
           var _dd = _dt.nextElementSibling;
-          updateMeta({ title: _dt.textContent.trim() + 'とは — 由来の用語集 | Aroid Origins', description: _dd ? _dd.textContent.trim().slice(0, 120) : '', path: 'glossary/' + options.term + '/' });
+          // a plant part (12-04): 「葉柄（petiole）」, not the run of English, katakana and reading
+          var _ja = _dt.querySelector('.parts-ja'), _en = _dt.querySelector('.parts-en');
+          var _term = _ja && _en ? (_ja.firstChild ? _ja.firstChild.textContent : _ja.textContent).trim() + '（' + _en.textContent.trim() + '）' : _dt.textContent.trim();
+          updateMeta({ title: _term + 'とは — 由来の用語集 | Aroid Origins', description: _dd ? _dd.textContent.trim().slice(0, 120) : '', path: 'glossary/' + options.term + '/' });
           setTimeout(function() { _dt.scrollIntoView({ block: 'start' }); _dt.classList.add('is-target'); }, 200);
           return;
         }

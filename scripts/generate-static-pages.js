@@ -298,7 +298,7 @@ async function main() {
     { dir: 'contact', title: 'お問い合わせ | Aroid Origins', description: 'Aroid Originsへのお問い合わせ・不具合報告・コンテンツ削除要請の窓口です。' },
     { dir: 'tokushoho', title: '特定商取引法に基づく表記 | Aroid Origins', description: 'Aroid Origins（運営者: 久恒 佑太）の特定商取引法に基づく表記。一般の利用者向けの有料サービスはなく、事業者向けの取扱店の掲載について記載しています。' },
     { dir: 'pricing', title: '料金とサービス内容 | Aroid Origins', description: 'Aroid Origins の料金とサービス内容。閲覧も投稿も実生ノートもすべて無料で、有料の会員はありません。運営費の出どころと、事業者向けの取扱店の掲載について。' },
-    { dir: 'glossary', title: '由来の用語集 — sp. / aff. / cf.、記載者、タイプ産地、交配式、クローン | Aroid Origins', description: 'アロイド品種の由来を読むための用語集。学名と記載、sp./aff./cf.、タイプ産地、交配式、F1、オリジナル個体、クローン、TC、流通名、信頼度 Tier の意味を解説します。' },
+    { dir: 'glossary', title: '由来の用語集 — sp. / aff. / cf.、記載者、タイプ産地、交配式、クローン | Aroid Origins', description: 'アロイド品種の由来を読むための用語集。学名と記載、sp./aff./cf.、タイプ産地、交配式、F1、オリジナル個体、クローン、TC、流通名、信頼度 Tier の意味と、葉脈・葉柄・仏炎苞などアンスリウムの部位の名前を解説します。' },
   ];
   // /ig/ in plain HTML (T157): the same plates as the app draws — recorded entries, photos first, newest first,
   // 「図版 n」 = the entry id
@@ -592,7 +592,9 @@ async function main() {
     const re = /<dt id="(g-[a-z0-9-]+)">([\s\S]*?)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g;
     let m;
     while ((m = re.exec(part))) {
-      const id = m[1], term = m[2].replace(/<[^>]+>/g, '').trim(), def = m[3].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      // a plant part (12-04): the term is 「葉柄（petiole）」, not the run of English, katakana and reading
+      const pj = m[2].match(/<span class="parts-ja">([^<]*)/), pe = m[2].match(/<span class="parts-en"[^>]*>([^<]*)/);
+      const id = m[1], term = pj && pe ? pj[1].trim() + '（' + pe[1].trim() + '）' : m[2].replace(/<[^>]+>/g, '').trim(), def = m[3].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
       const url = SITE + '/glossary/' + id + '/';
       let gh = buildStub(template, {
         title: term + 'とは — 由来の用語集 | Aroid Origins',

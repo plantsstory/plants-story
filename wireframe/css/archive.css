@@ -2951,3 +2951,31 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
   .nstrip__card[aria-hidden="true"] { display: none; }
   .nstrip--wait .nstrip__img, .nstrip__bar { animation: none; }
 }
+
+/* -- 12-04: glossary 「アンスリウムの部位の名前」 (from the Instagram post 09) and the kinds diagram --
+   Each part: hand-written number, English name, its katakana, the Japanese name with its reading, then what it is. */
+.kinds-fig, .parts-fig { margin: var(--s3) 0; }
+.kinds-fig img, .parts-fig img { display: block; width: 100%; height: auto; }
+.kinds-fig { max-width: 360px; margin-left: auto; margin-right: auto; }
+.kinds-fig figcaption, .parts-fig figcaption { margin-top: var(--s2); font-size: var(--fs-small); line-height: 1.7; color: var(--color-mid); }
+.parts-fig figcaption { font-size: 0.75rem; }
+.parts-lead { margin-bottom: var(--s3); }
+.parts-head { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; margin: var(--s5) 0 var(--s2); padding-bottom: 6px; border-bottom: 1px solid var(--color-rule); display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.parts-head__en { font-family: var(--font-heading-en); font-style: italic; font-weight: 600; font-size: 1.05rem; color: var(--color-mid); }
+.parts-fig { max-width: 320px; margin-left: auto; margin-right: auto; }
+.glossary--parts { margin: 0; }
+.glossary--parts dt { display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 6px; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--color-rule); font-size: 1rem; line-height: 1.3; }
+.glossary--parts dt:first-child { border-top: 0; padding-top: 0; }
+.glossary--parts dt > span { grid-column: 2; }
+.glossary--parts .parts-n { grid-column: 1; grid-row: 1 / span 3; font-family: "Caveat", cursive; font-weight: 700; font-size: 1.7rem; line-height: 1; color: var(--color-primary); transform: rotate(-4deg); padding-top: 2px; }
+.parts-en { font-family: var(--font-heading-en); font-weight: 700; font-size: 1.45rem; line-height: 1.1; color: var(--color-ink); }
+.parts-kana { margin-top: 3px; font-family: var(--font-primary); font-weight: 400; font-size: 0.75rem; letter-spacing: 0.12em; color: var(--color-mid); }
+.parts-ja { margin-top: 6px; font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--color-primary); }
+.parts-yomi { margin-left: 0.7em; font-family: var(--font-primary); font-weight: 400; font-size: 0.75rem; letter-spacing: 0.1em; color: var(--color-mid); }
+.glossary--parts dd { margin: 6px 0 0 calc(1.6rem + 6px); }
+.parts-note { margin: var(--s3) 0 0; padding-top: var(--s2); border-top: 2px solid var(--color-primary); display: inline-block; font-size: var(--fs-small); color: var(--color-ink); }
+.glossary--parts dt.is-target { box-shadow: none; }
+@media (min-width: 700px) {
+  .parts-group { display: grid; grid-template-columns: 250px 1fr; column-gap: var(--s4); align-items: start; }
+  .parts-fig { margin: var(--s2) 0 0; position: sticky; top: 80px; }
+}
