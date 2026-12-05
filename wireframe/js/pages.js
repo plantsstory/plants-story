@@ -92,7 +92,7 @@
       }
       // a private entry is never on a public page, also not on the person's own (that is 自分の株, board 16 C3);
       // nor an entry of a genus the site does not show yet (only Anthurium for now, 11-30)
-      var rows = (res.data || []).filter(function(r) { return !r.is_private && shownGenusName(r.genus || String(r.cultivar_name || '').split(' ')[0]); });
+      var rows = (res.data || []).filter(function(r) { return !r.is_private && (r.tags || []).indexOf('official_post') === -1 && shownGenusName(r.genus || String(r.cultivar_name || '').split(' ')[0]); });
       var countEl = document.getElementById('profile-post-count');
       if (countEl) countEl.textContent = rows.length;
       if (rows.length === 0) {
@@ -1149,12 +1149,19 @@ function recordWriterHtml(w) {
 // a story the team (運営) put up for the person who told it (12-05): 「話してくれた人: 名前 @Instagram · 許可を得て掲載 運営」.
 // The name is theirs, as written; 運営 opens the contact page, as under the team's photos
 function officialTellerHtml(a) {
-  var raw = String((a && a.teller_instagram) || '');
+  // a post the team made for its provider (12-05): the provider stands where the poster's name stands, 「投稿 名前」
+  var label = a && a.role === 'provider' ? t('record_by_name_label') : '話してくれた人:';
+  return officialCreditHtml(label, (a && a.teller) || '', (a && a.teller_instagram) || '', 'record');
+}
+// 「<label> 名前 @Instagram · 許可を得て掲載 運営」: under a 運営 record, and at the foot of an entry the team posted
+function officialCreditHtml(label, name, ig, cls) {
+  var raw = String(ig || '');
   var h = window.igHandle ? window.igHandle(raw) : (/^[A-Za-z0-9._]{1,30}$/.test(raw) ? raw : '');
-  return '<span class="record__teller"><span>話してくれた人:</span> <span data-ui-keep>' + escHtml((a && a.teller) || '') + '</span>'
+  cls = cls || 'record';
+  return '<span class="' + cls + '__teller">' + (label ? '<span>' + escHtml(label) + '</span> ' : '') + (name ? '<span data-ui-keep>' + escHtml(name) + '</span>' : '')
     + (h ? ' <a class="record__ig" href="https://www.instagram.com/' + escHtml(h) + '/" target="_blank" rel="noopener noreferrer nofollow" data-ui-keep>'
       + '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@' + escHtml(h) + '</a>' : '')
-    + '</span> · <span class="record__official"><span>許可を得て掲載</span> <a href="' + _basePath + 'contact/" class="record__official-mark" data-nav="contact">運営</a></span>';
+    + '</span>' + (name ? ' · ' : ' ') + '<span class="record__official">' + (name ? '<span>許可を得て掲載</span> ' : '') + '<a href="' + _basePath + 'contact/" class="record__official-mark" data-nav="contact">運営</a></span>';
 }
 // writers whose names are not loaded yet (someone who added a record to another person's page): fetched once, then the records are drawn again
 var _writerLookups = {};

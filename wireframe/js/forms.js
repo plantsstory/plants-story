@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261204l')
+var _translationsReady = fetch('i18n/translations.json?v=20261204m')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2604,6 +2604,11 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   function uploadToSupabase(file, cultivarName, caption, linkUrl, displayOrder, extra) {
     // photos are filed under the shown name: a seedling's ' [Seedling]' is not part of it (renderGalleryForCultivar reads it so)
     cultivarName = String(cultivarName || '').replace(' [Seedling]', '');
+    // 運営として投稿 (admin only, official-post.js): the provider is the photographer and the photo is marked 運営
+    if (window.aoOfficial && window.aoOfficial.on()) {
+      extra = window.aoOfficial.photoExtra(extra, cultivarName);
+      if (!extra) return Promise.reject(new Error('提供者の名前を入れてください'));
+    }
     var sb = getSupabase();
     if (!sb) return Promise.reject('No Supabase');
     var safeName = cultivarName.replace(/[^a-zA-Z0-9_' -]/g, '_');
@@ -2636,8 +2641,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         // who took it (after the uploader confirmed it is their own photo) and which plant it shows (board 9)
         if (extra && extra.credit) row.credit = String(extra.credit).slice(0, 80);
         if (extra && extra.specimen_kind && extra.specimen_kind !== 'unknown') row.specimen_kind = extra.specimen_kind;
+        if (extra && extra.as_official) { row.as_official = true; if (extra.credit_instagram) row.credit_instagram = extra.credit_instagram; }
         return sb.from('cultivar_images').insert(row).select().then(function(dbRes) {
           if (dbRes.error) throw dbRes.error;
+          if (extra && extra.as_official && window.aoOfficial) window.aoOfficial.photoSaved(dbRes.data[0]);
           // the photo list is read once a visit: a photo added now joins it, so the list, the new names and the
           // photo counts show it without a reload (11-15: a new entry with a photo read 「No image」)
           // the list shows a plant's first photo, and a new photo goes first (12-02)
@@ -2725,7 +2732,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     // Instagram, asked once (owner, 11-28): only when the profile has none and it was not asked before. It goes to
     // the profile and shows beside the name under each of their photos
     var igRow = document.getElementById('photo-sheet-ig-row'), igIn = document.getElementById('photo-sheet-ig');
-    if (igRow) {
+    // 運営として投稿: the photographer is the provider, so nothing is asked about the admin's own photos or Instagram
+    var asOfficial = !!(window.aoOfficial && window.aoOfficial.on());
+    if (igRow && asOfficial) { igRow.classList.add('d-none'); igIn.value = ''; }
+    else if (igRow) {
       igRow.classList.add('d-none'); igIn.value = '';
       var asked = false;
       try { asked = localStorage.getItem('ao-ig-asked') === '1'; } catch (er) {}
@@ -2764,10 +2774,17 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var me = window._currentUser || {};
     var myName = (window._profileCache && window._profileCache[me.id]) || '';   // never the Google account name (11-28)
     if (ownBox) {
-      ownBox.classList.toggle('d-none', confirmed);
+      ownBox.classList.toggle('d-none', confirmed || asOfficial);
       var nm = document.getElementById('photo-sheet-own-name'); if (nm) nm.textContent = myName || 'プロフィールの名前';
       if (own) own.checked = false;
     }
+    // 運営として投稿: the sheet says whose name goes under the photos
+    var offNote = document.getElementById('photo-sheet-official');
+    if (asOfficial && ownBox) {
+      if (!offNote) { offNote = document.createElement('p'); offNote.id = 'photo-sheet-official'; offNote.className = 'photo-sheet__own'; ownBox.parentNode.insertBefore(offNote, ownBox); }
+      offNote.textContent = window.aoOfficial.creditText ? window.aoOfficial.creditText(shown) : '';
+    } else if (offNote) offNote.remove();
+    var ownNote = document.getElementById('photo-sheet-note'); if (ownNote) ownNote.classList.toggle('d-none', asOfficial);
     if (!dlg._wired) {
       dlg._wired = true;
       if (kindBox) kindBox.addEventListener('change', notePlaceholder);

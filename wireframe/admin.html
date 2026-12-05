@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261204l">
+  <link rel="stylesheet" href="css/admin.css?v=20261204m">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -459,20 +459,29 @@
 
       <section id="sec-official-post" class="hidden">
         <h2 class="section-title">運営として載せる</h2>
-        <p class="desc-text">ほかの人が撮った写真や、持ち主から聞いた由来の話を、その人の許可をもらって運営として載せます。サイトには撮影した人・話してくれた人の名前と「許可を得て掲載 運営」が出て、はれのプロフィールには出ません。許可は「許可の記録」に残り、外してほしいと言われたらそこから外せます。</p>
-        <div class="op-form">
+        <p class="desc-text">ほかの人の植物・写真・知っていることを、その人の許可をもらって運営として載せます。サイトには提供者（撮影した人・話してくれた人）の名前と「許可を得て掲載 運営」が出て、はれのプロフィールには出ません。許可は「許可の記録」に残り、外してほしいと言われたらそこから外せます。</p>
+        <div class="op-step">
+          <span class="op-label" id="op-kind-label">載せるもの</span>
+          <div class="op-seg" role="radiogroup" aria-labelledby="op-kind-label">
+            <button type="button" role="radio" data-op-kind="post" class="on" aria-checked="true">新しく投稿</button>
+            <button type="button" role="radio" data-op-kind="photo" aria-checked="false">写真を足す</button>
+            <button type="button" role="radio" data-op-kind="origin" aria-checked="false">由来の説を足す</button>
+          </div>
+        </div>
+        <div class="op-post" data-op-only="post">
+          <p class="op-hint">サイトの投稿フォームそのままです（名前と写真 → 次へ → 由来 → 確認）。最初のページのいちばん上の「提供者」に入れた人が、投稿・写真・由来の記録の投稿者として表示されます。もうある名前には「写真を足す」「由来の説を足す」から載せてください。</p>
+          <div class="op-post__bar">
+            <button type="button" class="btn btn-secondary btn-sm" id="op-post-reload">最初から（次の投稿）</button>
+            <a class="btn btn-secondary btn-sm" id="op-post-tab" href="contribute?as=official" target="_blank" rel="noopener">新しいタブで開く</a>
+          </div>
+          <div class="op-post__frame"><iframe id="op-post-frame" title="運営として投稿（サイトの投稿フォーム）" loading="lazy"></iframe></div>
+        </div>
+        <div class="op-form" data-op-only="photo origin">
           <div class="op-step">
             <label class="op-label" for="op-name">株の名前</label>
             <input type="text" class="form-input" id="op-name" list="op-names" autocomplete="off" placeholder="名前を入れて一覧から選ぶ">
             <datalist id="op-names"></datalist>
             <p class="op-hint" id="op-name-hint"></p>
-          </div>
-          <div class="op-step">
-            <span class="op-label" id="op-kind-label">載せるもの</span>
-            <div class="op-seg" role="radiogroup" aria-labelledby="op-kind-label">
-              <button type="button" role="radio" data-op-kind="photo" class="on" aria-checked="true">写真</button>
-              <button type="button" role="radio" data-op-kind="origin" aria-checked="false">由来の説</button>
-            </div>
           </div>
           <div class="op-step" data-op-only="photo">
             <label class="op-label" for="op-files">写真（3 枚まで）<span class="op-count" id="op-photo-count"></span></label>
@@ -550,7 +559,7 @@
 
       <section id="sec-photo-permissions" class="hidden">
         <h2 class="section-title">許可の記録</h2>
-        <p class="desc-text">「運営として載せる」で載せた写真と由来の説の、許可の記録です。撮影した人・話してくれた人、許可をもらった日と方法、範囲、やり取りの画像が残ります（サイトには出ません）。外してほしいと言われたら「外してほしいと言われた」を押すと、写真や説をサイトから外して、記録に外した日とメモを残します。</p>
+        <p class="desc-text">「運営として載せる」で載せた投稿・写真・由来の説の、許可の記録です。提供者（撮影した人・話してくれた人）、許可をもらった日と方法、範囲、やり取りの画像が残ります（サイトには出ません）。外してほしいと言われたら「外してほしいと言われた」を押すと、写真や説をサイトから外して、記録に外した日とメモを残します。</p>
         <div class="toolbar flex-wrap gap-xs">
           <select class="form-input" id="pp-filter" style="max-width:200px;">
             <option value="live">掲載中</option>
@@ -558,7 +567,8 @@
             <option value="all">すべて</option>
           </select>
           <select class="form-input" id="pp-kind" style="max-width:200px;">
-            <option value="">写真と由来の説</option>
+            <option value="">すべての種類</option>
+            <option value="post">投稿</option>
             <option value="photo">写真</option>
             <option value="origin">由来の説</option>
           </select>
@@ -3721,9 +3731,9 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 <script src="js/admin-poster.js?v=20261204j"></script>
 <script src="js/admin-cases.js?v=20261201g"></script>
 <script src="js/admin-photo-owners.js?v=20261128b"></script>
-<script src="js/admin-permissions.js?v=20261204l"></script>
-<script src="js/admin-official.js?v=20261204l"></script>
+<script src="js/admin-permissions.js?v=20261204m"></script>
+<script src="js/admin-official.js?v=20261204m"></script>
 <script src="js/admin-groups.js?v=20261204l"></script>
-<script src="js/admin-record-edit.js?v=20261204l"></script>
+<script src="js/admin-record-edit.js?v=20261204m"></script>
 </body>
 </html>

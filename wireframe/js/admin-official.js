@@ -1,6 +1,8 @@
 /* Admin: 運営として載せる (2026-12-05, Yuta: 「運営が載せる時はadminから載せる仕組みに」「adminで専用で作る」,
    「今の普通のページの写真追加時のやつは廃止です。運営はadminからできるように」).
    One page for everything the team (運営) puts up for someone else, with their permission:
+     新しく投稿 a new entry, through the site's own posting form in a frame (official-post.js): the 提供者 entered
+              there stands where the poster's name stands (records, photos, the entry's foot). 12-05.
      写真     a photo someone took. The site shows 「写真: 撮影した人 @Instagram · 許可を得て掲載 [運営]」 under it.
      由来の説 a story an owner told. It becomes one record (説) like anyone's, and the site shows
               「話してくれた人: 名前 @Instagram · 許可を得て掲載 [運営]」 where a writer's name stands.
@@ -13,7 +15,7 @@
   'use strict';
   var FRAME_W = 1500, FRAME_H = 2000;   // the site's photo frame, 3 wide to 4 tall (forms.js makeFramer)
   var MAX_PHOTOS = 3;
-  var state = { kind: 'photo', entry: null, photos: [] };   // photos: [{ file, img, fit: 'cover' | 'contain' }]
+  var state = { kind: 'post', entry: null, photos: [] };   // photos: [{ file, img, fit: 'cover' | 'contain' }]
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return escapeHtml(s == null ? '' : String(s)); }
@@ -62,17 +64,28 @@
 
   // ---------- what to put up ----------
   function setKind(k) {
-    state.kind = k === 'origin' ? 'origin' : 'photo';
+    state.kind = k === 'origin' ? 'origin' : k === 'photo' ? 'photo' : 'post';
     document.querySelectorAll('[data-op-kind]').forEach(function (b) {
       var on = b.getAttribute('data-op-kind') === state.kind;
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    document.querySelectorAll('[data-op-only]').forEach(function (el) { el.classList.toggle('d-none', el.getAttribute('data-op-only') !== state.kind); });
+    document.querySelectorAll('[data-op-only]').forEach(function (el) { el.classList.toggle('d-none', el.getAttribute('data-op-only').split(' ').indexOf(state.kind) === -1); });
+    if (state.kind === 'post') { openPostFrame(false); return; }
     var who = state.kind === 'photo' ? '撮影した人' : '話してくれた人';
     $('op-who-label').textContent = who + 'の名前';
     $('op-ig-label').textContent = who + 'の Instagram（任意）';
     $('op-send').textContent = state.kind === 'photo' ? '写真を運営として載せる' : '由来の説を運営として載せる';
     preview();
+  }
+
+  // ---------- 新しく投稿: the site's own posting form, in a phone-wide frame (official-post.js adds 提供者) ----------
+  // 12-05, Yuta: 「adminで同じような仕組みの投稿+写真提供者を入力する欄があるようにして。そこに入力したのが投稿者代わりになるように」
+  function openPostFrame(again) {
+    var fr = $('op-post-frame');
+    if (!fr) return;
+    if (fr.getAttribute('src') && !again) return;
+    // /contribute has no file of its own: the site's 404 page hands it to the app (as for any visitor)
+    fr.setAttribute('src', new URL('contribute', location.href).href);
   }
 
   // ---------- photos, framed 3:4 as the site shows them ----------
@@ -288,7 +301,8 @@
     if (f) { var p = state.photos[+f.getAttribute('data-i')]; if (p) { p.fit = f.getAttribute('data-op-fit'); drawPlates(); } return; }
     var d = t.closest('[data-op-drop]');
     if (d) { var q = state.photos.splice(+d.getAttribute('data-op-drop'), 1)[0]; if (q) { try { URL.revokeObjectURL(q.img.src); } catch (x) {} } drawPlates(); return; }
-    if (t.closest('#op-send')) { send(t.closest('#op-send')); }
+    if (t.closest('#op-send')) { send(t.closest('#op-send')); return; }
+    if (t.closest('#op-post-reload')) { var fr = $('op-post-frame'); if (fr) { fr.removeAttribute('src'); openPostFrame(true); } }
   });
   document.addEventListener('input', function (ev) {
     var id = ev.target && ev.target.id;

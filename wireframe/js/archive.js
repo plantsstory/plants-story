@@ -2041,9 +2041,26 @@
     var parts = [];
     if (d.createdAt) parts.push(esc(T('colophon_recorded')) + ' ' + esc(fmtDate(d.createdAt)));
     if (entry._updatedAt && fmtDate(entry._updatedAt) !== fmtDate(d.createdAt || '')) parts.push(esc(T('colophon_updated')) + ' ' + esc(fmtDate(entry._updatedAt)));
-    if (entry._posterName && entry._userId) parts.push(esc(T('colophon_poster')) + ' <a href="' + esc(base + 'profile/' + entry._userId) + '" data-nav="profile" data-userid="' + esc(entry._userId) + '">' + esc(entry._posterName) + '</a>');
+    // an entry the team posted for its provider (12-05): the provider stands where the poster's name stands
+    var official = isOfficialPost(entry);
+    if (official && entry._officialPoster && typeof officialCreditHtml === 'function') parts.push(officialCreditHtml(T('colophon_poster'), entry._officialPoster.name || '', entry._officialPoster.instagram || '', 'record'));
+    else if (!official && entry._posterName && entry._userId) parts.push(esc(T('colophon_poster')) + ' <a href="' + esc(base + 'profile/' + entry._userId) + '" data-nav="profile" data-userid="' + esc(entry._userId) + '">' + esc(entry._posterName) + '</a>');
     el.innerHTML = parts.join('<span class="detail-colophon__sep">·</span>');
+    el._aoEntry = entry;
+    if (official && !entry._officialPoster && entry._id && !entry._officialAsked && window._supabaseClient) {
+      entry._officialAsked = true;
+      window._supabaseClient.rpc('get_official_poster', { p_cultivar_id: entry._id }).then(function (r) {
+        // no permission row (or the SQL not run yet): 運営 alone, never the admin's own name
+        entry._officialPoster = (r && !r.error && r.data) || { official: true };
+        if (el._aoEntry === entry) renderColophonLine(d, entry);
+      }, function () { entry._officialPoster = { official: true }; if (el._aoEntry === entry) renderColophonLine(d, entry); });
+    }
   }
+  function isOfficialPost(entry) {
+    if ((entry._tags || []).indexOf('official_post') !== -1) return true;
+    return (entry.origins || []).some(function (o) { return o && o.author && o.author.official && o.author.role === 'provider'; });
+  }
+  window.aoIsOfficialPost = isOfficialPost;
   /* record gate on the detail page: a sheet naming what is missing, and noindex until it is recorded */
   function renderGateNote(d) {
     var el = document.getElementById('record-gate');
@@ -4259,16 +4276,17 @@
       sbc.from('cultivars').select('id, genus, cultivar_name, type, created_at, origins, tags, is_private')
         .eq('user_id', meId).order('created_at', { ascending: false }).limit(200),
       // the names the person put photos on, also when someone else recorded the name (T199 B14)
-      sbc.from('cultivar_images').select('cultivar_name, created_at').eq('user_id', meId).order('created_at', { ascending: false }).limit(300)
+      sbc.from('cultivar_images').select('cultivar_name, created_at, as_official').eq('user_id', meId).order('created_at', { ascending: false }).limit(300)
     ]).then(function (both) {
         var res = both[0], mine = both[1];
         if (res.error) { grid.innerHTML = '<p class="error-text">読み込めませんでした。もう一度開いてください</p>'; return; }
-        var rows = res.data || [];
+        var rows = (res.data || []).filter(function (r) { return (r.tags || []).indexOf('official_post') === -1; });
         var have = {};
         rows.forEach(function (r) { have[String(r.cultivar_name || '').replace(' [Seedling]', '')] = 1; });
         ((mine && mine.data) || []).forEach(function (i) {
           var n = i.cultivar_name, c = (typeof cultivarData !== 'undefined') && cultivarData[n];
-          if (!n || have[n] || !c) return;
+          // a photo the team put up for its photographer is not the admin's own plant (12-05)
+          if (!n || have[n] || !c || i.as_official === true) return;
           have[n] = 1;
           rows.push({ id: c._id, genus: n.split(' ')[0], cultivar_name: n, type: c._type || 'species', created_at: i.created_at, origins: c.origins || [], tags: c._tags || [], is_private: false, _photoOnly: true });
         });
@@ -4406,7 +4424,8 @@
     var sbc = window._supabaseClient;
     if (!sbc || !window.entryLine || !window._describeEntry) return;
     sbc.from('cultivars').select('id, cultivar_name, type, origins, tags').eq('user_id', MINE_EXAMPLE_USER).eq('is_private', false).limit(100).then(function (res) {
-      var rows = (res && res.data) || [];
+      // an entry the team posted for someone else (official_post, 12-05) is not this person's plant
+      var rows = ((res && res.data) || []).filter(function (r) { return (r.tags || []).indexOf('official_post') === -1; });
       if (!rows.length) return;
       var shown = function (n) { return String(n || '').replace(' [Seedling]', ''); };
       return sbc.from('cultivar_images').select('cultivar_name, storage_path, created_at').in('cultivar_name', rows.map(function (r) { return shown(r.cultivar_name); })).order('created_at', { ascending: false }).then(function (ir) {

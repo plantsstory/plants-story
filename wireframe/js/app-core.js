@@ -427,6 +427,11 @@ psExport('guardSubmit', guardSubmit);
   // Check URL parameter first (more reliable on hard refresh), then sessionStorage
   var params = new URLSearchParams(location.search);
   var redirectPath = params.get('spa_path') || sessionStorage.getItem('spa_redirect_path');
+  // 運営として投稿 (admin only, official-post.js): /contribute?as=official opens the form in that mode for this tab
+  if (params.get('as') === 'official' || (redirectPath && /[?&]as=official(?:&|$)/.test(redirectPath))) {
+    try { sessionStorage.setItem('ao-as-official', '1'); } catch (e) {}
+    if (redirectPath) redirectPath = redirectPath.replace(/\?.*$/, '');
+  }
   if (redirectPath && isValidInternalPath(redirectPath)) {
     sessionStorage.removeItem('spa_redirect_path');
     history.replaceState(null, '', redirectPath);

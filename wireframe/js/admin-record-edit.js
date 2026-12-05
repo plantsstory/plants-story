@@ -247,6 +247,7 @@
     if (o.source_type === 'ipni_powo') return 'IPNI / Kew';
     if (o.author && o.author.isAI) return 'AI';
     var a = o.author || {};
+    if (a.official && a.role === 'provider') return '運営として投稿（提供者: ' + (a.teller || '') + (a.teller_instagram ? ' @' + a.teller_instagram : '') + '）';
     if (a.official) return '運営（話してくれた人: ' + (a.teller || '') + (a.teller_instagram ? ' @' + a.teller_instagram : '') + '）';
     var n = a.user_id && window.peopleNames && window.peopleNames[a.user_id];
     return '投稿: ' + (n || (a.name && a.name !== 'User' ? a.name : '投稿者'));

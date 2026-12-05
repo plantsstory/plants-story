@@ -1758,6 +1758,7 @@ html.app-ui .mobile-nav [data-i18n="nav_contribute_mobile"] { display: none !imp
 .photo-sheet__kind { border: 0; padding: 0; margin: var(--s3) 0 0; }
 .photo-sheet__kind .form-radio { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); }
 .photo-sheet__own { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--fs-small); margin: var(--s3) 0 0; min-height: var(--tap); }
+.photo-sheet__own.d-none { display: none; }
 .photo-sheet__own input { margin-top: 4px; accent-color: var(--color-ink); }
 #photo-sheet input[type=radio] { accent-color: var(--color-ink); }
 

@@ -2,7 +2,7 @@
 var CACHE_VERSION = 'aroid-origins-v247';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261204l';
+var ASSET_VERSION = '20261204m';
 var OFFLINE_PAGE = './offline.html';
 // the site's top address ('/' on the custom domain), where index.html is the app shell
 var ROOT_PATH = new URL('./', self.location).pathname;
@@ -25,6 +25,7 @@ var STATIC_ASSETS = [
   './js/sp-ask.js?v=' + ASSET_VERSION,
   './js/named.js?v=' + ASSET_VERSION,
   './js/photo-pick.js?v=' + ASSET_VERSION,
+  './js/official-post.js?v=' + ASSET_VERSION,
   './js/gtag-init.js?v=' + ASSET_VERSION,
   './js/sw-register.js?v=' + ASSET_VERSION,
   './css/variables.css?v=' + ASSET_VERSION,
