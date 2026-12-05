@@ -617,8 +617,8 @@
     "en": "The following activities are prohibited. If they occur, the team may remove posts or suspend the account:"
   },
   "terms_10_list": {
-    "jp": "虚偽または誤解を招く植物情報の投稿\n他者の著作権を侵害する画像のアップロード\n投稿者の許可のない写真の転載・再利用\n投票の不正操作\n許可のないスクレイピングや自動アクセス\n本サービスの正常な運営を妨害する行為\n他のユーザーや組織のなりすまし",
-    "en": "Submitting false or misleading plant information\nUploading copyrighted images without permission\nReposting or reusing photos without the poster's permission\nVote manipulation\nUnauthorized scraping or automated access\nActivities that disrupt normal service operation\nImpersonating other users or organizations"
+    "jp": "虚偽または誤解を招く植物情報の投稿\n他者の著作権を侵害する画像のアップロード\n撮影した人の許可のない写真の転載・再利用\n投票の不正操作\n許可のないスクレイピングや自動アクセス\n本サービスの正常な運営を妨害する行為\n他のユーザーや組織のなりすまし",
+    "en": "Submitting false or misleading plant information\nUploading copyrighted images without permission\nReposting or reusing photos without the permission of the person who took them\nVote manipulation\nUnauthorized scraping or automated access\nActivities that disrupt normal service operation\nImpersonating other users or organizations"
   },
   "terms_11_title": {
     "jp": "第11条 サービスの変更・停止",
@@ -2701,8 +2701,8 @@
     "en": "Photos wanted"
   },
   "footer_copy": {
-    "jp": "© 2026 Aroid Origins. 写真の著作権は撮影した各投稿者にあります。無断転載禁止。",
-    "en": "© 2026 Aroid Origins. Photos © their respective posters. Do not repost without permission."
+    "jp": "© 2026 Aroid Origins. 写真の著作権は撮影した人にあります。無断転載禁止。",
+    "en": "© 2026 Aroid Origins. Photos © the people who took them. Do not repost without permission."
   },
   "sp_nameless": {
     "jp": "名前なし（sp. 表記で買った株）",
