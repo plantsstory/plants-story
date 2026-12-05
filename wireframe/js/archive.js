@@ -3744,6 +3744,23 @@
     var typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !/^(checkbox|radio|button|submit|file|range)$/.test(a.type || '');
     document.body.classList.toggle('kb-open', !!typing && (!vv || (vv.scale < 1.05 && (window.innerHeight - vv.height) > 150)));
   }
+  // owner 12-05: in the home-screen app the bars are pinned to the app's own full height, measured here.
+  // 100lvh ran taller than the screen on an iPhone (it counts the status bar), so the bar sank and looked cut short.
+  // The keyboard can leave innerHeight short after it closes, so the tallest height seen for each orientation is kept.
+  var appH = {};
+  function appHeight() {
+    if (!window.matchMedia || !window.matchMedia('(display-mode: standalone)').matches) return;
+    if (document.body.classList.contains('kb-open')) return;
+    var key = window.innerWidth > window.innerHeight ? 'l' : 'p', h = window.innerHeight;
+    if (!(h > 0)) return;
+    if (!appH[key] || h > appH[key]) appH[key] = h;
+    var root = document.documentElement;
+    root.style.setProperty('--app-h', appH[key] + 'px');
+    root.classList.add('app-h');
+  }
+  appHeight();
+  window.addEventListener('resize', appHeight);
+  window.addEventListener('orientationchange', function () { setTimeout(appHeight, 300); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', kb);
   document.addEventListener('focusin', kb);
   document.addEventListener('focusout', function () { setTimeout(kb, 120); });
