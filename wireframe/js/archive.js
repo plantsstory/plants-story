@@ -3682,7 +3682,7 @@
     });
     document.body.classList.toggle('appbar-hidden', pageId === 'contribute' && !!$('page-contribute') && $('page-contribute').classList.contains('contribute--stepped'));
   }
-  document.addEventListener('ao:page', function (e) { document.body.classList.remove('appbar-away'); markBar(e.detail); if (e.detail === 'contribute') setTimeout(stepperInit, 0); });
+  document.addEventListener('ao:page', function (e) { markBar(e.detail); if (e.detail === 'contribute') setTimeout(stepperInit, 0); });
   var post = $('appbar-post');
   if (post) post.addEventListener('click', function () {
     if (typeof gtag === 'function') gtag('event', 'appbar_click', { item: 'post' });
@@ -3735,7 +3735,6 @@
   if (nav && window.MutationObserver) new MutationObserver(function () {
     var isOpen = nav.classList.contains('open');
     document.body.classList.toggle('menu-open', isOpen);
-    if (isOpen) document.body.classList.remove('appbar-away');
     if (more) more.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
   }).observe(nav, { attributes: true, attributeFilter: ['class'] });
   // the bar steps aside while the keyboard is up
@@ -3764,17 +3763,7 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', kb);
   document.addEventListener('focusin', kb);
   document.addEventListener('focusout', function () { setTimeout(kb, 120); });
-  // H1: like Safari's own toolbar, the bar slides away while scrolling down and comes back on the way up
-  // or at the end of the page (always shown when opened from the home screen)
-  var lastY = window.scrollY, standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-  window.addEventListener('scroll', function () {
-    if (!on() || standalone) return;
-    var y = window.scrollY, dy = y - lastY;
-    if (Math.abs(dy) < 8) return;
-    var atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 40;
-    document.body.classList.toggle('appbar-away', dy > 0 && y > 120 && !atEnd);
-    lastY = y;
-  }, { passive: true });
+  // owner 12-05: the bar stays on screen while scrolling (it used to slide away on the way down, like Safari's toolbar)
 
   // ---- 「＋投稿」 sheet on a plant page ----
   // three choices on every page (board 9 D3); on a plant page photo and seedling belong to that plant

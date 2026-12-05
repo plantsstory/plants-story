@@ -1688,12 +1688,9 @@ body:has(.pwa-install-banner--visible) { padding-bottom: 64px; }
   html.app-ui body.appbar-hidden { padding-bottom: 0; }
   /* 6: while typing, the step bar sits under the form instead of over the field */
   html.app-ui body.kb-open .contribute--stepped .cstep-bar { position: static; padding-bottom: var(--s2); }
-  /* H1: the bar slides away while scrolling down (Safari's toolbar does the same), back on the way up */
-  html.app-ui .appbar { padding-bottom: max(env(safe-area-inset-bottom), var(--s2)); transition: transform 200ms ease, visibility 200ms; }
-  html.app-ui body.appbar-away .appbar { transform: translateY(100%); visibility: hidden; }
-  html.app-ui body.appbar-away #toast-container { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  /* owner 12-05: the bar always stays on screen (it no longer slides away while scrolling) */
+  html.app-ui .appbar { padding-bottom: max(env(safe-area-inset-bottom), var(--s2)); }
 }
-@media (max-width: 640px) and (display-mode: standalone) { html.app-ui body.appbar-away .appbar { transform: none; visibility: visible; } }
 /* owner 12-01: in the home-screen app on an iPhone the bottom bar sometimes stayed halfway up the screen with the list
    running on under it. After the keyboard closes iOS can leave the page's frame short, and bottom: 0 follows the
    frame, not the screen. The app has no browser toolbar, so the bars are pinned to the app's full height instead.
@@ -1703,12 +1700,11 @@ body:has(.pwa-install-banner--visible) { padding-bottom: 64px; }
 @media (max-width: 640px) and (display-mode: standalone) {
   html.app-h.app-ui .appbar, html.app-h body:not(.kb-open) .contribute--stepped .cstep-bar { top: var(--app-h); bottom: auto; translate: 0 -100%; }
 }
-@media (prefers-reduced-motion: reduce) { html.app-ui .appbar { transition: none; } }
 /* the update notice: Japanese in the sans, 44px buttons, above the bottom bar */
 #sw-update-banner { font-family: var(--font-primary) !important; font-size: var(--fs-small) !important; letter-spacing: 0.02em !important; bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
 #sw-update-banner button { min-height: var(--tap); min-width: var(--tap); }
 @media (max-width: 640px) {
-  html.app-ui body:not(.appbar-away):not(.appbar-hidden) #sw-update-banner { bottom: calc(53px + 12px + env(safe-area-inset-bottom)) !important; }
+  html.app-ui body:not(.appbar-hidden) #sw-update-banner { bottom: calc(53px + 12px + env(safe-area-inset-bottom)) !important; }
 }
 
 /* -- board 9 deploy B (T114): R1–R8 and the six visual changes -- */
