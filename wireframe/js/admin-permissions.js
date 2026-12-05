@@ -6,7 +6,7 @@
    photographer asks to take it down, 「外してほしいと言われた」 deletes the photo (row and file, as 写真 → 削除 does)
    and keeps the record with the day and a note. Nothing here is shown on the site.
    The SQL is supabase/migrations/20261205120000_official_photos.sql.
-   Since 12-05 (20261204m) a whole post can be made as 運営 too (「運営として載せる → 新しく投稿」, official-post.js):
+   Since 12-05 (20261204n) a whole post can be made as 運営 too (「運営として載せる → 新しく投稿」, official-post.js):
    its record has kind 'post' (the provider and the entry), and the photos that came with it point to it (post_id).
    The post's card shows them together, and 「外してほしいと言われた」 takes down the provider's records
    (revoke_official_post) and those photos at once. SQL: 20261205140000_official_posts.sql.

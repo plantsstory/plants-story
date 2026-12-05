@@ -24,9 +24,8 @@
   try { tabOn = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
   if (!embedded && !tabOn) { window.aoOfficial = { on: function () { return false; }, photoExtra: function (x) { return x; }, photoSaved: function () {} }; return; }
 
+  // the look (and the card) only for a signed-in admin: anyone else who opens ?as=official sees the plain form
   var root = document.documentElement;
-  if (embedded) root.classList.add('ao-embed');
-  root.classList.add('ao-official');
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -47,6 +46,7 @@
   css.textContent = [
     'html.ao-embed .site-header, html.ao-embed .appbar, html.ao-embed .site-footer, html.ao-embed footer, html.ao-embed .bottom-nav, html.ao-embed #ao-install, html.ao-embed .cookie-banner { display: none !important; }',
     'html.ao-embed body { padding-top: 0 !important; }',
+    '.aop-banner[hidden], .aop-card[hidden] { display: none !important; }',
     'html.ao-official #page-contribute input[name="cultivar-type"][value="seedling"], html.ao-official #page-contribute [data-type-other="seedling"] { display: none !important; }',
     'html.ao-official #page-contribute label:has(> input[name="cultivar-type"][value="seedling"]) { display: none !important; }',
     'html.ao-official #page-contribute .contribute-note, html.ao-official #login-benefits-card { display: none !important; }',
@@ -139,7 +139,15 @@
     refresh();
     return true;
   }
-  (function wait(n) { if (!build() && n < 60) setTimeout(function () { wait(n + 1); }, 250); })(0);
+  function sync() {
+    var admin = isAdmin();
+    root.classList.toggle('ao-official', admin);
+    root.classList.toggle('ao-embed', admin && embedded);
+    if (admin) build();
+    ['aop-banner', 'aop-card'].forEach(function (id) { var el = $(id); if (el) el.hidden = !admin; });
+  }
+  sync();
+  setInterval(sync, 600);
 
   // ---------- the post: the provider stands in for the poster ----------
   // ctx: the provider as they were when the entry was recorded, so its photos (sent a moment later from the photo
