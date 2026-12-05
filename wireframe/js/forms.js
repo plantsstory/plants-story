@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261204h')
+var _translationsReady = fetch('i18n/translations.json?v=20261204i')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -756,8 +756,9 @@ document.addEventListener('click', function(e) {
         if (photoPath && _sb && preview) {
           var url = _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl;
           preview.innerHTML = '<div class="photo-preview">' +
-            '<img src="' + url + '" class="photo-preview__img" title="クリックで写真を変更">' +
-            '<button class="parent-photo-remove photo-preview__remove">&times;</button>' +
+            '<img src="' + url + '" class="photo-preview__img" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
+            '<span class="photo-tap-hint" aria-hidden="true">タップで変更</span>' +
+            '<button type="button" class="parent-photo-remove photo-preview__remove" aria-label="この写真を外す">&times;</button>' +
             '</div>';
           if (uploadArea) uploadArea.style.display = 'none';
           // Click image to replace
@@ -816,7 +817,7 @@ document.addEventListener('click', function(e) {
               item.innerHTML =
                 '<div class="upload-preview__img-wrap">' +
                   '<img class="upload-preview__img" src="' + url + '" title="登録済み画像">' +
-                  '<button class="upload-preview__remove" data-image-id="' + img.id + '" data-storage-path="' + img.storage_path + '" data-idx="' + idx + '">&times;</button>' +
+                  '<button type="button" class="upload-preview__remove" data-image-id="' + img.id + '" data-storage-path="' + img.storage_path + '" data-idx="' + idx + '" aria-label="この写真を削除">&times;</button>' +
                 '</div>' +
                 '<div class="upload-preview__meta">' +
                   '<input type="text" placeholder="補足（日付等）" data-image-id="' + img.id + '" data-field="caption" value="' + escHtml(img.caption || '') + '">' +
@@ -1470,8 +1471,9 @@ document.addEventListener('click', function(e) {
       var reader = new FileReader();
       reader.onload = function(e) {
         preview.innerHTML = '<div class="photo-preview">' +
-          '<img src="' + e.target.result + '" class="photo-preview__img" title="クリックで画像を変更">' +
-          '<button class="parent-photo-remove photo-preview__remove">&times;</button>' +
+          '<img src="' + e.target.result + '" class="photo-preview__img" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
+          '<span class="photo-tap-hint" aria-hidden="true">タップで変更</span>' +
+          '<button type="button" class="parent-photo-remove photo-preview__remove" aria-label="この写真を外す">&times;</button>' +
           '</div>';
         uploadArea.style.display = 'none';
         // Click image to re-select
@@ -3556,7 +3558,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           leftBtn.className = 'upload-preview__move-btn';
           leftBtn.setAttribute('data-pos', pos);
           leftBtn.setAttribute('data-dir', 'left');
+          leftBtn.type = 'button';
           leftBtn.title = '左へ移動';
+          leftBtn.setAttribute('aria-label', '左へ移動');
           leftBtn.innerHTML = '&#9664;';
           moveDiv.appendChild(leftBtn);
         }
@@ -3565,7 +3569,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           rightBtn.className = 'upload-preview__move-btn';
           rightBtn.setAttribute('data-pos', pos);
           rightBtn.setAttribute('data-dir', 'right');
+          rightBtn.type = 'button';
           rightBtn.title = '右へ移動';
+          rightBtn.setAttribute('aria-label', '右へ移動');
           rightBtn.innerHTML = '&#9654;';
           moveDiv.appendChild(rightBtn);
         }
@@ -3663,8 +3669,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         }
         item.innerHTML =
           '<div class="upload-preview__img-wrap">' +
-            '<img class="upload-preview__img" src="' + src + '" data-idx="' + i + '" title="クリックで画像を変更">' +
-            '<button class="upload-preview__remove" data-idx="' + i + '">&times;</button>' +
+            '<img class="upload-preview__img" src="' + src + '" data-idx="' + i + '" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
+            '<span class="photo-tap-hint" aria-hidden="true">タップで変更</span>' +
+            '<button type="button" class="upload-preview__remove" data-idx="' + i + '" aria-label="この写真を外す">&times;</button>' +
           '</div>' +
           '<div class="upload-preview__meta">' +
             captionHtml +

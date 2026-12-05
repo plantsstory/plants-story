@@ -1943,6 +1943,11 @@
     try { sessionStorage.removeItem('just_recorded'); } catch (e) {}
     drawShareBand(el, d, 'record');
   }
+  // 12-05: count taps on the Instagram links (plant page end, the bands after posting)
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest && ev.target.closest('[data-ig-follow]');
+    if (a && typeof gtag === 'function') gtag('event', 'ig_follow_click', { source: a.getAttribute('data-ig-follow') });
+  });
   // after a photo is sent: the same band, shorter (board 15 B15)
   document.addEventListener('ao:photo-sent', function (e) {
     var el = document.getElementById('share-band'), d = _labelEntry || (window._labelLast && window._labelLast.d);
@@ -1952,6 +1957,8 @@
   });
   function drawShareBand(el, d, kind) {
     var text = window.shareTextFor(d);
+    // 12-05: the Instagram account under both bands (after a record, after a photo)
+    var IG_FOLLOW_BAND = '<p class="ig-follow ig-follow--band"><a class="ig-follow__link" href="https://www.instagram.com/aroidorigins/" target="_blank" rel="noopener" data-ig-follow="band-' + kind + '"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"17.5\" cy=\"6.5\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/></svg><span>Instagramでフォロー</span></a><span class="ig-follow__note">植物の由来を1株ずつ紹介しています</span></p>';
     if (kind === 'photo') {
       var nPh = document.querySelectorAll('#page-cultivar #gallery-carousel .gallery__item[data-user-upload]').length;
       var left = siteCounts().wanted;
@@ -1964,7 +1971,8 @@
         + '<p class="share-band__actions">'
         + '<button type="button" class="share-band__btn share-band__btn--main" id="share-band-share">共有</button>'
         + '<a class="share-band__btn" href="' + esc(base + 'mypost') + '" data-nav="mypost">自分の株を見る</a>'
-        + '<button type="button" class="share-band__close" id="share-band-close" aria-label="閉じる">×</button></p>';
+        + '<button type="button" class="share-band__close" id="share-band-close" aria-label="閉じる">×</button></p>'
+        + IG_FOLLOW_BAND;
       el.classList.remove('d-none');
       var trackP = function (ch) { if (typeof gtag === 'function') gtag('event', 'share_click', { cultivar: d.displayName, channel: ch, source: 'photo' }); };
       document.getElementById('share-band-share').addEventListener('click', function () {
@@ -1984,7 +1992,8 @@
       + (d.type === 'seedling' ? '' : '<button type="button" class="share-band__btn" id="share-band-record">記録を追加</button>')
       + '<a class="share-band__btn" href="' + esc(base + 'mypost') + '" data-nav="mypost">自分の株を見る</a>'
       + '<button type="button" class="share-band__close" id="share-band-close" aria-label="閉じる">×</button></p>'
-      + '<p class="share-band__note">共有したときのカード画像は、30 分ほどで用意されます。</p>';
+      + '<p class="share-band__note">共有したときのカード画像は、30 分ほどで用意されます。</p>'
+      + IG_FOLLOW_BAND;
     // after the third seedling or later: the allowance left and the members' notice, one line (board 9 D9)
     if (d.type === 'seedling' && window._currentUser && typeof cultivarData !== 'undefined') {
       var mine = Object.keys(cultivarData).filter(function (k) { var e = cultivarData[k]; return e && e._type === 'seedling' && e._userId === window._currentUser.id && / \[Seedling\]$/.test(k); }).length;

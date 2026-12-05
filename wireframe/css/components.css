@@ -1477,6 +1477,45 @@ a.genus-card:focus-visible {
   background: var(--color-danger);
 }
 
+/* 12-05: a bigger × for fingers (32px drawn, about 44px to tap), and 「タップで変更」 shown on every screen
+   (the title tooltip only shows on a PC) */
+.upload-preview__remove {
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  line-height: 1;
+}
+.upload-preview__remove::before,
+.photo-preview__remove::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.photo-tap-hint {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.5;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.photo-preview .photo-tap-hint {
+  position: static;
+  display: block;
+  margin-top: 2px;
+  padding: 0;
+  background: none;
+  color: var(--color-gray);
+  text-align: center;
+}
+
 .upload-preview__move {
   position: absolute;
   bottom: 4px;
