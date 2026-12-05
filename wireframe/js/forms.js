@@ -344,7 +344,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261204k')
+var _translationsReady = fetch('i18n/translations.json?v=20261204l')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2636,25 +2636,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         // who took it (after the uploader confirmed it is their own photo) and which plant it shows (board 9)
         if (extra && extra.credit) row.credit = String(extra.credit).slice(0, 80);
         if (extra && extra.specimen_kind && extra.specimen_kind !== 'unknown') row.specimen_kind = extra.specimen_kind;
-        // 運営として載せる (admins, 12-05): the photographer's Instagram goes with the mark; the table lets only an admin set them
-        if (extra && extra.as_official) {
-          row.as_official = true;
-          if (extra.credit_instagram) row.credit_instagram = extra.credit_instagram;
-        }
         return sb.from('cultivar_images').insert(row).select().then(function(dbRes) {
           if (dbRes.error) throw dbRes.error;
-          // the permission behind it, kept for the admin (photo_permissions): a failure here leaves the photo up and says so
-          if (extra && extra.as_official && extra.permission && dbRes.data && dbRes.data[0]) {
-            var pm = extra.permission, im = dbRes.data[0];
-            sb.from('photo_permissions').insert({
-              image_id: im.id, cultivar_name: im.cultivar_name, storage_path: im.storage_path,
-              photographer: row.credit || '', photographer_instagram: row.credit_instagram || null,
-              granted_on: pm.granted_on || null, granted_via: pm.granted_via || null, scope: pm.scope || null,
-              evidence_path: pm.evidence_path || null
-            }).then(function(r) {
-              if (r.error) showToast('写真は載りましたが、許可の記録を残せませんでした。管理画面の「掲載許可」から足してください', true, { sticky: true });
-            });
-          }
           // the photo list is read once a visit: a photo added now joins it, so the list, the new names and the
           // photo counts show it without a reload (11-15: a new entry with a photo read 「No image」)
           // the list shows a plant's first photo, and a new photo goes first (12-02)
@@ -2711,15 +2694,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       r.onerror = function() { resolve(''); };
       r.readAsArrayBuffer(file.slice(0, 256 * 1024));
     });
-  }
-  // the sheet as 運営 (admins): the own-photo check and the profile's Instagram question are hidden by the class
-  function officialMode(dlg, on) {
-    dlg.classList.toggle('photo-sheet--official', !!on);
-    var f = document.getElementById('photo-sheet-official-fields'); if (f) f.classList.toggle('d-none', !on);
-    var n = document.getElementById('photo-sheet-note');
-    if (n) n.textContent = on ? '撮影した人から掲載の許可をもらった写真だけを載せてください。外してほしいと言われたら、管理画面の「掲載許可」から外せます。'
-      : '自分で撮った写真だけを載せてください。載せた写真はあとから自分で消せます。';
-    if (on) { var g = document.getElementById('photo-sheet-granted-on'); if (g && !g.value) { var d = new Date(Date.now() + 9 * 3600 * 1000); g.value = d.toISOString().slice(0, 10); } }
   }
   var _sheetFiles = [], _sheetName = '';
   window.openPhotoSheet = function(cultivarName, files) {
@@ -2794,26 +2768,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       var nm = document.getElementById('photo-sheet-own-name'); if (nm) nm.textContent = myName || 'プロフィールの名前';
       if (own) own.checked = false;
     }
-    // 運営として載せる (Yuta, 12-05): admins only. Off each time the sheet opens; on, it asks who took the photo and how
-    // the permission was given, and the own-photo check and the profile's Instagram question step aside
-    var offBox = document.getElementById('photo-sheet-official'), offChk = document.getElementById('photo-sheet-as-official');
-    if (offBox) {
-      offBox.classList.toggle('d-none', !(me.app_metadata && me.app_metadata.role === 'admin'));
-      if (offChk) offChk.checked = false;
-      ['photo-sheet-credit', 'photo-sheet-credit-ig', 'photo-sheet-scope', 'photo-sheet-evidence'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = ''; });
-      var gOn = document.getElementById('photo-sheet-granted-on'); if (gOn) gOn.value = '';
-      officialMode(dlg, false);
-    }
     if (!dlg._wired) {
       dlg._wired = true;
       if (kindBox) kindBox.addEventListener('change', notePlaceholder);
-      if (offChk) offChk.addEventListener('change', function() { officialMode(dlg, offChk.checked); });
-      var credIg = document.getElementById('photo-sheet-credit-ig');
-      if (credIg) credIg.addEventListener('input', function() {
-        var v = credIg.value, nv = v.replace(/^[\s@＠]+/, '');
-        if (/^(?:https?:|\/\/|(?:www\.|m\.)?(?:instagram\.com|instagr\.am)\/)/i.test(nv)) nv = igHandle(nv) || nv;
-        if (nv !== v) credIg.value = nv;
-      });
       // "@" stands before the box, so one typed or pasted at the start is dropped and never shows twice (12-01)
       var igBox = document.getElementById('photo-sheet-ig');
       if (igBox) igBox.addEventListener('input', function() {
@@ -2824,28 +2781,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       document.getElementById('photo-sheet-cancel').addEventListener('click', function() { dlg.close(); });
       dlg.addEventListener('click', function(ev) { if (ev.target === dlg) dlg.close(); });
       document.getElementById('photo-sheet-send').addEventListener('click', function() {
-        var asOfficial = dlg.classList.contains('photo-sheet--official');
-        var official = null;
-        if (asOfficial) {
-          // who took it, and the permission (12-05): the name is needed, the Instagram must be a real handle
-          var credName = document.getElementById('photo-sheet-credit').value.trim().slice(0, 80);
-          if (!credName) { showToast('撮影した人の名前を入れてください', true); document.getElementById('photo-sheet-credit').focus(); return; }
-          var credIgRaw = document.getElementById('photo-sheet-credit-ig').value.trim();
-          var credIgVal = credIgRaw ? igHandle(credIgRaw) : '';
-          if (credIgRaw && !credIgVal) { showToast('撮影した人の Instagram のユーザー名を確かめてください（英数字・ . ・ _ ）', true); return; }
-          var evIn = document.getElementById('photo-sheet-evidence');
-          var evFile = evIn && evIn.files && evIn.files[0] && /^image\//.test(evIn.files[0].type) ? evIn.files[0] : null;
-          official = {
-            credit: credName, credit_instagram: credIgVal || null,
-            granted_on: document.getElementById('photo-sheet-granted-on').value || null,
-            granted_via: document.getElementById('photo-sheet-granted-via').value || null,
-            scope: document.getElementById('photo-sheet-scope').value.trim().slice(0, 500) || null,
-            evidenceFile: evFile
-          };
-        }
         var ownRow = document.getElementById('photo-sheet-own-row'), ownChk = document.getElementById('photo-sheet-own');
-        if (!asOfficial && ownRow && !ownRow.classList.contains('d-none') && ownChk && !ownChk.checked) { showToast('自分で撮った写真かどうか、確かめてください', true); return; }
-        if (!asOfficial && ownRow && !ownRow.classList.contains('d-none')) { try { localStorage.setItem('ao-photo-own-ok', '1'); } catch (er) {} }
+        if (ownRow && !ownRow.classList.contains('d-none') && ownChk && !ownChk.checked) { showToast('自分で撮った写真かどうか、確かめてください', true); return; }
+        if (ownRow && !ownRow.classList.contains('d-none')) { try { localStorage.setItem('ao-photo-own-ok', '1'); } catch (er) {} }
         var note = document.getElementById('photo-sheet-caption').value.trim();
         // 関連リンク (owner, 12-02): where the same photo is posted elsewhere (Instagram etc.). A web address only;
         // one typed without https:// gets it. The table allows the same shape (cultivar_images_link_url_web)
@@ -2854,7 +2792,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         if (link === null) { showToast('関連リンクは https:// で始まるアドレスを入れてください', true); if (linkEl) linkEl.focus(); return; }
         var igRowS = document.getElementById('photo-sheet-ig-row');
         var igVal = '';
-        if (!asOfficial && igRowS && !igRowS.classList.contains('d-none')) {
+        if (igRowS && !igRowS.classList.contains('d-none')) {
           var igRaw = document.getElementById('photo-sheet-ig').value.trim();
           igVal = igHandle(igRaw);
           if (igRaw && !igVal) { showToast('Instagram のユーザー名を確かめてください（英数字・ . ・ _ ）', true); return; }
@@ -2874,12 +2812,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           credit: (window._profileCache && window._profileCache[u.id]) || '',
           specimen_kind: kindIn ? kindIn.value : 'unknown'
         };
-        if (official) {
-          extra.credit = official.credit;
-          extra.as_official = true;
-          extra.credit_instagram = official.credit_instagram;
-          extra.permission = { granted_on: official.granted_on, granted_via: official.granted_via, scope: official.scope, evidenceFile: official.evidenceFile };
-        }
         dlg.close();
         if (typeof gtag === 'function') gtag('event', 'photo_sheet_send', { count: _sheetFiles.length, framed: _sheetFrames.filter(function(fr) { return fr && fr.touched; }).length });
         // every photo goes up in the frame's shape, as it was placed (a photo that could not be read goes up as it is)
@@ -3008,20 +2940,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   window._aoFrame = { make: makeFramer, out: exportFramed, ratio: [FRAME_W, FRAME_H] };   // for the checks
   function sendPhotos(cultivarName, files, captions, link, extra) {
-    // a picture of the permission (運営として載せる): it goes first, to the admin's own private folder, once for every photo
-    var pm = extra && extra.permission;
-    if (pm && pm.evidenceFile && !pm.evidence_path && window._currentUser && getSupabase()) {
-      var evFile = pm.evidenceFile; pm.evidenceFile = null;
-      var evPath = window._currentUser.id + '/permissions/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.jpg';
-      compressImage(evFile).then(function(c) {
-        return getSupabase().storage.from('private-images').upload(evPath, c, { contentType: 'image/jpeg', upsert: false });
-      }).then(function(r) {
-        if (r && !r.error) pm.evidence_path = 'pv:' + evPath;
-        else showToast('やり取りの画像を保存できませんでした。写真は続けて送ります', true);
-      }, function() { showToast('やり取りの画像を保存できませんでした。写真は続けて送ります', true); })
-        .then(function() { sendPhotos(cultivarName, files, captions, link, extra); });
-      return;
-    }
     var total = files.length, done = 0, base = null;
     captions = captions.slice();
     // the photos being sent show at once in the gallery, marked 送信中 (T128); the redraw after sending replaces them

@@ -2985,9 +2985,9 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 /* 運営として載せた写真 (12-05): 許可を得て掲載 and a small 運営 mark that opens the contact page */
 .gallery__official { white-space: nowrap; margin-left: var(--s2); }
 .gallery__credit .gallery__official-mark { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.92em; line-height: 1.5; text-decoration: none; }
-/* the photo sheet as 運営 (admins only): the own-photo check and the profile's Instagram question step aside */
-.photo-sheet__official { margin: var(--s3) 0 0; padding: var(--s3); border: 1px dashed var(--color-rule); border-radius: 6px; }
-.photo-sheet__official-switch { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--fs-small); min-height: var(--tap); }
-.photo-sheet__official-switch input { margin-top: 4px; accent-color: var(--color-ink); }
-.photo-sheet__official-fields { margin-top: var(--s2); }
-.photo-sheet--official #photo-sheet-own-row, .photo-sheet--official #photo-sheet-ig-row { display: none !important; }
+/* 運営として載せた由来の説 (12-05): 話してくれた人 @Instagram · 許可を得て掲載 [運営], like the team's photos */
+.record__teller [data-ui-keep] { color: var(--color-ink); text-transform: none; letter-spacing: normal; }
+.record__ig { display: inline-flex; align-items: center; gap: 3px; color: var(--color-mid); text-transform: none; letter-spacing: normal; }
+.record__ig svg { flex: none; }
+.record__official { white-space: nowrap; }
+.record__official-mark { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.92em; line-height: 1.5; text-decoration: none; color: var(--color-ink); text-transform: none; letter-spacing: normal; }

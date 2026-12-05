@@ -871,3 +871,47 @@ body {
 .pp-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .pp-gone { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--color-light); color: var(--color-gray, #666); font-size: var(--font-size-sm); }
 .pp-evidence { display: block; width: 100%; max-height: 160px; object-fit: cover; border: 1px solid var(--color-light); border-radius: 4px; }
+
+/* ---- 運営として載せる (12-05): photos and stories put up as the team, with the person's permission ---- */
+.op-form { max-width: 640px; display: grid; gap: var(--space-lg); margin-top: var(--space-md); }
+.op-form .d-none { display: none !important; }
+.op-step, .op-perm { display: grid; gap: 6px; }
+.op-perm { border: 1px solid var(--color-light); border-radius: var(--radius-md); padding: var(--space-md); background: var(--color-white); gap: var(--space-md); }
+.op-perm legend { padding: 0 6px; }
+.op-row { display: grid; gap: 4px; }
+.op-row--two { grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.op-row--two > div { display: grid; gap: 4px; }
+.op-label { font-size: var(--font-size-sm); font-weight: 600; }
+.op-hint { font-size: var(--font-size-xs, 0.78rem); color: var(--color-mid); line-height: 1.6; }
+.op-count { margin-left: 8px; font-weight: 400; color: var(--color-mid); }
+.op-form .form-input, .op-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--color-light); border-radius: var(--radius-sm); font: inherit; font-size: 16px; background: #fff; min-height: 44px; }
+.op-form textarea { line-height: 1.7; resize: vertical; }
+.op-seg { display: inline-flex; border: 1px solid var(--color-primary-dark); border-radius: var(--radius-sm); overflow: hidden; width: max-content; }
+.op-seg button { min-height: 44px; min-width: 96px; padding: 0 var(--space-md); border: 0; background: #fff; color: var(--color-primary-dark); font: inherit; font-weight: 600; cursor: pointer; }
+.op-seg button + button { border-left: 1px solid var(--color-primary-dark); }
+.op-seg button.on { background: var(--color-primary-dark); color: #fff; }
+.op-plates { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+.op-plates:empty { display: none; }
+.op-plate { width: 150px; display: grid; gap: 6px; position: relative; }
+.op-plate canvas { width: 150px; height: 200px; display: block; border-radius: 4px; background: #000; }
+.op-plate__tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.op-plate__tools button { min-height: 36px; padding: 0 2px; border: 1px solid var(--color-light); border-radius: 4px; background: #fff; font-size: 0.75rem; cursor: pointer; }
+.op-plate__tools button.on { border-color: var(--color-primary-dark); background: var(--color-primary-dark); color: #fff; }
+.op-plate__tools .op-plate__drop { position: absolute; top: 6px; right: 6px; width: 36px; min-height: 36px; border-radius: 50%; background: rgba(0,0,0,0.6); border-color: transparent; color: #fff; font-size: 1.1rem; line-height: 1; }
+.op-at { display: flex; align-items: center; gap: 4px; }
+.op-at span { color: var(--color-mid); }
+.op-pv { padding: var(--space-md); border: 1px dashed var(--color-light); border-radius: var(--radius-sm); background: #fff; font-size: var(--font-size-sm); line-height: 1.7; color: var(--color-mid); }
+.op-pv-label { color: var(--color-mid); }
+.op-pv-ig { color: var(--color-mid); }
+.op-pv-mark { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.92em; line-height: 1.5; color: var(--color-black); }
+.op-pv-rank { color: var(--color-black); font-weight: 600; margin-right: 4px; }
+.op-pv-body { margin-top: 6px; color: var(--color-black); white-space: pre-wrap; }
+.op-pv-empty { color: #b0b0b0; }
+.op-send { min-height: 48px; width: 100%; max-width: 640px; font-size: 1rem; }
+.op-result { font-size: var(--font-size-sm); color: var(--color-primary-dark); }
+.op-result--err { color: var(--color-danger, #c0392b); }
+@media (max-width: 640px) { .op-row--two { grid-template-columns: 1fr; } .op-seg { width: 100%; } .op-seg button { flex: 1; } }
+/* 許可の記録: a story's card shows its first words where a photo would be */
+.pp-story { padding: var(--space-md); background: var(--color-bg); min-height: 120px; display: grid; gap: 6px; align-content: start; font-size: var(--font-size-sm); line-height: 1.6; }
+.pp-story__kind { justify-self: start; padding: 1px 8px; border: 1px solid var(--color-primary-dark); border-radius: 3px; font-size: 0.72rem; color: var(--color-primary-dark); }
+.pp-story__gone { color: var(--color-danger, #c0392b); font-size: 0.75rem; }

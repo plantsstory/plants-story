@@ -1133,7 +1133,7 @@ function buildFormulaHtml(data, isSeedling, _sb) {
 // so those fall back to the page's poster (cultivars.user_id). AI and database records name no person.
 function recordWriter(origin, data) {
   var a = origin && origin.author;
-  if (!origin || origin.source_type === 'ipni_powo' || (a && a.isAI)) return null;
+  if (!origin || origin.source_type === 'ipni_powo' || (a && (a.isAI || a.official))) return null;
   var saved = a && a.name && a.name !== 'User' ? String(a.name) : '';
   var uid = (a && a.user_id) || (!saved && data && data._userId) || null;
   var cache = window._profileCache || {};
@@ -1145,6 +1145,16 @@ function recordWriterHtml(w) {
   var label = escHtml(t('record_by_name_label')) + ' ';
   if (!w.uid) return label + escHtml(w.name);
   return label + '<a class="record__by" href="' + _basePath + 'profile/' + encodeURIComponent(w.uid) + '" data-nav="profile" data-userid="' + escHtml(w.uid) + '">' + escHtml(w.name) + '</a>';
+}
+// a story the team (運営) put up for the person who told it (12-05): 「話してくれた人: 名前 @Instagram · 許可を得て掲載 運営」.
+// The name is theirs, as written; 運営 opens the contact page, as under the team's photos
+function officialTellerHtml(a) {
+  var raw = String((a && a.teller_instagram) || '');
+  var h = window.igHandle ? window.igHandle(raw) : (/^[A-Za-z0-9._]{1,30}$/.test(raw) ? raw : '');
+  return '<span class="record__teller"><span>話してくれた人:</span> <span data-ui-keep>' + escHtml((a && a.teller) || '') + '</span>'
+    + (h ? ' <a class="record__ig" href="https://www.instagram.com/' + escHtml(h) + '/" target="_blank" rel="noopener noreferrer nofollow" data-ui-keep>'
+      + '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@' + escHtml(h) + '</a>' : '')
+    + '</span> · <span class="record__official"><span>許可を得て掲載</span> <a href="' + _basePath + 'contact/" class="record__official-mark" data-nav="contact">運営</a></span>';
 }
 // writers whose names are not loaded yet (someone who added a record to another person's page): fetched once, then the records are drawn again
 var _writerLookups = {};
@@ -1244,6 +1254,7 @@ function renderOriginsInner(cultivarName, container) {
       var metaHtml = [];
       if (!isDb) {
         if (origin.author && origin.author.isAI) meta.push('AI');
+        else if (origin.author && origin.author.official) metaHtml.push(officialTellerHtml(origin.author));
         else metaHtml.push(recordWriterHtml(recordWriter(origin, data)));
       }
       if (!hasSources) meta.push(t('record_no_sources'));

@@ -73,7 +73,7 @@
 (function () {
   'use strict';
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
-  var PROV = { contributor: '人', database: 'DB', ai: 'AI', generated: '自動', editorial: '編集部' };
+  var PROV = { contributor: '人', database: 'DB', ai: 'AI', generated: '自動', editorial: '編集部', official: '運営' };
   function brief(origins) {
     return (origins || []).filter(function (o) { return o && !o._type; }).map(function (o) {
       return (PROV[o.provenance] || '?') + (o.provenance === 'contributor' ? '［鍵］' : '') + ' ' + String(o.body || '').slice(0, 40);

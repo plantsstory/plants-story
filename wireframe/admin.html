@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261204j">
+  <link rel="stylesheet" href="css/admin.css?v=20261204l">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -25,7 +25,7 @@
   <script src="js/admin-verify.js?v=20261127c"></script>
   <script src="js/admin-contact.js?v=20261128a"></script>
   <script src="js/admin-checks.js?v=20261127b"></script>
-  <script src="js/admin-suggest.js?v=20261127b"></script>
+  <script src="js/admin-suggest.js?v=20261204l"></script>
   <script src="js/admin-translations.js?v=20261127d"></script>
   <script src="js/admin-postcheck.js?v=20261127p"></script>
   <script src="js/admin-shops.js?v=20261127c"></script>
@@ -85,6 +85,7 @@
       <div class="nav-group">記録と写真</div>
       <a href="#" data-section="cultivars">記録の一覧</a>
       <a href="#" data-section="images" data-group="photos">写真と持ち主</a>
+      <a href="#" data-section="official-post" data-group="official">運営として載せる</a>
       <a href="#" data-section="gate">未収録</a>
       <a href="#" data-section="verify" data-group="checks">検証とデータ点検 <span class="nav-badge d-none" id="grp-badge-checks"></span></a>
       <div class="nav-group">掲載</div>
@@ -456,14 +457,110 @@
         </div>
       </section>
 
+      <section id="sec-official-post" class="hidden">
+        <h2 class="section-title">運営として載せる</h2>
+        <p class="desc-text">ほかの人が撮った写真や、持ち主から聞いた由来の話を、その人の許可をもらって運営として載せます。サイトには撮影した人・話してくれた人の名前と「許可を得て掲載 運営」が出て、はれのプロフィールには出ません。許可は「許可の記録」に残り、外してほしいと言われたらそこから外せます。</p>
+        <div class="op-form">
+          <div class="op-step">
+            <label class="op-label" for="op-name">株の名前</label>
+            <input type="text" class="form-input" id="op-name" list="op-names" autocomplete="off" placeholder="名前を入れて一覧から選ぶ">
+            <datalist id="op-names"></datalist>
+            <p class="op-hint" id="op-name-hint"></p>
+          </div>
+          <div class="op-step">
+            <span class="op-label" id="op-kind-label">載せるもの</span>
+            <div class="op-seg" role="radiogroup" aria-labelledby="op-kind-label">
+              <button type="button" role="radio" data-op-kind="photo" class="on" aria-checked="true">写真</button>
+              <button type="button" role="radio" data-op-kind="origin" aria-checked="false">由来の説</button>
+            </div>
+          </div>
+          <div class="op-step" data-op-only="photo">
+            <label class="op-label" for="op-files">写真（3 枚まで）<span class="op-count" id="op-photo-count"></span></label>
+            <input type="file" class="form-input" id="op-files" accept="image/jpeg,image/png,image/webp" multiple>
+            <p class="op-hint">サイトと同じ縦 4：横 3 の枠で載ります。写真ごとに「枠いっぱい」か「全体を入れる」（届かない所は黒）を選べます。</p>
+            <div class="op-plates" id="op-plates"></div>
+            <div class="op-row d-none" id="op-specimen-row">
+              <label class="op-label" for="op-specimen">写っている株</label>
+              <select class="form-input" id="op-specimen">
+                <option value="unknown">わからない</option>
+                <option value="original">オリジナル由来</option>
+                <option value="f_seedling">実生（F）</option>
+              </select>
+            </div>
+            <div class="op-row">
+              <label class="op-label" for="op-caption">この写真について一言（任意）</label>
+              <input type="text" class="form-input" id="op-caption" maxlength="120" placeholder="例: 持ち主の温室で 2026 年に撮影">
+            </div>
+            <div class="op-row" id="op-date-row">
+              <label class="op-label" for="op-date">撮影日（任意）</label>
+              <input type="date" class="form-input" id="op-date">
+            </div>
+            <div class="op-row">
+              <label class="op-label" for="op-link">関連リンク（任意）</label>
+              <input type="url" class="form-input" id="op-link" maxlength="500" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例: 撮影した人の Instagram の投稿">
+            </div>
+          </div>
+          <div class="op-step d-none" data-op-only="origin">
+            <label class="op-label" for="op-body">聞いた話<span class="op-count" id="op-body-count"></span></label>
+            <textarea class="form-input" id="op-body" rows="7" maxlength="4000" placeholder="例: 2015 年ごろ、タイのナーセリーから入れた株の中に…"></textarea>
+            <p class="op-hint">聞いたとおりに書いてください。推測は足さず、わからないことはわからないと。1 件の説として並び、ほかの記録と同じく信頼度と「正確／疑問」の投票がつきます。同じ名前に別の人から聞いた説を何件でも載せられます。</p>
+          </div>
+          <fieldset class="op-step op-perm">
+            <legend class="op-label">許可をくれた人</legend>
+            <div class="op-row">
+              <label class="op-label" for="op-who" id="op-who-label">撮影した人の名前</label>
+              <input type="text" class="form-input" id="op-who" maxlength="80" autocomplete="off" placeholder="例: Instagram の表示名">
+            </div>
+            <div class="op-row">
+              <label class="op-label" for="op-ig" id="op-ig-label">撮影した人の Instagram（任意）</label>
+              <div class="op-at"><span aria-hidden="true">@</span><input type="text" class="form-input" id="op-ig" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ユーザー名"></div>
+            </div>
+            <div class="op-row op-row--two">
+              <div>
+                <label class="op-label" for="op-granted-on">許可をもらった日</label>
+                <input type="date" class="form-input" id="op-granted-on">
+              </div>
+              <div>
+                <label class="op-label" for="op-granted-via">方法</label>
+                <select class="form-input" id="op-granted-via">
+                  <option value="Instagram DM">Instagram DM</option>
+                  <option value="メール">メール</option>
+                  <option value="直接">直接</option>
+                  <option value="その他">その他</option>
+                </select>
+              </div>
+            </div>
+            <div class="op-row">
+              <label class="op-label" for="op-scope">許可の範囲・メモ（任意）</label>
+              <input type="text" class="form-input" id="op-scope" maxlength="500" placeholder="例: サイトへの掲載と運営の Instagram 投稿">
+            </div>
+            <div class="op-row">
+              <label class="op-label" for="op-evidence">やり取りの画像（任意・管理画面だけで見られます）</label>
+              <input type="file" class="form-input" id="op-evidence" accept="image/jpeg,image/png,image/webp">
+            </div>
+          </fieldset>
+          <div class="op-step">
+            <span class="op-label">サイトでの見え方</span>
+            <div id="op-preview"></div>
+          </div>
+          <button type="button" class="btn btn-primary op-send" id="op-send">写真を運営として載せる</button>
+          <div id="op-result"></div>
+        </div>
+      </section>
+
       <section id="sec-photo-permissions" class="hidden">
-        <h2 class="section-title">掲載許可</h2>
-        <p class="desc-text">サイトの写真の追加で「運営として載せる」を選んだ写真の、許可の記録です。撮影した人、許可をもらった日と方法、範囲、やり取りの画像が残ります（サイトには出ません）。外してほしいと言われたら「外してほしいと言われた」を押すと、写真を消して、記録に外した日とメモを残します。</p>
+        <h2 class="section-title">許可の記録</h2>
+        <p class="desc-text">「運営として載せる」で載せた写真と由来の説の、許可の記録です。撮影した人・話してくれた人、許可をもらった日と方法、範囲、やり取りの画像が残ります（サイトには出ません）。外してほしいと言われたら「外してほしいと言われた」を押すと、写真や説をサイトから外して、記録に外した日とメモを残します。</p>
         <div class="toolbar flex-wrap gap-xs">
           <select class="form-input" id="pp-filter" style="max-width:200px;">
             <option value="live">掲載中</option>
             <option value="revoked">外した</option>
             <option value="all">すべて</option>
+          </select>
+          <select class="form-input" id="pp-kind" style="max-width:200px;">
+            <option value="">写真と由来の説</option>
+            <option value="photo">写真</option>
+            <option value="origin">由来の説</option>
           </select>
           <button type="button" class="btn btn-outline btn-sm" id="pp-refresh">更新</button>
         </div>
@@ -1142,6 +1239,7 @@ var SECTION_LOADERS = {
   'name-checks': function() { if (window.loadNameChecks) window.loadNameChecks(); },
   'images': function() { loadImages(); },
   'photo-owners': function() { if (window.loadPhotoOwners) window.loadPhotoOwners(); },
+  'official-post': function() { if (window.loadOfficialPost) window.loadOfficialPost(); },
   'photo-permissions': function() { if (window.loadPhotoPermissions) window.loadPhotoPermissions(); },
   'ai-usage': function() { loadAiUsage(); },
   'keyword-research': function() { populateKRSelect(); },
@@ -3623,8 +3721,9 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 <script src="js/admin-poster.js?v=20261204j"></script>
 <script src="js/admin-cases.js?v=20261201g"></script>
 <script src="js/admin-photo-owners.js?v=20261128b"></script>
-<script src="js/admin-permissions.js?v=20261204j"></script>
-<script src="js/admin-groups.js?v=20261204j"></script>
-<script src="js/admin-record-edit.js?v=20261204j"></script>
+<script src="js/admin-permissions.js?v=20261204l"></script>
+<script src="js/admin-official.js?v=20261204l"></script>
+<script src="js/admin-groups.js?v=20261204l"></script>
+<script src="js/admin-record-edit.js?v=20261204l"></script>
 </body>
 </html>

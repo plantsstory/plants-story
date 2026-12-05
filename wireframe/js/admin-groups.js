@@ -12,7 +12,8 @@
     requests: [['research-requests', '再調査の依頼', 'rr-badge'], ['genus-requests', '収録の依頼', 'gr-badge']],
     cases: [['cases', '受付簿', 'cases-badge'], ['suspensions', '利用停止', null]],
     people: [['users', 'ユーザー', null], ['poster', '投稿者を調べる', null]],
-    photos: [['images', '写真', null], ['photo-owners', '写真の持ち主', null], ['photo-permissions', '掲載許可', null]],
+    photos: [['images', '写真', null], ['photo-owners', '写真の持ち主', null]],
+    official: [['official-post', '載せる', null], ['photo-permissions', '許可の記録', null]],
     checks: [['verify', '検証', 'vq-badge'], ['name-checks', 'データ点検', null]],
     stores: [['nurseries', 'ナーセリー', null], ['shops', '取扱店', null]]
   };
