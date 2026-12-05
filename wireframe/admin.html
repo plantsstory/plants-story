@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261204i">
+  <link rel="stylesheet" href="css/admin.css?v=20261204j">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -31,7 +31,7 @@
   <script src="js/admin-shops.js?v=20261127c"></script>
   <script src="js/admin-articles.js?v=20261127b"></script>
   <script src="js/admin-nurseries.js?v=20261127b"></script>
-  <script src="js/admin-visits.js?v=20261204i"></script>
+  <script src="js/admin-visits.js?v=20261204j"></script>
 </head>
 <body>
 
@@ -454,6 +454,21 @@
             <div id="po-names" class="po-names"></div>
           </div>
         </div>
+      </section>
+
+      <section id="sec-photo-permissions" class="hidden">
+        <h2 class="section-title">掲載許可</h2>
+        <p class="desc-text">サイトの写真の追加で「運営として載せる」を選んだ写真の、許可の記録です。撮影した人、許可をもらった日と方法、範囲、やり取りの画像が残ります（サイトには出ません）。外してほしいと言われたら「外してほしいと言われた」を押すと、写真を消して、記録に外した日とメモを残します。</p>
+        <div class="toolbar flex-wrap gap-xs">
+          <select class="form-input" id="pp-filter" style="max-width:200px;">
+            <option value="live">掲載中</option>
+            <option value="revoked">外した</option>
+            <option value="all">すべて</option>
+          </select>
+          <button type="button" class="btn btn-outline btn-sm" id="pp-refresh">更新</button>
+        </div>
+        <div id="pp-stats" class="desc-text mb-md mt-md"></div>
+        <div id="pp-list" class="card-grid-sm pp-list"></div>
       </section>
 
       <!-- ---- DELETION REQUESTS ---- -->
@@ -1127,6 +1142,7 @@ var SECTION_LOADERS = {
   'name-checks': function() { if (window.loadNameChecks) window.loadNameChecks(); },
   'images': function() { loadImages(); },
   'photo-owners': function() { if (window.loadPhotoOwners) window.loadPhotoOwners(); },
+  'photo-permissions': function() { if (window.loadPhotoPermissions) window.loadPhotoPermissions(); },
   'ai-usage': function() { loadAiUsage(); },
   'keyword-research': function() { populateKRSelect(); },
   'genera': function() { loadAdminGenera(); },
@@ -2265,6 +2281,7 @@ function photoCardHtml(img, opts) {
     + '<div class="item-meta">クレジット: ' + (img.credit ? escapeHtml(img.credit) : '<span style="color:#a8712e;">なし</span>')
     + (img.specimen_kind ? ' · ' + escapeHtml(SPECIMEN_LABEL[img.specimen_kind] || img.specimen_kind) : '')
     + (img.taken_on ? ' · 撮影 ' + escapeHtml(img.taken_on) : '') + '</div>'
+    + (img.as_official ? '<div class="item-meta">運営として掲載（許可済み）' + (img.credit_instagram ? ' · @' + escapeHtml(img.credit_instagram) : '') + '</div>' : '')
     + '<input type="text" placeholder="補足（日付等）" value="' + escapeHtml(img.caption || '') + '" data-img-field="caption" data-img-id="' + img.id + '" class="adm-input-sm">'
     + '<input type="url" placeholder="リンクURL（https://…）" value="' + escapeHtml(img.link_url || '') + '" data-img-field="link_url" data-img-id="' + img.id + '" class="adm-input-sm">'
     + '<div><button class="btn btn-sm btn-danger" data-delete-image="' + img.id + '">削除</button></div>'
@@ -3603,10 +3620,11 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 <script src="js/admin-reports.js?v=20261201g"></script>
 <script src="js/admin-inbox.js?v=20261128a"></script>
 <script src="js/admin-mobile.js?v=20261127t"></script>
-<script src="js/admin-poster.js?v=20261201g"></script>
+<script src="js/admin-poster.js?v=20261204j"></script>
 <script src="js/admin-cases.js?v=20261201g"></script>
 <script src="js/admin-photo-owners.js?v=20261128b"></script>
-<script src="js/admin-groups.js?v=20261128b"></script>
-<script src="js/admin-record-edit.js?v=20261204i"></script>
+<script src="js/admin-permissions.js?v=20261204j"></script>
+<script src="js/admin-groups.js?v=20261204j"></script>
+<script src="js/admin-record-edit.js?v=20261204j"></script>
 </body>
 </html>

@@ -867,3 +867,7 @@ body {
 .vis-table td, .vis-table th { white-space: nowrap; }
 .vis-table .vis-sub { display: block; font-size: var(--font-size-xs); color: var(--color-gray); }
 .vis-table tfoot td { font-weight: 500; border-top: 2px solid var(--color-border, #ddd); }
+/* 掲載許可 (12-05) */
+.pp-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.pp-gone { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--color-light); color: var(--color-gray, #666); font-size: var(--font-size-sm); }
+.pp-evidence { display: block; width: 100%; max-height: 160px; object-fit: cover; border: 1px solid var(--color-light); border-radius: 4px; }

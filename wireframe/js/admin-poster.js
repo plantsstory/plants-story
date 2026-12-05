@@ -10,7 +10,7 @@
   var TYPE = { cultivar: '記録（品種・由来）', image: '写真', profile: 'プロフィール', comment: 'コメント' };
   var ACT = { create: '投稿', edit: '編集', delete: '削除' };
   // field names in the words of the site (anything else is shown as it is stored)
-  var FIELD = { cultivar_name: '名前', origins: '由来', type: '区分', genus: '属', is_private: '非公開', caption: '写真の説明', credit: '撮影者',
+  var FIELD = { cultivar_name: '名前', origins: '由来', type: '区分', genus: '属', is_private: '非公開', caption: '写真の説明', credit: '撮影者', as_official: '運営として掲載', credit_instagram: '撮影者の Instagram',
     link_url: 'リンク', taken_on: '撮影日', specimen_kind: '写っている株', display_order: '写真の順番', storage_path: '写真のファイル',
     display_name: '表示名', username: 'ユーザー名', bio: '自己紹介', avatar_url: 'アイコン', sns_instagram: 'Instagram', sns_twitter: 'X', tags: 'タグ', aliases: '別名', body: 'コメント', hidden: '非表示' };
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

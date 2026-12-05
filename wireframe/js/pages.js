@@ -290,10 +290,12 @@
     var wrap = document.getElementById('profile-photo-count-wrap');
     if (!sb || !sec || !box) return;
     sec.hidden = true; box.innerHTML = ''; if (wrap) wrap.hidden = true;
-    sb.from('cultivar_images').select('cultivar_name, storage_path, created_at').eq('user_id', userId).not('storage_path', 'like', 'pv:%')
+    // '*': as_official is read too (the team's photos, put up for their photographers, are not this person's, 12-05)
+    sb.from('cultivar_images').select('*').eq('user_id', userId).not('storage_path', 'like', 'pv:%')
       .order('created_at', { ascending: false }).limit(60).then(function(res) {
         if (_currentProfileUserId !== userId) return;
         var rows = ((res && res.data) || []).filter(function(r) {
+          if (r.as_official === true) return false;
           if (!shownGenusName(String(r.cultivar_name || '').split(' ')[0])) return false;   // a genus not open yet (11-30)
           return typeof cultivarData === 'undefined' || !window._dataFullyLoaded || cultivarData[r.cultivar_name] || cultivarData[r.cultivar_name + ' [Seedling]'];
         });
