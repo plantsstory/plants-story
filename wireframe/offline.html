@@ -14,15 +14,32 @@
     .mark { font-family: "Cormorant Garamond", Georgia, serif; font-size: 1rem; letter-spacing: 0.08em; margin-bottom: 16px; }
     h1 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 1.6rem; margin-bottom: 8px; }
     p { font-size: 0.95rem; color: #4B524D; }
+    p + p { margin-top: 8px; }
     button { margin-top: 20px; min-height: 44px; padding: 0 20px; border: 1px solid #1E2622; background: #1E2622; color: #F4F1EA; font: inherit; border-radius: 2px; cursor: pointer; }
   </style>
 </head>
 <body>
   <main class="sheet">
     <p class="mark">AROID ORIGINS</p>
-    <h1>電波がありません</h1>
-    <p>電波が戻ったら、もう一度開いてください。書きかけの投稿は、この端末に下書きとして残っています。</p>
-    <button type="button" onclick="location.reload()">もう一度</button>
+    <h1 id="t">電波がありません</h1>
+    <p id="b1">電波が戻ったら、もう一度開いてください。</p>
+    <p id="b2">新しい投稿のフォームに入れた文字は、この端末に下書きとして残っています。写真は残らないので、選び直してください。記録を直している途中の内容は残りません。</p>
+    <button type="button" id="r" onclick="location.reload()">もう一度</button>
   </main>
+  <script>
+    // the same language as the site (forms.js currentLang): the choice kept on this device, else the browser's
+    (function () {
+      var lang = null;
+      try { lang = localStorage.getItem('plants-story-lang'); } catch (e) {}
+      if (!lang) lang = String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en';
+      if (lang !== 'en') return;
+      document.documentElement.lang = 'en';
+      document.title = 'No connection · Aroid Origins';
+      document.getElementById('t').textContent = 'No connection';
+      document.getElementById('b1').textContent = 'Please open the page again once you are back online.';
+      document.getElementById('b2').textContent = 'The text you typed in the new post form is kept on this device as a draft. Photos are not kept, so please choose them again. Changes to a record you were editing are not kept.';
+      document.getElementById('r').textContent = 'Try again';
+    })();
+  </script>
 </body>
 </html>

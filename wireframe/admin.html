@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261204n">
+  <link rel="stylesheet" href="css/admin.css?v=20261204o">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1663,14 +1663,14 @@ function editCultivar(id) {
     } else {
       html += '<div id="edit-mother-preview" style="margin-bottom:var(--space-sm);color:var(--color-gray);font-size:0.85rem;">未設定</div>';
     }
-    html += '<input type="file" id="edit-mother-photo" accept="image/jpeg,image/png" style="margin-bottom:var(--space-md);">';
+    html += '<input type="file" id="edit-mother-photo" accept="image/jpeg,image/png,image/webp" style="margin-bottom:var(--space-md);">';
     html += '<label>父株 (Father) 画像</label>';
     if (formula && formula.fatherPhoto) {
       html += '<div id="edit-father-preview" style="margin-bottom:var(--space-sm);"><img src="' + SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + formula.fatherPhoto + '" class="adm-img-thumb"></div>';
     } else {
       html += '<div id="edit-father-preview" style="margin-bottom:var(--space-sm);color:var(--color-gray);font-size:0.85rem;">未設定</div>';
     }
-    html += '<input type="file" id="edit-father-photo" accept="image/jpeg,image/png" style="margin-bottom:var(--space-md);">';
+    html += '<input type="file" id="edit-father-photo" accept="image/jpeg,image/png,image/webp" style="margin-bottom:var(--space-md);">';
   }
   html += '<div class="modal-actions">';
   html += '<button class="btn btn-outline" onclick="closeModal()">キャンセル</button>';
@@ -3731,9 +3731,9 @@ document.getElementById('btn-kr-reject').addEventListener('click', function() {
 <script src="js/admin-poster.js?v=20261204j"></script>
 <script src="js/admin-cases.js?v=20261201g"></script>
 <script src="js/admin-photo-owners.js?v=20261128b"></script>
-<script src="js/admin-permissions.js?v=20261204n"></script>
-<script src="js/admin-official.js?v=20261204n"></script>
+<script src="js/admin-permissions.js?v=20261204o"></script>
+<script src="js/admin-official.js?v=20261204o"></script>
 <script src="js/admin-groups.js?v=20261204l"></script>
-<script src="js/admin-record-edit.js?v=20261204n"></script>
+<script src="js/admin-record-edit.js?v=20261204o"></script>
 </body>
 </html>

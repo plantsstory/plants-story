@@ -18,6 +18,7 @@ const RecordGate = require('../wireframe/js/record-gate');
 const ToolGate = require('../wireframe/js/tool-gate');
 const EntryMeta = require('../wireframe/js/entry-meta');
 const Photos = require('./lib/photos');
+const EntryDates = require('./lib/entry-dates');
 const photoManifest = Photos.loadManifest();   // written by scripts/build-photos.js earlier in the deploy
 const AUTHORITY = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'people-authority.json'), 'utf8')); } catch (e) { return {}; } })();
 const { ogSlug } = require('./lib/og-slug');
@@ -441,7 +442,7 @@ async function main() {
         'name': EntryMeta.title(c).replace(/ · Aroid Origins$/, ''),
         'url': url,
         'inLanguage': 'ja',
-        'dateModified': c.updated_at || undefined,
+        'dateModified': EntryDates.modified(c).iso || undefined,
         'about': {
           '@type': 'Thing',
           'name': c.cultivar_name,

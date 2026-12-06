@@ -4,8 +4,9 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const people = require('./lib/people');
-// newest updated_at among a set of rows, for lastmod
-const newest = (rows, today) => { const d = rows.map(r => r.updated_at || '').sort().pop(); return d ? new Date(d).toISOString().split('T')[0] : today; };
+// lastmod: the newer of updated_at and the day the newest origin was added (scripts/lib/entry-dates.js, 12-06)
+const EntryDates = require('./lib/entry-dates');
+const newest = (rows, today) => EntryDates.newestDay(rows, today);
 const geo = require('./lib/geo');
 const RecordGate = require('../wireframe/js/record-gate');
 const EntryMeta = require('../wireframe/js/entry-meta');
@@ -86,7 +87,7 @@ async function main() {
     const rest = c.cultivar_name.replace(' [Seedling]', '').replace(genus + ' ', '');
     // the entry's address (item 8, 11-26): ace-of-spades, not 'Ace%20of%20Spades' (the same as its static page)
     const encodedRest = ADDR.get(Addresses.fullNameOf(c.cultivar_name, genus)) || EntryMeta.segment(rest);
-    const lastmod = c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : today;
+    const lastmod = EntryDates.modified(c).day || today;
 
     xml += `  <url>\n    <loc>${SITE}/${genusSlug}/${encodedRest}/</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
   }

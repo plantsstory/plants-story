@@ -85,7 +85,7 @@
       '<section class="cnamed__step">' + q(5, '写真', 'Photos', L('任意・あとからでも足せます', 'optional, can be added later')) +
       '<p class="named__help">' + esc(L('この株を撮った写真を 3 枚まで。登録のあと、撮影日などを確かめる画面で送ります。', 'Up to 3 photos of this plant. They are sent after saving, from the usual photo screen.')) + '</p>' +
       '<div class="named__photos" id="named-photos"></div>' +
-      '<input type="file" id="named-file" accept="image/*" multiple hidden></section>' +
+      '<input type="file" id="named-file" accept="image/jpeg,image/png,image/webp" multiple hidden></section>' +
 
       '';
     // the second step, the same as the other kinds' 「次へ」 → 由来 (owner, 12-01): who named it, when, where from, its origin
@@ -216,8 +216,12 @@
       if (e.target.closest('#named-add-photo')) { $('named-file').click(); return; }
     });
     $('named-file').addEventListener('change', function () {
-      var fs = [].slice.call(this.files || []).filter(function (f) { return /^image\//.test(f.type || ''); });
+      // the same formats as every other photo form (JPG, PNG, WebP); others (HEIC and the like) are turned away here,
+      // before anything is saved, not by the photo sheet after the record is made (12-06)
+      var all = [].slice.call(this.files || []);
+      var fs = all.filter(function (f) { return /^image\/(jpeg|png|webp)$/.test(f.type || ''); });
       this.value = '';
+      if (fs.length < all.length) showToast(L('JPG・PNG・WebP の写真だけ載せられます。ほかの形式（HEIC など）の写真は入れていません', 'Only JPG, PNG or WebP photos can be used. Photos in other formats (such as HEIC) were left out'), true);
       var room = MAX_PHOTOS - state.files.length;
       if (fs.length > room) showToast(L('写真は 3 枚までです。最初の ' + room + ' 枚を入れました', 'Up to 3 photos: the first ' + room + ' were added'), true);
       fs.slice(0, room).forEach(function (f) { state.files.push(f); state.urls.push(URL.createObjectURL(f)); });

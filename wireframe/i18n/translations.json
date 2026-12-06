@@ -493,8 +493,8 @@
     "en": "Advertisement"
   },
   "upload_error_type": {
-    "jp": "JPGまたはPNG画像のみアップロードできます",
-    "en": "Only JPG or PNG images can be uploaded"
+    "jp": "JPG・PNG・WebP の写真だけ載せられます",
+    "en": "Only JPG, PNG or WebP photos can be uploaded"
   },
   "upload_error_size": {
     "jp": "ファイルサイズは20MB以下にしてください",

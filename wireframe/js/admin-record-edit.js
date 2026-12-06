@@ -380,7 +380,7 @@
       var file = st.d.files[role];
       var src = file ? file.preview : (fm[key] ? SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + fm[key] : '');
       return '<label class="pe-photo' + (file ? ' pe-changed' : '') + '" title="タップして写真を選ぶ">' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span>写真を<br>選ぶ</span>')
-        + '<input type="file" accept="image/jpeg,image/png" data-parent-photo="' + role + '" hidden></label>';
+        + '<input type="file" accept="image/jpeg,image/png,image/webp" data-parent-photo="' + role + '" hidden></label>';
     }
     return '<div class="pe-formula-box">'
       + '<div class="pe-parent">' + photo('mother', 'motherPhoto') + '<div><div class="pe-k">Mother (母)</div>' + editable('f.parentA', displayHtml('f.parentA'), { tag: 'span', cls: 'pe-inline' }) + '</div></div>'
