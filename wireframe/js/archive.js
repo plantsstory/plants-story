@@ -1577,6 +1577,14 @@
     var dt = _last ? Math.min((now - _last) / 1000, 0.1) : 0;
     _last = now;
     if (!_band || !dt || document.hidden || !_band.el.isConnected || !_band.el.offsetParent) return;
+    // a band set up while the top page was hidden (coming back to it from a plant page) was measured as 0 wide
+    // and stood still (owner, 12-07): measure it again once it can be seen
+    if (!(_band.w > 0)) {
+      bandMeasure();
+      if (!(_band.w > 0)) return;
+      _band.x = -_band.w;
+      bandPut();
+    }
     if (_band.drag) return;
     if (Math.abs(_band.glide) > 8) {
       _band.x = bandWrap(_band.x + _band.glide * dt);
