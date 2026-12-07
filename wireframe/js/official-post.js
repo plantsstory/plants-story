@@ -159,8 +159,9 @@
     var c = sb();
     var squeeze = typeof window.compressImage === 'function' ? window.compressImage(f) : Promise.resolve(f);
     return squeeze.then(function (blob) {
-      var path = uid + '/permissions/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.jpg';
-      return c.storage.from('private-images').upload(path, blob, { contentType: 'image/jpeg', upsert: false }).then(function (r) {
+      var kind = window.photoKind ? window.photoKind(blob) : { ext: 'jpg', type: 'image/jpeg' };
+      var path = uid + '/permissions/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + kind.ext;
+      return c.storage.from('private-images').upload(path, blob, { contentType: kind.type, upsert: false }).then(function (r) {
         return r.error ? null : 'pv:' + path;
       });
     }, function () { return null; });

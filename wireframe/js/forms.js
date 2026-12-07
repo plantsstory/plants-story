@@ -24,6 +24,45 @@ function clearAllFieldErrors(container) {
   container.querySelectorAll('.field-error.visible').forEach(function(el) { el.classList.remove('visible'); });
 }
 
+// Years (発表年・採集年・名付けた年): 1700 up to this year, the same in every form that records one (12-07). A year
+// such as 98 or 2098 used to be saved as typed. Returns the first field that is out of range, with what to say.
+var AO_YEAR_MIN = 1700;
+var AO_YEAR_FIELDS = {
+  'ao-species': ['ao-publication-year', 'ao-collection-year'], 'ao-clone': ['ao-clone-naming-year'], 'ao-hybrid': ['ao-hybrid-naming-year'],
+  'sf-species': ['sf-publication-year', 'sf-collection-year'], 'sf-clone': ['sf-clone-naming-year'], 'sf-hybrid': ['sf-hybrid-naming-year'],
+  'named': ['named-year'], 'ind': ['ind-year']
+};
+function aoYearProblem(ids) {
+  var max = new Date().getFullYear();
+  for (var i = 0; i < (ids || []).length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (!el) continue;
+    var raw = String(el.value || '').normalize('NFKC').trim();
+    var bad = !!(el.validity && el.validity.badInput);
+    if (!raw && !bad) continue;
+    var y = Number(raw);
+    if (bad || !/^\d+$/.test(raw) || y < AO_YEAR_MIN || y > max) {
+      var en = typeof currentLang !== 'undefined' && currentLang === 'en';
+      return { el: el, msg: en ? 'Enter the year as four digits, from ' + AO_YEAR_MIN + ' to ' + max + ' (e.g. 1898).'
+                               : '年は ' + AO_YEAR_MIN + '〜' + max + ' の西暦 4 桁で入れてください（例: 1898）' };
+    }
+  }
+  return null;
+}
+window.aoYearProblem = aoYearProblem;
+window.aoYearFields = AO_YEAR_FIELDS;
+// the number boxes themselves say the same range (their arrows stop there)
+(function () {
+  function mark() {
+    var max = String(new Date().getFullYear());
+    Object.keys(AO_YEAR_FIELDS).forEach(function (k) {
+      AO_YEAR_FIELDS[k].forEach(function (id) { var el = document.getElementById(id); if (el) { el.min = String(AO_YEAR_MIN); el.max = max; } });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mark); else mark();
+  document.addEventListener('focusin', function (e) { if (e.target && e.target.type === 'number' && /year/.test(e.target.id || '')) mark(); });
+})();
+
 // Tab switching for genus pages (Species/Clones vs My Seedlings)
 document.addEventListener('click', function(e) {
   var tab = e.target.closest('.genus-tab');
@@ -344,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261204o')
+var _translationsReady = fetch('i18n/translations.json?v=20261204p')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1208,6 +1247,8 @@ document.addEventListener('click', function(e) {
       if (!code) { showToast(t('individual_code_required'), true); $('ind-code').focus(); return; }
       var namer = $('ind-namer').value.trim(), year = parseInt($('ind-year').value, 10) || null, note = $('ind-note').value.trim();
       if (!namer) { showToast(t('individual_namer_required'), true); $('ind-namer').focus(); return; }
+      var indYp = aoYearProblem(AO_YEAR_FIELDS.ind);
+      if (indYp) { showToast(indYp.msg, true); indYp.el.focus(); return; }
       var acq = $('ind-acq').value, from = $('ind-from').value.trim(), region = acq === 'wild' ? $('ind-region').value.trim() : '';
       var btn = this; btn.disabled = true;
       window.aoSaveIndividual(target, { code: code, namer: namer, year: year, note: note, acq: acq, from: from, region: region })
@@ -1630,6 +1671,13 @@ document.addEventListener('click', function(e) {
         showFieldError(spEpEl || contributeName, currentLang === 'en' ? 'Enter the species epithet. If the species is not known, choose 「Unknown」 in question 1.' : '種小名を入れてください。種がわからない株は、1 の質問で「不明」を選んでください');
         if (!hasError && spEpEl) { spEpEl.focus(); hasError = true; }
       }
+      if (!hasError && (type === 'species' || type === 'clone' || type === 'hybrid')) {
+        var yp = aoYearProblem(AO_YEAR_FIELDS['sf-' + type]);
+        if (yp) {
+          if (window.aoCstep && window.aoCstep.now() !== 2) window.aoCstep.go(2, true);
+          showFieldError(yp.el, yp.msg); yp.el.focus(); hasError = true;
+        }
+      }
       if (hasError) return;
 
       // Login required — the sheet saves the draft first, so nothing typed is lost
@@ -1815,8 +1863,9 @@ document.addEventListener('click', function(e) {
           var uploadParentPhoto = function(file, role) {
             if (!file) return Promise.resolve(null);
             return window.compressImage(file).then(function(compressed) {
-              var path = 'seedling-parents/' + fullName.replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.jpg';
-              return sbClient.storage.from('gallery-images').upload(path, compressed, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
+              var kind = window.photoKind(compressed);
+              var path = 'seedling-parents/' + fullName.replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.' + kind.ext;
+              return sbClient.storage.from('gallery-images').upload(path, compressed, { contentType: kind.type, upsert: true }).then(function(res) {
                 if (res.error) { console.warn('Parent photo upload error:', res.error); return null; }
                 return path;
               });
@@ -2113,8 +2162,9 @@ document.addEventListener('click', function(e) {
         var uploadParentPhoto = function(file, role) {
           if (!file) return Promise.resolve(null);
           return window.compressImage(file).then(function(compressed) {
-            var path = 'seedling-parents/' + fullName.replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.jpg';
-            return sbClient.storage.from('gallery-images').upload(path, compressed, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
+            var kind = window.photoKind(compressed);
+            var path = 'seedling-parents/' + fullName.replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.' + kind.ext;
+            return sbClient.storage.from('gallery-images').upload(path, compressed, { contentType: kind.type, upsert: true }).then(function(res) {
               if (res.error) { console.warn('Parent photo upload error:', res.error); return null; }
               return path;
             });
@@ -2283,6 +2333,13 @@ document.addEventListener('click', function(e) {
       var cData = cultivarData[cultivarName] || cultivarData[cultivarName + ' [Seedling]'];
       if (!cultivarName || !cData) return;
       var cType = cData._type || 'species';
+      var aoYp = aoYearProblem(AO_YEAR_FIELDS['ao-' + cType]);
+      if (aoYp) {
+        var aoDet = aoYp.el.closest('details'); if (aoDet) aoDet.open = true;
+        clearAllFieldErrors(document.getElementById('add-origin-form'));
+        showFieldError(aoYp.el, aoYp.msg); aoYp.el.focus(); showToast(aoYp.msg, true);
+        return;
+      }
 
       // Build structured data from inline form
       var aoStructured = { origin_type: cType, notes: descText };
@@ -2515,6 +2572,14 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     });
   }
   psExport('compressImage', compressImage); // Expose for parent photo uploads
+  // the file extension and content type a compressed photo is stored under: its own type (WebP, PNG or JPEG)
+  function photoKind(file) {
+    var type = file && file.type;
+    if (type === 'image/webp') return { ext: 'webp', type: type };
+    if (type === 'image/png') return { ext: 'png', type: type };
+    return { ext: 'jpg', type: 'image/jpeg' };
+  }
+  psExport('photoKind', photoKind);
 
   function validateFile(file) {
     if (ALLOWED_TYPES.indexOf(file.type) === -1) {
@@ -2619,13 +2684,15 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       displayOrder = results[2];
       var compressed = results[0];
       var userIp = results[1];
-      var ext = 'jpg';
+      // the name and the type follow what compressImage made (WebP where the browser can, else JPEG), so the stored
+      // file is served as what it is (12-07: WebP photos were saved as .jpg / image/jpeg)
+      var kind = photoKind(compressed), ext = kind.ext;
       // a private seedling's photo is private too: its own bucket under the uploader's folder (T125)
       var entry = (typeof cultivarData !== 'undefined') && (cultivarData[cultivarName + ' [Seedling]'] || cultivarData[cultivarName]);
       var priv = !!(entry && entry._isPrivate && window._currentUser);
       var path = (priv ? window._currentUser.id + '/' : '') + safeName + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
       return sb.storage.from(priv ? 'private-images' : BUCKET_NAME).upload(path, compressed, {
-        contentType: 'image/jpeg',
+        contentType: kind.type,
         upsert: false
       }).then(function(res) {
         if (res.error) throw res.error;

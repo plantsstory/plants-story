@@ -4033,6 +4033,11 @@
       var dup = $('duplicate-alert');
       if (dup && dup.getAttribute('data-kind') === 'exact' && dup.offsetParent) return fieldError(nm, 'この名前はもう収録されています。写真や記録はその名前のページから足せます');
     }
+    // years out of range (98, 2098) are stopped here, on the step that holds them (12-07)
+    if (n === 2 && !isSeedling() && window.aoYearProblem) {
+      var yt = ctype(), yp = (yt === 'species' || yt === 'clone' || yt === 'hybrid') ? window.aoYearProblem(window.aoYearFields['sf-' + yt]) : null;
+      if (yp) return fieldError(yp.el, yp.msg);
+    }
     // 写真と名前だけ: the parents are asked only if known, so an empty pair goes on (11-27)
     if (n === 2 && ctype() === 'hybrid' && !(window.aoQuickPost && window.aoQuickPost())) {
       var hb = document.querySelectorAll('#hybrid-formula-inputs input');

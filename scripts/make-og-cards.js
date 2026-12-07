@@ -164,6 +164,12 @@ async function photoDataUri(storagePath) {
     if (!r) return '';
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > 12 * 1024 * 1024) return '';
+    // turned into a JPEG from the bytes themselves: a photo saved before 12-07 can be WebP stored as .jpg / image/jpeg,
+    // and resvg reads JPEG for certain (as for the deploy-time copy above)
+    try {
+      const jpg = await require('sharp')(buf).rotate().jpeg({ quality: 85 }).toBuffer();
+      return 'data:image/jpeg;base64,' + jpg.toString('base64');
+    } catch (e) {}
     const mime = (r.headers.get('content-type') || '').split(';')[0] || (/\.png$/i.test(storagePath) ? 'image/png' : 'image/jpeg');
     return 'data:' + mime + ';base64,' + buf.toString('base64');
   } catch (e) { return ''; }

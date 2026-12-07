@@ -352,6 +352,8 @@
     var c = cur();
     if (!checkFirst()) return;
     var namer = $('named-namer').value.trim();
+    var yp = window.aoYearProblem && window.aoYearProblem(['named-year']);
+    if (yp) { if (typeof showFieldError === 'function') showFieldError(yp.el, yp.msg); showToast(yp.msg, true); yp.el.focus(); return; }
     if (!window._currentUser) {
       if (typeof window.saveContributeDraft === 'function') window.saveContributeDraft(true);
       if (window.requireLogin) window.requireLogin({ a: 'contribute', path: base() + 'contribute' });
