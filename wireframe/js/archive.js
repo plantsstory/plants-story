@@ -511,11 +511,12 @@
       row.className = 'way way--wanted'; row.href = base + 'wanted/'; row.setAttribute('data-nav', 'wanted');
       ways.appendChild(row);
     }
-    var names = list.slice(0, 3).map(function (d) { return d.shownName.replace(/^\S+\s+/, ''); }).join('、');
+    var names = list.slice(0, 3).map(function (d) { return d.shownName.replace(/^\S+\s+/, ''); }).join(lang() === 'en' ? ', ' : '、');
     row.innerHTML = '<span>' + esc(T('front_wanted_row')) + '<small class="way__sub">' + esc(names) + (list.length > 3 ? ' ' + esc(T('country_more').trim()) : '') + '</small></span><span class="n">' + list.length + '</span><span class="chev">›</span>';
   }
   document.addEventListener('ao:thumbs', function () { setTimeout(drawWantedRow, 0); });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(drawWantedRow, 120); });
+  document.addEventListener('ao:lang', function () { drawWantedRow(); });
   window.renderWantedPage = function () {
     var body = document.getElementById('wanted-body');
     if (!body) return;
@@ -963,6 +964,8 @@
     function homeAll() { arrangeHome(); homeCounts(); loadAuthority(function () { arrangeHome(); homeCounts(); timelineStrip(); }); labelOnStory(); }
     waitForData(homeAll);
     document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(homeAll, 50); });
+    // 「27、未記載 5」 follows a switch of language (12-08)
+    document.addEventListener('ao:lang', function () { homeCounts(); });
     document.addEventListener('ao:thumbs', function () { setTimeout(labelOnStory, 50); });
     // the same-era rows draw their thumbnails once the photo list is in
     document.addEventListener('ao:thumbs', function () { var p = document.getElementById('page-cultivar'); if (p && p.classList.contains('active') && window._labelLast) renderLabelExtras(window._labelLast.d, window._labelLast.all); });
@@ -1007,12 +1010,20 @@
   // the reader picks afterwards is theirs.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-sort-pick]');
-    if (a) window._pendingSort = a.getAttribute('data-sort-pick');
+    if (!a) return;
+    window._pendingSort = a.getAttribute('data-sort-pick');
+    // kept a few seconds in this tab too: right after a release the page reloads at the first page change and the
+    // sort was lost (the list opened in name order, 12-08)
+    try { sessionStorage.setItem('ao-sort', JSON.stringify({ k: window._pendingSort, t: Date.now() })); } catch (er) {}
   }, true);
+  function storedSort() {
+    try { var o = JSON.parse(sessionStorage.getItem('ao-sort') || 'null'); return o && Date.now() - o.t < 15000 ? o.k : ''; } catch (er) { return ''; }
+  }
   document.addEventListener('ao:page', function (e) {
     if (e.detail !== 'genus') return;
-    var sort = new URLSearchParams(location.search).get('sort') || window._pendingSort;
+    var sort = new URLSearchParams(location.search).get('sort') || window._pendingSort || storedSort();
     window._pendingSort = '';
+    setTimeout(function () { try { sessionStorage.removeItem('ao-sort'); } catch (er) {} }, 3000);
     if (sort !== 'newest' && sort !== 'trust' && sort !== 'updated') return;
     window._sortTouched = false;
     [80, 500, 1200, 2500].forEach(function (ms) {
@@ -4917,7 +4928,7 @@
     if (!none || none === rows) return;   // all with a photo, or none: nothing to divide
     var p = document.createElement('p');
     p.className = 'list-split';
-    p.innerHTML = '写真のない名前<span class="num">' + none + '</span>';
+    p.innerHTML = (window.currentLang === 'en' ? 'Names without a photo' : '写真のない名前') + '<span class="num">' + none + '</span>';
     container.appendChild(p);
   }
   window.aoListSplit = split;
