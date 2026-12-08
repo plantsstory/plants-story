@@ -2314,10 +2314,16 @@ html.pv-label .gallery.gallery--b .gallery__overlay-caption, html.pv-label .gall
 .photo-zoom button { position: absolute; right: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: var(--tap); padding: 0 var(--s4); background: rgba(0, 0, 0, .55); color: #fff; border: 1px solid rgba(255, 255, 255, .6); border-radius: 0; font: inherit; font-size: var(--fs-small); cursor: pointer; }
 /* the frame in the photo sheet */
 .photo-sheet__plates { flex-direction: column; align-items: center; gap: var(--s3); }
-.photo-sheet__plates figure.framer-fig { flex: none; width: min(100%, 264px); aspect-ratio: auto; display: block; border: 0; background: none; overflow: visible; }
-.framer { position: relative; width: 100%; aspect-ratio: 3 / 4; background: #000; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.photo-sheet__plates figure.framer-fig { flex: none; width: 100%; aspect-ratio: auto; display: block; border: 0; background: none; overflow: visible; }
+/* 12-08: a stage wider and taller than the frame. The photo is seen past the frame, darkened (not saved); inside the
+   frame it is as it will be saved, black where the photo does not reach */
+.framer { position: relative; width: 100%; height: 424px; background: #3a3a37; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .framer:active { cursor: grabbing; }
-.photo-sheet__plates .framer img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; object-fit: fill; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; }
+.framer__under, .framer__window { position: absolute; left: 50%; top: 36px; width: 264px; height: 352px; transform: translateX(-50%); pointer-events: none; }
+.framer__under[style], .framer__window[style] { transform: none; }
+.framer__under { background: #000; }
+.framer__window { z-index: 2; box-shadow: 0 0 0 2000px rgba(20, 20, 18, .62); outline: 2px solid #fff; outline-offset: 0; }
+.photo-sheet__plates .framer img { position: absolute; z-index: 1; left: 0; top: 0; max-width: none; max-height: none; object-fit: fill; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; }
 .framer__tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 .framer__tools button { min-height: var(--tap); padding: 0 4px; background: var(--color-paper-2); border: 1px solid var(--color-rule-strong); border-radius: 0; font: inherit; font-size: var(--fs-small); color: var(--color-ink); cursor: pointer; }
 .framer__tools button[aria-pressed="true"] { border-color: var(--color-ink); font-weight: 700; }

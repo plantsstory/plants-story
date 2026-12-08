@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261208k')
+var _translationsReady = fetch('i18n/translations.json?v=20261208l')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1070,38 +1070,63 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   /* ---- the frame (owner, 11-13): every photo is shown 3 wide to 4 tall. In the sheet the photo sits in that
      frame; a finger moves it, two fingers or the slider change its size. Where the photo does not reach, the
-     frame is black, and that is what is uploaded. ---- */
-  var FRAME_W = 3, FRAME_H = 4, FRAME_OUT_W = 1500, FRAME_OUT_H = 2000;
+     frame is black, and that is what is uploaded.
+     12-08 (owner): the photo is seen past the frame too, darkened, so what goes in and what is cut off shows while
+     it is moved; 「左右に合わせる」「上下に合わせる」 fit the photo's width or height to the frame (black where it
+     falls short). The photo is drawn at its shown size (no scale() on a photo thousands of pixels wide), and the
+     frame is measured again whenever the stage changes size, so its edges are always where they are seen. ---- */
+  var FRAME_W = 3, FRAME_H = 4, FRAME_OUT_W = 1500, FRAME_OUT_H = 2000, FRAME_MAX_W = 264, FRAME_PAD_Y = 36;
   function makeFramer(fig, file) {
     fig.className = 'framer-fig';
     var box = document.createElement('div'); box.className = 'framer';
+    var under = document.createElement('div'); under.className = 'framer__under';   // black: what the frame saves where the photo is not
     var img = document.createElement('img'); img.alt = ''; img.draggable = false;
-    box.appendChild(img);
+    var win = document.createElement('div'); win.className = 'framer__window'; win.setAttribute('aria-hidden', 'true');
+    box.appendChild(under); box.appendChild(img); box.appendChild(win);
     var tools = document.createElement('div'); tools.className = 'framer__tools';
-    tools.innerHTML = '<button type="button" data-fit="cover" aria-pressed="true">枠いっぱい</button><button type="button" data-fit="contain" aria-pressed="false">全体を入れる</button>'
+    tools.innerHTML = '<button type="button" data-fit="width" aria-pressed="false">左右に合わせる</button><button type="button" data-fit="height" aria-pressed="false">上下に合わせる</button>'
       + '<label class="framer__zoom"><span>大きさ</span><input type="range" min="0" max="100" step="1" value="0"></label>';
     fig.appendChild(box); fig.appendChild(tools);
     var range = tools.querySelector('input'), btns = tools.querySelectorAll('[data-fit]');
-    var st = { img: img, s: 1, x: 0, y: 0, W: 0, H: 0, min: 1, cover: 1, max: 1, ready: false, touched: false };
-    function nw() { return img.naturalWidth || 1; } function nh() { return img.naturalHeight || 1; }
+    // x, y: where the photo's top-left sits, from the frame's top-left. W, H: the frame. fx, fy: the frame in the stage
+    var st = { img: img, s: 1, x: 0, y: 0, W: 0, H: 0, fx: 0, fy: 0, iw: 1, ih: 1, min: 1, cover: 1, max: 1, ready: false, touched: false };
+    function nw() { return st.iw; } function nh() { return st.ih; }
+    // the photo's size as it is drawn (after the camera's turn, EXIF); the browser's own figure when the two disagree
+    function natural() {
+      var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+      var lw = img.offsetWidth, lh = img.offsetHeight;
+      if (lw > 1 && lh > 1 && Math.abs(lw / lh - h / w) < 0.01 && Math.abs(lw / lh - w / h) > 0.01) { var t = w; w = h; h = t; }
+      st.iw = w; st.ih = h;
+    }
     function measure() {
-      st.W = box.clientWidth; st.H = box.clientHeight;
-      if (!st.W || !st.H) return false;
+      var bw = box.clientWidth;
+      if (!bw) return false;
+      var fw = Math.floor(Math.min(FRAME_MAX_W, bw * 0.74) / FRAME_W) * FRAME_W, fh = fw * FRAME_H / FRAME_W;
+      var bh = fh + FRAME_PAD_Y * 2;
+      if (Math.abs(box.clientHeight - bh) > 0.5) box.style.height = bh + 'px';
+      var oldW = st.W;
+      st.W = fw; st.H = fh; st.fx = Math.round((bw - fw) / 2); st.fy = FRAME_PAD_Y;
+      under.style.cssText = win.style.cssText = 'left:' + st.fx + 'px;top:' + st.fy + 'px;width:' + fw + 'px;height:' + fh + 'px';
       st.min = Math.min(st.W / nw(), st.H / nh()); st.cover = Math.max(st.W / nw(), st.H / nh()); st.max = st.cover * 4;
+      if (oldW && oldW !== fw) { var k = fw / oldW; st.s *= k; st.x *= k; st.y *= k; }   // the same picture in a resized frame
       return true;
     }
-    function clamp() {
-      var w = nw() * st.s, h = nh() * st.s;
-      st.x = w <= st.W + 0.5 ? (st.W - w) / 2 : Math.min(0, Math.max(st.W - w, st.x));
-      st.y = h <= st.H + 0.5 ? (st.H - h) / 2 : Math.min(0, Math.max(st.H - h, st.y));
+    // along each side: a photo wider than the frame covers it; a narrower one stays inside it (black on the rest)
+    function clampAxis(v, size, frame) {
+      return size >= frame - 0.5 ? Math.min(0, Math.max(frame - size, v)) : Math.max(0, Math.min(frame - size, v));
     }
+    function clamp() {
+      st.s = Math.min(st.max, Math.max(st.min, st.s));
+      st.x = clampAxis(st.x, nw() * st.s, st.W); st.y = clampAxis(st.y, nh() * st.s, st.H);
+    }
+    function near(a, b) { return Math.abs(a - b) <= Math.max(1e-4, b * 1e-3); }
     function draw() {
       clamp();
-      img.style.width = nw() + 'px'; img.style.height = nh() + 'px';
-      img.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.s + ')';
-      range.value = String(Math.round(100 * Math.log(st.s / st.min) / Math.log(st.max / st.min)));
-      btns[0].setAttribute('aria-pressed', Math.abs(st.s - st.cover) < 1e-4 ? 'true' : 'false');
-      btns[1].setAttribute('aria-pressed', Math.abs(st.s - st.min) < 1e-4 ? 'true' : 'false');
+      img.style.width = (nw() * st.s) + 'px'; img.style.height = (nh() * st.s) + 'px';
+      img.style.transform = 'translate(' + (st.fx + st.x) + 'px,' + (st.fy + st.y) + 'px)';
+      range.value = String(st.max > st.min ? Math.round(100 * Math.log(st.s / st.min) / Math.log(st.max / st.min)) : 0);
+      btns[0].setAttribute('aria-pressed', near(st.s, st.W / nw()) ? 'true' : 'false');
+      btns[1].setAttribute('aria-pressed', near(st.s, st.H / nh()) ? 'true' : 'false');
     }
     function zoomTo(s, cx, cy) {   // the point (cx, cy) of the frame stays where it is
       s = Math.min(st.max, Math.max(st.min, s));
@@ -1109,18 +1134,28 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       st.x = cx - (cx - st.x) * k; st.y = cy - (cy - st.y) * k; st.s = s;
       draw();
     }
-    function fit(mode) { st.s = mode === 'contain' ? st.min : st.cover; st.x = (st.W - nw() * st.s) / 2; st.y = (st.H - nh() * st.s) / 2; draw(); }
-    function start() { if (st.ready || !img.naturalWidth || !measure()) return; st.ready = true; fit('cover'); }
+    function fit(mode) {
+      st.s = mode === 'width' ? st.W / nw() : mode === 'height' ? st.H / nh() : mode === 'contain' ? st.min : st.cover;
+      st.x = (st.W - nw() * st.s) / 2; st.y = (st.H - nh() * st.s) / 2;
+      draw();
+    }
+    function start() {
+      if (st.ready || !img.naturalWidth) return;
+      natural();
+      if (!measure()) return;
+      st.ready = true; fit('cover');
+    }
     img.onload = function() { URL.revokeObjectURL(img.src); start(); if (!st.ready) setTimeout(start, 120); };
     img.src = URL.createObjectURL(file);
     st.start = start;
+    if (typeof ResizeObserver === 'function') new ResizeObserver(function() { if (st.ready && measure()) draw(); else start(); }).observe(box);
     btns.forEach(function(b) { b.addEventListener('click', function() { if (!st.ready) return; st.touched = true; fit(b.getAttribute('data-fit')); }); });
     range.addEventListener('input', function() {
       if (!st.ready) return;
       st.touched = true;
       zoomTo(st.min * Math.pow(st.max / st.min, range.value / 100), st.W / 2, st.H / 2);
     });
-    // one finger moves, two fingers change the size
+    // one finger moves, two fingers change the size (anywhere on the stage, inside the frame or out)
     var pts = {}, lastDist = 0;
     function ids() { return Object.keys(pts); }
     box.addEventListener('pointerdown', function(e) {
@@ -1133,16 +1168,19 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     box.addEventListener('pointermove', function(e) {
       var p = pts[e.pointerId];
       if (!p || !st.ready) return;
+      e.preventDefault();
       var n = ids().length;
       if (n === 1) { st.x += e.clientX - p.x; st.y += e.clientY - p.y; st.touched = true; draw(); }
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (n === 2) {
         var a = pts[ids()[0]], b = pts[ids()[1]], d = Math.hypot(a.x - b.x, a.y - b.y), r = box.getBoundingClientRect();
-        if (lastDist > 0 && d > 0) { st.touched = true; zoomTo(st.s * d / lastDist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); }
+        if (lastDist > 0 && d > 0) { st.touched = true; zoomTo(st.s * d / lastDist, (a.x + b.x) / 2 - r.left - st.fx, (a.y + b.y) / 2 - r.top - st.fy); }
         lastDist = d;
       }
     });
-    ['pointerup', 'pointercancel'].forEach(function(ev) { box.addEventListener(ev, function(e) { delete pts[e.pointerId]; lastDist = 0; }); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(ev) { box.addEventListener(ev, function(e) { delete pts[e.pointerId]; lastDist = 0; }); });
+    // iPhone: a finger on the stage never scrolls the sheet instead of moving the photo
+    box.addEventListener('touchmove', function(e) { if (st.ready) e.preventDefault(); }, { passive: false });
     return st;
   }
   // the photo as it sits in its frame → a 3:4 JPEG, black where the photo does not reach
@@ -1156,7 +1194,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         var ctx = c.getContext('2d'), k = FRAME_OUT_W / st.W;
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(st.img, st.x * k, st.y * k, st.img.naturalWidth * st.s * k, st.img.naturalHeight * st.s * k);
+        ctx.drawImage(st.img, st.x * k, st.y * k, st.iw * st.s * k, st.ih * st.s * k);
         c.toBlob(function(b) {
           if (!b) { resolve(file); return; }
           resolve(new File([b], String(file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }));
