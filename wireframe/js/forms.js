@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261208g')
+var _translationsReady = fetch('i18n/translations.json?v=20261208h')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -479,6 +479,12 @@ function applyLanguage(lang) {
 }
 
 function refreshDynamicText() {
+  // the genus list's lead line and the sort menu's name are drawn by script: they follow the language too, and are
+  // drawn again once the word list is in (they showed genus_lead / sort_label on a first visit after a release, 12-08)
+  document.querySelectorAll('.genus-lead[data-genus-name]').forEach(function(el) {
+    el.textContent = t('genus_lead').replace('{genus}', el.getAttribute('data-genus-name'));
+  });
+  document.querySelectorAll('.sort-select').forEach(function(el) { el.setAttribute('aria-label', t('sort_label')); });
   // Re-paginate visible genus (updates count text)
   var visibleGenus = document.querySelector('.genus-content[style*="block"]') || document.getElementById('genus-anthurium');
   if (visibleGenus) paginateGenus(visibleGenus);

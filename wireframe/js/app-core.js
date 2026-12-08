@@ -1872,7 +1872,7 @@ if (false) {
       html += '<div class="genus-content" id="genus-' + g.slug + '"' + display + '>';
       html += '<nav class="breadcrumb mb-sm" aria-label="パンくずリスト"><a href="' + _basePath + '" data-nav="top">トップ</a><span class="breadcrumb__sep">/</span><span>' + escHtml(g.name) + '</span></nav>';
       html += '<h1 class="section-title">' + g.name + '</h1>';
-      html += '<p class="genus-lead">' + escHtml(t('genus_lead').replace('{genus}', g.name)) + '</p>';
+      html += '<p class="genus-lead" data-genus-name="' + escHtml(g.name) + '">' + escHtml(t('genus_lead').replace('{genus}', g.name)) + '</p>';
       // where the genus name comes from (sourced; only genera with a checked line)
       html += '<div class="genus-stats" id="genus-stats-' + g.slug + '" style="display:none;">';
       html += '<div class="genus-stats__chips"></div>';

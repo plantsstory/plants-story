@@ -1026,7 +1026,8 @@
     setTimeout(function () { try { sessionStorage.removeItem('ao-sort'); } catch (er) {} }, 3000);
     if (sort !== 'newest' && sort !== 'trust' && sort !== 'updated') return;
     window._sortTouched = false;
-    [80, 500, 1200, 2500].forEach(function (ms) {
+    // later tries too: on a slow first visit the list is built again once the genera are in, back in name order
+    [80, 500, 1200, 2500, 4000, 6500, 10000].forEach(function (ms) {
       setTimeout(function () {
         var pg = document.getElementById('page-genus');
         if (!pg || !pg.classList.contains('active') || window._sortTouched) return;
