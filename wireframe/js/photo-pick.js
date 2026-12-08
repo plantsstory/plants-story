@@ -134,7 +134,7 @@
     });
     return dlg;
   }
-  window.aoOpenPhotoPick = function () {
+  window.aoPost.real.aoOpenPhotoPick = function () {
     if (window.requireLogin && !window.requireLogin({ a: 'photo-pick', path: location.pathname })) return;
     var dlg = build();
     $('photo-pick-q').value = '';

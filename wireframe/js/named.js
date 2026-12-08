@@ -395,7 +395,7 @@
 
   // every way in: a species page (species filled in), the main form's own link, the login coming back, /named.
   // pre: { id, name, genus } of a species, or { genus, epithet, code }
-  window.aoOpenNamed = function (pre) {
+  window.aoPost.real.aoOpenNamed = function (pre) {
     pre = pre || {};
     if (!window._currentUser && window._supabaseClient && typeof window.requireLogin === 'function') {
       window.requireLogin({ a: 'named', target: pre, path: base() + 'contribute' });

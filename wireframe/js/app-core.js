@@ -2878,6 +2878,12 @@ if (false) {
   window.resumeLoginIntentPublic = function(ri) { resumeLoginIntent(Object.assign({ t: Date.now() }, ri)); };
   // after the login: wait for the page to draw, then reopen the action
   function resumeLoginIntent(ri) {
+    // the posting form loads only when posting starts (post-lazy.js, 12-08): every way back into it waits for it
+    if (window.aoPost && !window.aoPost.ready() && ri.a !== 'mypost') {
+      var again = function () { resumeLoginIntent(ri); };
+      window.aoPost.load().then(again, function () {});
+      return;
+    }
     var tries = 0;
     function entryReady() {
       var h1 = document.querySelector('#page-cultivar h1');

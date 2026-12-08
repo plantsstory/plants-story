@@ -1,8 +1,8 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v256';
+var CACHE_VERSION = 'aroid-origins-v257';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261208h';
+var ASSET_VERSION = '20261208i';
 var OFFLINE_PAGE = './offline.html';
 // the site's top address ('/' on the custom domain), where index.html is the app shell
 var ROOT_PATH = new URL('./', self.location).pathname;
@@ -19,13 +19,13 @@ var STATIC_ASSETS = [
   './js/app-core.js?v=' + ASSET_VERSION,
   './js/pages.js?v=' + ASSET_VERSION,
   './js/forms.js?v=' + ASSET_VERSION,
+  // forms-post.js, named.js, photo-pick.js and official-post.js are not kept ahead: post-lazy.js loads them when
+  // posting starts, and the fetch handler below keeps them then (12-08)
+  './js/post-lazy.js?v=' + ASSET_VERSION,
   './js/ui-en.js?v=' + ASSET_VERSION,
   './js/archive.js?v=' + ASSET_VERSION,
   './js/dialogs.js?v=' + ASSET_VERSION,
   './js/sp-ask.js?v=' + ASSET_VERSION,
-  './js/named.js?v=' + ASSET_VERSION,
-  './js/photo-pick.js?v=' + ASSET_VERSION,
-  './js/official-post.js?v=' + ASSET_VERSION,
   './js/gtag-init.js?v=' + ASSET_VERSION,
   './js/vendor/supabase-js-2.99.1.js',
   './js/sw-register.js?v=' + ASSET_VERSION,
