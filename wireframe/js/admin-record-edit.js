@@ -611,12 +611,29 @@
       if (!o || o._type) return;
       if (o.structured && !same(o.structured, s.origins && s.origins[i] && s.origins[i].structured)) o.structured.origin_type = o.structured.origin_type || up.type || s.type || 'species';
     });
-    if (!same(origins, s.origins || [])) up.origins = origins;
     up.updated_at = new Date().toISOString();
 
-    var res = await sb.from('cultivars').update(up).eq('id', st.id).select('id');
-    if (res.error) return fail('保存できませんでした: ' + res.error.message);
-    if (res.data && !res.data.length) return fail('保存が許可されませんでした（権限）');
+    // the records go through admin_save_origins (12-08): a person's words are protected in the database
+    // (cultivars_origins_guard, no exemption for a plain update), and the owner wants the admin's own corrections in
+    // this screen to pass (「1にする」: e.g. Tezula → SKG in 'Red Crystallinum'). The change is still kept in
+    // origin_history and can be undone; AI runs and bulk fixes stay blocked. Before that SQL is in, the old direct
+    // update is used, as before.
+    var originsSaved = false;
+    if (!same(origins, s.origins || [])) {
+      var ro = await sb.rpc('admin_save_origins', { p_cultivar_id: st.id, p_origins: origins });
+      var missing = ro.error && (ro.error.code === 'PGRST202' || /admin_save_origins/.test(ro.error.message || ''));
+      if (missing) up.origins = origins;
+      else if (ro.error) return fail('保存できませんでした: ' + ro.error.message);
+      else if (ro.data && ro.data.success === false) return fail('保存できませんでした: ' + (ro.data.error || ''));
+      else originsSaved = true;
+    }
+
+    var rest = Object.keys(up).filter(function (k) { return k !== 'updated_at'; });
+    if (rest.length) {
+      var res = await sb.from('cultivars').update(up).eq('id', st.id).select('id');
+      if (res.error) return fail((originsSaved ? '由来の記録は保存しましたが、ほかの項目は' : '') + '保存できませんでした: ' + res.error.message);
+      if (res.data && !res.data.length) return fail('保存が許可されませんでした（権限）');
+    }
     if (newName) {
       var rn = await sb.rpc('update_with_edit_key_hash', { p_cultivar_name: s.cultivar_name, p_new_cultivar_name: newName });
       var rd = rn.data || {};
