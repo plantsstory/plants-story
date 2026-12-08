@@ -1690,7 +1690,9 @@ function paginateGenusFromServer(genusEl, page) {
   window._supabaseClient.rpc('get_cultivars_paginated', {
     p_genus: genusName,
     p_type_filter: typeFilter,
-    p_sort: sortMode,
+    // the server knows the order the names came in, not their photos and origins: 更新順 starts from that and
+    // is drawn in full once the whole list is in (12-08)
+    p_sort: sortMode === 'updated' ? 'newest' : sortMode,
     p_search: searchQuery,
     p_limit: ITEMS_PER_PAGE,
     p_offset: cursor ? 0 : offset,
@@ -1771,7 +1773,25 @@ function paginateGenusFromMemory(genusEl, page) {
       else if (txt.indexOf('新着') !== -1 || txt.indexOf('Newest') !== -1) sortMode = 'newest';
     }
   });
+  // 更新順 (12-08): each plant at its latest move (a new name, a photo, an origin), by the same rule as the home's band
+  var moveAt = null;
+  if (sortMode === 'updated') {
+    moveAt = window.aoMoveTimes ? window.aoMoveTimes() : {};
+    // the photos' dates come once; the list is drawn again with them
+    if (window.aoLoadPhotoTimes && !window._aoPhotoTimesIn) {
+      window.aoLoadPhotoTimes().then(function() {
+        if (!window._aoPhotoTimesIn) return;
+        var chip = scope.querySelector('.chip[data-sort].active');
+        if (chip && chip.getAttribute('data-sort') === 'updated' && document.body.contains(genusEl)) paginateGenus(genusEl, page);
+      });
+    }
+  }
   filtered.sort(function(a, b) {
+    if (sortMode === 'updated') {
+      var ma = moveAt[a.fullName] || Date.parse(a.entry._created_at || '') || 0;
+      var mb = moveAt[b.fullName] || Date.parse(b.entry._created_at || '') || 0;
+      return (mb - ma) || ((b.entry._id || 0) - (a.entry._id || 0));
+    }
     if (sortMode === 'trust') {
       var ta = a.entry.origins.length > 0 ? a.entry.origins[0].trust : 0;
       var tb = b.entry.origins.length > 0 ? b.entry.origins[0].trust : 0;

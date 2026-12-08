@@ -1898,10 +1898,12 @@ if (false) {
       html += '<button type="button" class="chip active" aria-pressed="true" data-sort="name" data-i18n="sort_name">名前順</button>';
       html += '<button type="button" class="chip" aria-pressed="false" data-sort="trust" data-i18n="sort_trust">信頼度順</button>';
       html += '<button type="button" class="chip" aria-pressed="false" data-sort="newest" data-i18n="sort_newest">新着順</button>';
+      // 更新順 (12-08): the plants something happened to lately — a new name, a photo, an origin — as on the home's band
+      html += '<button type="button" class="chip" aria-pressed="false" data-sort="updated" data-i18n="sort_updated">更新順</button>';
       html += '</div>';
       // phones: the two rows of chips become two selects on one line (the chips stay as the state the list reads)
       html += '<div class="sort-selects">';
-      html += '<select class="sort-select" aria-label="' + escHtml(t('sort_label')) + '"><option value="name" data-i18n="sort_name">名前順</option><option value="trust" data-i18n="sort_trust">信頼度順</option><option value="newest" data-i18n="sort_newest">新着順</option></select>';
+      html += '<select class="sort-select" aria-label="' + escHtml(t('sort_label')) + '"><option value="name" data-i18n="sort_name">名前順</option><option value="trust" data-i18n="sort_trust">信頼度順</option><option value="newest" data-i18n="sort_newest">新着順</option><option value="updated" data-i18n="sort_updated">更新順</option></select>';
       html += '<select class="filter-select" aria-label="' + escHtml(t('filter_label')) + '"><option value="all" data-i18n="filter_all_type">すべて</option><option value="species" data-i18n="filter_species">原種</option><option value="hybrid" data-i18n="filter_hybrid">Hybrid</option><option value="unknown" data-i18n="filter_unknown">不明</option><option value="clone" data-i18n="filter_clone">Clone</option></select>';
       html += '</div>';
       html += '<div class="chips filter-chips">';
@@ -3516,12 +3518,12 @@ if (false) {
       Promise.all([recentQuery, photoQuery.then(function(r) { return r; }, function() { return { data: null }; })])
         .then(function(both) {
           var res = both[0], photos = (both[1] && !both[1].error && both[1].data) || [];
-          if (res.error || !res.data || res.data.length === 0) {
-            grid.innerHTML = '<div class="text-center text-muted grid-full empty-state">まだ品種が登録されていません。</div>';
-            return;
-          }
+          // a failed read is not an empty archive (12-08): say it could not be read, with a way to try again
+          if (res.error || !res.data) { grid.innerHTML = bandFailHtml(); return; }
+          if (res.data.length === 0) { grid.innerHTML = bandEmptyHtml(); return; }
+          window._aoBandPhotos = photos;
           renderRecentCards(grid, res.data, photos);
-        });
+        }, function() { grid.innerHTML = bandFailHtml(); });
     } else {
       refreshRecentlyUpdatedFromMemory(grid);
     }
@@ -3538,12 +3540,35 @@ if (false) {
       return (b.updated_at || '').localeCompare(a.updated_at || '');
     }).slice(0, 5);
 
+    // with no connection to the database there is nothing here only because it could not be read (12-08)
     if (items.length === 0) {
-      grid.innerHTML = '<div class="text-center text-muted grid-full empty-state">まだ品種が登録されていません。</div>';
+      grid.innerHTML = bandFailHtml();
       return;
     }
     renderRecentCards(grid, items);
   }
+
+  // the band's words when it has nothing to show (12-08), in the reader's language even before the word list is in;
+  // data-i18n swaps them when the language is switched
+  function bandWord(key, jp, en) {
+    var s = typeof t === 'function' ? t(key) : key;
+    return s && s !== key ? s : (currentLang === 'en' ? en : jp);
+  }
+  function bandEmptyHtml() {
+    return '<div class="text-center text-muted grid-full empty-state" data-i18n="band_empty">' + escHtml(bandWord('band_empty', 'まだ品種が登録されていません。', 'No plants yet.')) + '</div>';
+  }
+  function bandFailHtml() {
+    return '<div class="text-center text-muted grid-full empty-state band-fail" role="status">'
+      + '<span data-i18n="band_fail">' + escHtml(bandWord('band_fail', '読み込めませんでした。通信の状態を確かめて、もう一度お試しください。', 'Could not load. Check your connection and try again.')) + '</span> '
+      + '<button type="button" class="btn btn--secondary btn--sm band-retry" data-i18n="band_retry">' + escHtml(bandWord('band_retry', 'もう一度読み込む', 'Try again')) + '</button></div>';
+  }
+  document.addEventListener('click', function(e) {
+    var b = e.target.closest && e.target.closest('#recently-updated-grid .band-retry');
+    if (!b) return;
+    var grid = document.getElementById('recently-updated-grid');
+    if (grid) grid.innerHTML = window.newStripWaitHtml ? window.newStripWaitHtml() : skeletonCards(5);
+    refreshRecentlyUpdated();
+  });
 
   // Shared renderer for recently updated cards (with thumbnails)
   function renderRecentCards(grid, items, photos) {

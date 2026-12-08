@@ -2648,6 +2648,22 @@
     "jp": "由来追加",
     "en": "Origin"
   },
+  "sort_updated": {
+    "jp": "更新順",
+    "en": "Updated"
+  },
+  "band_empty": {
+    "jp": "まだ品種が登録されていません。",
+    "en": "No plants yet."
+  },
+  "band_fail": {
+    "jp": "読み込めませんでした。通信の状態を確かめて、もう一度お試しください。",
+    "en": "Could not load. Check your connection and try again."
+  },
+  "band_retry": {
+    "jp": "もう一度読み込む",
+    "en": "Try again"
+  },
   "new_entries_title_quiet": {
     "jp": "最近加わった名前",
     "en": "Recently added names"

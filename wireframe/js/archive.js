@@ -1001,7 +1001,7 @@
     setTimeout(forgetKind, 3000);
   });
   function readerChose() { window._kindTouched = true; forgetKind(); }
-  // 「もっと見る」 under the new plants (12-02) lands on the genus list in 新着順: ?sort=newest, or the link's
+  // 「もっと見る」 under the band lands on the genus list in 更新順 (12-08; 新着順 before): ?sort=updated, or the link's
   // data-sort-pick when the page changes in place. Chosen again at the same moments as the kind above; a sort
   // the reader picks afterwards is theirs.
   document.addEventListener('click', function (e) {
@@ -1012,7 +1012,7 @@
     if (e.detail !== 'genus') return;
     var sort = new URLSearchParams(location.search).get('sort') || window._pendingSort;
     window._pendingSort = '';
-    if (sort !== 'newest' && sort !== 'trust') return;
+    if (sort !== 'newest' && sort !== 'trust' && sort !== 'updated') return;
     window._sortTouched = false;
     [80, 500, 1200, 2500].forEach(function (ms) {
       setTimeout(function () {
@@ -1179,7 +1179,7 @@
     var allLink = document.getElementById('ledger-all-link');
     if (allLink && window._generaData && window._generaData[0]) {
       allLink.setAttribute('data-genus', window._generaData[0].slug);
-      allLink.setAttribute('href', base + window._generaData[0].slug + '/?sort=newest');   // 「もっと見る」 = the list in 新着順 (12-02)
+      allLink.setAttribute('href', base + window._generaData[0].slug + '/?sort=updated');   // 「もっと見る」 = the list in 更新順 (12-08)
     }
   }
 
@@ -1541,6 +1541,28 @@
     return Object.keys(by).map(function (k) { return by[k]; })
       .sort(function (a, b) { return (b.t - a.t) || ((b.row && b.row.id || 0) - (a.row && a.row.id || 0)); })
       .slice(0, max || 12);
+  };
+  /* 更新順 in the list (12-08): every plant's latest move by the band's own rule. Names alone are left out: the list
+     falls back to when the name came. The photos' dates are the newest 1000 photos (an older photo is older than
+     anything that would come near the top). */
+  window.aoMoveTimes = function () {
+    var photos = window._aoPhotoTimes || window._aoBandPhotos || [];
+    var out = {};
+    window.aoRecentMoves([], photos, Infinity).forEach(function (mv) { out[mv.key] = mv.t; });
+    return out;
+  };
+  var _photoTimesLoading = null;
+  window.aoLoadPhotoTimes = function () {
+    if (_photoTimesLoading) return _photoTimesLoading;
+    var sb = window._supabaseClient;
+    if (!sb) return Promise.resolve();
+    _photoTimesLoading = sb.from('cultivar_images').select('cultivar_name, storage_path, created_at')
+      .order('created_at', { ascending: false }).limit(1000)
+      .then(function (r) {
+        if (r && !r.error && r.data) { window._aoPhotoTimes = r.data; window._aoPhotoTimesIn = true; }
+        else _photoTimesLoading = null;   // tried again next time
+      }, function () { _photoTimesLoading = null; });
+    return _photoTimesLoading;
   };
   var _stripFirst = 0;
   window.renderNewStrip = function (grid, items, thumbMap, photos) {
@@ -4882,7 +4904,8 @@
     // 新着順 is the order the names came in, photo or not, as on the home's band (owner, 12-02)
     var scope = container.closest('[data-genus-view]') || container.closest('.genus-content');
     var sortChip = scope && scope.querySelector('.chip[data-sort].active');
-    var newest = !!sortChip && sortChip.getAttribute('data-sort') === 'newest';
+    // 更新順 too (12-08): the order of the latest moves, photo or not
+    var newest = !!sortChip && (sortChip.getAttribute('data-sort') === 'newest' || sortChip.getAttribute('data-sort') === 'updated');
     container.classList.toggle('is-newest', newest);
     if (newest) return;
     // the names folded under 「記録が足りない名前」 have their own place at the end and are not counted here

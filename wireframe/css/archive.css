@@ -1309,6 +1309,9 @@ h2.section-title, .legal-page h2, .section-heading, h2.text-lg.font-bold {
 .front-new .section-title { margin-top: 0; }
 .front-new__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); margin: var(--s2) 0 0; font-size: var(--fs-small); color: var(--color-mid); }
 .front-new__foot #ledger-all-link { margin-left: auto; }
+/* the band could not be read (12-08): a plain sentence and a button to try again, not the mono label */
+#recently-updated-grid .band-fail { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s2) var(--s3); font-family: var(--font-primary); font-size: var(--fs-small); letter-spacing: normal; text-transform: none; }
+#recently-updated-grid .band-retry { min-height: var(--tap); }
 .timeline__fold > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: var(--tap); font-size: 0.9375rem; font-weight: 500; color: var(--color-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .timeline__fold > summary::-webkit-details-marker { display: none; }
 .timeline__fold[open] > summary { display: none; }
