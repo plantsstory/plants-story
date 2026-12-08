@@ -1459,7 +1459,7 @@
     if (!h) return;
     h.setAttribute('data-i18n', key);
     // the word list may not be in yet at the first look
-    var words = { new_entries_title: ['新着の名前', 'New names'], new_entries_title_quiet: ['最近加わった名前', 'Recently added names'] }[key];
+    var words = { recent_moves_title: ['最近更新された品種', 'Recently updated'] }[key];
     var text = T(key);
     h.textContent = text !== key ? text : words[typeof currentLang !== 'undefined' && currentLang === 'en' ? 1 : 0];
     var sec = document.getElementById('front-new');
@@ -1471,9 +1471,9 @@
     return '<div class="nstrip nstrip--wait" aria-hidden="true"><div class="nstrip__track">' + new Array(9).join(card) + '</div></div>';
   };
   (function () {
-    var key = null;
-    try { key = localStorage.getItem('ao-new-title'); } catch (e) {}
-    if (key === 'new_entries_title' || key === 'new_entries_title_quiet') newTitle(key);
+    // one heading now (12-08), so it is known from the start
+    newTitle('recent_moves_title');
+    try { localStorage.removeItem('ao-new-title'); } catch (e) {}
     var grid = document.getElementById('recently-updated-grid');
     if (grid && !grid.querySelector('.nstrip')) grid.innerHTML = window.newStripWaitHtml();
     // never left without a heading if the names do not come
@@ -1484,42 +1484,113 @@
   function shortGenus(name) {
     return String(name || '').replace(/^([A-Z])[a-z]+ (?=\S)/, '$1. ');
   }
-  window.renderNewStrip = function (grid, items, thumbMap) {
-    _stripArgs = [grid, items, thumbMap];
-    if (!window._dataFullyLoaded) waitForData(function () { if (_stripArgs && _stripArgs[0] === grid) window.renderNewStrip.apply(null, _stripArgs); });
+  /* 「最近更新された品種」 (owner, 12-08): the plants something happened to lately, newest first — a new name, a photo
+     added, an origin added. One card per plant, dated by its latest move:
+     - a new name: the entry's created_at
+     - a photo: the photo's created_at; a photo put up within two hours of the name counts as the name itself
+     - an origin: the record's date (a day, Japan time); the time is the entry's changed_at when that falls on the
+       same day, else noon of that day. An origin dated the day the name came is part of the name.
+     Private entries, entries of hidden genera and deleted ones never show (they are not in the archive). */
+  function jstDay(t) { return new Date(t + 9 * 3600e3).toISOString().slice(0, 10); }
+  window.aoRecentMoves = function (posts, photos, max) {
+    var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
+    var vis = visibleSlugs(), now = Date.now(), by = {};
+    function ms(v) { var t = new Date(v || 0).getTime(); return t > 0 ? Math.min(t, now) : 0; }
+    function shown(key) {
+      var e = store[key];
+      return !!e && !e._isPrivate && !!vis[key.split(' ')[0].toLowerCase()];
+    }
+    function rowOf(key) {
+      var e = store[key];
+      return { id: e._id, cultivar_name: key, type: e._type, origins: e.origins || [], created_at: e._created_at || '' };
+    }
+    function put(key, t, kind, row, photo) {
+      if (!t) return;
+      var had = by[key];
+      if (had && had.t >= t) return;
+      by[key] = { key: key, t: t, kind: kind, row: row || (had && had.row) || null, photo: photo || (had && had.photo) || '' };
+    }
+    (posts || []).forEach(function (row) {
+      if (store[row.cultivar_name] && store[row.cultivar_name]._isPrivate) return;
+      put(row.cultivar_name, ms(row.created_at), 'post', row);
+    });
+    (photos || []).forEach(function (img) {
+      var name = String(img.cultivar_name || '');
+      var key = store[name] ? name : store[name + ' [Seedling]'] ? name + ' [Seedling]' : null;
+      if (!key || !shown(key)) return;
+      var t = ms(img.created_at), made = ms(store[key]._created_at);
+      if (made && t - made < 2 * 3600e3) put(key, made, 'post', rowOf(key), img.storage_path);
+      else put(key, t, 'photo', rowOf(key), img.storage_path);
+    });
+    if (window._dataFullyLoaded) {
+      Object.keys(store).forEach(function (key) {
+        if (!shown(key)) return;
+        var e = store[key], day = '';
+        (e.origins || []).forEach(function (o) {
+          var d = o && o.author && typeof o.author.date === 'string' ? o.author.date.slice(0, 10) : '';
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > day) day = d;
+        });
+        if (!day) return;
+        var made = ms(e._created_at);
+        if (made && jstDay(made) >= day) return;
+        var changed = ms(e._changedAt);
+        var t = changed && jstDay(changed) === day ? changed : ms(day + 'T12:00:00+09:00');
+        put(key, t, 'origin', rowOf(key));
+      });
+    }
+    return Object.keys(by).map(function (k) { return by[k]; })
+      .sort(function (a, b) { return (b.t - a.t) || ((b.row && b.row.id || 0) - (a.row && a.row.id || 0)); })
+      .slice(0, max || 12);
+  };
+  var _stripFirst = 0;
+  window.renderNewStrip = function (grid, items, thumbMap, photos) {
+    _stripArgs = [grid, items, thumbMap, photos];
+    if (!window._dataFullyLoaded) {
+      waitForData(function () { if (_stripArgs && _stripArgs[0] === grid) window.renderNewStrip.apply(null, _stripArgs); });
+      // the origins are known once the archive is in: keep the blank cards a moment rather than shuffle the cards
+      // once it comes; draw with what there is if it is slow
+      if (!_stripFirst) _stripFirst = Date.now();
+      if (Date.now() - _stripFirst < 3000) {
+        setTimeout(function () { if (!window._dataFullyLoaded && _stripArgs && _stripArgs[0] === grid) window.renderNewStrip.apply(null, _stripArgs); }, 3000);
+        if (!grid.querySelector('.nstrip:not(.nstrip--wait)')) return;
+      }
+    }
     thumbMap = thumbMap || {};
     var baseUrl = window._SUPABASE_URL || '';
-    var time = function (it) { return new Date(it.created_at || it.updated_at || 0).getTime(); };
-    // 「新着の名前」 while something came in the last two weeks, else 「最近加わった名前」 (as the list before it)
-    var newest = items.reduce(function (m, it) { return Math.max(m, time(it)); }, 0);
-    var titleKey = Date.now() - newest > 14 * 864e5 ? 'new_entries_title_quiet' : 'new_entries_title';
-    newTitle(titleKey);
-    try { localStorage.setItem('ao-new-title', titleKey); } catch (e) {}
-    var weekAgo = Date.now() - 7 * 864e5;
+    newTitle('recent_moves_title');
+    var moves = window.aoRecentMoves(items, photos, 12);
+    // what happened, in a word on the card (the band's own words if the word list is not in yet)
+    var en = typeof currentLang !== 'undefined' && currentLang === 'en';
+    var moveWords = { post: ['新規', 'New'], photo: ['写真追加', 'Photo'], origin: ['由来追加', 'Origin'] };
+    function moveWord(kind) { var k = 'strip_move_' + kind, t = T(k); return t !== k ? t : moveWords[kind][en ? 1 : 0]; }
     // a card with no photo asks for one, quietly, under the leaf (owner, 12-02)
     var wantedWord = T('strip_photo_wanted');
-    if (wantedWord === 'strip_photo_wanted') wantedWord = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'Photo wanted' : '写真募集中';
+    if (wantedWord === 'strip_photo_wanted') wantedWord = en ? 'Photo wanted' : '写真募集中';
     var wanted = '<span class="nstrip__wanted">' + esc(wantedWord) + '</span>';
+    function thumbOf(name, mv) {
+      var k = String(name || '').replace(' [Seedling]', '');
+      return thumbMap[k] || (window._thumbMap && window._thumbMap[k]) || (mv && mv.photo) || '';
+    }
     // the ones with a photo come first, newest first within each group, so the band doesn't open on a row of
     // 写真募集中 (owner, 12-04); a photo that arrives later moves its card up on the next redraw
-    var shown = function (it) { var k = String(it.cultivar_name || '').replace(' [Seedling]', ''); return thumbMap[k] || (window._thumbMap && window._thumbMap[k]) ? 0 : 1; };
-    items = items.map(function (it, i) { return { it: it, i: i }; })
-      .sort(function (a, b) { return (shown(a.it) - shown(b.it)) || (a.i - b.i); })
-      .map(function (x) { return x.it; });
+    moves = moves.map(function (mv, i) { return { mv: mv, i: i }; })
+      .sort(function (a, b) { return ((thumbOf(a.mv.key, a.mv) ? 0 : 1) - (thumbOf(b.mv.key, b.mv) ? 0 : 1)) || (a.i - b.i); })
+      .map(function (x) { return x.mv; });
+    items = moves.map(function (mv) { return mv.row || { cultivar_name: mv.key }; });
     var cards = items.map(function (item) {
       var cached = (typeof cultivarData !== 'undefined' && cultivarData[item.cultivar_name]) || null;
       var origins = (item.origins || []).filter(function (o) { return !(o && o._type === 'formula'); });
       var d = describe(item.cultivar_name, cached || { origins: origins, _type: item.type, _id: item.id }, item.type);
       if (!thumbMap[d.displayName] && window._thumbMap && window._thumbMap[d.displayName]) thumbMap[d.displayName] = window._thumbMap[d.displayName];
-      var path = thumbMap[d.displayName];
+      var mv = moves[items.indexOf(item)];
+      var path = thumbMap[d.displayName] || thumbOf(item.cultivar_name, mv);
       var src = path && baseUrl ? (window.galleryImg ? window.galleryImg(path, 240) : baseUrl + '/storage/v1/object/public/gallery-images/' + path) : '';
-      var isNew = time(item) >= weekAgo;
       return function (hidden) {
         return '<a class="nstrip__card" href="' + esc(d.href) + '" data-nav="cultivar" data-key="' + esc(d.fullName) + '"'
           + (hidden ? ' aria-hidden="true" tabindex="-1"' : '') + '>'
           + '<span class="nstrip__img' + (src ? '' : ' nstrip__img--none') + '">' + (src ? '<img src="' + esc(src) + '" alt="" width="128" height="128" decoding="async">' : LEAF + wanted) + '</span>'
           + '<span class="nstrip__name">' + sciNameHtml(shortGenus(d.shownName)) + '</span>'
-          + '<span class="nstrip__kind">' + (isNew ? '<b>NEW</b> ' : '') + esc(kindWord(d)) + '</span></a>';
+          + '<span class="nstrip__kind"><b>' + esc(moveWord(mv.kind)) + '</b> ' + esc(kindWord(d)) + '</span></a>';
       };
     });
     if (!cards.length) { grid.innerHTML = ''; grid._stripHtml = ''; return; }

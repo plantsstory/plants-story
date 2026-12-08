@@ -2632,6 +2632,22 @@
     "jp": "写真募集中",
     "en": "Photo wanted"
   },
+  "recent_moves_title": {
+    "jp": "最近更新された品種",
+    "en": "Recently updated"
+  },
+  "strip_move_post": {
+    "jp": "新規",
+    "en": "New"
+  },
+  "strip_move_photo": {
+    "jp": "写真追加",
+    "en": "Photo"
+  },
+  "strip_move_origin": {
+    "jp": "由来追加",
+    "en": "Origin"
+  },
   "new_entries_title_quiet": {
     "jp": "最近加わった名前",
     "en": "Recently added names"

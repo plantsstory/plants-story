@@ -3502,18 +3502,25 @@ if (false) {
         .select('id, cultivar_name, genus, type, origins, updated_at, created_at')
         .eq('is_private', false);
       if (visibleNames.length > 0) recentQuery = recentQuery.in('genus', visibleNames);
-      recentQuery
-        // 「新着記録」= 収録が増えた順（更新順ではなく登録順）
+      recentQuery = recentQuery
+        // the newest names, as before
         .order('created_at', { ascending: false, nullsFirst: false })
         // names added together share one time (a batch of 10-02): the later id first, as in the list's 新着順
         .order('id', { ascending: false })
-        .limit(12)   // the flowing band shows the 12 newest (12-02)
-        .then(function(res) {
+        .limit(12);
+      // 「最近更新された品種」 (owner, 12-08): the band also brings up plants that got a photo or an origin lately.
+      // The newest photos come from here (photos of private entries are not readable); origins come from the
+      // archive once it is in (archive.js aoRecentMoves)
+      var photoQuery = supabase.from('cultivar_images').select('cultivar_name, storage_path, created_at')
+        .order('created_at', { ascending: false }).limit(60);
+      Promise.all([recentQuery, photoQuery.then(function(r) { return r; }, function() { return { data: null }; })])
+        .then(function(both) {
+          var res = both[0], photos = (both[1] && !both[1].error && both[1].data) || [];
           if (res.error || !res.data || res.data.length === 0) {
             grid.innerHTML = '<div class="text-center text-muted grid-full empty-state">まだ品種が登録されていません。</div>';
             return;
           }
-          renderRecentCards(grid, res.data);
+          renderRecentCards(grid, res.data, photos);
         });
     } else {
       refreshRecentlyUpdatedFromMemory(grid);
@@ -3539,7 +3546,7 @@ if (false) {
   }
 
   // Shared renderer for recently updated cards (with thumbnails)
-  function renderRecentCards(grid, items) {
+  function renderRecentCards(grid, items, photos) {
     var baseUrl = window._SUPABASE_URL;
     var names = items.map(function(item) { return item.cultivar_name.replace(' [Seedling]', ''); });
 
@@ -3560,7 +3567,7 @@ if (false) {
     thumbPromise.then(function(thumbMap) {
       // the home's new plants: photo cards flowing slowly from left to right (12-02)
       if (window.renderNewStrip && grid.id === 'recently-updated-grid') {
-        window.renderNewStrip(grid, items, thumbMap);
+        window.renderNewStrip(grid, items, thumbMap, photos || []);
         return;
       }
       // Archive layer renders these as a ledger table when present
@@ -3693,7 +3700,8 @@ if (false) {
     (fresh || []).forEach(function(r) { freshById[r.id] = r; });
     manifest.forEach(function(m) {
       var row = freshById[m.id] || byId[m.id];
-      if (row) out.push(row);
+      // the time of the entry's last change rides along (the top's band dates a new origin by it, 12-08)
+      if (row) { if (m.changed_at) row.changed_at = m.changed_at; out.push(row); }
     });
     return out;
   }
@@ -3801,7 +3809,7 @@ if (false) {
             _nameStatus: row.name_status || null, _locality: row.locality || null,
             _parents: [row.parent_a_text || null, row.parent_b_text || null], _parentIds: [row.parent_a_id || null, row.parent_b_id || null],
             _isPrivate: !!row.is_private, _selectedFrom: row.selected_from_id || null,
-            _updatedAt: row.updated_at || null, _formulaStatus: row.formula_status || null,
+            _updatedAt: row.updated_at || null, _changedAt: row.changed_at || null, _formulaStatus: row.formula_status || null,
             _verifiedAt: row.verified_at || null, _verificationNote: row.verification_note || null };
           var genus = row.genus || 'Anthurium';
           var meta = { genus: genus, type: row.type || 'Hybrid', created_at: row.created_at || '', user_id: row.user_id || null, id: row.id, is_private: !!row.is_private, ai_status: row.ai_status || null };
