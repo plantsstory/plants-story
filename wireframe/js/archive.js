@@ -1559,7 +1559,8 @@
     var baseUrl = window._SUPABASE_URL || '';
     newTitle('recent_moves_title');
     var moves = window.aoRecentMoves(items, photos, 12);
-    // what happened, in a word on the card (the band's own words if the word list is not in yet)
+    // what happened, in a word on the card (the band's own words if the word list is not in yet); data-i18n swaps
+    // it when the language is switched
     var en = typeof currentLang !== 'undefined' && currentLang === 'en';
     var moveWords = { post: ['新規', 'New'], photo: ['写真追加', 'Photo'], origin: ['由来追加', 'Origin'] };
     function moveWord(kind) { var k = 'strip_move_' + kind, t = T(k); return t !== k ? t : moveWords[kind][en ? 1 : 0]; }
@@ -1590,7 +1591,7 @@
           + (hidden ? ' aria-hidden="true" tabindex="-1"' : '') + '>'
           + '<span class="nstrip__img' + (src ? '' : ' nstrip__img--none') + '">' + (src ? '<img src="' + esc(src) + '" alt="" width="128" height="128" decoding="async">' : LEAF + wanted) + '</span>'
           + '<span class="nstrip__name">' + sciNameHtml(shortGenus(d.shownName)) + '</span>'
-          + '<span class="nstrip__kind"><b>' + esc(moveWord(mv.kind)) + '</b> ' + esc(kindWord(d)) + '</span></a>';
+          + '<span class="nstrip__kind"><b data-i18n="strip_move_' + mv.kind + '">' + esc(moveWord(mv.kind)) + '</b> ' + esc(kindWord(d)) + '</span></a>';
       };
     });
     if (!cards.length) { grid.innerHTML = ''; grid._stripHtml = ''; return; }
