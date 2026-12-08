@@ -2992,3 +2992,8 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .record__ig svg { flex: none; }
 .record__official { white-space: nowrap; }
 .record__official-mark { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.92em; line-height: 1.5; text-decoration: none; color: var(--color-ink); text-transform: none; letter-spacing: normal; }
+/* 12-08: a part of the second line that is wider than its tile (a long breeder or namer, 「作出 Space Hijau (Hendry Khaw)」)
+   ran out of its tile and under the next one. Each part still moves to the next line whole (board 8 D3);
+   only a part longer than the whole line now wraps inside itself, at its spaces, and stays in its tile (owner, 12-08) */
+.entry__seg { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+html.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) { min-width: 0; }
