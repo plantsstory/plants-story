@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261208e')
+var _translationsReady = fetch('i18n/translations.json?v=20261208f')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -493,6 +493,8 @@ function refreshDynamicText() {
   }
 
   if (typeof window.refreshToolsLang === 'function') window.refreshToolsLang();
+  // pieces drawn by script (the top band, 「この 1 週間」) draw again in the new language
+  try { document.dispatchEvent(new CustomEvent('ao:lang', { detail: currentLang })); } catch (e) {}
 }
 
 // (count text is now handled inside paginateGenus directly)

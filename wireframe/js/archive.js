@@ -442,6 +442,7 @@
     el.innerHTML = parts.length ? (en ? 'This week — ' + parts.join(', ') : 'この 1 週間 — ' + parts.join('、')) : '';
   }
   document.addEventListener('ao:thumbs', function () { setTimeout(weekLine, 60); });
+  document.addEventListener('ao:lang', function () { weekLine(); });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(weekLine, 300); });
   waitForData(function () { setTimeout(weekLine, 300); });
   // /wanted/: recorded entries with no photo yet, the most searched first (board 9 D10)
@@ -1632,6 +1633,8 @@
   };
   // a photo that arrives later fills its card
   document.addEventListener('ao:thumbs', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
+  // the cards' words (写真募集中, 未記載, 不明・Clone…) follow a switch of language (owner, 12-08)
+  document.addEventListener('ao:lang', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
   /* the band is moved by script, so a finger can drag it either way: left and right move it back and forth, a
      flick lets it glide a little, and once let go it flows on (owner, 12-02). A drag is not a tap: the card under
      the finger opens only on a tap. A finger resting on it, the mouse over it or the keyboard's focus in it holds it
