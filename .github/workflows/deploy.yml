@@ -41,6 +41,10 @@ jobs:
       - name: Install dependencies
         if: steps.changed.outputs.run == 'true'
         run: npm ci
+      # 12-09: the automated tests run before anything is built; a failing test stops the publish here
+      - name: Run the automated tests
+        if: steps.changed.outputs.run == 'true'
+        run: npm test
       - name: Check that stubs and site pick the same country
         if: steps.changed.outputs.run == 'true'
         run: node scripts/check-geo-parity.js

@@ -1,8 +1,8 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v260';
+var CACHE_VERSION = 'aroid-origins-v261';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261208l';
+var ASSET_VERSION = '20261209a';
 var OFFLINE_PAGE = './offline.html';
 // the site's top address ('/' on the custom domain), where index.html is the app shell
 var ROOT_PATH = new URL('./', self.location).pathname;
@@ -78,6 +78,20 @@ self.addEventListener('activate', function(event) {
   );
 });
 
+// 12-09: a page is kept once, whatever marker brought them to it. ?src=pwa (the home-screen icon), Instagram's
+// ?igsh=, ?fbclid= and utm_ tags used to each keep their own copy of the same page. Other query words (such as
+// ?do=seedling or ?q=) change what the page shows, so they stay in the key.
+var MARKER_PARAM = /^(src|igsh|igshid|fbclid|gclid|msclkid|ttclid|twclid|si|utm_[a-z_]+)$/i;
+function pageKey(request) {
+  var u = new URL(request.url);
+  var keep = [];
+  u.searchParams.forEach(function(v, k) { if (!MARKER_PARAM.test(k)) keep.push([k, v]); });
+  u.search = '';
+  keep.forEach(function(kv) { u.searchParams.append(kv[0], kv[1]); });
+  u.hash = '';
+  return new Request(u.toString());
+}
+
 // Fetch strategy: network-first with SPA navigation support
 self.addEventListener('fetch', function(event) {
   var url = new URL(event.request.url);
@@ -108,7 +122,7 @@ self.addEventListener('fetch', function(event) {
             var clone = response.clone();
             var isTop = url.pathname === ROOT_PATH || url.pathname === ROOT_PATH + 'index.html';
             caches.open(CACHE_VERSION).then(function(cache) {
-              cache.put(isTop ? new Request('./index.html') : event.request, clone);
+              cache.put(isTop ? new Request('./index.html') : pageKey(event.request), clone);
             });
           }
           return response;
@@ -119,7 +133,7 @@ self.addEventListener('fetch', function(event) {
         });
       }).catch(function() {
         // offline: the page itself if it was kept, otherwise the app shell
-        return caches.match(event.request).then(function(own) { return own || caches.match('./index.html'); }).then(function(cached) {
+        return caches.match(pageKey(event.request)).then(function(own) { return own || caches.match('./index.html'); }).then(function(cached) {
           return cached || caches.match(OFFLINE_PAGE);
         });
       })

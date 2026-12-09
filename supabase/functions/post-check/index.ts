@@ -23,12 +23,24 @@ import {
 
 const MODEL = Deno.env.get("POSTCHECK_MODEL") || "claude-sonnet-5-5";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-token",
-};
+// 12-09: browsers may call this only from the site itself (as research-origin). pg_cron sends no Origin header and
+// is unaffected; the owner's admin page runs on aroidorigins.com.
+const ALLOWED_ORIGINS = [
+  "https://aroidorigins.com",
+  "https://plantsstory.github.io",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+];
+function corsFor(req: Request) {
+  const origin = req.headers.get("origin") || "";
+  return {
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-token",
+    "Vary": "Origin",
+  };
+}
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 async function gbif(name: string) {
   const ctl = new AbortController();
@@ -58,8 +70,7 @@ async function callClaude(system: string, user: string) {
   return { text, model: String(data.model || MODEL), inTok: data.usage?.input_tokens || 0, outTok: data.usage?.output_tokens || 0 };
 }
 
-serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+const handle = async (req: Request): Promise<Response> => {
   if (req.method !== "POST") return json({ ok: false }, 405);
   const url = Deno.env.get("SUPABASE_URL") || "";
   const token = Deno.env.get("CRON_TOKEN") || "";
@@ -137,4 +148,12 @@ serve(async (req: Request) => {
     }
   }
   return json({ ok: true, checked: done.filter((d: any) => d.ok).length, tried: done.length, ai: aiOn });
+};
+
+serve(async (req: Request) => {
+  const cors = corsFor(req);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const res = await handle(req);
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+  return res;
 });
