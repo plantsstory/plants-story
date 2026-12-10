@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261209a')
+var _translationsReady = fetch('i18n/translations.json?v=20261210a')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1954,7 +1954,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         }
         item.innerHTML =
           '<div class="upload-preview__img-wrap">' +
-            '<img class="upload-preview__img" src="' + src + '" data-idx="' + i + '" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
+            '<img class="upload-preview__img" src="' + escHtml(src) + '" data-idx="' + i + '" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
             '<span class="photo-tap-hint" aria-hidden="true">タップで変更</span>' +
             '<button type="button" class="upload-preview__remove" data-idx="' + i + '" aria-label="この写真を外す">&times;</button>' +
           '</div>' +

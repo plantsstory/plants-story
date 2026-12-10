@@ -1232,13 +1232,12 @@
     if (!s || !_storyD || !window.shareTextFor) return;
     var text = window.shareTextFor(_storyD);
     var track = function (ch) { if (typeof gtag === 'function') gtag('event', 'share_click', { cultivar: _storyD.displayName, channel: ch, source: 'story' }); };
-    if (navigator.share) { navigator.share({ text: text }).then(function () { track('os'); }, function () {}); return; }
-    navigator.clipboard.writeText(text).then(function () { showToast(T('share_band_copied')); track('copy'); }, function () { showToast(T('story_copy_failed'), true); });
+    window.aoShareOrCopy({ text: text }, text, function () { track('os'); }, function () { showToast(T('share_band_copied')); track('copy'); });
   });
   document.addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('[data-story-copy]');
     if (!c || !_storyPost) return;
-    navigator.clipboard.writeText(_storyPost).then(function () { showToast(T('story_copied')); }, function () { showToast(T('story_copy_failed'), true); });
+    window.aoCopyText(_storyPost, function () { showToast(T('story_copied')); });
     if (typeof gtag === 'function') gtag('event', 'share_click', { channel: 'instagram_copy', source: 'story' });
   });
   // The leaf of the day turns at 0 時 in Japan (it turned at 9 時, on the UTC day, until 11-26)
@@ -2029,14 +2028,7 @@
     if (!b || !_labelEntry) return;
     e.preventDefault();
     var text = window.individualCopyText(_labelEntry);
-    var done = function () { showToast('コピーしました'); };
-    var fallback = function () {
-      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (er) { showToast('コピーできませんでした', true); }
-      ta.remove();
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    window.aoCopyText(text, function () { showToast('コピーしました'); });
     if (typeof gtag === 'function') gtag('event', 'individual_copy', {});
   });
 
@@ -2093,8 +2085,7 @@
       el.classList.remove('d-none');
       var trackP = function (ch) { if (typeof gtag === 'function') gtag('event', 'share_click', { cultivar: d.displayName, channel: ch, source: 'photo' }); };
       document.getElementById('share-band-share').addEventListener('click', function () {
-        if (navigator.share) { navigator.share({ text: text }).then(function () { trackP('os'); }, function () {}); return; }
-        navigator.clipboard.writeText(text).then(function () { showToast(T('share_band_copied')); trackP('copy'); });
+        window.aoShareOrCopy({ text: text }, text, function () { trackP('os'); }, function () { showToast(T('share_band_copied')); trackP('copy'); });
       });
       document.getElementById('share-band-close').addEventListener('click', function () { el.classList.add('d-none'); });
       return;
@@ -2120,8 +2111,7 @@
     var track = function (ch) { if (typeof gtag === 'function') gtag('event', 'share_click', { cultivar: d.displayName, channel: ch, source: 'submit' }); };
     var url = window.getShareUrl ? window.getShareUrl() : location.href;
     document.getElementById('share-band-share').addEventListener('click', function () {
-      if (navigator.share) { navigator.share({ text: text, url: url }).then(function () { track('os'); }, function () {}); return; }
-      navigator.clipboard.writeText(text + ' ' + url).then(function () { showToast(T('share_band_copied')); track('copy'); });
+      window.aoShareOrCopy({ text: text, url: url }, text + ' ' + url, function () { track('os'); }, function () { showToast(T('share_band_copied')); track('copy'); });
     });
     document.getElementById('share-band-photo').addEventListener('click', function () { var pb = document.getElementById('detail-add-photo-btn'); if (pb) pb.click(); });
     var rb = document.getElementById('share-band-record');

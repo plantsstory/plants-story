@@ -53,7 +53,7 @@
       + '<div class="adm-grid-2col-var"><div><label class="adm-label">掲載開始</label><input class="form-input" type="date" name="starts_on" value="' + esc(s.starts_on || today()) + '"></div><div><label class="adm-label">無料期間の終わり（既定: 開始の翌月末）</label><input class="form-input" type="date" name="free_until" value="' + esc(s.free_until || '') + '"></div></div>'
       + '<div class="adm-grid-2col-var"><div><label class="adm-label">掲載終了（解約時）</label><input class="form-input" type="date" name="ends_on" value="' + esc(s.ends_on || '') + '"></div><div><label class="adm-label">状態</label><select class="form-input" name="is_active"><option value="true"' + (s.is_active !== false ? ' selected' : '') + '>有効</option><option value="false"' + (s.is_active === false ? ' selected' : '') + '>停止</option></select></div></div>'
       + '<div class="adm-grid-2col-var"><div><label class="adm-label">連絡先メール（請求書の送り先）</label><input class="form-input" type="email" name="contact_email" value="' + esc(s.contact_email || '') + '"></div><div><label class="adm-label">メモ</label><input class="form-input" name="note" value="' + esc(s.note || '') + '"></div></div>'
-      + '<div style="display:flex;gap:var(--space-sm);justify-content:space-between;">' + (isEdit ? '<button type="button" class="btn btn-danger" id="sh-del">削除</button>' : '<span></span>') + '<span><button type="button" class="btn btn-outline" onclick="closeModal()">キャンセル</button> <button type="submit" class="btn btn-primary">保存</button></span></div></form>';
+      + '<div style="display:flex;gap:var(--space-sm);justify-content:space-between;">' + (isEdit ? '<button type="button" class="btn btn-danger" id="sh-del">削除</button>' : '<span></span>') + '<span><button type="button" class="btn btn-outline" data-act="closeModal">キャンセル</button> <button type="submit" class="btn btn-primary">保存</button></span></div></form>';
     showModal(html);
     var f = document.getElementById('shf');
     if (isEdit) document.getElementById('sh-del').addEventListener('click', async function () {
@@ -88,9 +88,12 @@
       + '<p>お支払い期限: ' + due.getFullYear() + '年' + (due.getMonth() + 1) + '月' + due.getDate() + '日</p>'
       + '<div class="box">お振込先（運営者が記入）<br><br><br><br></div>'
       + '<p class="muted">振込手数料はご負担ください。当方は適格請求書発行事業者ではありません。<br>発行者: Aroid Origins（運営者: 久恒 佑太） plantsstory2026@gmail.com</p>'
-      + '<button onclick="window.print()">印刷 / PDF に保存</button></body></html>';
+      + '<button type="button" data-print>印刷 / PDF に保存</button></body></html>';
     var w = window.open('', '_blank');
     if (!w) { toast('ポップアップを許可してください'); return; }
     w.document.write(html); w.document.close();
+    // the new tab follows this page's script policy, so its button is wired from here (no onclick text, 12-10)
+    var pb = w.document.querySelector('[data-print]');
+    if (pb) pb.addEventListener('click', function () { w.print(); });
   }
 })();

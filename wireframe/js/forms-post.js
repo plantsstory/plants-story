@@ -204,7 +204,7 @@
         if (photoPath && _sb && preview) {
           var url = _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl;
           preview.innerHTML = '<div class="photo-preview">' +
-            '<img src="' + url + '" class="photo-preview__img" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
+            '<img src="' + escHtml(url) + '" class="photo-preview__img" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
             '<span class="photo-tap-hint" aria-hidden="true">タップで変更</span>' +
             '<button type="button" class="parent-photo-remove photo-preview__remove" aria-label="この写真を外す">&times;</button>' +
             '</div>';
@@ -264,8 +264,8 @@
               item.setAttribute('data-storage-path', img.storage_path);
               item.innerHTML =
                 '<div class="upload-preview__img-wrap">' +
-                  '<img class="upload-preview__img" src="' + url + '" title="登録済み画像">' +
-                  '<button type="button" class="upload-preview__remove" data-image-id="' + img.id + '" data-storage-path="' + img.storage_path + '" data-idx="' + idx + '" aria-label="この写真を削除">&times;</button>' +
+                  '<img class="upload-preview__img" src="' + escHtml(url) + '" title="登録済み画像">' +
+                  '<button type="button" class="upload-preview__remove" data-image-id="' + escHtml(img.id) + '" data-storage-path="' + escHtml(img.storage_path) + '" data-idx="' + idx + '" aria-label="この写真を削除">&times;</button>' +
                 '</div>' +
                 '<div class="upload-preview__meta">' +
                   '<input type="text" placeholder="補足（日付等）" data-image-id="' + img.id + '" data-field="caption" value="' + escHtml(img.caption || '') + '">' +

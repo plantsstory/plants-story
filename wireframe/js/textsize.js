@@ -116,3 +116,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+/* 12-10: the Japanese mincho stylesheet is fetched as print so it does not hold the first paint; turn it on once it
+   has arrived (index.html, #font-jp). No inline onload: the page's script policy allows no inline handlers. */
+(function () {
+  var l = document.getElementById('font-jp');
+  if (!l) return;
+  var on = function () { l.media = 'all'; };
+  if (l.sheet) { on(); return; } // already loaded (from the cache)
+  l.addEventListener('load', on);
+  // a stylesheet already in the cache can finish before this listener; check once more after parsing
+  document.addEventListener('DOMContentLoaded', function () { if (l.sheet) on(); });
+})();

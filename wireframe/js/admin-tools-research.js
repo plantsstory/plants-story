@@ -97,7 +97,7 @@
           + '<td><button type="button" class="btn btn-danger btn-sm" data-qdel="' + x.id + '">削除</button></td></tr>';
       }).join('')
       + '<tr data-qid="new"><td><input class="form-input" name="keyword" placeholder="新しい検索語"></td><td><input class="form-input" name="min_reviews" value="20" inputmode="numeric" style="max-width:80px;"></td><td><input class="form-input" name="max_items" value="1" inputmode="numeric" style="max-width:60px;"></td><td><input type="checkbox" name="is_active" checked></td><td></td></tr>'
-      + '</tbody></table></div><div style="display:flex;gap:var(--space-sm);justify-content:flex-end;margin-top:var(--space-sm);"><button type="button" class="btn btn-outline" onclick="closeModal()">閉じる</button><button type="button" class="btn btn-primary" id="q-save">保存</button></div>';
+      + '</tbody></table></div><div style="display:flex;gap:var(--space-sm);justify-content:flex-end;margin-top:var(--space-sm);"><button type="button" class="btn btn-outline" data-act="closeModal">閉じる</button><button type="button" class="btn btn-primary" id="q-save">保存</button></div>';
     showModal(html);
     document.querySelectorAll('[data-qdel]').forEach(function (b) {
       b.addEventListener('click', async function () {

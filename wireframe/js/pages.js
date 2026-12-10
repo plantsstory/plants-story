@@ -315,14 +315,7 @@
     var b = e.target.closest && e.target.closest('#profile-copy-link');
     if (!b) return;
     var url = 'https://aroidorigins.com' + location.pathname;
-    var done = function() { showToast('このページのリンクをコピーしました'); };
-    var fallback = function() {
-      var ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (er) { showToast(url, false); }
-      ta.remove();
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
+    aoCopyText(url, function() { showToast('このページのリンクをコピーしました'); });
   });
 
   // Load profile edit page
@@ -872,7 +865,7 @@ document.addEventListener('click', function(e) {
   // Mobile: the OS share sheet (LINE, Instagram, etc. live there)
   if (navigator.share) {
     trackShare('native');
-    navigator.share({ title: text, text: text, url: shareUrl }).catch(function() {});
+    aoShareOrCopy({ title: text, text: text, url: shareUrl }, shareUrl, null, function() { showToast('URLをコピーしました'); });
     return;
   }
 
@@ -896,7 +889,7 @@ document.addEventListener('click', function(e) {
 
   // Copy URL handler
   menu.querySelector('.share-copy-btn').addEventListener('click', function() {
-    navigator.clipboard.writeText(shareUrl).then(function() {
+    aoCopyText(shareUrl, function() {
       showToast('URLをコピーしました');
       menu.classList.add('hidden');
     });
@@ -1108,7 +1101,7 @@ function buildFormulaHtml(data, isSeedling, _sb) {
     if (isSeedling) {
       if (photoPath && _sb) {
         var url = _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl;
-        h += '<div class="parent-photo-display flex-shrink-0"><img class="has-photo parent-photo" src="' + url + '" alt="' + label + '" width="60" height="60" decoding="async" loading="lazy"></div>';
+        h += '<div class="parent-photo-display flex-shrink-0"><img class="has-photo parent-photo" src="' + escHtml(url) + '" alt="' + escHtml(label) + '" width="60" height="60" decoding="async" loading="lazy"></div>';
       } else {
         h += '<div class="parent-photo-display flex-shrink-0">' + noPhoto + '</div>';
       }

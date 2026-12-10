@@ -54,7 +54,7 @@
       + '<div><label class="adm-label">著者が有識者である根拠（1 行）</label><input class="form-input" name="credential" maxlength="160" value="' + esc(a.credential || '') + '" placeholder="例: 20 年 Anthurium を交配している生産者"></div>'
       + '<div><label class="adm-label">紹介文 *（編集部の言葉で 80〜120 字。本文の引用はしない）<span id="art-len" style="color:var(--color-gray);"></span></label><textarea class="form-input" name="summary" rows="4" required>' + esc(a.summary || '') + '</textarea></div>'
       + '<div><label class="adm-label">関係する品種（登録名をそのまま、読点「、」区切り。例: Anthurium warocqueanum）</label><input class="form-input" name="topics" value="' + esc((a.topics || []).join('、')) + '"></div>'
-      + '<div style="display:flex;gap:var(--space-sm);justify-content:space-between;">' + (isEdit ? '<button type="button" class="btn btn-danger" id="art-del">削除</button>' : '<span></span>') + '<span><button type="button" class="btn btn-outline" onclick="closeModal()">キャンセル</button> <button type="submit" class="btn btn-primary">保存</button></span></div></form>';
+      + '<div style="display:flex;gap:var(--space-sm);justify-content:space-between;">' + (isEdit ? '<button type="button" class="btn btn-danger" id="art-del">削除</button>' : '<span></span>') + '<span><button type="button" class="btn btn-outline" data-act="closeModal">キャンセル</button> <button type="submit" class="btn btn-primary">保存</button></span></div></form>';
     showModal(html);
     var f = document.getElementById('artf');
     var len = function () { document.getElementById('art-len').textContent = '　' + f.summary.value.trim().length + ' 字'; };

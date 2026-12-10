@@ -42,7 +42,7 @@
       + '<div><label class="adm-label">Instagram（任意）</label><input class="form-input" name="instagram" value="' + esc(a.instagram || '') + '" placeholder="https://www.instagram.com/…"></div>'
       + '<div><label class="adm-label">紹介（任意、200 字まで。扱っている物など事実だけ）<span id="nur-len" style="color:var(--color-gray);"></span></label><textarea class="form-input" name="note" rows="3" maxlength="200">' + esc(a.note || '') + '</textarea></div>'
       + '<div><label class="adm-label">状態</label><select class="form-input" name="is_published"><option value="false"' + (a.is_published ? '' : ' selected') + '>非公開</option><option value="true"' + (a.is_published ? ' selected' : '') + '>公開</option></select></div>'
-      + '<div style="display:flex;gap:var(--space-sm);justify-content:space-between;">' + (isEdit ? '<button type="button" class="btn btn-danger" id="nur-del">削除</button>' : '<span></span>') + '<span><button type="button" class="btn btn-outline" onclick="closeModal()">キャンセル</button> <button type="submit" class="btn btn-primary">保存</button></span></div></form>';
+      + '<div style="display:flex;gap:var(--space-sm);justify-content:space-between;">' + (isEdit ? '<button type="button" class="btn btn-danger" id="nur-del">削除</button>' : '<span></span>') + '<span><button type="button" class="btn btn-outline" data-act="closeModal">キャンセル</button> <button type="submit" class="btn btn-primary">保存</button></span></div></form>';
     showModal(html);
     var f = document.getElementById('nurf');
     var len = function () { document.getElementById('nur-len').textContent = '　' + f.note.value.trim().length + ' 字'; };

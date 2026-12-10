@@ -396,6 +396,44 @@ function showToast(msg, isError, opts) {
   return toast;
 }
 
+// Copy text with a fallback (12-10): navigator.clipboard is missing or refuses in some in-app browsers
+// (Instagram, LINE), where the buttons did nothing. Tries the clipboard, then a hidden textarea + execCommand,
+// and last shows the text in a prompt so it can be copied by hand. onDone runs only when the text was copied.
+function aoCopyText(text, onDone, promptLabel) {
+  text = String(text == null ? '' : text);
+  var done = function() { if (typeof onDone === 'function') onDone(); };
+  var byHand = function() { try { window.prompt(promptLabel || (document.documentElement.lang === 'en' ? 'Copy this text' : 'コピーしてください'), text); } catch (e) { /* no dialogs */ } };
+  var legacy = function() {
+    var ok = false, ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '0'; ta.style.opacity = '0'; ta.style.fontSize = '16px';
+    document.body.appendChild(ta);
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (ok) done(); else byHand();
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, legacy); return; }
+  } catch (e) { /* fall through */ }
+  legacy();
+}
+psExport('aoCopyText', aoCopyText);
+
+// Share with the OS sheet when there is one; when the sheet is missing or refuses (not a cancel), copy instead (12-10)
+function aoShareOrCopy(data, copyText, onShared, onCopied) {
+  if (navigator.share) {
+    var p;
+    try { p = navigator.share(data); } catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p).then(function() { if (onShared) onShared(); }, function(err) {
+      if (err && err.name === 'AbortError') return;
+      aoCopyText(copyText, onCopied);
+    });
+    return;
+  }
+  aoCopyText(copyText, onCopied);
+}
+psExport('aoShareOrCopy', aoShareOrCopy);
+
 // Submit guard: prevents double submission on buttons
 function guardSubmit(btn, asyncFn) {
   if (btn.disabled) return;
@@ -639,6 +677,7 @@ psExport('getPageAbort', getPageAbort);
 
 var _currentPageId = null;
 function showPage(pageId) {
+  if (pageId === 'glossary') loadGlossaryFont();
   // Run cleanup for the page we're leaving
   if (_currentPageId && _pageCleanups[_currentPageId]) {
     try { _pageCleanups[_currentPageId](); } catch(e) { /* ignore */ }
@@ -835,6 +874,14 @@ function parseRoute() {
 // Keep parseHash as alias
 var parseHash = parseRoute;
 
+// 12-10: Caveat (the hand-written numbers of 部位の名前) is fetched only when the glossary opens
+function loadGlossaryFont() {
+  if (document.getElementById('font-hand')) return;
+  var l = document.createElement('link');
+  l.id = 'font-hand'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap';
+  document.head.appendChild(l);
+}
 function navigateTo(page, options, pushHistory) {
   options = options || {};
   // where the reader was, taken before the new page scrolls to the top (board 9 T121: it used to save 0)
@@ -1816,7 +1863,7 @@ if (false) {
     if (!container) return;
     var html = '<button type="button" class="chip active" aria-pressed="true" data-genus="all" data-i18n="filter_all">すべて</button>';
     window._generaData.forEach(function(g) {
-      html += '<button type="button" class="chip" aria-pressed="false" data-genus="' + g.slug + '">' + g.name + '</button>';
+      html += '<button type="button" class="chip" aria-pressed="false" data-genus="' + escHtml(g.slug) + '">' + escHtml(g.name) + '</button>';
     });
     container.innerHTML = html;
   }
@@ -1826,7 +1873,7 @@ if (false) {
     if (container) {
       var html = '';
       window._generaData.forEach(function(g) {
-        html += '<a href="#" data-nav="genus" data-genus="' + g.slug + '">' + g.name + '</a>';
+        html += '<a href="#" data-nav="genus" data-genus="' + escHtml(g.slug) + '">' + escHtml(g.name) + '</a>';
       });
       container.innerHTML = html;
     }
@@ -1835,7 +1882,7 @@ if (false) {
     if (headerNav) {
       var hhtml = '';
       window._generaData.forEach(function(g) {
-        hhtml += '<a href="' + _basePath + g.slug + '/" class="header__nav-link" data-nav="genus" data-genus="' + g.slug + '">' + g.name + '</a>';
+        hhtml += '<a href="' + escHtml(_basePath + g.slug) + '/" class="header__nav-link" data-nav="genus" data-genus="' + escHtml(g.slug) + '">' + escHtml(g.name) + '</a>';
       });
       headerNav.innerHTML = hhtml;
     }
@@ -1849,12 +1896,12 @@ if (false) {
     var html = '';
     window._generaData.forEach(function(g) {
       var imgSrc = g.card_image_path ? _basePath + 'images/' + g.card_image_path : '';
-      html += '<a class="card genus-card card--clickable" href="' + _basePath + g.slug + '/" data-nav="genus" data-genus="' + g.slug + '">';
+      html += '<a class="card genus-card card--clickable" href="' + escHtml(_basePath + g.slug) + '/" data-nav="genus" data-genus="' + escHtml(g.slug) + '">';
       html += '<div class="genus-card__img">';
-      if (imgSrc) html += '<img src="' + imgSrc + '" alt="' + g.name + '" class="genus-card__photo">';
+      if (imgSrc) html += '<img src="' + escHtml(imgSrc) + '" alt="' + escHtml(g.name) + '" class="genus-card__photo">';
       html += '</div>';
-      html += '<div class="genus-card__title">' + g.name + '</div>';
-      html += '<div class="genus-card__count" data-genus-count="' + g.slug + '">- 品種</div>';
+      html += '<div class="genus-card__title">' + escHtml(g.name) + '</div>';
+      html += '<div class="genus-card__count" data-genus-count="' + escHtml(g.slug) + '">- 品種</div>';
       html += '</a>';
     });
     if (window._generaData.length === 1) {
@@ -2833,7 +2880,7 @@ if (false) {
       document.getElementById('login-sheet-go').addEventListener('click', function() { dlg.close(); startLoginWithIntent(dlg._intent); });
       document.getElementById('login-sheet-copy').addEventListener('click', function() {
         var url = resumeUrl(dlg._intent);
-        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function() { showToast('リンクをコピーしました'); }, function() { window.prompt('このリンクをコピーしてください', url); });
+        aoCopyText(url, function() { showToast('リンクをコピーしました'); }, 'このリンクをコピーしてください');
       });
       dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); });
     }

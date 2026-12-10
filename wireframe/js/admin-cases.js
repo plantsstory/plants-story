@@ -337,7 +337,7 @@
       + 'table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 8px;text-align:left;vertical-align:top}th{background:#f3f3f3;width:9em;font-weight:600}'
       + '.log th{width:auto}.meta{color:#555;font-size:12px}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}'
       + '.bar{margin:16px 0}@media print{.bar{display:none}body{margin:0}}</style></head><body>'
-      + '<div class="bar"><button onclick="window.print()">印刷・PDF にする</button></div>'
+      + '<div class="bar"><button type="button" data-print>印刷・PDF にする</button></div>'
       + '<h1>' + esc(KIND[c.kind] || '申出') + 'についての回答書</h1>'
       + '<div class="meta">受付番号 ' + c.id + ' ・ 作成日 ' + esc(jstLong(Date.now())) + ' ・ Aroid Origins 運営（https://aroidorigins.com/）</div>'
       + '<h2>申出</h2><table>' + row('種類', KIND[c.kind]) + row('受け付けた日', jstLong(c.received_at)) + row('申出た人', c.requester)
@@ -365,6 +365,9 @@
     win.document.open();
     win.document.write(html);
     win.document.close();
+    // the new tab follows this page's script policy, so its button is wired from here (no onclick text, 12-10)
+    var pb = win.document.querySelector('[data-print]');
+    if (pb) pb.addEventListener('click', function () { win.print(); });
   }
 
   // ================= 受付簿に入れる (from 報告, お問い合わせ, 投稿者を調べる) =================
