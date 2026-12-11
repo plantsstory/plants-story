@@ -1,0 +1,27 @@
+// 12-11: every logout button clears the same things through one function (aoSignOut in app-core.js).
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const J = path.join(__dirname, '..', 'wireframe', 'js');
+const core = fs.readFileSync(path.join(J, 'app-core.js'), 'utf8');
+const pages = fs.readFileSync(path.join(J, 'pages.js'), 'utf8');
+
+test('only aoSignOut calls signOut on the public site', () => {
+  const coreCalls = core.split('\n').filter(l => /auth\.signOut\(/.test(l));
+  assert.strictEqual(coreCalls.length, 1, coreCalls.join('\n'));
+  assert.match(core, /function aoSignOut[\s\S]{0,900}supabase\.auth\.signOut\(\)\.then\(done, done\)/);
+  // the profile page's two buttons hand over to aoSignOut (the old code stays only as a fallback)
+  assert.strictEqual((pages.match(/window\.aoSignOut\(\{ toTop: true \}\)/g) || []).length, 2);
+});
+
+test('the person\'s things are on the list that a logout clears', () => {
+  for (const k of ['plants-story-favorites', 'ao-draft:contribute', 'ao-photo-own-ok', 'ao-ig-asked', 'plants-story-user-cultivars'])
+    assert.ok(core.includes("'" + k + "'"), k);
+  for (const k of ['ao-last-mypost:', 'ao-as-official', 'pending_checkout_plan', 'login_return_intent'])
+    assert.ok(core.includes("'" + k + "'"), k);
+  assert.match(core, /window\._isSubscribed = false;\s*window\._subscriptionPlan = 'free';/);
+  // device settings stay
+  const list = core.match(/var AO_PERSONAL_LOCAL = \[[^\]]+\]/)[0];
+  for (const k of ['plants-story-lang', 'plants-story-textsize', 'ao-visits', 'ao_vid']) assert.ok(!list.includes(k), k);
+});

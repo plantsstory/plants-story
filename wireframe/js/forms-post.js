@@ -257,19 +257,24 @@
             if (!previewEl) return;
             previewEl.innerHTML = '';
             editImages.forEach(function(img, idx) {
-              var url = _sbForGallery.storage.from('gallery-images').getPublicUrl(img.storage_path).data.publicUrl;
+              // 12-11: the small copy, not the original (phone photos are 1.5–5 MB each); the original only when no copy can be made
+              var url = (typeof window.galleryImg === 'function' && window.galleryImg(img.storage_path, 320)) ||
+                _sbForGallery.storage.from('gallery-images').getPublicUrl(img.storage_path).data.publicUrl;
+              var alt = '登録済みの写真 ' + (idx + 1) + (img.caption ? '（' + img.caption + '）' : '');
               var item = document.createElement('div');
               item.className = 'upload-preview__item';
               item.setAttribute('data-image-id', img.id);
               item.setAttribute('data-storage-path', img.storage_path);
               item.innerHTML =
                 '<div class="upload-preview__img-wrap">' +
-                  '<img class="upload-preview__img" src="' + escHtml(url) + '" title="登録済み画像">' +
+                  '<img class="upload-preview__img" src="' + escHtml(url) + '" alt="' + escHtml(alt) + '" title="登録済みの写真" loading="lazy" decoding="async">' +
                   '<button type="button" class="upload-preview__remove" data-image-id="' + escHtml(img.id) + '" data-storage-path="' + escHtml(img.storage_path) + '" data-idx="' + idx + '" aria-label="この写真を削除">&times;</button>' +
                 '</div>' +
                 '<div class="upload-preview__meta">' +
-                  '<input type="text" placeholder="補足（日付等）" data-image-id="' + img.id + '" data-field="caption" value="' + escHtml(img.caption || '') + '">' +
-                  '<input type="url" placeholder="リンクURL" data-image-id="' + img.id + '" data-field="link_url" value="' + escHtml(img.link_url || '') + '">' +
+                  '<label class="upload-preview__field"><span class="upload-preview__label">補足</span>' +
+                    '<input type="text" placeholder="撮影日など" data-image-id="' + escHtml(img.id) + '" data-field="caption" value="' + escHtml(img.caption || '') + '"></label>' +
+                  '<label class="upload-preview__field"><span class="upload-preview__label">リンク</span>' +
+                    '<input type="url" placeholder="https://" inputmode="url" data-image-id="' + escHtml(img.id) + '" data-field="link_url" value="' + escHtml(img.link_url || '') + '"></label>' +
                 '</div>';
               previewEl.appendChild(item);
             });

@@ -688,6 +688,7 @@
   var profileLogoutBtn = document.getElementById('profile-logout-btn');
   if (profileLogoutBtn) {
     profileLogoutBtn.addEventListener('click', function() {
+      if (typeof window.aoSignOut === 'function') { window.aoSignOut({ toTop: true }); return; }
       var sb = window._supabaseClient;
       if (sb) {
         sb.auth.signOut().then(function() {
@@ -704,6 +705,7 @@
   var logoutEditBtn = document.getElementById('edit-profile-logout');
   if (logoutEditBtn) {
     logoutEditBtn.addEventListener('click', function() {
+      if (typeof window.aoSignOut === 'function') { window.aoSignOut({ toTop: true }); return; }
       var sb = window._supabaseClient;
       if (sb) {
         sb.auth.signOut().then(function() {

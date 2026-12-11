@@ -2705,19 +2705,76 @@ if (false) {
     return 'full';
   }
 
-  // Logout button
+  // ========================================
+  // Logout (12-11): every logout button (header, mobile menu, the contribute page, the profile and the profile edit
+  // page) goes through this one function, so the same things are cleared wherever it is pressed. Whatever belongs to
+  // the person who was signed in leaves this device: favorites, the member state, the half-written post, the personal
+  // flags of the photo form and the login hand-offs. Device settings (language, text size, closed banners, visit
+  // counts) stay, since they belong to the device, not the person.
+  // ========================================
+  var AO_PERSONAL_LOCAL = ['plants-story-favorites', 'ao-draft:contribute', 'plants-story-user-cultivars',
+    'plants-story-gallery-images', 'plants-story-image-votes', 'plants-story-gallery', 'ao-posted', 'ao-photo-own-ok', 'ao-ig-asked'];
+  var AO_PERSONAL_PREFIX = ['ao-last-mypost:', 'ao-draft:'];
+  var AO_PERSONAL_SESSION = ['ao-as-official', 'member_notify_intent', 'ao_name_later', 'just_recorded', 'ao_sp_num'];
+  var AO_PERSONAL_STORE = ['pending_checkout_plan', 'login_return_intent', 'login_return_path', 'login_source', 'login_started_at'];
+  var AO_PERSONAL_PAGES = { contribute: 1, mypost: 1, favorites: 1, 'profile-edit': 1 };
+  function aoClearPersonalData(uid) {
+    function each(st, fn) { try { if (st) fn(st); } catch (e) {} }
+    each(window.localStorage, function (st) {
+      AO_PERSONAL_LOCAL.forEach(function (k) { st.removeItem(k); });
+      for (var i = st.length - 1; i >= 0; i--) {
+        var k = st.key(i);
+        if (k && AO_PERSONAL_PREFIX.some(function (p) { return k.indexOf(p) === 0; })) st.removeItem(k);
+      }
+    });
+    each(window.sessionStorage, function (st) { AO_PERSONAL_SESSION.forEach(function (k) { st.removeItem(k); }); });
+    AO_PERSONAL_STORE.forEach(function (k) { aoStore.removeItem(k); });
+    // the form on screen: emptied, so leaving the page cannot save the last person's words again as a draft
+    var page = document.getElementById('page-contribute');
+    if (page) {
+      page.querySelectorAll('input, textarea').forEach(function (el) {
+        if (el.type === 'radio' || el.type === 'checkbox' || el.type === 'hidden' || el.type === 'button' || el.type === 'submit') return;
+        try { el.value = ''; } catch (e) {}
+      });
+      if (typeof window.resetContributeImages === 'function') { try { window.resetContributeImages(); } catch (e) {} }
+    }
+    if (typeof window.clearContributeDraft === 'function') { try { window.clearContributeDraft(); } catch (e) {} }
+    var note = document.getElementById('draft-note'); if (note) note.remove();
+    // what this page remembers about the person
+    window._currentUser = null;
+    window._isSubscribed = false;
+    window._subscriptionPlan = 'free';
+    window._subscriptionStatus = null;
+    window._subscriptionEnd = null;
+    window._subscriptionCancelAtEnd = null;
+    window._aoSuspensionChecked = false;
+    window._seedlingSowing = '';
+    window._aoSpNum = '';
+    window._currentProfileUsername = null;
+    if (uid && window._profileCache) { try { delete window._profileCache[uid]; } catch (e) {} }
+  }
+  psExport('aoSignOut', aoSignOut);
+  function aoSignOut(opts) {
+    opts = opts || {};
+    var uid = window._currentUser && window._currentUser.id;
+    var done = function () {
+      aoClearPersonalData(uid);
+      if (typeof updateHeaderFavIcon === 'function') updateHeaderFavIcon();
+      updateLoginUI();
+      var page = '';
+      try { page = parseRoute().page; } catch (e) {}
+      if (opts.toTop || AO_PERSONAL_PAGES[page]) { if (typeof navigateTo === 'function') navigateTo('top'); }
+      showToast('ログアウトしました');
+    };
+    // cleared even when the sign-out call fails (offline): the device must not keep the last person's things
+    if (!supabase) { done(); return Promise.resolve(); }
+    return supabase.auth.signOut().then(done, done);
+  }
+
+  // Logout button (contribute page)
   var logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn && supabase) {
-    logoutBtn.addEventListener('click', function() {
-      supabase.auth.signOut().then(function() {
-        window._currentUser = null;
-        window._isSubscribed = false;
-        window._subscriptionPlan = 'free';
-        localStorage.removeItem('plants-story-favorites');
-        if (typeof updateHeaderFavIcon === 'function') updateHeaderFavIcon();
-        updateLoginUI();
-      });
-    });
+    logoutBtn.addEventListener('click', function() { aoSignOut(); });
   }
 
   // Shared Google login entry point (also used by empty states in pages.js)
@@ -2998,13 +3055,7 @@ if (false) {
   if (headerAuthBtn && supabase) {
     headerAuthBtn.addEventListener('click', function() {
       if (window._currentUser) {
-        supabase.auth.signOut().then(function() {
-          window._currentUser = null;
-          localStorage.removeItem('plants-story-favorites');
-          if (typeof updateHeaderFavIcon === 'function') updateHeaderFavIcon();
-          updateLoginUI();
-          showToast('ログアウトしました');
-        });
+        aoSignOut();
       } else {
         startGoogleLogin();
       }

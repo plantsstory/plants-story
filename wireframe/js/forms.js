@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261210a')
+var _translationsReady = fetch('i18n/translations.json?v=20261210b')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1950,7 +1950,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
               '<input type="text" class="form-input clone-caption-other" placeholder="例) F2" data-idx="' + i + '" data-field="caption-other" value="' + otherVal + '" style="' + (selVal === 'other' ? '' : 'display:none;') + '">' +
             '</div>';
         } else {
-          captionHtml = '<input type="text" placeholder="補足（日付等）" data-idx="' + i + '" data-field="caption" value="' + captionVal + '">';
+          captionHtml = '<label class="upload-preview__field"><span class="upload-preview__label">補足</span>' +
+            '<input type="text" placeholder="撮影日など" data-idx="' + i + '" data-field="caption" value="' + captionVal + '"></label>';
         }
         item.innerHTML =
           '<div class="upload-preview__img-wrap">' +
@@ -1960,7 +1961,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           '</div>' +
           '<div class="upload-preview__meta">' +
             captionHtml +
-            '<input type="url" placeholder="リンクURL" data-idx="' + i + '" data-field="link" value="' + (contributeLinkUrls[i] || '').replace(/"/g, '&quot;') + '">' +
+            '<label class="upload-preview__field"><span class="upload-preview__label">リンク</span>' +
+              '<input type="url" placeholder="https://" inputmode="url" data-idx="' + i + '" data-field="link" value="' + (contributeLinkUrls[i] || '').replace(/"/g, '&quot;') + '"></label>' +
           '</div>';
         contributePreview.appendChild(item);
       });

@@ -2,6 +2,26 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { budgetYen, monthSpendYen, periodLabel, warnYen } from "../_shared/ai-budget.ts";
 
+// --- Mail sender (12-11): the site's mail now comes from aroidorigins.com, since plantsstory.com is being given up.
+// Until Resend has verified aroidorigins.com it refuses that sender (403/422); the same mail then goes once more from
+// the old address, so no notice is lost while the domain is being set up. Once aroidorigins.com is verified, the
+// first try succeeds and the old address is never used. The same block is in every function that sends mail
+// (tests/mail-sender.test.js keeps them alike).
+const MAIL_FROM = Deno.env.get("MAIL_FROM") || "Aroid Origins <noreply@aroidorigins.com>";
+const MAIL_FROM_OLD = "Aroid Origins <noreply@plantsstory.com>";
+async function sendMail(resendKey: string, mail: Record<string, unknown>): Promise<Response> {
+  const post = (from: string) => fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...mail, from }),
+  });
+  const r = await post(MAIL_FROM);
+  if (r.ok || (r.status !== 403 && r.status !== 422) || MAIL_FROM === MAIL_FROM_OLD) return r;
+  try { await r.body?.cancel(); } catch { /* nothing to read */ }
+  return await post(MAIL_FROM_OLD);
+}
+// --- end mail sender
+
 /**
  * admin-digest (admin reorganisation 2026-11-26)
  *
@@ -91,15 +111,10 @@ serve(async (req: Request) => {
   const to = Deno.env.get("ALERT_EMAIL") || "plantsstory2026@gmail.com";
   const total = lines.length;
   try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: "Aroid Origins <noreply@plantsstory.com>",
-        to: [to],
-        subject: `[Aroid Origins] 管理画面で待っているもの（${total} 種類）`,
-        text,
-      }),
+    const r = await sendMail(resendKey, {
+      to: [to],
+      subject: `[Aroid Origins] 管理画面で待っているもの（${total} 種類）`,
+      text,
     });
     if (!r.ok) return json({ ok: false, error: "mail", status: r.status }, 502);
   } catch {

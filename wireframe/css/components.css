@@ -1070,6 +1070,23 @@ a.genus-card:focus-visible {
   color: var(--color-gray);
 }
 
+/* 12-11: each box says what it is for (the hint inside disappeared as soon as something was typed) */
+.upload-preview__field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  margin: 0;
+}
+
+.upload-preview__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0 2px;
+  color: var(--color-mid);
+}
+
 .clone-caption-group {
   display: flex;
   flex-direction: column;
