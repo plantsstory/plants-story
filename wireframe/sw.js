@@ -1,8 +1,8 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v263';
+var CACHE_VERSION = 'aroid-origins-v264';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261210b';
+var ASSET_VERSION = '20261212a';
 var OFFLINE_PAGE = './offline.html';
 // the site's top address ('/' on the custom domain), where index.html is the app shell
 var ROOT_PATH = new URL('./', self.location).pathname;
@@ -107,6 +107,24 @@ self.addEventListener('fetch', function(event) {
   if (url.pathname.indexOf('/tokushoho') !== -1) return;
   // photo copies (/p/…webp): the browser's own cache keeps them; storing every photo seen here would grow without limit
   if (url.pathname.indexOf('/p/') === 0) return;
+
+  // the photo list (data/photos.js?v=…, a new version at each deploy that changes photos): from the network, so a
+  // page never runs with an old list; one copy is kept, under one name, for offline use (proposal 12-12 #4)
+  if (url.pathname === ROOT_PATH + 'data/photos.js') {
+    var photoListKey = new Request(ROOT_PATH + 'data/photos.js');
+    event.respondWith(
+      fetch(event.request).then(function(response) {
+        if (response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE_VERSION).then(function(cache) { cache.put(photoListKey, copy); });
+        }
+        return response;
+      }).catch(function() {
+        return caches.match(photoListKey).then(function(cached) { return cached || Response.error(); });
+      })
+    );
+    return;
+  }
 
   // SPA navigation requests: serve index.html for client-side routing
   if (event.request.mode === 'navigate') {

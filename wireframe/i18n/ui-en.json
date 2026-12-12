@@ -461,7 +461,15 @@
   "理由を選択してください": "Please choose a reason",
   "どの部分が、どう侵害しているかを書いてください": "Please describe which part infringes and how",
   "このアカウントは利用を停止しているため、投稿や編集はできません。": "This account has been suspended, so it cannot post or edit.",
-  "このアカウントは利用を停止しているため、投稿や編集はできません。お問い合わせは送れます。": "This account has been suspended, so it cannot post or edit. You can still use the contact form."
+  "このアカウントは利用を停止しているため、投稿や編集はできません。お問い合わせは送れます。": "This account has been suspended, so it cannot post or edit. You can still use the contact form.",
+  "お名前を入力してください": "Please enter your name",
+  "メールアドレスを入力してください": "Please enter your email address",
+  "メッセージを入力してください": "Please enter a message",
+  "お名前は100文字以内で入力してください": "Please keep your name to 100 characters",
+  "メールアドレスの形が正しくありません（例: name@example.com）": "This email address doesn’t look right (e.g. name@example.com)",
+  "メッセージは5000文字以内にしてください": "Please keep the message to 5,000 characters",
+  "送信回数の上限に達しました。しばらくしてからお試しください": "You have sent the most messages allowed for now. Please try again later",
+  "送信に失敗しました。時間をおいてお試しください": "Sending failed. Please try again later"
  },
  "rules": [
   [
@@ -495,6 +503,10 @@
   [
    "^.*（(.+)）の由来(.*)$",
    "$1: origin$2"
+  ],
+  [
+   "^メッセージは5000文字以内にしてください（今 (\\d+)文字）$",
+   "Please keep the message to 5,000 characters (now $1)"
   ]
  ],
  "blocks": {

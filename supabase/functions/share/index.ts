@@ -12,14 +12,26 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SITE_URL = "https://aroidorigins.com/";
 
-// same form as getShareUrl() in wireframe/js/pages.js: quotes percent-encoded, trailing slash
+// --- page address (12-12): the same as getShareUrl() in wireframe/js/pages.js and EntryMeta.slug() in
+// wireframe/js/entry-meta.js, so an old link lands on the page in one step. Before, it went to the old quoted
+// address, whose page then sent the reader on again (two steps). A name with letters outside plain Latin keeps the
+// encoded form, as the site does. tests/share-address.test.js keeps this copy equal to entry-meta.js.
+function slug(rest: string): string | null {
+  let s = String(rest == null ? "" : rest).trim();
+  s = s.replace(/\s*\u00d7\s*/g, " x ");
+  if (s.normalize) s = s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  if (!s || /[^\x20-\x7e]/.test(s)) return null;
+  const out = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return out || null;
+}
 export function pageUrl(genus: string, name: string): string {
   const display = name.replace(" [Seedling]", "");
   const g = (genus || display.split(" ")[0]).toLowerCase();
   const rest = display.replace(/^\S+\s*/, "");
   const enc = (s: string) => encodeURIComponent(s).replace(/'/g, "%27");
-  return SITE_URL + enc(g) + "/" + enc(rest) + "/";
+  return SITE_URL + enc(g) + "/" + (slug(rest) || enc(rest)) + "/";
 }
+// --- end page address
 
 serve(async (req: Request) => {
   const url = new URL(req.url);

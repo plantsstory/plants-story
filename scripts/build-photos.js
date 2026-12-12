@@ -89,10 +89,28 @@ async function run(paths, deps) {
   return { manifest: ordered, counts, bytes };
 }
 
+// What the browser reads. Its address carries a version made from its contents (data/photos.js?v=…), written into
+// index.html here, before the static pages copy it, so a browser never keeps an old list after a deploy (proposal
+// 12-12 #4). Size on 12-12: 56 photos, 4.0 KB (1.7 KB compressed); grouping the photos by plant saved nothing once
+// compressed, so the form stays as it was. The deploy log prints the size, and warns past PHOTO_LIST_WARN_BYTES.
+const PHOTO_LIST_WARN_BYTES = 150 * 1024;
+function manifestScript(manifest) {
+  return 'window._localPhotoSizes=' + JSON.stringify(P.SIZES) + ';window._localPhotos=' + JSON.stringify(manifest) + ';\n';
+}
+const versionOf = js => require('crypto').createHash('sha1').update(js).digest('hex').slice(0, 10);
+// <script src="data/photos.js"> or "data/photos.js?v=…" → "data/photos.js?v=<version>"
+function stampIndex(html, version) {
+  return html.replace(/(<script src="data\/photos\.js)(\?v=[0-9a-f]*)?(")/, '$1?v=' + version + '$3');
+}
+
 function writeManifest(manifest) {
   fs.mkdirSync(path.dirname(P.MANIFEST_JSON), { recursive: true });
   fs.writeFileSync(P.MANIFEST_JSON, JSON.stringify({ sizes: P.SIZES, photos: manifest }));
-  fs.writeFileSync(P.MANIFEST_JS, 'window._localPhotoSizes=' + JSON.stringify(P.SIZES) + ';window._localPhotos=' + JSON.stringify(manifest) + ';\n');
+  const js = manifestScript(manifest);
+  fs.writeFileSync(P.MANIFEST_JS, js);
+  const index = path.join(P.DIR, '..', 'index.html');
+  try { fs.writeFileSync(index, stampIndex(fs.readFileSync(index, 'utf8'), versionOf(js))); } catch (e) { /* no page to stamp */ }
+  return js;
 }
 
 async function main() {
@@ -107,14 +125,16 @@ async function main() {
     resize: buf => resizeAll(buf, sharp),
     write: (name, buf) => fs.writeFileSync(path.join(P.DIR, name), buf)
   });
-  writeManifest(manifest);
+  const js = writeManifest(manifest);
+  console.log('photo list for the browser: ' + js.length + ' bytes (data/photos.js?v=' + versionOf(js) + ')');
+  if (js.length > PHOTO_LIST_WARN_BYTES) console.log('::warning::data/photos.js is ' + Math.round(js.length / 1024) + ' KB; every page loads it');
   console.log('photo copies: ' + Object.keys(manifest).length + ' of ' + paths.length + ' photos (' + counts.live + ' from the live site, '
     + counts.original + ' made from originals, ' + counts.failed + ' failed, ' + counts.overBudget + ' over budget), '
     + Math.round(bytes / 1024 / 1024 * 10) / 10 + ' MB');
   if (counts.overBudget) console.log('::warning::' + counts.overBudget + ' photos are over the Pages budget and stay on Supabase');
 }
 
-module.exports = { pickPhotos, run, copiesFor, writeManifest };
+module.exports = { pickPhotos, run, copiesFor, writeManifest, manifestScript, stampIndex, versionOf };
 if (require.main === module) main().catch(e => {
   try { writeManifest({}); } catch (_) {}
   console.log('photo copies not made (' + e.message + '); the app loads photos from Supabase');

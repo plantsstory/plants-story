@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261210b')
+var _translationsReady = fetch('i18n/translations.json?v=20261212a')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2064,6 +2064,9 @@ document.addEventListener('click', function(e) {
 (function() {
   try { var c = new URLSearchParams(location.search).get('c'); if (c) setTimeout(function() { window.prefillContact(c); }, 0); } catch (e) { /* ignore */ }
 })();
+// limits of submit_contact_message (supabase/migrations/20261127110000_abuse_limits.sql); tests/contact-form.test.js
+var CONTACT_MAX = { name: 100, email: 255, message: 5000 };
+var CONTACT_EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 (function() {
   var submitBtn = document.getElementById('contact-submit');
   if (!submitBtn) return;
@@ -2080,9 +2083,16 @@ document.addEventListener('click', function(e) {
     // Clear previous validation
     clearAllFieldErrors(document.querySelector('.contact-form') || submitBtn.parentNode);
     var hasErr = false;
-    if (!name) { showFieldError(nameEl, 'お名前を入力してください'); if (!hasErr) { nameEl.focus(); hasErr = true; } }
-    if (!email) { showFieldError(emailEl, 'メールアドレスを入力してください'); if (!hasErr) { emailEl.focus(); hasErr = true; } }
-    if (!message) { showFieldError(messageEl, 'メッセージを入力してください'); if (!hasErr) { messageEl.focus(); hasErr = true; } }
+    // the same limits the server applies (submit_contact_message): say which field to fix, instead of a general
+    // "try again later" after sending (proposal 12-12 #2). Lengths are counted in characters, as the server does.
+    var len = function(s) { return Array.from(s).length; };
+    var fieldErr = function(el, msg) { showFieldError(el, msg); if (!hasErr) { el.focus(); hasErr = true; } };
+    if (!name) fieldErr(nameEl, 'お名前を入力してください');
+    else if (len(name) > CONTACT_MAX.name) fieldErr(nameEl, 'お名前は' + CONTACT_MAX.name + '文字以内で入力してください');
+    if (!email) fieldErr(emailEl, 'メールアドレスを入力してください');
+    else if (!CONTACT_EMAIL_RE.test(email) || len(email) > CONTACT_MAX.email) fieldErr(emailEl, 'メールアドレスの形が正しくありません（例: name@example.com）');
+    if (!message) fieldErr(messageEl, 'メッセージを入力してください');
+    else if (len(message) > CONTACT_MAX.message) fieldErr(messageEl, 'メッセージは' + CONTACT_MAX.message + '文字以内にしてください（今 ' + len(message) + '文字）');
     if (hasErr) return;
 
     var sb = window._supabaseClient;
@@ -2107,6 +2117,12 @@ document.addEventListener('click', function(e) {
         var err = (r && r.error) || (res.error && res.error.message) || '';
         if (err === 'Rate limited') {
           showToast('送信回数の上限に達しました。しばらくしてからお試しください', true);
+        } else if (err === 'Invalid email') {
+          showFieldError(emailEl, 'メールアドレスの形が正しくありません（例: name@example.com）'); emailEl.focus();
+        } else if (err === 'Invalid message') {
+          showFieldError(messageEl, 'メッセージは' + CONTACT_MAX.message + '文字以内にしてください'); messageEl.focus();
+        } else if (err === 'Invalid name') {
+          showFieldError(nameEl, 'お名前は' + CONTACT_MAX.name + '文字以内で入力してください'); nameEl.focus();
         } else {
           showToast('送信に失敗しました。時間をおいてお試しください', true);
         }
@@ -2114,8 +2130,11 @@ document.addEventListener('click', function(e) {
       }
       showToast(t('contact_success'));
       // one notice to the operator (contact-notify sends to a fixed address only; failures are silent)
-      if (r.id && window._SUPABASE_URL) {
-        fetch(window._SUPABASE_URL + '/functions/v1/contact-notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id }) }).catch(function() {});
+      // functions.invoke sends the site key (or the signed-in session) as Authorization + apikey, so the function's
+      // gateway check accepts the call (a bare fetch had no token and was refused; proposal 12-12 #1). The function
+      // itself only mails a message that is new (15 min), not yet notified, and to the fixed operator address.
+      if (r.id && sb.functions && sb.functions.invoke) {
+        sb.functions.invoke('contact-notify', { body: { id: r.id } }).catch(function() {});
       }
       if (typeof gtag === 'function') gtag('event', 'contact_submit', { category: category });
       nameEl.value = '';

@@ -8,8 +8,11 @@ project_id = "Plants_story"
 [functions.share]
 verify_jwt = false
 
-[functions.sitemap]
-verify_jwt = false
+# Contact notice: kept behind the gateway's key check. The contact page calls it with supabase-js
+# (functions.invoke), which sends the site key; the function itself mails only a new, not yet notified message,
+# to the fixed operator address (proposal 12-12 #1).
+[functions.contact-notify]
+verify_jwt = true
 
 # PAY.JP webhook: server-to-server, authenticated by URL token + API re-fetch
 [functions.payjp-webhook]

@@ -97,3 +97,25 @@ test('a photo whose original cannot be read is left to Supabase', async function
   assert.deepEqual(out.manifest, {});
   assert.equal(out.counts.failed, 1);
 });
+
+// 12-12 #4: the photo list's address carries a version made from its contents
+test('the photo list is stamped into the page with a version from its contents', function () {
+  var js = B.manifestScript({ 'A/1.jpg': 'aaaaaaaaaaaaaaaa' });
+  var w = {};
+  new Function('window', js)(w);
+  assert.deepEqual(w._localPhotos, { 'A/1.jpg': 'aaaaaaaaaaaaaaaa' });
+  var v = B.versionOf(js);
+  assert.match(v, /^[0-9a-f]{10}$/);
+  assert.notEqual(v, B.versionOf(B.manifestScript({})));
+  var html = fs.readFileSync(__dirname + '/../wireframe/index.html', 'utf8');
+  assert.ok(html.includes('<script src="data/photos.js"></script>'), 'the page loads the list');
+  var stamped = B.stampIndex(html, v);
+  assert.ok(stamped.includes('<script src="data/photos.js?v=' + v + '"></script>'));
+  assert.ok(B.stampIndex(stamped, 'abcdef0123').includes('<script src="data/photos.js?v=abcdef0123"></script>'), 'a second stamp replaces the first');
+});
+
+test('the service worker fetches the photo list from the network and keeps one copy', function () {
+  var sw = fs.readFileSync(__dirname + '/../wireframe/sw.js', 'utf8');
+  assert.match(sw, /url\.pathname === ROOT_PATH \+ 'data\/photos\.js'/);
+  assert.ok(sw.indexOf("'data/photos.js'") < sw.indexOf('stale-while-revalidate'), 'handled before the asset cache');
+});
