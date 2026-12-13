@@ -1262,6 +1262,14 @@
   var _storyPlan = null, _earlyStory = {};
   function storyPlan() {
     if (!window._storyPlanP) {
+      var inline = null;
+      try {
+        var el = document.getElementById('story-plan-boot');
+        if (el) inline = JSON.parse(el.textContent);
+      } catch (e) { inline = null; }
+      if (inline && inline.days) window._storyPlanP = Promise.resolve(inline);
+    }
+    if (!window._storyPlanP) {
       window._storyPlanP = typeof fetch === 'function'
         ? fetch('/data/story-plan.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
         : Promise.resolve(null);

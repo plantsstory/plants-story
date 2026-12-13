@@ -13,7 +13,16 @@
   if (!w._archiveFileP) w._archiveFileP = json('/data/cultivars.json');
   var p = location.pathname;
   if (p !== '/' && p !== '/index.html') return;
-  if (!w._storyPlanP) w._storyPlanP = json('/data/story-plan.json');
+  // 12-13 (2): the plan rides in index.html itself (scripts/generate-static-pages.js puts it just before this
+  // script), which saves the trip for data/story-plan.json; the file stays for a page built without it
+  if (!w._storyPlanP) {
+    var inline = null;
+    try {
+      var el = document.getElementById('story-plan-boot');
+      if (el) inline = JSON.parse(el.textContent);
+    } catch (e) { inline = null; }
+    w._storyPlanP = inline && inline.days ? Promise.resolve(inline) : json('/data/story-plan.json');
+  }
   // the reader's language as forms.js decides it
   var lang = null;
   try { lang = localStorage.getItem('plants-story-lang'); } catch (e) {}

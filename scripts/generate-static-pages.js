@@ -235,14 +235,27 @@ function withGeneraBoot(html, rows) {
   return html.replace('</head>', () => '  ' + block + '\n</head>');   // a function: a $ in the data is not a pattern
 }
 
+// The leaf of each day (data/story-plan.json, scripts/build-story-plan.js) rides in the top page as data, just
+// before js/story-early.js, so today's photo starts without a trip for the file (12-13 (2)). Top page only: the
+// other pages never read it. Same JSON block and escaping as the genera.
+function withStoryPlan(html) {
+  html = html.replace(/\s*<script type="application\/json" id="story-plan-boot">[\s\S]*?<\/script>/, '');
+  let plan = null;
+  try { plan = JSON.parse(fs.readFileSync(path.join(WIREFRAME, 'data', 'story-plan.json'), 'utf8')); } catch (e) { plan = null; }
+  if (!plan || !plan.days) return html;
+  const block = '<script type="application/json" id="story-plan-boot">' + JSON.stringify(plan).replace(/</g, '\\u003c') + '</script>';
+  const tag = '<script async src="js/story-early.js';
+  const at = html.indexOf(tag);
+  if (at < 0) return html;
+  return html.slice(0, at) + block + '\n  ' + html.slice(at);
+}
+
 async function main() {
   let template = fs.readFileSync(path.join(WIREFRAME, 'index.html'), 'utf8');
   let generaBoot = await fetchJSON('/rest/v1/genera?select=*&is_visible=eq.true&order=display_order');
   if (!Array.isArray(generaBoot)) generaBoot = await fetchJSON('/rest/v1/genera?select=*&order=display_order');
-  if (Array.isArray(generaBoot) && generaBoot.length) {
-    template = withGeneraBoot(template, generaBoot);
-    fs.writeFileSync(path.join(WIREFRAME, 'index.html'), template);
-  }
+  if (Array.isArray(generaBoot) && generaBoot.length) template = withGeneraBoot(template, generaBoot);
+  fs.writeFileSync(path.join(WIREFRAME, 'index.html'), withStoryPlan(template));
 
   let genera = await fetchJSON('/rest/v1/genera?select=slug,name&is_visible=eq.true&order=display_order');
   if (!Array.isArray(genera)) {
