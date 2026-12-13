@@ -13,6 +13,7 @@ const path = require('path');
 const { getAll } = require('./lib/rest');
 const P = require('./lib/photos');
 const RecordText = require('../wireframe/js/record-text.js');
+const EntryMeta = require('../wireframe/js/entry-meta.js');
 
 const SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwZ2JlaHNyZ2xzaXdpamdsaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzQwNzAsImV4cCI6MjA4ODkxMDA3MH0.Up-z0b60_81GoLBpzoXZI01mPBSbvUS7t5MbrEWXkXA';
@@ -49,9 +50,63 @@ function describeRow(row) {
     text = rtJ.state === 'pending' ? '' : rtJ.text;
     textEn = rtE.state === 'pending' ? '' : rtE.text;
   }
+  const displayName = name.replace(' [Seedling]', '');
+  const type = row.type || 'Hybrid';
+  let shown = displayName;
+  try { shown = EntryMeta.name({ cultivar_name: displayName, type, origins: row.origins || [], species_qualifier: row.species_qualifier || null }) || displayName; } catch (e) {}
   return {
-    fullName: name, displayName: name.replace(' [Seedling]', ''), genus: (row.genus || name.split(' ')[0]),
-    type: row.type || 'Hybrid', trust: o ? (parseInt(o.trust, 10) || 0) : 0, text, textEn,
+    fullName: name, displayName, genus: (row.genus || name.split(' ')[0]),
+    type, trust: o ? (parseInt(o.trust, 10) || 0) : 0, text, textEn, shown,
+  };
+}
+
+// The leaf's card drawn before the scripts (12-13 (3), owner 「進めて」): js/story-early.js paints the photo, the
+// name, the words and the links from these, in archive.js renderStory's markup, and archive.js draws it again when
+// it runs (keeping the photo). Copies of archive.js excerpt and app-core.js sciNameHtml / italicizeSciNames
+// (tests/story-plan.test.js checks that they match).
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function excerpt(text, max) {
+  text = String(text || '').replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  let m = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'));
+  if (m < 0 && !/[぀-ヿ一-鿿]/.test(cut)) {
+    const re = /[a-z0-9)]{3,}\. /g;
+    let hit;
+    while ((hit = re.exec(cut))) m = hit.index + hit[0].length - 2;
+  }
+  if (m > max * 0.5) return cut.slice(0, m + 1);
+  return cut + '…';
+}
+function sciNameHtml(name) {
+  const e = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const parts = String(name == null ? '' : name).match(/'[^']*'(?:[A-Za-z]+')?|"[^"]*"|‘[^’]*’|“[^”]*”|\s+|[^\s'"‘“’”]+|['"‘“’”]/g) || [];
+  let html = '', run = '';
+  const flush = () => { if (run) { html += '<i>' + run + '</i>'; run = ''; } };
+  parts.forEach(p => {
+    if (/^\s+$/.test(p)) { if (run) run += ' '; else html += ' '; return; }
+    const latin = /^[A-Za-zÀ-ÿ.-]+$/.test(p) && !/^(sp|spp|aff|cf|var|subsp|ssp|f|nothosp)\.$/i.test(p) && !/^\[/.test(p) && p !== '×' && p !== 'x';
+    if (latin) { run += e(p); return; }
+    flush();
+    html += e(p);
+  });
+  flush();
+  return html.replace(/<\/i> <i>/g, ' ').replace(/ +<\/i>/g, '</i> ').trim();
+}
+const SCI_GENERA = 'Anthurium|Monstera|Philodendron|Platycerium|Alocasia|Syngonium|Rhaphidophora|Amydrium|Epipremnum';
+function italicizeSciNames(html) {
+  return String(html || '')
+    .replace(new RegExp('\\b(' + SCI_GENERA + ')\\s+(?!(?:sp|aff|cf|var|subsp|ssp|x)\\b)([a-z][a-z-]{2,})\\b', 'g'), '<i>$1 $2</i>')
+    .replace(new RegExp('\\b(' + SCI_GENERA + ')(?=\\s+(?:sp|aff|cf)\\.)', 'g'), '<i>$1</i>')
+    .replace(/(^|[^A-Za-z])([AMP])\.\s?(?!(?:sp|aff|cf)\b)([a-z][a-z-]{3,})\b/g, '$1<i>$2. $3</i>');
+}
+function cardOf(d, lang) {
+  const said = (lang === 'en' ? d.textEn : d.text) || '';
+  return {
+    href: '/' + EntryMeta.path(d.fullName) + '/',
+    alt: d.displayName,
+    title: sciNameHtml(d.shown || d.displayName),
+    text: italicizeSciNames(esc(excerpt(said, lang === 'en' ? 320 : 170))),
   };
 }
 
@@ -105,7 +160,7 @@ function buildPlan(rows, opts) {
     for (let day = today - 1; day <= today + (opts.ahead || DAYS_AHEAD); day++) {
       const kept = day <= today && live[day] && live[day][lang] && byName[live[day][lang].name];
       const d = kept || pool[((day % pool.length) + pool.length) % pool.length];
-      (days[day] = days[day] || {})[lang] = { name: d.fullName, img: photoUrl(opts.manifest, thumbs[d.displayName]) };
+      (days[day] = days[day] || {})[lang] = Object.assign({ name: d.fullName, img: photoUrl(opts.manifest, thumbs[d.displayName]) }, cardOf(d, lang));
     }
   }
   return { built_at: new Date(opts.now).toISOString(), days };
@@ -134,7 +189,23 @@ async function main() {
   console.log('wrote story-plan.json: today ' + (t.jp && t.jp.name) + ' / ' + (t.en && t.en.name) + ' (' + Object.keys(plan.days).length + ' days)');
 }
 
-module.exports = { storyDay, describeRow, storyPool, thumbMapOf, photoUrl, buildPlan };
+// the plan that rides in index.html (scripts/generate-static-pages.js): every day keeps its leaf and photo, and
+// the words of the card only for yesterday to three days on, so the page stays small
+function inlinePlan(plan, now) {
+  const today = storyDay(now);
+  const days = {};
+  Object.keys((plan && plan.days) || {}).forEach(k => {
+    const near = +k >= today - 1 && +k <= today + 3;
+    days[k] = {};
+    Object.keys(plan.days[k]).forEach(lang => {
+      const t = plan.days[k][lang];
+      days[k][lang] = near ? t : { name: t.name, img: t.img };
+    });
+  });
+  return { built_at: plan && plan.built_at, days };
+}
+
+module.exports = { storyDay, describeRow, storyPool, thumbMapOf, photoUrl, buildPlan, inlinePlan, excerpt, sciNameHtml, italicizeSciNames, cardOf };
 if (require.main === module) main().catch(e => {
   try { fs.unlinkSync(OUT); } catch (_) {}
   console.log('story-plan.json not written (' + e.message + '); the page picks the leaf itself');

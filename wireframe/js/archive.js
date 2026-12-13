@@ -1351,7 +1351,14 @@
     // a new <img> would load and paint once more
     if (body._aoStory === html) return;
     body._aoStory = html;
+    // the leaf js/story-early.js drew before the scripts (12-13 (3)): its photo stays, already loaded and shown
+    var earlyImg = body.querySelector('.story__figure[data-early] img');
     body.innerHTML = html;
+    var newImg = earlyImg && earlyImg.getAttribute('src') === thumb && body.querySelector('.story__figure img');
+    if (newImg) {
+      earlyImg.setAttribute('alt', newImg.getAttribute('alt') || '');
+      newImg.parentNode.replaceChild(earlyImg, newImg);
+    }
     if (window.linkGlossaryTerms) window.linkGlossaryTerms(body.querySelector('.story__body'), 3);
     try { localStorage.setItem(STORY_KEY, JSON.stringify({ day: day, lang: lang(), html: body.innerHTML, date: dateEl ? dateEl.textContent : '' })); } catch (er) {}
   }

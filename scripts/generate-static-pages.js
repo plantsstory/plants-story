@@ -243,6 +243,7 @@ function withStoryPlan(html) {
   let plan = null;
   try { plan = JSON.parse(fs.readFileSync(path.join(WIREFRAME, 'data', 'story-plan.json'), 'utf8')); } catch (e) { plan = null; }
   if (!plan || !plan.days) return html;
+  plan = require('./build-story-plan').inlinePlan(plan, Date.now());   // the card's words for the next few days only
   const block = '<script type="application/json" id="story-plan-boot">' + JSON.stringify(plan).replace(/</g, '\\u003c') + '</script>';
   const tag = '<script async src="js/story-early.js';
   const at = html.indexOf(tag);

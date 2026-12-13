@@ -66,3 +66,36 @@ test("a contributor's record waits for its approved translation", () => {
   assert.ok(d.text.length >= 60);
   assert.equal(d.textEn, '');
 });
+
+// 12-13 (3): the card drawn before the scripts (js/story-early.js) uses copies of the page's own functions
+function browserFn(file, name, extra) {
+  var vm = require('vm'), fs = require('fs');
+  var src = fs.readFileSync(require('path').join(__dirname, '..', 'wireframe', 'js', file), 'utf8');
+  var at = src.indexOf('function ' + name + '(');
+  var depth = 0, i = src.indexOf('{', at);
+  for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
+  var ctx = {};
+  vm.runInNewContext((extra || '') + src.slice(at, i + 1) + '; this.f = ' + name + ';', ctx);
+  return ctx.f;
+}
+test('the card copies match archive.js excerpt and app-core.js sciNameHtml / italicizeSciNames', () => {
+  var ex = browserFn('archive.js', 'excerpt');
+  var sci = browserFn('app-core.js', 'sciNameHtml');
+  var ita = browserFn('app-core.js', 'italicizeSciNames', "var SCI_GENERA = 'Anthurium|Monstera|Philodendron|Platycerium|Alocasia|Syngonium|Rhaphidophora|Amydrium|Epipremnum';");
+  var texts = ['これは A. warocqueanum の話です。R. L. Dressler が 1980 年に記載した。'.repeat(5), 'Anthurium crystallinum was described by Linden and André in 1873. It grows in the forests of Colombia and Peru. '.repeat(6), 'short'];
+  texts.forEach(function (t) { [120, 170, 320].forEach(function (m) { assert.equal(S.excerpt(t, m), ex(t, m)); }); });
+  ["Anthurium 'Ace of Spades'", 'Anthurium sp. "Silver"', 'Anthurium crystallinum × warocqueanum', "Anthurium 'Ree garden's'"].forEach(function (n) { assert.equal(S.sciNameHtml(n), sci(n)); });
+  texts.forEach(function (t) { assert.equal(S.italicizeSciNames(t), ita(t)); });
+});
+
+test('the plan carries the card, and index.html carries its words for the next few days only', () => {
+  var plan = S.buildPlan([row('Anthurium a'), row('Anthurium b')], { now: NOW, thumbs: { 'Anthurium a': 'a', 'Anthurium b': 'b' }, ahead: 10 });
+  var t = plan.days[DAY].jp;
+  assert.equal(t.href, '/anthurium/' + t.name.split(' ')[1] + '/');
+  assert.equal(t.title, '<i>' + t.name + '</i>');
+  assert.equal(t.text, long.slice(0, 80));
+  var inl = S.inlinePlan(plan, NOW);
+  assert.ok(inl.days[DAY - 1].jp.text && inl.days[DAY + 3].en.text);
+  assert.equal(inl.days[DAY + 4].jp.text, undefined);
+  assert.equal(inl.days[DAY + 4].jp.img, plan.days[DAY + 4].jp.img);
+});
