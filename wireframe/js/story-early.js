@@ -62,11 +62,35 @@
     } catch (e) { band = null; }
     var html = band && typeof band[L] === 'string' ? band[L] : '';
     if (html.indexOf('<div class="nstrip"') !== 0) return;
-    grid.innerHTML = html;
+    // the photos wait until today's leaf has loaded, so on a slow phone they don't slow the leaf down
+    grid.innerHTML = html.replace(/<img src="/g, '<img data-src="');
     var strip = grid.querySelector('.nstrip');
     if (!strip) return;
     strip.setAttribute('data-early', '');
     grid._earlyHtml = html;
+    var started = false;
+    function photos() {
+      if (started) return;
+      started = true;
+      var imgs = grid.querySelectorAll('img[data-src]');
+      for (var i = 0; i < imgs.length; i++) {
+        imgs[i].setAttribute('src', imgs[i].getAttribute('data-src'));
+        imgs[i].removeAttribute('data-src');
+      }
+    }
+    window.addEventListener('load', photos);
+    setTimeout(photos, 5000);
+    // after the leaf above is drawn (its plan read first, as the leaf waits on it too)
+    Promise.resolve(w._storyPlanP).then(function () {
+      whenStoryBody(function (body) {
+        setTimeout(function () {
+          var img = body.querySelector('.story__figure img');
+          if (!img || img.complete) return photos();
+          img.addEventListener('load', photos);
+          img.addEventListener('error', photos);
+        }, 0);
+      });
+    }, photos);
     // its heading in the reader's language (archive.js newTitle), shown with it
     var sec = document.getElementById('front-new');
     var h = sec && sec.querySelector('.section-title');
