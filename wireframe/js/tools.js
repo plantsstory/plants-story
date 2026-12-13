@@ -304,7 +304,12 @@
     window._toolsOpen = on;
     try { document.dispatchEvent(new CustomEvent('ao:tools-open')); } catch (e) {}
   }
-  load().then(refreshNavLinks);
+  // the catalogue's links wait until the page has loaded (12-13): the top page's first screen does not use them
+  function afterLoad(fn) {
+    if (document.readyState === 'complete') setTimeout(fn, 1000);
+    else window.addEventListener('load', function () { setTimeout(fn, 1000); });
+  }
+  afterLoad(function () { load().then(refreshNavLinks); });
 
   /* ---------- broken store images fall back to the plain label ---------- */
   document.addEventListener('error', function (e) {

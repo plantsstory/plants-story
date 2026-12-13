@@ -863,7 +863,7 @@
       var a0 = title.querySelector('a');
       var key = a0 && a0.getAttribute('data-key');
       var store = window.cultivarData || {};
-      var e = key && store[key];
+      var e = key && (store[key] || _earlyStory[key]);   // the leaf drawn before the full list keeps its entry apart
       if (!e) return;
       var d; try { d = describe(key, e, e._type); } catch (er) { return; }
       var by = lang() === 'en' ? (d.type === 'species'
@@ -1256,30 +1256,66 @@
       if (dateEl && o.date) dateEl.textContent = o.date;
     } catch (er) {}
   };
+  // The leaf of each day, decided at deploy (data/story-plan.json, scripts/build-story-plan.js, 12-13): the page
+  // shows the plan's leaf, whose photo js/story-early.js has already started, and picks one itself only when the plan
+  // has none for today (an old plan, the file missing, or the entry gone)
+  var _storyPlan = null, _earlyStory = {};
+  function storyPlan() {
+    if (!window._storyPlanP) {
+      window._storyPlanP = typeof fetch === 'function'
+        ? fetch('/data/story-plan.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        : Promise.resolve(null);
+    }
+    return window._storyPlanP;
+  }
+  function planLeaf(day) {
+    var days = _storyPlan && _storyPlan.days;
+    var t = days && days[day] && days[day][lang()];
+    return t && t.name ? t : null;
+  }
+  // the photo of the day is the largest thing on the top page: loaded first there, and not at all under another page
+  function topShown() { var p = document.getElementById('page-top'); return !!(p && p.classList.contains('active')); }
+  function storySaid(d) { return (lang() === 'en' ? d.textEn : d.text) || ''; }
+  // { d, yd, thumb }: the plan's leaf when it is among the entries, else archive.js's own pick
+  function storyPick(all) {
+    var day = storyDay();
+    var t = planLeaf(day), tY = planLeaf(day - 1);
+    var find = function (name) { for (var i = 0; i < all.length; i++) if (all[i].fullName === name && storySaid(all[i]).length >= 60) return all[i]; return null; };
+    var pd = t && find(t.name);
+    if (pd) {
+      var pyd = tY && find(tY.name);
+      return { d: pd, yd: pyd && pyd !== pd ? pyd : null, thumb: t.img || thumbUrl(pd.displayName) };
+    }
+    // Candidates in order of preference; within each tier, entries with a photo come first
+    // (the front page is a plate, so a story without an image is the last resort).
+    var hasThumb = function (d) { return !!thumbUrl(d.displayName); };
+    var tiers = [
+      all.filter(function (d) { return d.type === 'species' && d.trust >= 70 && storySaid(d).length >= 60; }),
+      all.filter(function (d) { return storySaid(d).length >= 60; })
+    ];
+    var pool = [];
+    for (var ti = 0; ti < tiers.length && !pool.length; ti++) pool = tiers[ti].filter(hasThumb);
+    for (ti = 0; ti < tiers.length && !pool.length; ti++) pool = tiers[ti];
+    if (!pool.length) return null;
+    pool.sort(function (a, b) { return a.displayName.localeCompare(b.displayName); });
+    var d = pool[day % pool.length];
+    // the leaf changes every day: yesterday's is one tap away (board 17 T221; no streak counts)
+    var yd = pool.length > 1 ? pool[(day - 1 + pool.length) % pool.length] : null;
+    return { d: d, yd: yd && yd !== d ? yd : null, thumb: thumbUrl(d.displayName) };
+  }
   function renderStory(all) {
     var body = document.getElementById('story-body');
     var dateEl = document.getElementById('story-date');
     if (!body) return;
     if (dateEl) dateEl.textContent = fmtDate(new Date().toISOString());
-    // Candidates in order of preference; within each tier, entries with a photo come first
-    // (the front page is a plate, so a story without an image is the last resort).
-    var hasThumb = function (d) { return !!thumbUrl(d.displayName); };
-    var said = function (d) { return (lang() === 'en' ? d.textEn : d.text) || ''; };
-    var tiers = [
-      all.filter(function (d) { return d.type === 'species' && d.trust >= 70 && said(d).length >= 60; }),
-      all.filter(function (d) { return said(d).length >= 60; })
-    ];
-    var pool = [];
-    for (var ti = 0; ti < tiers.length && !pool.length; ti++) pool = tiers[ti].filter(hasThumb);
-    for (ti = 0; ti < tiers.length && !pool.length; ti++) pool = tiers[ti];
-    if (!pool.length) { body.innerHTML = ''; return; }
-    pool.sort(function (a, b) { return a.displayName.localeCompare(b.displayName); });
+    var pick = storyPick(all);
+    if (!pick) { body.innerHTML = ''; body._aoStory = ''; return; }
     var day = storyDay();
-    var d = pool[day % pool.length];
-    var thumb = thumbUrl(d.displayName);
+    var d = pick.d, yd = pick.yd;
+    var thumb = pick.thumb;
     var text = lang() === 'en' ? d.textEn : d.text;
     var html = '';
-    if (thumb) html += '<figure class="story__figure">' + link(d, '<img src="' + esc(thumb) + '" alt="' + esc(d.displayName) + '" loading="lazy" decoding="async">') + '</figure>';
+    if (thumb) html += '<figure class="story__figure">' + link(d, '<img src="' + esc(thumb) + '" alt="' + esc(d.displayName) + '"' + (topShown() ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">') + '</figure>';
     html += '<h2 class="story__title">' + link(d, sciNameHtml(d.shownName)) + '</h2>';
     var cite = citeHtml(d);
     if (cite) html += '<p class="story__cite mono">' + cite + '</p>';
@@ -1287,9 +1323,7 @@
     // no drop cap: the text opens with a scientific name, and a raised first letter splits it ('A nthurium')
     html += '<p class="story__body">' + (window.italicizeSciNames ? window.italicizeSciNames(esc(ex)) : esc(ex)) + '</p>';
     html += link(d, esc(T('story_more')), 'story__more');
-    // the leaf changes every day: yesterday's is one tap away (board 17 T221; no streak counts)
-    var yd = pool.length > 1 ? pool[(day - 1 + pool.length) % pool.length] : null;
-    if (yd && yd !== d && lang() !== 'en') html += '<p class="story__yesterday">昨日の一葉: ' + link(yd, sciNameHtml(yd.shownName)) + '<span class="story__tomorrow">次の一葉は 0 時に替わります</span></p>';
+    if (yd && lang() !== 'en') html += '<p class="story__yesterday">昨日の一葉: ' + link(yd, sciNameHtml(yd.shownName)) + '<span class="story__tomorrow">次の一葉は 0 時に替わります</span></p>';
     // for the owner's Instagram post: the text to paste and the 1080×1350 image made in CI (T94)
     if (d.state === 'ok' && window.ogSlug) {
       html += '<p class="story__share"><button type="button" class="story__copy" data-story-share>' + esc(T('detail_share')) + '</button></p>';
@@ -1305,6 +1339,10 @@
       _storyPost = ['今日の一葉。', d.shownName + (citeHtml(d) ? ' — ' + citeHtml(d).replace(/<[^>]+>/g, '') : ''), excerpt(text, 120), plate ? 'プロフィールのリンク → 図版 ' + plate : (window.getShareUrl ? window.getShareUrl(d.fullName) : ''), tags.join(' ')].filter(Boolean).join('\n\n');
       window._storyIg = { name: d.shownName, img: base + 'images/ig/' + window.ogSlug(d.genus, d.fullName) + '.png' };
     }
+    // the same leaf drawn again (the full list after the early drawing, the photo list arriving) leaves the page alone:
+    // a new <img> would load and paint once more
+    if (body._aoStory === html) return;
+    body._aoStory = html;
     body.innerHTML = html;
     if (window.linkGlossaryTerms) window.linkGlossaryTerms(body.querySelector('.story__body'), 3);
     try { localStorage.setItem(STORY_KEY, JSON.stringify({ day: day, lang: lang(), html: body.innerHTML, date: dateEl ? dateEl.textContent : '' })); } catch (er) {}
@@ -3748,8 +3786,38 @@
   }
 
   /* boot */
+  // The leaf drawn from data/cultivars.json and the plan, before every record and photo has come from Supabase
+  // (12-13: the top page waited about 6 s on a phone for its largest picture). The full drawing follows as before.
+  function earlyStory() {
+    if (window._dataFullyLoaded || !topShown() || !document.getElementById('story-body') || !window.aoArchiveFile || !window.aoArchiveEntryOf) return;
+    var day = storyDay(), t = planLeaf(day);
+    if (!t) return;
+    var tY = planLeaf(day - 1);
+    var words = (typeof _translationsReady !== 'undefined' && _translationsReady && _translationsReady.then) ? _translationsReady : Promise.resolve();
+    Promise.all([window.aoArchiveFile(), words]).then(function (res) {
+      var file = res[0];
+      if (window._dataFullyLoaded || !file || !Array.isArray(file.rows)) return;   // the full drawing has it
+      var vis = visibleSlugs(), anyVis = Object.keys(vis).length, all = [];   // the plan holds shown genera only
+      file.rows.forEach(function (row) {
+        if (!row || (row.cultivar_name !== t.name && !(tY && row.cultivar_name === tY.name))) return;
+        if (anyVis && !vis[String(row.cultivar_name).split(' ')[0].toLowerCase()]) return;
+        var em = window.aoArchiveEntryOf(row);
+        em.entry._type = em.meta.type;
+        em.entry._created_at = em.meta.created_at;
+        em.entry._id = em.meta.id;
+        _earlyStory[row.cultivar_name] = em.entry;
+        all.push(describe(row.cultivar_name, em.entry, em.meta.type));
+      });
+      // only the plan's leaf is drawn early: without it, a pick from these one or two entries would be the wrong one
+      if (all.some(function (d) { return d.fullName === t.name && storySaid(d).length >= 60; })) renderStory(all);
+    }).catch(function () {});
+  }
   function boot() {
     window.aoPaintStoryCopy();
+    if (document.getElementById('story-body')) storyPlan().then(function (plan) {
+      _storyPlan = plan;
+      if (_front) renderStory(_front); else earlyStory();
+    });
     waitForData(function () {
       // thumbnails arrive shortly after the full fetch; give them a moment
       var tries = 0;

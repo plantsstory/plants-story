@@ -73,6 +73,10 @@ jobs:
       - name: Write the list file the app starts from
         if: steps.changed.outputs.run == 'true'
         run: node scripts/build-cultivars-json.js
+      # 12-13: 今日の一葉 for the coming days, so the top page starts its photo at once (never stops a deploy)
+      - name: Decide the leaf of each day
+        if: steps.changed.outputs.run == 'true'
+        run: node scripts/build-story-plan.js
       - name: Generate static SEO stub pages
         if: steps.changed.outputs.run == 'true'
         run: node scripts/generate-static-pages.js

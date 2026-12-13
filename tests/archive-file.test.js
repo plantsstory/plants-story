@@ -15,8 +15,8 @@ function extract(name) {
 }
 var colsLine = src.match(/var ARCHIVE_COLUMNS = '[^']*';/)[0];
 function build(supabase, fetchFn) {
-  return new Function('supabase', 'fetch', colsLine + ';' + ['fetchAllRows', 'mergeArchiveRows', 'staleArchiveIds', 'loadArchiveRows'].map(extract).join('\n') +
-    '; return { mergeArchiveRows: mergeArchiveRows, staleArchiveIds: staleArchiveIds, loadArchiveRows: loadArchiveRows };')(supabase, fetchFn);
+  return new Function('supabase', 'fetch', 'window', colsLine + ';' + ['fetchAllRows', 'mergeArchiveRows', 'staleArchiveIds', 'archiveFile', 'loadArchiveRows'].map(extract).join('\n') +
+    '; return { mergeArchiveRows: mergeArchiveRows, staleArchiveIds: staleArchiveIds, loadArchiveRows: loadArchiveRows };')(supabase, fetchFn, {});
 }
 
 // a fake table and a fake supabase-js query builder over it
@@ -89,4 +89,30 @@ test('the build writes the same columns the app reads', function() {
   var cols = require('../scripts/build-cultivars-json').COLUMNS;
   var app = colsLine.match(/'([^']*)'/)[1].split(',').map(function(c) { return c.trim(); }).join(',');
   assert.equal(cols, app);
+});
+
+// 12-13: the list file is fetched once per page, by js/story-early.js in <head> or else by app-core
+test('archiveFile: one request, shared with the early script', async () => {
+  var calls = 0;
+  var fetchFn = function () { calls++; return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ rows: [] }); } }); };
+  var win = {};
+  var fn = new Function('fetch', 'window', extract('archiveFile') + '; return archiveFile;')(fetchFn, win);
+  await fn(); await fn();
+  assert.equal(calls, 1);
+  var early = { rows: [{ id: 1 }] };
+  var win2 = { _archiveFileP: Promise.resolve(early) };
+  var fn2 = new Function('fetch', 'window', extract('archiveFile') + '; return archiveFile;')(fetchFn, win2);
+  assert.equal(await fn2(), early);
+  assert.equal(calls, 1);
+});
+
+test('archiveEntryOf: the formula record leaves the origins, meta defaults as before', () => {
+  var fn = new Function('window', extract('archiveEntryOf') + '; return archiveEntryOf;')({});
+  var em = fn({ id: 7, cultivar_name: 'Anthurium X', genus: null, type: null, origins: [{ trust: 80 }, { _type: 'formula', formula: { parentA: 'a' } }], tags: ['t'] });
+  assert.equal(em.entry.origins.length, 1);
+  assert.deepEqual(em.entry.formula, { parentA: 'a' });
+  assert.deepEqual(em.entry._tags, ['t']);
+  assert.equal(em.meta.genus, 'Anthurium');
+  assert.equal(em.meta.type, 'Hybrid');
+  assert.equal(em.meta.id, 7);
 });

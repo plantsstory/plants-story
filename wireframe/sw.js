@@ -1,8 +1,8 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v265';
+var CACHE_VERSION = 'aroid-origins-v266';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261213a';
+var ASSET_VERSION = '20261213b';
 var OFFLINE_PAGE = './offline.html';
 // the site's top address ('/' on the custom domain), where index.html is the app shell
 var ROOT_PATH = new URL('./', self.location).pathname;
@@ -11,6 +11,7 @@ var STATIC_ASSETS = [
   './index.html',
   OFFLINE_PAGE,
   './js/textsize.js?v=' + ASSET_VERSION,
+  './js/story-early.js?v=' + ASSET_VERSION,
   './js/tool-gate.js?v=' + ASSET_VERSION,
   './js/entry-meta.js?v=' + ASSET_VERSION,
   './js/tools.js?v=' + ASSET_VERSION,

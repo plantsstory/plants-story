@@ -1,0 +1,141 @@
+// 今日の一葉 decided at deploy (12-13, owner: 「今日の一葉を含む最初のサイトの処理が遅い」).
+// The top page used to pick the day's leaf only after every record and every photo had come from Supabase (about
+// 6 s on a phone), so its photo, the largest thing on the page, started loading last. This writes
+// wireframe/data/story-plan.json: the leaf of each day from yesterday to DAYS_AHEAD days on, per language, with its
+// photo's address. The page fetches it in <head> and starts the photo at once (js/story-early.js); archive.js draws
+// the leaf from data/cultivars.json without waiting, and always shows the plan's leaf when it has one.
+// The pick follows archive.js renderStory (same tiers, same order), and the leaves of yesterday and today are kept
+// from the live plan, so a deploy during the day does not change the day's leaf. Never blocks a deploy: without
+// the file the page picks the leaf itself, as before.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { getAll } = require('./lib/rest');
+const P = require('./lib/photos');
+const RecordText = require('../wireframe/js/record-text.js');
+
+const SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwZ2JlaHNyZ2xzaXdpamdsaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzQwNzAsImV4cCI6MjA4ODkxMDA3MH0.Up-z0b60_81GoLBpzoXZI01mPBSbvUS7t5MbrEWXkXA';
+const LIVE = process.env.LIVE_SITE || 'https://aroidorigins.com';
+const ROOT = path.join(__dirname, '..', 'wireframe');
+const OUT = path.join(ROOT, 'data', 'story-plan.json');
+const LIST = path.join(ROOT, 'data', 'cultivars.json');
+const DAYS_AHEAD = 21;   // the scheduled deploy runs only when the archive changes: three weeks covers a quiet spell
+
+// the day of the leaf turns at 0 時 in Japan (archive.js storyDay)
+const storyDay = now => Math.floor((now + 9 * 36e5) / 864e5);
+
+// archive.js clean / topOrigin / describe, the parts the pick reads
+function clean(v) {
+  if (v == null) return '';
+  v = String(v).trim();
+  if (!v || v === 'null' || v === 'undefined' || v === '不明' || /^unknown$/i.test(v) || /^n\/?a$/i.test(v)) return '';
+  return v;
+}
+function topOrigin(origins) {
+  const os = (origins || []).filter(o => o && !o._type);
+  os.sort((a, b) => (parseInt(b.trust, 10) || 0) - (parseInt(a.trust, 10) || 0));
+  return os[0] || null;
+}
+function describeRow(row) {
+  const name = row.cultivar_name;
+  const o = topOrigin(row.origins);
+  const s = (o && o.structured) || {};
+  const byPerson = o && (o.source_type === 'manual' || (o.author && o.author.isAI === false)) && !o.body_generated;
+  let text = byPerson ? (clean(o.body) || clean(s.notes) || '') : (clean(s.notes) || clean(o && o.body) || '');
+  let textEn = clean(o && o.body_en) || text;
+  if (byPerson && clean(o.body)) {
+    const rtJ = RecordText.recordText(o, 'jp'), rtE = RecordText.recordText(o, 'en');
+    text = rtJ.state === 'pending' ? '' : rtJ.text;
+    textEn = rtE.state === 'pending' ? '' : rtE.text;
+  }
+  return {
+    fullName: name, displayName: name.replace(' [Seedling]', ''), genus: (row.genus || name.split(' ')[0]),
+    type: row.type || 'Hybrid', trust: o ? (parseInt(o.trust, 10) || 0) : 0, text, textEn,
+  };
+}
+
+// archive.js renderStory: the first tier that has entries with a photo, else the first that has any; by name
+function storyPool(all, lang, hasThumb) {
+  const said = d => (lang === 'en' ? d.textEn : d.text) || '';
+  const tiers = [
+    all.filter(d => d.type === 'species' && d.trust >= 70 && said(d).length >= 60),
+    all.filter(d => said(d).length >= 60),
+  ];
+  let pool = [];
+  for (let i = 0; i < tiers.length && !pool.length; i++) pool = tiers[i].filter(d => hasThumb(d.displayName));
+  for (let i = 0; i < tiers.length && !pool.length; i++) pool = tiers[i];
+  return pool.slice().sort((a, b) => a.displayName.localeCompare(b.displayName));
+}
+
+// each plant's first photo in its page's order (pages.js loadCultivarThumbnails)
+function thumbMapOf(images) {
+  const map = {};
+  for (const im of images) {
+    if (im && im.cultivar_name && !map[im.cultivar_name] && im.storage_path && !/^pv:/.test(im.storage_path)) map[im.cultivar_name] = im.storage_path;
+  }
+  return map;
+}
+// window.galleryImg(path, 800): the copy on Pages, else Supabase's resized photo
+function photoUrl(manifest, storagePath) {
+  if (!storagePath) return '';
+  const local = P.localUrl(manifest, storagePath, 800);
+  if (local) return local;
+  const p = String(storagePath).split('/').map(encodeURIComponent).join('/');
+  return SUPABASE_URL + '/storage/v1/render/image/public/gallery-images/' + p + '?width=800&height=1600&resize=contain&quality=72';
+}
+
+// { days: { <day>: { jp: {name, img}, en: {name, img} } } } for yesterday … today + ahead; yesterday's and today's
+// leaf stay as the live plan had them while they are still in the pool
+function buildPlan(rows, opts) {
+  const visible = opts.visibleGenera;   // Set of genus slugs (lower case), or null for all
+  const thumbs = opts.thumbs || {};
+  const all = rows
+    .filter(r => r && r.cultivar_name && !r.is_private)
+    .map(describeRow)
+    .filter(d => !visible || visible.has(d.displayName.split(' ')[0].toLowerCase()));
+  const today = storyDay(opts.now);
+  const live = (opts.live && opts.live.days) || {};
+  const days = {};
+  for (const lang of ['jp', 'en']) {
+    const pool = storyPool(all, lang, n => !!thumbs[n]);
+    if (!pool.length) continue;
+    const byName = {};
+    pool.forEach(d => { byName[d.fullName] = d; });
+    for (let day = today - 1; day <= today + (opts.ahead || DAYS_AHEAD); day++) {
+      const kept = day <= today && live[day] && live[day][lang] && byName[live[day][lang].name];
+      const d = kept || pool[((day % pool.length) + pool.length) % pool.length];
+      (days[day] = days[day] || {})[lang] = { name: d.fullName, img: photoUrl(opts.manifest, thumbs[d.displayName]) };
+    }
+  }
+  return { built_at: new Date(opts.now).toISOString(), days };
+}
+
+async function fetchJSON(url, headers) {
+  const r = await fetch(url, { headers: headers || {} });
+  if (!r.ok) throw new Error(url.replace(/\?.*/, '') + ' → ' + r.status);
+  return r.json();
+}
+
+async function main() {
+  const list = JSON.parse(fs.readFileSync(LIST, 'utf8'));
+  const key = { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY };
+  let genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug&is_visible=eq.true&order=display_order', key).catch(() => null);
+  if (!Array.isArray(genera)) genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug&order=display_order', key).catch(() => null);
+  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path&order=display_order,created_at.desc,id.desc');
+  const live = await fetchJSON(LIVE + '/data/story-plan.json').catch(() => null);
+  const plan = buildPlan(list.rows || [], {
+    now: Date.now(), thumbs: thumbMapOf(images), manifest: P.loadManifest(), live,
+    visibleGenera: Array.isArray(genera) && genera.length ? new Set(genera.map(g => String(g.slug).toLowerCase())) : null,
+  });
+  if (!Object.keys(plan.days).length) throw new Error('no entry can be the leaf of the day');
+  fs.writeFileSync(OUT, JSON.stringify(plan));
+  const t = plan.days[storyDay(Date.now())] || {};
+  console.log('wrote story-plan.json: today ' + (t.jp && t.jp.name) + ' / ' + (t.en && t.en.name) + ' (' + Object.keys(plan.days).length + ' days)');
+}
+
+module.exports = { storyDay, describeRow, storyPool, thumbMapOf, photoUrl, buildPlan };
+if (require.main === module) main().catch(e => {
+  try { fs.unlinkSync(OUT); } catch (_) {}
+  console.log('story-plan.json not written (' + e.message + '); the page picks the leaf itself');
+});

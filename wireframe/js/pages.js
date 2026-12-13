@@ -1706,6 +1706,10 @@ function paginateGenus(genusEl, page) {
 
   // If no data loaded yet for this genus, try server-side pagination
   if (allItems.length === 0 && !_dataFullyLoaded && window._supabaseClient) {
+    // only a list on screen is read from the server: on the top page this read a hidden list (about 70 KB, 12-13).
+    // Opening the list draws it then (showGenus), and the full list draws every genus once it is in.
+    var genusPage = document.getElementById('page-genus');
+    if (genusPage && !genusPage.classList.contains('active')) return;
     paginateGenusFromServer(genusEl, page);
     return;
   }

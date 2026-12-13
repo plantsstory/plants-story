@@ -3844,6 +3844,37 @@ if (false) {
     return manifest.filter(function(m) { return !(m.id in byId) || byId[m.id] !== m.changed_at; }).map(function(m) { return m.id; });
   }
 
+  // One archive row as the app keeps it: the entry (origins without the formula record) and its meta.
+  // Also read by archive.js to draw the leaf of the day from data/cultivars.json before the rest arrives (12-13)
+  function archiveEntryOf(row) {
+    var origins = row.origins || [];
+    var formula = null;
+    origins = origins.filter(function(o) {
+      if (o && o._type === 'formula') { formula = o.formula; return false; }
+      return true;
+    });
+    var entry = { origins: origins, formula: formula,
+      _qualifier: row.species_qualifier || null, _aliases: row.aliases || null, _tags: row.tags || null,
+      _nameStatus: row.name_status || null, _locality: row.locality || null,
+      _parents: [row.parent_a_text || null, row.parent_b_text || null], _parentIds: [row.parent_a_id || null, row.parent_b_id || null],
+      _isPrivate: !!row.is_private, _selectedFrom: row.selected_from_id || null,
+      _updatedAt: row.updated_at || null, _changedAt: row.changed_at || null, _formulaStatus: row.formula_status || null,
+      _verifiedAt: row.verified_at || null, _verificationNote: row.verification_note || null };
+    var genus = row.genus || 'Anthurium';
+    var meta = { genus: genus, type: row.type || 'Hybrid', created_at: row.created_at || '', user_id: row.user_id || null, id: row.id, is_private: !!row.is_private, ai_status: row.ai_status || null };
+    return { entry: entry, meta: meta };
+  }
+  window.aoArchiveEntryOf = archiveEntryOf;
+
+  // data/cultivars.json, fetched once: js/story-early.js starts it in <head> (window._archiveFileP)
+  function archiveFile() {
+    if (!window._archiveFileP) {
+      window._archiveFileP = fetch('/data/cultivars.json').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+    }
+    return window._archiveFileP;
+  }
+  window.aoArchiveFile = archiveFile;
+
   // Every entry this reader may see, resolving { data, error } like a select. Starts from data/cultivars.json
   // (built at deploy, served by Pages) and asks Supabase only for each entry's id and changed_at, then the new or
   // changed entries in full: about 50 KB instead of the whole list (1–2 MB at 1,000 entries). Falls back to reading
@@ -3853,9 +3884,7 @@ if (false) {
       return fetchAllRows(function() { return supabase.from('cultivars').select(ARCHIVE_COLUMNS).order('id'); });
     }
     if (typeof fetch !== 'function') return wholeList();
-    return fetch('/data/cultivars.json').then(function(r) {
-      return r.ok ? r.json() : null;
-    }).catch(function() { return null; }).then(function(file) {
+    return archiveFile().then(function(file) {
       if (!file || !Array.isArray(file.rows)) return wholeList();
       return fetchAllRows(function() { return supabase.from('cultivars').select('id, changed_at').order('id'); }).then(function(man) {
         if (man.error || !man.data) return wholeList();
@@ -3929,22 +3958,8 @@ if (false) {
         Object.keys(_genusItems).forEach(function(key) { delete _genusItems[key]; });
 
         res.data.forEach(function(row) {
-          var origins = row.origins || [];
-          var formula = null;
-          origins = origins.filter(function(o) {
-            if (o && o._type === 'formula') { formula = o.formula; return false; }
-            return true;
-          });
-          var entry = { origins: origins, formula: formula,
-            _qualifier: row.species_qualifier || null, _aliases: row.aliases || null, _tags: row.tags || null,
-            _nameStatus: row.name_status || null, _locality: row.locality || null,
-            _parents: [row.parent_a_text || null, row.parent_b_text || null], _parentIds: [row.parent_a_id || null, row.parent_b_id || null],
-            _isPrivate: !!row.is_private, _selectedFrom: row.selected_from_id || null,
-            _updatedAt: row.updated_at || null, _changedAt: row.changed_at || null, _formulaStatus: row.formula_status || null,
-            _verifiedAt: row.verified_at || null, _verificationNote: row.verification_note || null };
-          var genus = row.genus || 'Anthurium';
-          var meta = { genus: genus, type: row.type || 'Hybrid', created_at: row.created_at || '', user_id: row.user_id || null, id: row.id, is_private: !!row.is_private, ai_status: row.ai_status || null };
-          addCultivarRow(row.cultivar_name, entry, meta);
+          var em = archiveEntryOf(row);
+          addCultivarRow(row.cultivar_name, em.entry, em.meta);
         });
         // Mark full data as loaded
         _dataFullyLoaded = true;
