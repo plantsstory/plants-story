@@ -6,6 +6,10 @@ const fs = require('fs');
 const path = require('path');
 
 const SIZES = [240, 480, 800, 1200];      // galleryImg(path, w) takes the first size ≥ w; above 1200 → Supabase
+// 12-13 (4), owner 「進めて」: one more width made for every photo, used only by 今日の一葉 on a phone (an <img srcset>
+// in js/story-early.js / archive.js, sized by scripts/build-story-plan.js). sizeFor never picks it, so no other
+// picture on the site changes size.
+const EXTRA_SIZES = [720];
 const VERSION = 'v1';                     // change to remake every copy (new size or quality)
 const ROOT = path.join(__dirname, '..', '..', 'wireframe');
 const DIR = path.join(ROOT, 'p');
@@ -31,4 +35,4 @@ function localFile(manifest, storagePath, w) {
   return h && s ? path.join(DIR, fileName(h, s)) : '';
 }
 
-module.exports = { SIZES, VERSION, DIR, MANIFEST_JSON, MANIFEST_JS, hashOf, fileName, sizeFor, loadManifest, localUrl, localFile };
+module.exports = { SIZES, EXTRA_SIZES, VERSION, DIR, MANIFEST_JSON, MANIFEST_JS, hashOf, fileName, sizeFor, loadManifest, localUrl, localFile };

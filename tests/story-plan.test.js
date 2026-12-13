@@ -99,3 +99,14 @@ test('the plan carries the card, and index.html carries its words for the next f
   assert.equal(inl.days[DAY + 4].jp.text, undefined);
   assert.equal(inl.days[DAY + 4].jp.img, plan.days[DAY + 4].jp.img);
 });
+
+test('the photo of the day on a phone: 480/720/800 offered, sized by the photo\'s shape; a PC keeps 800', () => {
+  var img = '/p/0123456789abcdef-800.webp';
+  var portrait = S.photoSet(img, 800, 1067, function () { return true; });   // 3:4
+  assert.equal(portrait.srcset, '/p/0123456789abcdef-480.webp 480w, /p/0123456789abcdef-720.webp 720w, /p/0123456789abcdef-800.webp 800w');
+  assert.equal(portrait.sizes, '(max-width: 640px) 94vw, 800px');
+  assert.equal(S.photoSet(img, 800, 600).sizes, '(max-width: 640px) 100vw, 800px');   // landscape fills the width
+  assert.equal(S.photoSet(img, 800, 1600).sizes, '(max-width: 640px) 63vw, 800px');
+  assert.equal(S.photoSet(img, 800, 1067, function (f) { return !/-720/.test(f); }), null, 'a missing copy: no srcset');
+  assert.equal(S.photoSet('https://x/y.jpg', 800, 1067), null);
+});

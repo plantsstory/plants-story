@@ -1292,7 +1292,10 @@
     var pd = t && find(t.name);
     if (pd) {
       var pyd = tY && find(tY.name);
-      return { d: pd, yd: pyd && pyd !== pd ? pyd : null, thumb: t.img || thumbUrl(pd.displayName) };
+      // the phone's copies of the photo, as js/story-early.js offers them (12-13 (4))
+      var set = t.img && t.srcset && /^\/p\/[0-9a-f]{16}-\d+\.webp \d+w(, \/p\/[0-9a-f]{16}-\d+\.webp \d+w)*$/.test(t.srcset)
+        && /^\(max-width: 640px\) \d{1,3}vw, 800px$/.test(t.sizes || '') ? { srcset: t.srcset, sizes: t.sizes } : null;
+      return { d: pd, yd: pyd && pyd !== pd ? pyd : null, thumb: t.img || thumbUrl(pd.displayName), set: set };
     }
     // Candidates in order of preference; within each tier, entries with a photo come first
     // (the front page is a plate, so a story without an image is the last resort).
@@ -1323,7 +1326,7 @@
     var thumb = pick.thumb;
     var text = lang() === 'en' ? d.textEn : d.text;
     var html = '';
-    if (thumb) html += '<figure class="story__figure">' + link(d, '<img src="' + esc(thumb) + '" alt="' + esc(d.displayName) + '"' + (topShown() ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">') + '</figure>';
+    if (thumb) html += '<figure class="story__figure">' + link(d, '<img src="' + esc(thumb) + '"' + (pick.set ? ' srcset="' + esc(pick.set.srcset) + '" sizes="' + esc(pick.set.sizes) + '"' : '') + ' alt="' + esc(d.displayName) + '"' + (topShown() ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">') + '</figure>';
     html += '<h2 class="story__title">' + link(d, sciNameHtml(d.shownName)) + '</h2>';
     var cite = citeHtml(d);
     if (cite) html += '<p class="story__cite mono">' + cite + '</p>';

@@ -29,6 +29,11 @@
   if (!lang) lang = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent || '') || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en';
   var day = Math.floor((Date.now() + 9 * 36e5) / 864e5);   // archive.js storyDay: turns at 0 時 in Japan
   var L = lang === 'en' ? 'en' : 'jp';
+  // 12-13 (4): the phone's copies of the photo (scripts/build-story-plan.js photoSet); a PC keeps the 800 copy
+  var okSet = function (x) {
+    return !!x.srcset && /^\/p\/[0-9a-f]{16}-\d+\.webp \d+w(, \/p\/[0-9a-f]{16}-\d+\.webp \d+w)*$/.test(x.srcset)
+      && /^\(max-width: 640px\) \d{1,3}vw, 800px$/.test(x.sizes || '');
+  };
   var okImg = function (u) { return !!u && /^(\/p\/|https:\/\/jpgbehsrglsiwijglhjo\.supabase\.co\/)/.test(u); };
   w._storyPlanP.then(function (plan) {
     var days = plan && plan.days;
@@ -38,6 +43,7 @@
     l.setAttribute('rel', 'preload');
     l.setAttribute('as', 'image');
     l.setAttribute('href', t.img);
+    if (okSet(t)) { l.setAttribute('imagesrcset', t.srcset); l.setAttribute('imagesizes', t.sizes); }
     l.setAttribute('fetchpriority', 'high');
     document.head.appendChild(l);
     var ty = days[day - 1] && days[day - 1][L];
@@ -73,7 +79,7 @@
       var a = function (x, inner, cls) {
         return '<a href="' + esc(x.href) + '" data-nav="cultivar" data-key="' + esc(x.name) + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</a>';
       };
-      html = '<figure class="story__figure">' + a(t, '<img src="' + esc(t.img) + '" alt="' + esc(t.alt || t.name) + '" fetchpriority="high" decoding="async">') + '</figure>'
+      html = '<figure class="story__figure">' + a(t, '<img src="' + esc(t.img) + '"' + (okSet(t) ? ' srcset="' + esc(t.srcset) + '" sizes="' + esc(t.sizes) + '"' : '') + ' alt="' + esc(t.alt || t.name) + '" fetchpriority="high" decoding="async">') + '</figure>'
         + '<h2 class="story__title">' + a(t, t.title) + '</h2>'
         + '<p class="story__cite mono">&nbsp;</p>'   // archive.js fills the citation line
         + '<p class="story__body">' + t.text + '</p>'

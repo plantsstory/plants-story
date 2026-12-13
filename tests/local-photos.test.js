@@ -119,3 +119,21 @@ test('the service worker fetches the photo list from the network and keeps one c
   assert.match(sw, /url\.pathname === ROOT_PATH \+ 'data\/photos\.js'/);
   assert.ok(sw.indexOf("'data/photos.js'") < sw.indexOf('stale-while-revalidate'), 'handled before the asset cache');
 });
+
+// 12-13 (4): the extra width for 今日の一葉 on a phone, made from the live 1200 copy when the live site lacks it
+test('an extra width missing on the live site is made from the live 1200 copy, not from Supabase', async function () {
+  var h = P.hashOf('A/1.jpg'), live = {};
+  P.SIZES.forEach(function (w) { live['https://aroidorigins.com/p/' + P.fileName(h, w)] = 'live' + w; });
+  var f = fakeFetch(live), written = {}, from = [];
+  var out = await B.run(['A/1.jpg'], {
+    fetch: f,
+    resize: function () { throw new Error('not called'); },
+    resizeOne: function (buf, w) { from.push(String(buf)); return Promise.resolve(Buffer.from('made' + w)); },
+    write: function (name, buf) { written[name] = String(buf); }
+  });
+  assert.equal(out.counts.live, 1);
+  P.EXTRA_SIZES.forEach(function (w) { assert.equal(written[P.fileName(h, w)], 'made' + w); });
+  assert.deepEqual(from, P.EXTRA_SIZES.map(function () { return 'live1200'; }));
+  assert.equal(f.log.filter(function (u) { return /\/object\/public\//.test(u); }).length, 0);
+  assert.equal(P.sizeFor(640), 800, 'other pictures keep their sizes');
+});

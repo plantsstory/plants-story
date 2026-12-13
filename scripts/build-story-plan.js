@@ -184,9 +184,46 @@ async function main() {
     visibleGenera: Array.isArray(genera) && genera.length ? new Set(genera.map(g => String(g.slug).toLowerCase())) : null,
   });
   if (!Object.keys(plan.days).length) throw new Error('no entry can be the leaf of the day');
+  try { await addPhotoSets(plan, require('sharp')); } catch (e) { console.log('phone sizes of the photo not added (' + e.message + ')'); }
   fs.writeFileSync(OUT, JSON.stringify(plan));
   const t = plan.days[storyDay(Date.now())] || {};
-  console.log('wrote story-plan.json: today ' + (t.jp && t.jp.name) + ' / ' + (t.en && t.en.name) + ' (' + Object.keys(plan.days).length + ' days)');
+  console.log('wrote story-plan.json: today ' + (t.jp && t.jp.name) + ' / ' + (t.en && t.en.name) + ' (' + Object.keys(plan.days).length + ' days)'
+    + (t.jp && t.jp.sizes ? '; phone photo ' + t.jp.sizes : ''));
+}
+
+// 12-13 (4), owner 「進めて」: on a phone the photo of the day is offered at 480, 720 and 800 px wide (srcset), so a
+// phone takes the smallest copy that is still at least as sharp as its screen shows it; a PC keeps the 800 copy.
+// On a phone (≤ 640 px) the photo fills the width of the screen in a 4:5 frame, whole (object-fit: contain): a photo
+// taller than 4:5 shows narrower, by its own shape. w × h are the 800 copy's pixels; null when it is not a /p/ copy.
+const PHONE_WIDTHS = [480, 720, 800];
+function photoSet(img, w, h, has) {
+  const m = /^\/p\/([0-9a-f]{16})-800\.webp$/.exec(img || '');
+  if (!m || !(w > 0) || !(h > 0)) return null;
+  const files = PHONE_WIDTHS.map(x => '/p/' + m[1] + '-' + x + '.webp');
+  if (has && !files.every(has)) return null;
+  const share = Math.min(1, 1.25 * w / h);   // the photo's width over the frame's
+  const vw = Math.min(100, Math.ceil(share * 100));
+  return { srcset: files.map((f, i) => f + ' ' + PHONE_WIDTHS[i] + 'w').join(', '), sizes: '(max-width: 640px) ' + vw + 'vw, 800px' };
+}
+async function addPhotoSets(plan, sharp) {
+  const seen = {};
+  for (const day of Object.keys(plan.days)) {
+    for (const lang of Object.keys(plan.days[day])) {
+      const t = plan.days[day][lang];
+      if (!(t.img in seen)) {
+        seen[t.img] = null;
+        const m = /^\/p\/([0-9a-f]{16})-800\.webp$/.exec(t.img || '');
+        if (m) {
+          try {
+            const meta = await sharp(path.join(ROOT, t.img.slice(1))).metadata();
+            seen[t.img] = photoSet(t.img, meta.width, meta.height, f => fs.existsSync(path.join(ROOT, f.slice(1))));
+          } catch (e) { seen[t.img] = null; }
+        }
+      }
+      if (seen[t.img]) Object.assign(t, seen[t.img]);
+    }
+  }
+  return plan;
 }
 
 // the plan that rides in index.html (scripts/generate-static-pages.js): every day keeps its leaf and photo, and
@@ -199,13 +236,13 @@ function inlinePlan(plan, now) {
     days[k] = {};
     Object.keys(plan.days[k]).forEach(lang => {
       const t = plan.days[k][lang];
-      days[k][lang] = near ? t : { name: t.name, img: t.img };
+      days[k][lang] = near ? t : { name: t.name, img: t.img, srcset: t.srcset, sizes: t.sizes };
     });
   });
   return { built_at: plan && plan.built_at, days };
 }
 
-module.exports = { storyDay, describeRow, storyPool, thumbMapOf, photoUrl, buildPlan, inlinePlan, excerpt, sciNameHtml, italicizeSciNames, cardOf };
+module.exports = { storyDay, describeRow, storyPool, thumbMapOf, photoUrl, buildPlan, inlinePlan, photoSet, excerpt, sciNameHtml, italicizeSciNames, cardOf };
 if (require.main === module) main().catch(e => {
   try { fs.unlinkSync(OUT); } catch (_) {}
   console.log('story-plan.json not written (' + e.message + '); the page picks the leaf itself');

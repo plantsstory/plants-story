@@ -29,12 +29,12 @@ function pickPhotos(images, publicNames) {
   return out;
 }
 
+const ALL_SIZES = P.SIZES.concat(P.EXTRA_SIZES);
+const resizeOne = (buf, w, sharp) => sharp(buf).rotate().resize({ width: w, height: w * 2, fit: 'inside', withoutEnlargement: true })
+  .webp({ quality: QUALITY }).toBuffer();
 async function resizeAll(buf, sharp) {
   const out = {};
-  for (const w of P.SIZES) {
-    out[w] = await sharp(buf).rotate().resize({ width: w, height: w * 2, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: QUALITY }).toBuffer();
-  }
+  for (const w of ALL_SIZES) out[w] = await resizeOne(buf, w, sharp);
   return out;
 }
 
@@ -57,7 +57,16 @@ async function copiesFor(storagePath, deps) {
     if (!b) break;
     live[w] = b;
   }
-  if (Object.keys(live).length === P.SIZES.length) return { hash, files: live, from: 'live' };
+  if (Object.keys(live).length === P.SIZES.length) {
+    // a width added later (EXTRA_SIZES, 12-13): taken from the live site, or made from its 1200 copy, so the deploy
+    // that adds it does not download every original from Supabase again
+    for (const w of P.EXTRA_SIZES) {
+      const b = await fetchImage(LIVE + '/p/' + P.fileName(hash, w), deps.fetch);
+      if (b) live[w] = b;
+      else if (deps.resizeOne) { try { live[w] = await deps.resizeOne(live[P.SIZES[P.SIZES.length - 1]], w); } catch (e) { /* the photo stays without it */ } }
+    }
+    return { hash, files: live, from: 'live' };
+  }
   const orig = await fetchImage(SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + encode(storagePath), deps.fetch);
   if (!orig) return null;
   return { hash, files: await deps.resize(orig), from: 'original' };
@@ -77,7 +86,7 @@ async function run(paths, deps) {
       const size = Object.values(c.files).reduce((s, b) => s + b.length, 0);
       if (bytes + size > BUDGET) { counts.overBudget++; continue; }
       bytes += size;
-      for (const w of P.SIZES) deps.write(P.fileName(c.hash, w), c.files[w]);
+      for (const w of ALL_SIZES) if (c.files[w]) deps.write(P.fileName(c.hash, w), c.files[w]);
       manifest[p] = c.hash;
       counts[c.from]++;
     }
@@ -123,6 +132,7 @@ async function main() {
   const { manifest, counts, bytes } = await run(paths, {
     fetch,
     resize: buf => resizeAll(buf, sharp),
+    resizeOne: (buf, w) => resizeOne(buf, w, sharp),
     write: (name, buf) => fs.writeFileSync(path.join(P.DIR, name), buf)
   });
   const js = writeManifest(manifest);
