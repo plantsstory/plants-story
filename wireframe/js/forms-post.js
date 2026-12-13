@@ -194,6 +194,7 @@
     }
 
     // Pre-fill parent photos (show existing images in preview with × to remove)
+    editParentPhotosBefore = data.formula ? { mother: data.formula.motherPhoto || null, father: data.formula.fatherPhoto || null } : null;
     if (data.formula && type === 'seedling') {
       var _sb = window._supabaseClient;
       ['mother', 'father'].forEach(function(role) {
@@ -202,13 +203,15 @@
         var uploadArea = document.getElementById(role + '-upload');
         var fileInput = document.getElementById(role + '-photo-input');
         if (photoPath && _sb && preview) {
-          var url = _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl;
+          var pv = /^pv:/.test(photoPath);
+          var url = window.aoParentPhotoUrl ? window.aoParentPhotoUrl(photoPath) : _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl;
           preview.innerHTML = '<div class="photo-preview">' +
-            '<img src="' + escHtml(url) + '" class="photo-preview__img" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
+            '<img src="' + escHtml(url) + '"' + (pv ? ' data-pv-parent="' + escHtml(photoPath) + '"' : '') + ' class="photo-preview__img" alt="選んだ写真（タップで変更）" title="クリックで写真を変更">' +
             '<span class="photo-tap-hint" aria-hidden="true">タップで変更</span>' +
             '<button type="button" class="parent-photo-remove photo-preview__remove" aria-label="この写真を外す">&times;</button>' +
             '</div>';
           if (uploadArea) uploadArea.style.display = 'none';
+          if (pv && window.aoFillParentPhotos) window.aoFillParentPhotos(preview);
           // Click image to replace
           preview.querySelector('img').addEventListener('click', function() {
             if (fileInput) fileInput.click();
@@ -286,7 +289,9 @@
                 var storagePath = this.getAttribute('data-storage-path');
                 var idx = parseInt(this.getAttribute('data-idx'), 10);
                 if (!confirm('この画像を削除しますか？')) return;
-                _sbForGallery.storage.from('gallery-images').remove([storagePath]).then(function() {
+                // a private seedling's photo (pv:) is in private-images
+                var _pvf = /^pv:/.test(storagePath || '');
+                _sbForGallery.storage.from(_pvf ? 'private-images' : 'gallery-images').remove([_pvf ? storagePath.slice(3) : storagePath]).then(function() {
                   return _sbForGallery.from('cultivar_images').delete().eq('id', imageId);
                 }).then(function() {
                   editImages.splice(idx, 1);
@@ -422,6 +427,12 @@
     btn.disabled = true;
     btn.textContent = '削除中...';
 
+    // the record's parent photos, removed with it (12-13)
+    var _delEntry = (typeof cultivarData !== 'undefined') && cultivarData[editCultivarKey];
+    var _delPhotos = [];
+    [editParentPhotosBefore, _delEntry && _delEntry.formula].forEach(function(f) {
+      if (f) ['mother', 'father'].forEach(function(r) { var p = f[r] || f[r + 'Photo']; if (p && _delPhotos.indexOf(p) === -1) _delPhotos.push(p); });
+    });
     var deletePromise = sbClient.rpc('delete_with_edit_key_hash', {
       p_cultivar_id: editCultivarId
     });
@@ -429,6 +440,7 @@
       if (res.error) throw new Error(res.error.message);
       var result = res.data;
       if (result && !result.success) throw new Error(result.error || 'Failed');
+      if (_delPhotos.length && window.aoRemoveParentPhotos) window.aoRemoveParentPhotos(_delPhotos);
 
       // Remove DOM row
       var rows = document.querySelectorAll('.cultivar-row');
@@ -911,6 +923,15 @@
 
   // Parent photo upload handlers
   var motherPhotoFile = null, fatherPhotoFile = null;
+  // the parent photos the record had when editing began: a photo replaced or taken off is removed after saving,
+  // and all of them when the record is deleted (12-13: the files used to stay, readable by their address)
+  var editParentPhotosBefore = null;
+  // where a parent photo is stored (forms.js): the owner's private folder for a 非公開 seedling, else the public one
+  function parentPhotoTarget(name, role, ext, isPrivate) {
+    if (window.aoParentPhotoTarget) return window.aoParentPhotoTarget(name, role, ext, isPrivate);
+    var path = 'seedling-parents/' + String(name || '').replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.' + ext;
+    return { bucket: 'gallery-images', path: path, stored: path };
+  }
   ['mother', 'father'].forEach(function(parent) {
     var uploadArea = document.getElementById(parent + '-upload');
     var fileInput = document.getElementById(parent + '-photo-input');
@@ -1278,10 +1299,12 @@
             if (!file) return Promise.resolve(null);
             return window.compressImage(file).then(function(compressed) {
               var kind = window.photoKind(compressed);
-              var path = 'seedling-parents/' + fullName.replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.' + kind.ext;
-              return sbClient.storage.from('gallery-images').upload(path, compressed, { contentType: kind.type, upsert: true }).then(function(res) {
+              // a 非公開 seedling's parent photos go to the owner's private folder (12-13)
+              var _ed = (typeof cultivarData !== 'undefined') && cultivarData[editCultivarKey];
+              var to = parentPhotoTarget(fullName, role, kind.ext, !!(_ed && _ed._isPrivate));
+              return sbClient.storage.from(to.bucket).upload(to.path, compressed, { contentType: kind.type, upsert: false }).then(function(res) {
                 if (res.error) { console.warn('Parent photo upload error:', res.error); return null; }
-                return path;
+                return to.stored;
               });
             });
           };
@@ -1371,6 +1394,14 @@
           }
           existingData.origins = updatedOrigins;
           if (updatedFormula) existingData.formula = updatedFormula;
+          // a parent photo that was replaced or taken off: its file goes too
+          if (editParentPhotosBefore && window.aoRemoveParentPhotos) {
+            var _gone = ['mother', 'father'].map(function(r) {
+              var was = editParentPhotosBefore[r], now = updatedFormula ? updatedFormula[r + 'Photo'] : null;
+              return was && was !== now ? was : null;
+            }).filter(Boolean);
+            if (_gone.length) window.aoRemoveParentPhotos(_gone);
+          }
           // Update derived local fields
           if (updatedFormula && updatedFormula.creatorName) {
             existingData._creatorName = updatedFormula.creatorName;
@@ -1577,10 +1608,12 @@
           if (!file) return Promise.resolve(null);
           return window.compressImage(file).then(function(compressed) {
             var kind = window.photoKind(compressed);
-            var path = 'seedling-parents/' + fullName.replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.' + kind.ext;
-            return sbClient.storage.from('gallery-images').upload(path, compressed, { contentType: kind.type, upsert: true }).then(function(res) {
+            // a 非公開 seedling's parent photos go to the owner's private folder (12-13; before, the public bucket)
+            var _pv = document.getElementById('seedling-private');
+            var to = parentPhotoTarget(fullName, role, kind.ext, !!(_pv && _pv.checked));
+            return sbClient.storage.from(to.bucket).upload(to.path, compressed, { contentType: kind.type, upsert: false }).then(function(res) {
               if (res.error) { console.warn('Parent photo upload error:', res.error); return null; }
-              return path;
+              return to.stored;
             });
           });
         };

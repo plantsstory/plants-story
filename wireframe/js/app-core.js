@@ -2113,6 +2113,8 @@ if (false) {
     })();
     supabase.auth.onAuthStateChange(function(event, session) {
       window._currentUser = session ? session.user : null;
+      // pages that show the person's own state (their 正確 / 疑問 marks, 12-13) follow a sign-in or sign-out
+      try { document.dispatchEvent(new CustomEvent('ao:auth', { detail: { event: event } })); } catch (e) {}
       // a wish made before logging in (「ログインして受付開始のお知らせを受け取る」)
       if (session) {
         var _intent = null;

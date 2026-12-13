@@ -122,6 +122,7 @@
     html += '<div class="entry-block"><h3>変更の履歴</h3><div id="entry-history" class="stat-card"></div></div>';
     root.innerHTML = html;
     if (window.recordEditAfterRender) window.recordEditAfterRender();
+    fillPrivateImages(root);   // a 非公開 seedling's parent photos (pv:) get their signed address
 
     // photos: the full rows (credit, caption, link)
     var pr = await sb.from('cultivar_images').select('*').in('id', photos.map(function (p) { return p.id; }).concat([-1])).order('display_order').order('created_at', { ascending: false });

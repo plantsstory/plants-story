@@ -3624,6 +3624,12 @@
         Object.keys(store).forEach(function (k) { if (store[k] && String(store[k]._id) === String(id)) store[k]._isPrivate = !!next; });
         document.dispatchEvent(new CustomEvent('ao:seedling-privacy', { detail: { id: String(id), private: !!next } }));
         if (typeof gtag === 'function') gtag('event', 'seedling_privacy', { to: next ? 'private' : 'public' });
+        // the mother and father photos follow (12-13): into the owner's private folder, or back to the public one
+        if (window.aoSyncParentPhotos) {
+          sb.from('cultivars').select('id, cultivar_name, type, user_id, is_private, origins').eq('id', id).limit(1).then(function (r) {
+            if (r && r.data && r.data[0]) window.aoSyncParentPhotos(r.data[0]);
+          }, function () {});
+        }
         return !!next;
       });
     };

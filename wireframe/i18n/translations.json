@@ -1880,6 +1880,34 @@
     "jp": "名前は3文字以上で入力してください",
     "en": "Enter at least 3 characters"
   },
+  "search_request_offline": {
+    "jp": "通信できませんでした。時間をおいて、もう一度押してください",
+    "en": "Could not connect. Please try again in a moment."
+  },
+  "search_request_busy": {
+    "jp": "今日の受付が多いため、明日もう一度お試しください",
+    "en": "Too many requests today. Please try again tomorrow."
+  },
+  "search_title": {
+    "jp": "\"{q}\" の検索結果",
+    "en": "Results for \"{q}\""
+  },
+  "search_nearly_only": {
+    "jp": "（表記の近い名前）",
+    "en": " (similar spellings)"
+  },
+  "search_browse_list": {
+    "jp": "一覧から探す →",
+    "en": "Browse the list →"
+  },
+  "search_none_see_extras": {
+    "jp": "品種の名前では見つかりませんでした。下の人物・産地をご覧ください。",
+    "en": "No plant by that name. See the people and places below."
+  },
+  "search_none_see_users": {
+    "jp": "品種の名前では見つかりませんでした。下の検索結果をご覧ください。",
+    "en": "No plant by that name. See the users below."
+  },
   "share_band_title": {
     "jp": "登録しました · このページを共有",
     "en": "Saved · share this page"

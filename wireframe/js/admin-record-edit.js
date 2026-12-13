@@ -378,8 +378,10 @@
     var fr = formulaRec(), fm = (fr && fr.formula) || {};
     function photo(role, key) {
       var file = st.d.files[role];
-      var src = file ? file.preview : (fm[key] ? SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + fm[key] : '');
-      return '<label class="pe-photo' + (file ? ' pe-changed' : '') + '" title="タップして写真を選ぶ">' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span>写真を<br>選ぶ</span>')
+      // a 非公開 seedling's parent photo (pv:) gets a signed address once drawn (fillPrivateImages, 12-13)
+      var pv = !file && /^pv:/.test(fm[key] || '');
+      var src = file ? file.preview : (fm[key] && !pv ? SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + fm[key] : '');
+      return '<label class="pe-photo' + (file ? ' pe-changed' : '') + '" title="タップして写真を選ぶ">' + (pv ? '<img data-pv-path="' + esc(fm[key]) + '" src="" alt="">' : src ? '<img src="' + esc(src) + '" alt="">' : '<span>写真を<br>選ぶ</span>')
         + '<input type="file" accept="image/jpeg,image/png,image/webp" data-parent-photo="' + role + '" hidden></label>';
     }
     return '<div class="pe-formula-box">'
@@ -427,6 +429,7 @@
     var c = cur() || st.snap;
     var y = window.scrollY;
     root.outerHTML = window.recordEditHtml(c);
+    if (window.fillPrivateImages) window.fillPrivateImages(document.getElementById('pe-page'));
     window.scrollTo(0, y);
     updateBar();
   }
@@ -599,10 +602,13 @@
         if (!files[role]) continue;
         try {
           var comp = await compressImage(files[role].file);
-          var path = 'seedling-parents/' + safe + '/' + role + '_' + Date.now() + '.jpg';
-          var r = await sb.storage.from('gallery-images').upload(path, comp, { contentType: 'image/jpeg', upsert: true });
+          // a 非公開 seedling's photo goes to its owner's private folder (12-13)
+          var to = window.parentPhotoTargetFor ? window.parentPhotoTargetFor(cur() || st.snap, b.name, role)
+            : { bucket: 'gallery-images', path: 'seedling-parents/' + safe + '/' + role + '_' + Date.now() + '.jpg' };
+          if (!to.stored) to.stored = to.path;
+          var r = await sb.storage.from(to.bucket).upload(to.path, comp, { contentType: 'image/jpeg', upsert: false });
           if (r.error) return fail((role === 'mother' ? '母株' : '父株') + 'の写真を送れませんでした: ' + r.error.message);
-          fr.formula[role + 'Photo'] = path;
+          fr.formula[role + 'Photo'] = to.stored;
         } catch (err) { return fail('写真を読めませんでした: ' + err.message); }
       }
     }

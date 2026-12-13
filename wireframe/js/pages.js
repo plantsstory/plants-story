@@ -954,15 +954,79 @@ function renderTierBadge(tier, name, labelJp) {
 }
 
 // a vote goes to the record by its id (由来モデル 11-30); data-origin-idx is the record's place in the stored list,
-// kept only for a record that has no id yet
-function renderVoteButtons(rawIdx, votes, originId) {
+// kept only for a record that has no id yet. myVote: the signed-in person's own vote on it, marked as pressed
+function renderVoteButtons(rawIdx, votes, originId, myVote) {
   var agreeCount = votes ? votes.agree : 0;
   var disagreeCount = votes ? votes.disagree : 0;
   var ref = (originId ? ' data-origin-id="' + escHtml(String(originId)) + '"' : '') + ' data-origin-idx="' + rawIdx + '"';
-  var h = '<button class="vote-btn"' + ref + ' data-vote="agree" aria-label="' + t('vote_agree') + ' (' + agreeCount + ')">' + escHtml(t('vote_word_agree')) + (agreeCount > 0 ? ' <span class="vote-btn__badge">' + agreeCount + '</span>' : '') + '</button>';
-  h += '<button class="vote-btn vote-btn--down"' + ref + ' data-vote="disagree" aria-label="' + t('vote_disagree') + ' (' + disagreeCount + ')">' + escHtml(t('vote_word_disagree')) + (disagreeCount > 0 ? ' <span class="vote-btn__badge">' + disagreeCount + '</span>' : '') + '</button>';
+  var h = '<button class="vote-btn' + (myVote === 'agree' ? ' vote-btn--active' : '') + '"' + ref + ' data-vote="agree" aria-pressed="' + (myVote === 'agree') + '" aria-label="' + t('vote_agree') + ' (' + agreeCount + ')">' + escHtml(t('vote_word_agree')) + (agreeCount > 0 ? ' <span class="vote-btn__badge">' + agreeCount + '</span>' : '') + '</button>';
+  h += '<button class="vote-btn vote-btn--down' + (myVote === 'disagree' ? ' vote-btn--active-down' : '') + '"' + ref + ' data-vote="disagree" aria-pressed="' + (myVote === 'disagree') + '" aria-label="' + t('vote_disagree') + ' (' + disagreeCount + ')">' + escHtml(t('vote_word_disagree')) + (disagreeCount > 0 ? ' <span class="vote-btn__badge">' + disagreeCount + '</span>' : '') + '</button>';
   return h;
 }
+
+// The signed-in person's own 正確 / 疑問 (12-13): read once per plant and person, so the pressed button stays
+// marked when the page is opened again. Before, the mark went away on reload and a second tap (which takes a
+// vote back) could remove a vote without the person knowing. Only their own rows are asked for.
+var _myOriginVotes = {};      // '<user id>|<name>' -> { '<record id>' or 'idx:<n>': 'agree' | 'disagree' }
+var _myOriginVotesBusy = {};
+var _myOriginVotesTouched = {};   // records voted on in this visit (their state came from the vote's answer)
+function myVotesKey(name) {
+  var u = window._currentUser;
+  return u && u.id ? u.id + '|' + String(name || '').replace(' [Seedling]', '') : '';
+}
+function myOriginVote(name, originId, rawIdx) {
+  var m = _myOriginVotes[myVotesKey(name)];
+  if (!m) return null;
+  return m[originId ? String(originId) : 'idx:' + rawIdx] || null;
+}
+// the vote button answered: keep the person's vote as the server now has it
+window.aoSetMyOriginVote = function(name, originId, rawIdx, vote) {
+  var key = myVotesKey(name);
+  if (!key) return;
+  var m = _myOriginVotes[key] || (_myOriginVotes[key] = {});
+  var k = originId ? String(originId) : 'idx:' + rawIdx;
+  (_myOriginVotesTouched[key] || (_myOriginVotesTouched[key] = {}))[k] = true;
+  if (vote === 'agree' || vote === 'disagree') m[k] = vote; else delete m[k];
+};
+function paintMyOriginVotes(container, name) {
+  if (!container) return;
+  container.querySelectorAll('.vote-group').forEach(function(g) {
+    var a = g.querySelector('[data-vote="agree"]'), d = g.querySelector('[data-vote="disagree"]');
+    if (!a) return;
+    var v = myOriginVote(name, a.getAttribute('data-origin-id'), a.getAttribute('data-origin-idx'));
+    a.classList.toggle('vote-btn--active', v === 'agree'); a.setAttribute('aria-pressed', String(v === 'agree'));
+    if (d) { d.classList.toggle('vote-btn--active-down', v === 'disagree'); d.setAttribute('aria-pressed', String(v === 'disagree')); }
+  });
+}
+function loadMyOriginVotes(name, container) {
+  var sb = window._supabaseClient, u = window._currentUser, key = myVotesKey(name);
+  if (!sb || !key || !container || !container.querySelector('.vote-group')) return;
+  if (_myOriginVotes[key]) { paintMyOriginVotes(container, name); return; }
+  if (_myOriginVotesBusy[key]) return;
+  _myOriginVotesBusy[key] = true;
+  var base = String(name).replace(' [Seedling]', '');
+  var names = [base, base + ' [Seedling]']; if (names.indexOf(name) === -1) names.push(name);
+  sb.from('origin_votes').select('origin_id, origin_idx, vote_type').eq('user_id', u.id).in('cultivar_name', names).limit(1000).then(function(res) {
+    delete _myOriginVotesBusy[key];
+    if (res.error || !res.data) return;
+    // a vote pressed while this was on its way stays as the server answered it then
+    var m = _myOriginVotes[key] || {}, touched = _myOriginVotesTouched[key] || {};
+    res.data.forEach(function(r) {
+      var k = r.origin_id ? String(r.origin_id) : (r.origin_idx != null ? 'idx:' + r.origin_idx : '');
+      if (k && !touched[k]) m[k] = r.vote_type;
+    });
+    _myOriginVotes[key] = m;
+    if (container.getAttribute('data-records-for') === name && myVotesKey(name) === key) paintMyOriginVotes(container, name);
+  }, function() { delete _myOriginVotesBusy[key]; });
+}
+// signed in or out on the page: the marks follow (another person's votes are never shown)
+document.addEventListener('ao:auth', function() {
+  var c = document.getElementById('origins-container');
+  var name = c && c.getAttribute('data-records-for');
+  if (!name) return;
+  paintMyOriginVotes(c, name);
+  loadMyOriginVotes(name, c);
+});
 
 function renderOrigins(cultivarName) {
   var container = document.getElementById('origins-container');
@@ -992,7 +1056,7 @@ function renderOrigins(cultivarName) {
     if (displayName.indexOf('[Seedling]') === -1) namesToTry.push(displayName + ' [Seedling]');
     if (cultivarName !== displayName && namesToTry.indexOf(cultivarName) === -1) namesToTry.push(cultivarName);
     query = _sb.from('cultivars')
-      .select('cultivar_name, origins, ai_status, type, user_id, created_at, is_private')
+      .select('id, cultivar_name, origins, ai_status, type, user_id, created_at, is_private')
       .in('cultivar_name', namesToTry)
       .limit(1);
   }
@@ -1020,6 +1084,13 @@ function renderOrigins(cultivarName) {
         cultivarData[dbKey]._posterName = window._profileCache[row.user_id];
       }
       renderOriginsInner(dbKey, container);
+      // the owner's seedling: a parent photo still in the other bucket (public for a private seedling, from
+      // before 12-13) is moved where it belongs; nothing happens for anyone else
+      if (row.type === 'seedling' && window.aoSyncParentPhotos) {
+        window.aoSyncParentPhotos(row).then(function(n) {
+          if (n && container.getAttribute('data-records-for') === dbKey) renderOriginsInner(dbKey, container);
+        });
+      }
     })
     .catch(function(err) {
       console.warn('renderOrigins fetch error:', err);
@@ -1102,8 +1173,10 @@ function buildFormulaHtml(data, isSeedling, _sb) {
     var h = '<div class="flex-center-md min-w-0">';
     if (isSeedling) {
       if (photoPath && _sb) {
-        var url = _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl;
-        h += '<div class="parent-photo-display flex-shrink-0"><img class="has-photo parent-photo" src="' + escHtml(url) + '" alt="' + escHtml(label) + '" width="60" height="60" decoding="async" loading="lazy"></div>';
+        // a private seedling's parent photo (pv:) gets a signed address after drawing (12-13)
+        var pv = /^pv:/.test(photoPath);
+        var url = window.aoParentPhotoUrl ? window.aoParentPhotoUrl(photoPath) : (pv ? '' : _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl);
+        h += '<div class="parent-photo-display flex-shrink-0"><img class="has-photo parent-photo"' + (pv ? ' data-pv-parent="' + escHtml(photoPath) + '"' : '') + ' src="' + escHtml(url) + '" alt="' + escHtml(label) + '" width="60" height="60" decoding="async" loading="lazy"></div>';
       } else {
         h += '<div class="parent-photo-display flex-shrink-0">' + noPhoto + '</div>';
       }
@@ -1222,6 +1295,7 @@ function renderOriginsInner(cultivarName, container) {
     container.innerHTML = researchingHtml || '<div class="text-center text-muted p-xl">' + t('no_origin_data') + '</div>';
     if (data && data.formula) {
       container.innerHTML = buildFormulaHtml(data, isSeedling, _sb) + container.innerHTML;
+      if (window.aoFillParentPhotos) window.aoFillParentPhotos(container);
     }
     return;
   }
@@ -1299,7 +1373,7 @@ function renderOriginsInner(cultivarName, container) {
     // Footer: who recorded it and when · votes (正確 / 疑問)
     var whoHtml = isDb ? 'IPNI / Kew' : (origin.author && origin.author.isAI ? escHtml(origin.author.name || 'AI') : recordWriterHtml(recordWriter(origin, data)));
     rh += '<footer class="record__foot mono"><span>' + (isSeedling ? whoHtml + (origin.author && origin.author.date ? ' · ' + escHtml(String(origin.author.date).slice(0, 10).replace(/-/g, '.')) : '') : '') + '</span>';
-    rh += '<span class="vote-group">' + renderVoteButtons(rawIdx, origin.votes, origin.id) + '</span></footer>';
+    rh += '<span class="vote-group">' + renderVoteButtons(rawIdx, origin.votes, origin.id, myOriginVote(cultivarName, origin.id, rawIdx)) + '</span></footer>';
     rh += '</article>';
     // AI text without a citable source and low trust is a draft: folded, not a record
     if (window.RecordGate && window.RecordGate.isDraft(origin) && !(data && data._verifiedAt)) {
@@ -1311,6 +1385,8 @@ function renderOriginsInner(cultivarName, container) {
 
   container.innerHTML = html + researchingHtml;
   container.setAttribute('data-records-for', cultivarName);
+  if (window.aoFillParentPhotos) window.aoFillParentPhotos(container);
+  loadMyOriginVotes(cultivarName, container);
   if (window.linkGlossaryTerms) window.linkGlossaryTerms(container);
   loadRecordWriters(origins, data, function() {
     // still the same page: draw the records again with the names
@@ -1955,6 +2031,8 @@ function searchUsersHtml(users) {
 }
 
 // ---- Global search (top page + search page) ----
+// request_name's answers in words (12-13): a lost connection is no longer shown as the raw error, or as nothing
+var SEARCH_REQUEST_ERRORS = { duplicate: 'search_request_duplicate', invalid_name: 'search_request_invalid', rate_limited: 'search_request_busy', network: 'search_request_offline' };
 function globalSearch(query) {
   var q = query.toLowerCase().trim();
   if (!q) return;
@@ -1992,10 +2070,10 @@ function globalSearch(query) {
 
   // Update title
   var title = document.getElementById('search-title');
-  if (title) title.textContent = '"' + query + '" の検索結果';
+  if (title) title.textContent = t('search_title').replace('{q}', query);
 
   var summaryEl = document.getElementById('search-summary');
-  if (summaryEl) summaryEl.textContent = t('results_count').replace('{n}', cultivarResults.length) + (nearlyOnly ? '（表記の近い名前）' : '');
+  if (summaryEl) summaryEl.textContent = t('results_count').replace('{n}', cultivarResults.length) + (nearlyOnly ? t('search_nearly_only') : '');
 
   // Render cultivar results from data (not DOM cloning)
   var cultivarList = document.getElementById('search-cultivar-list');
@@ -2008,23 +2086,32 @@ function globalSearch(query) {
         + '<p class="sheet__actions">'
         + '<a href="#" class="sheet__cta" id="search-request-name" data-name="' + escHtml(query.trim()) + '">' + t('search_request_name').replace('{q}', escHtml(query.trim())) + '</a>'
         + '<a href="#" class="sheet__cta" data-nav="contribute">' + t('add_this_name') + '</a>'
-        + '<a href="/anthurium/" class="sheet__cta" data-nav="genus" data-genus="anthurium">一覧から探す →</a>'
+        + '<a href="/anthurium/" class="sheet__cta" data-nav="genus" data-genus="anthurium">' + escHtml(t('search_browse_list')) + '</a>'
         + '</p></div>';
       var reqLink = document.getElementById('search-request-name');
       if (reqLink) reqLink.addEventListener('click', function(e) {
         e.preventDefault();
-        var sb = window._supabaseClient; if (!sb) return;
-        var name = this.getAttribute('data-name'); var self = this;
+        var self = this;
+        if (self.classList.contains('sheet__cta--done') || self.getAttribute('aria-busy') === 'true') return;
+        var sb = window._supabaseClient;
+        // 12-13: no connection (or the page's database client not ready) says so; before, nothing happened
+        if (!sb) { showToast(t('search_request_offline'), true); return; }
+        var name = self.getAttribute('data-name');
+        self.setAttribute('aria-busy', 'true');
         sb.rpc('request_name', { p_name: name, p_note: null }).then(function(res) {
+          self.removeAttribute('aria-busy');
           var r = res.data;
           if (res.error || !r || !r.success) {
-            var code = (r && r.error) || 'error';
-            showToast(code === 'duplicate' ? t('search_request_duplicate') : code === 'invalid_name' ? t('search_request_invalid') : (res.error ? res.error.message : t('search_request_invalid')), true);
+            var code = (r && r.error) || (res.error ? 'network' : 'error');
+            showToast(t(SEARCH_REQUEST_ERRORS[code] || 'search_request_offline'), true);
             return;
           }
           self.textContent = t('search_request_sent').replace('{n}', r.count);
           self.classList.add('sheet__cta--done');
           trackEvent('name_request', { search_term: name });
+        }, function() {
+          self.removeAttribute('aria-busy');
+          showToast(t('search_request_offline'), true);
         });
       });
     } else {
@@ -2049,7 +2136,7 @@ function globalSearch(query) {
       if (summaryEl && more) summaryEl.textContent += (window.currentLang === 'en' ? ' · people and places: ' + more : '・人物と産地 ' + more + '件');
       // no plant by that name, but a person or a place: the empty sheet should not read as 「nothing」
       var emptyTitle = cultivarList && !cultivarResults.length && cultivarList.querySelector('.sheet__title');
-      if (emptyTitle && more) emptyTitle.textContent = '品種の名前では見つかりませんでした。下の人物・産地をご覧ください。';
+      if (emptyTitle && more) emptyTitle.textContent = t('search_none_see_extras');
     });
   }
 
@@ -2068,7 +2155,7 @@ function globalSearch(query) {
       });
       if (summaryEl) summaryEl.textContent += (window.currentLang === 'en' ? ' · users: ' + users.length : '・ユーザー ' + users.length + '件');
       var emptyTitle = cultivarList && !cultivarResults.length && cultivarList.querySelector('.sheet__title');
-      if (emptyTitle) emptyTitle.textContent = window.currentLang === 'en' ? 'No plant by that name. See the users below.' : '品種の名前では見つかりませんでした。下の検索結果をご覧ください。';
+      if (emptyTitle) emptyTitle.textContent = t('search_none_see_users');
     });
   }
 

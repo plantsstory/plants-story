@@ -732,14 +732,14 @@ function editCultivar(id) {
     html += '<h3 style="font-size:1rem;margin-bottom:var(--space-sm);">親株画像</h3>';
     html += '<label>母株 (Mother) 画像</label>';
     if (formula && formula.motherPhoto) {
-      html += '<div id="edit-mother-preview" style="margin-bottom:var(--space-sm);"><img src="' + SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + formula.motherPhoto + '" class="adm-img-thumb"></div>';
+      html += '<div id="edit-mother-preview" style="margin-bottom:var(--space-sm);">' + imgTag(formula.motherPhoto, 'adm-img-thumb') + (/^pv:/.test(formula.motherPhoto) ? ' <span class="photo-flag">非公開</span>' : '') + '</div>';
     } else {
       html += '<div id="edit-mother-preview" style="margin-bottom:var(--space-sm);color:var(--color-gray);font-size:0.85rem;">未設定</div>';
     }
     html += '<input type="file" id="edit-mother-photo" accept="image/jpeg,image/png,image/webp" style="margin-bottom:var(--space-md);">';
     html += '<label>父株 (Father) 画像</label>';
     if (formula && formula.fatherPhoto) {
-      html += '<div id="edit-father-preview" style="margin-bottom:var(--space-sm);"><img src="' + SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + formula.fatherPhoto + '" class="adm-img-thumb"></div>';
+      html += '<div id="edit-father-preview" style="margin-bottom:var(--space-sm);">' + imgTag(formula.fatherPhoto, 'adm-img-thumb') + (/^pv:/.test(formula.fatherPhoto) ? ' <span class="photo-flag">非公開</span>' : '') + '</div>';
     } else {
       html += '<div id="edit-father-preview" style="margin-bottom:var(--space-sm);color:var(--color-gray);font-size:0.85rem;">未設定</div>';
     }
@@ -750,6 +750,7 @@ function editCultivar(id) {
   html += '<button class="btn btn-primary" ' + admAct('saveCultivar', [id]) + '>保存</button>';
   html += '</div>';
   showModal(html);
+  fillPrivateImages(document.getElementById('modal-content'));
 }
 
 async function saveCultivar(id) {
@@ -795,20 +796,19 @@ async function saveCultivar(id) {
     if (motherFile || fatherFile) {
 
       // Upload photos (with compression)
-      var safeName = name.replace(/[^a-zA-Z0-9]/g, '_');
       if (motherFile) {
         var compressed = await compressImage(motherFile);
-        var path = 'seedling-parents/' + safeName + '/mother_' + Date.now() + '.jpg';
-        var res = await sb.storage.from('gallery-images').upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
+        var to = parentPhotoTargetFor(c, name, 'mother');
+        var res = await sb.storage.from(to.bucket).upload(to.path, compressed, { contentType: 'image/jpeg', upsert: false });
         if (res.error) { toast('母株画像アップロードエラー: ' + res.error.message); return; }
-        formula.motherPhoto = path;
+        formula.motherPhoto = to.stored;
       }
       if (fatherFile) {
         var compressed = await compressImage(fatherFile);
-        var path = 'seedling-parents/' + safeName + '/father_' + Date.now() + '.jpg';
-        var res = await sb.storage.from('gallery-images').upload(path, compressed, { contentType: 'image/jpeg', upsert: true });
+        var to = parentPhotoTargetFor(c, name, 'father');
+        var res = await sb.storage.from(to.bucket).upload(to.path, compressed, { contentType: 'image/jpeg', upsert: false });
         if (res.error) { toast('父株画像アップロードエラー: ' + res.error.message); return; }
-        formula.fatherPhoto = path;
+        formula.fatherPhoto = to.stored;
       }
 
       // Update formula in origins
@@ -1358,6 +1358,8 @@ document.getElementById('btn-bulk-compress').addEventListener('click', async fun
     fillEl.style.width = pct + '%';
     textEl.textContent = (i + 1) + ' / ' + images.length + ' (' + pct + '%)';
 
+    // a private photo (pv:) is not in the public bucket; it is left as it is
+    if (/^pv:/.test(img.path || '')) { log('[SKIP] ' + img.name + '（非公開の写真）'); stats.skipped++; continue; }
     try {
       // Download original image
       var publicUrl = SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + img.path;
@@ -1421,6 +1423,15 @@ async function loadImages() {
   await loadPeopleNames(allImages.map(function(r) { return r.user_id; }));
   renderImageGrid();
 }
+
+// a parent photo's new file (12-13): a 非公開 seedling's goes to its owner's folder in private-images (pv:), where
+// the owner and admins read it with a signed url; any other seedling's to the public seedling-parents folder
+function parentPhotoTargetFor(c, name, role) {
+  var path = 'seedling-parents/' + String(name || '').replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.jpg';
+  if (c && c.is_private && c.user_id) return { bucket: 'private-images', path: c.user_id + '/' + path, stored: 'pv:' + c.user_id + '/' + path };
+  return { bucket: 'gallery-images', path: path, stored: path };
+}
+window.parentPhotoTargetFor = parentPhotoTargetFor;
 
 // a photo's address: public photos from gallery-images, private ones (pv:) by a signed url from private-images
 function getImageUrl(storagePath) {
@@ -1563,7 +1574,7 @@ document.querySelectorAll('.image-tab').forEach(function(tab) {
 var allFormulaImages = [];
 
 async function loadFormulaImages() {
-  var result = await sb.from('cultivars').select('id, cultivar_name, origins').eq('type', 'seedling');
+  var result = await sb.from('cultivars').select('id, cultivar_name, origins, is_private, user_id').eq('type', 'seedling');
   if (result.error) { toast('交配式画像の取得エラー'); return; }
   allFormulaImages = [];
   (result.data || []).forEach(function(c) {
@@ -1571,14 +1582,47 @@ async function loadFormulaImages() {
     var formula = null;
     c.origins.forEach(function(o) { if (o && o._type === 'formula') formula = o.formula; });
     if (!formula) return;
-    if (formula.motherPhoto) {
-      allFormulaImages.push({ cultivarId: c.id, cultivarName: c.cultivar_name, role: 'mother', storagePath: formula.motherPhoto });
-    }
-    if (formula.fatherPhoto) {
-      allFormulaImages.push({ cultivarId: c.id, cultivarName: c.cultivar_name, role: 'father', storagePath: formula.fatherPhoto });
-    }
+    ['mother', 'father'].forEach(function(role) {
+      var p = formula[role + 'Photo'];
+      if (p) allFormulaImages.push({ cultivarId: c.id, cultivarName: c.cultivar_name, role: role, storagePath: p, isPrivate: !!c.is_private, ownerId: c.user_id });
+    });
   });
   renderFormulaImageGrid();
+}
+
+// a 非公開 seedling's parent photo still in the public bucket (put there before 12-13): anyone with its address
+// could open it. Moved into the owner's private folder: copy, point the record at the copy, remove the old file.
+function misplacedFormulaImages() {
+  return allFormulaImages.filter(function(img) { return img.isPrivate && img.ownerId && !/^pv:/.test(img.storagePath); });
+}
+async function moveFormulaImagesPrivate() {
+  var list = misplacedFormulaImages();
+  if (!list.length) return;
+  if (!confirm('非公開の実生の親写真 ' + list.length + ' 枚を、公開の置き場から持ち主の非公開の置き場へ移します。よろしいですか？')) return;
+  var ok = 0, errs = [];
+  for (var i = 0; i < list.length; i++) {
+    var img = list[i];
+    try {
+      var dl = await sb.storage.from('gallery-images').download(img.storagePath);
+      if (dl.error || !dl.data) throw new Error('読み込めません');
+      var type = dl.data.type || 'image/jpeg';
+      var ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg';
+      var rel = img.ownerId + '/seedling-parents/' + String(img.cultivarName || '').replace(/[^a-zA-Z0-9]/g, '_') + '/' + img.role + '_' + Date.now() + '.' + ext;
+      var up = await sb.storage.from('private-images').upload(rel, dl.data, { contentType: type, upsert: false });
+      if (up.error) throw new Error(up.error.message);
+      var r = await sb.rpc('set_parent_photo_path', { p_cultivar_id: img.cultivarId, p_role: img.role, p_from: img.storagePath, p_to: 'pv:' + rel });
+      if (r.error || !r.data || !r.data.success) {
+        await sb.storage.from('private-images').remove([rel]);
+        throw new Error((r.error && r.error.message) || (r.data && r.data.error) || '記録を変えられません');
+      }
+      await sb.storage.from('gallery-images').remove([img.storagePath]);
+      ok++;
+    } catch (err) {
+      errs.push(img.cultivarName + '（' + (img.role === 'mother' ? '母' : '父') + '）: ' + (err.message || err));
+    }
+  }
+  toast(ok + ' 枚を移しました' + (errs.length ? '。移せなかったもの: ' + errs.join(' / ') : ''));
+  loadFormulaImages();
 }
 
 function renderFormulaImageGrid() {
@@ -1592,6 +1636,15 @@ function renderFormulaImageGrid() {
   });
 
   statsEl.textContent = filtered.length + ' / ' + allFormulaImages.length + ' 交配式画像';
+  var misplaced = misplacedFormulaImages().length;
+  if (misplaced) {
+    var mv = document.createElement('div');
+    mv.className = 'mt-sm';
+    mv.innerHTML = '<span style="color:#a8712e;">非公開の実生なのに公開の置き場にある親写真: ' + misplaced + ' 枚</span> '
+      + '<button type="button" class="btn btn-sm btn-primary" id="btn-move-formula-private">非公開の置き場へ移す</button>';
+    statsEl.appendChild(mv);
+    mv.querySelector('button').addEventListener('click', function() { this.disabled = true; moveFormulaImagesPrivate(); });
+  }
   grid.innerHTML = '';
 
   if (filtered.length === 0) {
@@ -1606,8 +1659,9 @@ function renderFormulaImageGrid() {
     var roleColor = img.role === 'mother' ? '#e91e63' : '#1976d2';
     card.innerHTML =
       '<div style="position:relative;">' +
-        '<img src="' + escapeHtml(getImageUrl(img.storagePath)) + '" class="adm-img-cover" data-err-fallback>' +
+        imgTag(img.storagePath, 'adm-img-cover') +
         '<span style="position:absolute;top:4px;right:4px;background:' + roleColor + ';color:#fff;font-size:0.7rem;padding:2px 6px;border-radius:4px;">' + roleLabel + '</span>' +
+        (img.isPrivate ? '<span style="position:absolute;top:4px;left:4px;background:#1E2622;color:#fff;font-size:0.7rem;padding:2px 6px;border-radius:4px;">非公開' + (/^pv:/.test(img.storagePath) ? '' : '（公開の置き場）') + '</span>' : '') +
       '</div>' +
       '<div style="padding:8px;font-size:var(--font-size-sm);">' +
         '<div class="adm-text-truncate" title="' + escapeHtml(img.cultivarName || '') + '">' + escapeHtml(img.cultivarName || '不明') + '</div>' +
@@ -1616,6 +1670,7 @@ function renderFormulaImageGrid() {
       '</div>';
     grid.appendChild(card);
   });
+  fillPrivateImages(grid);
 }
 
 document.getElementById('btn-refresh-formula-images').addEventListener('click', loadFormulaImages);
@@ -1633,9 +1688,9 @@ document.getElementById('formula-image-grid').addEventListener('click', async fu
   btn.disabled = true;
   btn.textContent = '削除中...';
   try {
-    // Delete from storage
-    var storageRes = await sb.storage.from('gallery-images').remove([storagePath]);
-    if (storageRes.error) console.warn('Storage delete warning:', storageRes.error.message);
+    // Delete from storage (a private seedling's photo, pv:, is in private-images)
+    var fileErrs = window.removePhotoFiles ? await window.removePhotoFiles([storagePath]) : [];
+    if (fileErrs.length) console.warn('Storage delete warning:', fileErrs.join(' / '));
 
     // Get current cultivar origins and update formula
     var getRes = await sb.from('cultivars').select('origins').eq('id', cultivarId).single();

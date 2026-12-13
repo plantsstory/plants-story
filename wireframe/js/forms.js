@@ -214,6 +214,8 @@ document.addEventListener('click', function(e) {
     if (!result || !result.success) { btn.disabled = false; showToast(result && result.error ? result.error : t('toast_vote_failed'), true); return; }
 
     trackEvent('origin_vote', { cultivar_name: cultivarName, vote_type: voteType });
+    // remembered for this page, so the mark is still there when the records are drawn again (12-13)
+    if (typeof window.aoSetMyOriginVote === 'function') window.aoSetMyOriginVote(cultivarName, originId, btn.getAttribute('data-origin-idx'), result.user_vote || null);
     // Update vote button states based on server response
     var voteGroup = btn.closest('.vote-group');
     if (voteGroup) {
@@ -383,7 +385,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261212a')
+var _translationsReady = fetch('i18n/translations.json?v=20261213a')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2142,4 +2144,120 @@ var CONTACT_EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
       messageEl.value = '';
     });
   });
+})();
+
+// ========================================
+// A SEEDLING'S PARENT PHOTOS (daily proposal 12-13 #3)
+// ========================================
+// A private (非公開) seedling's mother and father photos are private too: they live in private-images under the
+// owner's folder and are stored as pv:<owner id>/seedling-parents/..., read with a signed URL that lasts an hour.
+// Before, they went to the public gallery-images bucket, where anyone with the address could open them.
+// The owner's browser puts an existing photo where it belongs: when the seedling is switched between 公開 and
+// 非公開, and when the owner opens it and a photo is still in the other bucket. The record's path is changed by
+// set_parent_photo_path (only that path, only if it is still the one moved); the old file is removed after.
+(function() {
+  var signed = {};      // pv:<path> -> signed url
+  var tried = {};       // '<record id>|<role>' already tried in this visit (no retry loop if the server says no)
+  function client() { return window._supabaseClient || null; }
+  function fileOf(stored) {
+    return /^pv:/.test(stored || '') ? { bucket: 'private-images', path: stored.slice(3) } : { bucket: 'gallery-images', path: stored };
+  }
+  window.aoParentPhotoFile = fileOf;
+  // where a new parent photo goes: the owner's private folder for a private seedling, else the public folder
+  window.aoParentPhotoTarget = function(name, role, ext, isPrivate) {
+    var u = window._currentUser;
+    var path = 'seedling-parents/' + String(name || '').replace(/[^a-zA-Z0-9]/g, '_') + '/' + role + '_' + Date.now() + '.' + (ext || 'jpg');
+    if (isPrivate && u && u.id) return { bucket: 'private-images', path: u.id + '/' + path, stored: 'pv:' + u.id + '/' + path };
+    return { bucket: 'gallery-images', path: path, stored: path };
+  };
+  // the address to show now: a public photo's at once, a private one's once signed ('' until then)
+  window.aoParentPhotoUrl = function(stored) {
+    if (!stored) return '';
+    if (/^pv:/.test(stored)) return signed[stored] || '';
+    var c = client();
+    return c ? c.storage.from('gallery-images').getPublicUrl(stored).data.publicUrl : '';
+  };
+  // <img data-pv-parent="pv:..."> under root get their signed address (only the owner and admins can get one)
+  window.aoFillParentPhotos = function(root) {
+    var c = client();
+    if (!c || !root) return;
+    root.querySelectorAll('img[data-pv-parent]').forEach(function(img) {
+      var p = img.getAttribute('data-pv-parent');
+      if (signed[p]) { img.src = signed[p]; return; }
+      c.storage.from('private-images').createSignedUrl(p.slice(3), 3600).then(function(r) {
+        if (r && r.data && r.data.signedUrl) { signed[p] = r.data.signedUrl; img.src = r.data.signedUrl; }
+      }, function() {});
+    });
+  };
+  // remove files by their stored paths (each bucket once); never rejects, a file that stays is only left over
+  window.aoRemoveParentPhotos = function(paths) {
+    var c = client();
+    var by = {};
+    (paths || []).forEach(function(p) { if (!p) return; var f = fileOf(p); (by[f.bucket] = by[f.bucket] || []).push(f.path); });
+    if (!c) return Promise.resolve();
+    return Promise.all(Object.keys(by).map(function(b) {
+      return c.storage.from(b).remove(by[b]).then(function() {}, function() {});
+    }));
+  };
+  function formulaOf(origins) {
+    var f = null;
+    (origins || []).forEach(function(o) { if (o && o._type === 'formula' && o.formula) f = o.formula; });
+    return f;
+  }
+  // every copy of the record on the page follows the new path
+  function setLocalPath(id, role, from, to) {
+    var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
+    Object.keys(store).forEach(function(k) {
+      var e = store[k];
+      if (!e || String(e._id) !== String(id)) return;
+      var f = formulaOf(e.origins);
+      if (f && f[role + 'Photo'] === from) f[role + 'Photo'] = to;
+      if (e.formula && e.formula[role + 'Photo'] === from) e.formula[role + 'Photo'] = to;
+    });
+  }
+  function moveOne(c, row, role, from, toPrivate) {
+    var src = fileOf(from);
+    return c.storage.from(src.bucket).download(src.path).then(function(r) {
+      if (!r || r.error || !r.data) throw new Error('download');
+      var blob = r.data, type = blob.type || 'image/jpeg';
+      var ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg';
+      var to = window.aoParentPhotoTarget(row.cultivar_name, role, ext, toPrivate);
+      return c.storage.from(to.bucket).upload(to.path, blob, { contentType: type, upsert: false }).then(function(up) {
+        if (up.error) throw up.error;
+        return c.rpc('set_parent_photo_path', { p_cultivar_id: row.id, p_role: role, p_from: from, p_to: to.stored }).then(function(res) {
+          if (res.error || !res.data || !res.data.success) {
+            c.storage.from(to.bucket).remove([to.path]).then(function() {}, function() {});
+            throw new Error((res.error && res.error.message) || (res.data && res.data.error) || 'refused');
+          }
+          window.aoRemoveParentPhotos([from]);
+          setLocalPath(row.id, role, from, to.stored);
+          return to.stored;
+        });
+      });
+    });
+  }
+  // row: { id, cultivar_name, type, user_id, is_private, origins } as the database has it. Resolves to the
+  // number of photos moved (0 when nothing was in the wrong place, or this is not the owner's seedling).
+  window.aoSyncParentPhotos = function(row) {
+    var c = client(), u = window._currentUser;
+    if (!c || !u || !row || !row.id || row.user_id !== u.id || (row.type && row.type !== 'seedling')) return Promise.resolve(0);
+    var f = formulaOf(row.origins);
+    if (!f) return Promise.resolve(0);
+    var want = !!row.is_private, moved = 0;
+    var roles = ['mother', 'father'].filter(function(role) {
+      var p = f[role + 'Photo'];
+      return p && /^pv:/.test(p) !== want && !tried[row.id + '|' + role + '|' + want];
+    });
+    return roles.reduce(function(chain, role) {
+      return chain.then(function() {
+        tried[row.id + '|' + role + '|' + want] = true;
+        return moveOne(c, row, role, f[role + 'Photo'], want).then(function(p) { f[role + 'Photo'] = p; moved++; }, function(err) {
+          console.warn('Parent photo move failed:', role, err && err.message);
+        });
+      });
+    }, Promise.resolve()).then(function() {
+      if (moved) try { document.dispatchEvent(new CustomEvent('ao:parent-photos', { detail: { id: String(row.id) } })); } catch (e) {}
+      return moved;
+    });
+  };
 })();
