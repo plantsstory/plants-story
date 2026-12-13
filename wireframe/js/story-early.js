@@ -53,7 +53,12 @@
   // 12-13 (5), owner 「最近追加された品種の表示は早くできる？」→「進めて」: the band 「最近更新された品種」 as the
   // deploy drew it (scripts/build-band.js, in index.html), put up as soon as its place is read. archive.js keeps it
   // when its own band comes out the same and draws the new one when something changed since the deploy.
-  whenEl('recently-updated-grid', function (grid) {
+  // put up in the task after the leaf is drawn, so the leaf goes on screen first
+  function afterLeaf(fn) {
+    var go = function () { setTimeout(fn, 0); };
+    Promise.resolve(w._storyPlanP).then(go, go);
+  }
+  afterLeaf(function () { whenEl('recently-updated-grid', function (grid) {
     if (!grid.querySelector('.nstrip--wait') || grid.querySelector('.nstrip:not(.nstrip--wait)')) return;
     var band = null;
     try {
@@ -95,7 +100,7 @@
     var sec = document.getElementById('front-new');
     var h = sec && sec.querySelector('.section-title');
     if (h) { h.textContent = L === 'en' ? 'Recently updated' : '最近更新された品種'; sec.classList.add('is-titled'); }
-  });
+  }); });
 
   // 12-13 (3), owner 「進めて」: the leaf is drawn here, as soon as its place on the page is read, instead of after
   // every script at the end of the page has loaded and run. The copy this phone kept of today's leaf first (the
