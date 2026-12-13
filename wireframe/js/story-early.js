@@ -50,19 +50,43 @@
     whenStoryBody(function (body) { paint(body, t, ty); });
   });
 
+  // 12-13 (5), owner 「最近追加された品種の表示は早くできる？」→「進めて」: the band 「最近更新された品種」 as the
+  // deploy drew it (scripts/build-band.js, in index.html), put up as soon as its place is read. archive.js keeps it
+  // when its own band comes out the same and draws the new one when something changed since the deploy.
+  whenEl('recently-updated-grid', function (grid) {
+    if (!grid.querySelector('.nstrip--wait') || grid.querySelector('.nstrip:not(.nstrip--wait)')) return;
+    var band = null;
+    try {
+      var el = document.getElementById('band-boot');
+      if (el) band = JSON.parse(el.textContent);
+    } catch (e) { band = null; }
+    var html = band && typeof band[L] === 'string' ? band[L] : '';
+    if (html.indexOf('<div class="nstrip"') !== 0) return;
+    grid.innerHTML = html;
+    var strip = grid.querySelector('.nstrip');
+    if (!strip) return;
+    strip.setAttribute('data-early', '');
+    grid._earlyHtml = html;
+    // its heading in the reader's language (archive.js newTitle), shown with it
+    var sec = document.getElementById('front-new');
+    var h = sec && sec.querySelector('.section-title');
+    if (h) { h.textContent = L === 'en' ? 'Recently updated' : '最近更新された品種'; sec.classList.add('is-titled'); }
+  });
+
   // 12-13 (3), owner 「進めて」: the leaf is drawn here, as soon as its place on the page is read, instead of after
   // every script at the end of the page has loaded and run. The copy this phone kept of today's leaf first (the
   // one archive.js drew, STORY_KEY), else the card the plan carries (scripts/build-story-plan.js cardOf), in
   // archive.js renderStory's markup. archive.js draws the leaf again when it runs and keeps this photo.
-  function whenStoryBody(fn) {
+  function whenEl(id, fn) {
     var tries = 0;
     (function look() {
-      var body = document.getElementById('story-body');
-      if (body) { fn(body); return; }
+      var el = document.getElementById(id);
+      if (el) { fn(el); return; }
       if (document.readyState !== 'loading' || ++tries > 600) return;
       setTimeout(look, 16);
     })();
   }
+  function whenStoryBody(fn) { whenEl('story-body', fn); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function dateLabel() {
     try { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).replace(/-/g, '.'); } catch (e) { return ''; }

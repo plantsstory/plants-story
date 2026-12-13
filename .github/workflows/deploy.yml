@@ -77,6 +77,10 @@ jobs:
       - name: Decide the leaf of each day
         if: steps.changed.outputs.run == 'true'
         run: node scripts/build-story-plan.js
+      # 12-13 (5): the band 「最近更新された品種」 drawn at deploy, so the top page shows it at once (never stops a deploy)
+      - name: Draw the band of recently updated plants
+        if: steps.changed.outputs.run == 'true'
+        run: node scripts/build-band.js
       - name: Generate static SEO stub pages
         if: steps.changed.outputs.run == 'true'
         run: node scripts/generate-static-pages.js

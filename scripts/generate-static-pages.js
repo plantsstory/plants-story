@@ -251,12 +251,27 @@ function withStoryPlan(html) {
   return html.slice(0, at) + block + '\n  ' + html.slice(at);
 }
 
+// 12-13 (5): the band 「最近更新された品種」 as the deploy drew it (scripts/build-band.js), in the same place, for
+// js/story-early.js to put up at once. Top page only. Only </ and <!-- are escaped (the markup is most of it, and
+// a \u003c for every tag would make the page a third larger); neither can end or open anything inside the block.
+function withBand(html) {
+  html = html.replace(/\s*<script type="application\/json" id="band-boot">[\s\S]*?<\/script>/, '');
+  let band = null;
+  try { band = JSON.parse(fs.readFileSync(path.join(WIREFRAME, 'data', 'band.json'), 'utf8')); } catch (e) { band = null; }
+  if (!band || typeof band.jp !== 'string' || typeof band.en !== 'string' || !band.jp || !band.en) return html;
+  const block = '<script type="application/json" id="band-boot">' + JSON.stringify({ built_at: band.built_at, jp: band.jp, en: band.en }).replace(/<\//g, '<\\/').replace(/<!--/g, '\\u003c!--') + '</script>';
+  const tag = '<script async src="js/story-early.js';
+  const at = html.indexOf(tag);
+  if (at < 0) return html;
+  return html.slice(0, at) + block + '\n  ' + html.slice(at);
+}
+
 async function main() {
   let template = fs.readFileSync(path.join(WIREFRAME, 'index.html'), 'utf8');
   let generaBoot = await fetchJSON('/rest/v1/genera?select=*&is_visible=eq.true&order=display_order');
   if (!Array.isArray(generaBoot)) generaBoot = await fetchJSON('/rest/v1/genera?select=*&order=display_order');
   if (Array.isArray(generaBoot) && generaBoot.length) template = withGeneraBoot(template, generaBoot);
-  fs.writeFileSync(path.join(WIREFRAME, 'index.html'), withStoryPlan(template));
+  fs.writeFileSync(path.join(WIREFRAME, 'index.html'), withBand(withStoryPlan(template)));
 
   let genera = await fetchJSON('/rest/v1/genera?select=slug,name&is_visible=eq.true&order=display_order');
   if (!Array.isArray(genera)) {
