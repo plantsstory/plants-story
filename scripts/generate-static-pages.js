@@ -378,9 +378,9 @@ async function main() {
     const count = countByGenus[g.name] || 0;
     // Trailing slash: GitHub Pages 301s /slug -> /slug/, so canonical points at the final URL
     const url = SITE + '/' + slug + '/';
-    // Crawlable link list to every cultivar page (the SPA removes #static-seo-links on boot)
-    const genusLinks = publicCultivars
-      .filter(c => (c.genus || 'Anthurium') === g.name)
+    // Crawlable link list to the recorded entries only (the SPA removes #static-seo-links on boot).
+    // 12-14: entries without a record are noindex, so the list no longer sends crawlers to them.
+    const genusLinks = (entryOrder[g.name] || [])
       .map(c => '<li><a href="' + escAttr(entryHref(c.cultivar_name, g.name)) + '">' + escAttr(c.cultivar_name) + '</a></li>').join('');
     const html = buildStub(template, {
       title: (g.name === 'Anthurium' ? 'アンスリウム' : g.name) + 'の原種・品種一覧（' + count + '品種）— 記載者・発表年・原産国 | Aroid Origins',
@@ -568,7 +568,8 @@ async function main() {
     const url = peopleUrl + encodeURIComponent(p.slug) + '/';
     const roles = Object.keys(ROLE_JP).filter(r => p.roles[r]).map(r => ROLE_JP[r] + ' ' + p.roles[r] + '種').join('・');
     const names = p.rows.map(r => r.cultivar_name);
-    const links = p.rows.map(r => {
+    // 12-14: recorded entries only, as on the genus pages (the others are noindex)
+    const links = p.rows.filter(r => RecordGate.state(r) === 'ok').map(r => {
       return '<li><a href="' + escAttr(entryHref(r.cultivar_name, r.genus || 'Anthurium')) + '">' + escAttr(r.cultivar_name) + '</a></li>';
     }).join('');
     const full = (AUTHORITY[p.key] && AUTHORITY[p.key].name) || p.key;

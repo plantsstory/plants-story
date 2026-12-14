@@ -2739,8 +2739,11 @@ if (false) {
         try { el.value = ''; } catch (e) {}
       });
       if (typeof window.resetContributeImages === 'function') { try { window.resetContributeImages(); } catch (e) {} }
+      if (window.aoNamedPhotos) { try { window.aoNamedPhotos.clear(); } catch (e) {} }
     }
     if (typeof window.clearContributeDraft === 'function') { try { window.clearContributeDraft(); } catch (e) {} }
+    // the photos of the half-written post kept on this device (12-14), even when the form was never opened here
+    try { if (window.indexedDB) window.indexedDB.deleteDatabase('ao-draft-photos'); } catch (e) {}
     var note = document.getElementById('draft-note'); if (note) note.remove();
     // what this page remembers about the person
     window._currentUser = null;
@@ -3457,8 +3460,13 @@ if (false) {
     var trustPct = hasDesc ? entry.origins[0].trust : 0;
     var displayName = isSeedling ? fullName.replace(' [Seedling]', '') : fullName;
 
-    // role=link + tabindex for keyboard access (a real <a> would nest the poster-link anchor, which is invalid HTML)
-    var h = '<div class="' + cls + '"' + (locked ? '' : ' data-nav="cultivar" role="link" tabindex="0"') + ' data-genus="' + meta.genus.toLowerCase() + '" data-type="' + meta.type + '"' + (meta.created_at ? ' data-created="' + meta.created_at + '"' : '') + '>';
+    // 12-14: a real <a href> (Ctrl/⌘-click and a long press open it in a new tab); a plain tap still moves inside the
+    // page through the data-nav handler. A seedling row that carries the poster's own link stays a div with
+    // role=link (an <a> inside an <a> is invalid HTML); its name is then the link that opens in a new tab.
+    var hasPosterLink = isSeedling && !locked && !!(entry._userId && entry._posterName);
+    var rowHref = locked ? '' : _basePath + entryPathOf(fullName) + '/';
+    var rowTag = (locked || hasPosterLink) ? 'div' : 'a';
+    var h = '<' + rowTag + ' class="' + cls + '"' + (rowTag === 'a' ? ' href="' + escHtml(rowHref) + '" data-nav="cultivar"' : (locked ? '' : ' data-nav="cultivar" role="link" tabindex="0"')) + ' data-genus="' + meta.genus.toLowerCase() + '" data-type="' + meta.type + '"' + (meta.created_at ? ' data-created="' + meta.created_at + '"' : '') + '>';
     var thumbKey = isSeedling ? displayName : displayName;
     var thumbPath = _thumbMap[thumbKey];
     var thumbContent = thumbPath
@@ -3474,12 +3482,12 @@ if (false) {
       h += '<div class="cultivar-row__info"><div class="cultivar-row__name entry__name" data-key="' + escHtml(fullName) + '">' + sciNameHtml(shown)
         + ((entry._isPrivate || meta.is_private) ? ' <span class="badge badge--private">' + t('private_badge') + '</span>' : '') + '</div>'
         + '<div class="entry__sub">' + parts.sub + (nInd0 ? ' · ' + escHtml(t('individuals_count').replace('{n}', nInd0)) : '') + parts.state + '</div></div>'
-        + '</div>';
+        + '</' + rowTag + '>';
       return h;
     }
     h += '<div class="cultivar-row__thumb' + (locked ? ' seedling-thumb--locked' : '') + '">' + thumbContent + '</div>';
     h += '<div class="cultivar-row__info">';
-    h += '<div class="cultivar-row__name" data-key="' + escHtml(fullName) + '">' + sciNameHtml(displayName) + '</div>';
+    h += '<div class="cultivar-row__name" data-key="' + escHtml(fullName) + '">' + (rowTag === 'div' && rowHref ? '<a class="cultivar-row__link" href="' + escHtml(rowHref) + '">' + sciNameHtml(displayName) + '</a>' : sciNameHtml(displayName)) + '</div>';
     h += '<div class="cultivar-row__meta">';
     if (!isSeedling) h += '<span>' + t('origin_prefix') + originCount + t('origin_count_suffix') + '</span>';
     h += '<span class="badge ' + bi.cls + '">' + bi.txt + '</span>';
@@ -3512,7 +3520,7 @@ if (false) {
     if (isSeedling && entry._userId && entry._posterName && !locked) {
       h += '<div class="text-xs mt-xs"><a href="' + _basePath + 'profile/' + escHtml(entry._userId) + '" class="poster-link" data-nav="profile" data-userid="' + escHtml(entry._userId) + '"><span class="mono">投稿</span> ' + escHtml(entry._posterName) + '</a></div>';
     }
-    h += '</div></div>';
+    h += '</div></' + rowTag + '>';
     return h;
   }
 
@@ -3714,7 +3722,7 @@ if (false) {
         var type = item.type || '';
         var bi = getBadgeInfo(type, name);
 
-        html += '<div class="card card--clickable" role="link" tabindex="0" data-nav="cultivar" data-key="' + escHtml(name) + '">';
+        html += '<a class="card card--clickable" href="' + escHtml(_basePath + entryPathOf(name) + '/') + '" data-nav="cultivar" data-key="' + escHtml(name) + '">';
 
         // Thumbnail or fallback icon
         if (thumbMap[displayName] && baseUrl) {
@@ -3730,7 +3738,7 @@ if (false) {
         html += '<div class="font-bold text-sm">' + escHtml(displayName) + '</div>';
         html += '<div class="text-xs text-muted">' + escHtml(genus) + ' <span class="badge ' + bi.cls + ' badge--inline">' + bi.txt + '</span></div>';
         html += '</div>';
-        html += '</div>';
+        html += '</a>';
       });
       grid.innerHTML = html;
       if (typeof observeLazyImages === 'function') observeLazyImages(grid);
@@ -3775,8 +3783,8 @@ if (false) {
             var displayName = name.replace(' [Seedling]', '');
             var genus = displayName.split(' ')[0];
 
-            html += '<div class="card card--clickable"';
-            html += ' role="link" tabindex="0" data-nav="cultivar" data-key="' + escHtml(name) + '"';
+            html += '<a class="card card--clickable" href="' + escHtml(_basePath + entryPathOf(name) + '/') + '"';
+            html += ' data-nav="cultivar" data-key="' + escHtml(name) + '"';
             html += '>';
 
             // Thumbnail (same card-img-container as recently updated for size consistency)
@@ -3793,7 +3801,7 @@ if (false) {
             html += '<div class="font-bold text-sm">' + escHtml(displayName) + '</div>';
             html += '<div class="text-xs text-muted">' + escHtml(genus) + ' <span class="badge badge--seedling badge--inline">seedling</span></div>';
             html += '</div>';
-            html += '</div>';
+            html += '</a>';
           });
           grid.innerHTML = html;
           if (typeof observeLazyImages === 'function') observeLazyImages(grid);

@@ -21,6 +21,10 @@ test('the person\'s things are on the list that a logout clears', () => {
   for (const k of ['ao-last-mypost:', 'ao-as-official', 'pending_checkout_plan', 'login_return_intent'])
     assert.ok(core.includes("'" + k + "'"), k);
   assert.match(core, /window\._isSubscribed = false;\s*window\._subscriptionPlan = 'free';/);
+  // 12-14: the draft's photos kept on the device (IndexedDB) go too
+  assert.match(core, /indexedDB\.deleteDatabase\('ao-draft-photos'\)/);
+  const post = fs.readFileSync(path.join(J, 'forms-post.js'), 'utf8');
+  assert.match(post, /var PDB = 'ao-draft-photos'/);
   // device settings stay
   const list = core.match(/var AO_PERSONAL_LOCAL = \[[^\]]+\]/)[0];
   for (const k of ['plants-story-lang', 'plants-story-textsize', 'ao-visits', 'ao_vid']) assert.ok(!list.includes(k), k);

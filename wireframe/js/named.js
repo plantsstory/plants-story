@@ -191,6 +191,21 @@
     state.files = []; state.urls = [];
     drawPhotos();
   }
+  // 12-14: the draft keeps these photos on this device (forms-post.js); it is told when they change
+  function photosChanged() {
+    try { (page() || document).dispatchEvent(new Event('ao:photos', { bubbles: true })); } catch (e) {}
+  }
+  window.aoNamedPhotos = {
+    get: function () { return state.files.slice(); },
+    // a draft's photos, brought back after a reload: only when none are chosen
+    set: function (files) {
+      if (state.files.length || !files || !files.length) return 0;
+      files.slice(0, MAX_PHOTOS).forEach(function (f) { state.files.push(f); state.urls.push(URL.createObjectURL(f)); });
+      drawPhotos();
+      return state.files.length;
+    },
+    clear: clearPhotos
+  };
   function fillNamer() {
     var nm = $('named-namer');
     if (nm && !nm.value && !state.namerTouched && window._currentUser) nm.value = myName();
@@ -211,7 +226,7 @@
       if (rm) {
         var i = +rm.getAttribute('data-named-rm');
         try { URL.revokeObjectURL(state.urls[i]); } catch (er) {}
-        state.files.splice(i, 1); state.urls.splice(i, 1); drawPhotos(); return;
+        state.files.splice(i, 1); state.urls.splice(i, 1); drawPhotos(); photosChanged(); return;
       }
       if (e.target.closest('#named-add-photo')) { $('named-file').click(); return; }
     });
@@ -226,6 +241,7 @@
       if (fs.length > room) showToast(L('写真は 3 枚までです。最初の ' + room + ' 枚を入れました', 'Up to 3 photos: the first ' + room + ' were added'), true);
       fs.slice(0, room).forEach(function (f) { state.files.push(f); state.urls.push(URL.createObjectURL(f)); });
       drawPhotos();
+      photosChanged();
     });
     $('named-acq').addEventListener('change', function () { $('named-region-row').classList.toggle('d-none', this.value !== 'wild'); });
     $('named-submit').addEventListener('click', submit);
@@ -263,6 +279,9 @@
     }
   }
   function later() { setTimeout(sync, 0); }
+  // 12-14: a draft brought back after a reload sets 1 原種 and 2 はい, then fills this part's fields: the part is put
+  // in at once, so its fields are there to be filled (they used to be added a moment later, and stayed empty)
+  window.aoNamedSync = sync;
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t && t.closest && t.closest('#page-contribute') && (t.name === 'cultivar-parentage' || t.name === 'kind-clone-yn' || t.name === 'cultivar-type' || t.id === 'kind-clone')) later();

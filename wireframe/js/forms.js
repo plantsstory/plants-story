@@ -385,7 +385,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261213h')
+var _translationsReady = fetch('i18n/translations.json?v=20261214a')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1758,6 +1758,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   var contributeCaptions = []; // Caption text per image
   var contributeLinkUrls = []; // Link URL per image
   var contributeReplaceIdx = null; // Track which image is being replaced
+  // 12-14: the draft keeps the chosen photos on this device; it is told each time the photos change
+  function photosChanged() {
+    try { contributePreview.dispatchEvent(new Event('ao:photos', { bubbles: true })); } catch (e) {}
+  }
 
   if (contributeArea && contributeInput && contributePreview) {
     // Click to upload
@@ -1792,6 +1796,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         if (file && validateFile(file)) {
           var idx = contributeReplaceIdx;
           contributeFiles[idx] = file;
+          photosChanged();
           var reader = new FileReader();
           reader.onload = function(e) {
             contributeImages[idx] = e.target.result;
@@ -1820,6 +1825,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       contributeFiles.push(file);
       contributeCaptions.push('');
       contributeLinkUrls.push('');
+      photosChanged();
       var reader = new FileReader();
       reader.onload = function(e) {
         contributeImages.push(e.target.result);
@@ -1910,6 +1916,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
               [contributeFiles[idxA], contributeFiles[idxB]] = [contributeFiles[idxB], contributeFiles[idxA]];
               [contributeCaptions[idxA], contributeCaptions[idxB]] = [contributeCaptions[idxB], contributeCaptions[idxA]];
               [contributeLinkUrls[idxA], contributeLinkUrls[idxB]] = [contributeLinkUrls[idxB], contributeLinkUrls[idxA]];
+              photosChanged();
             }
           }
           // Re-attach move buttons with updated positions
@@ -1978,6 +1985,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           contributeCaptions.splice(idx, 1);
           contributeLinkUrls.splice(idx, 1);
           renderContributePreview();
+          photosChanged();
         });
       });
       // Attach click-to-replace handlers on preview images
@@ -2010,6 +2018,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
             otherInput.style.display = 'none';
             contributeCaptions[idx] = this.value;
           }
+          photosChanged();
         });
       });
       // Attach unified move buttons across all images (DB + new)
@@ -2026,6 +2035,32 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     };
     window.getContributeFiles = function() {
       return contributeFiles.slice();
+    };
+    // 12-14: the photos of a draft, brought back from this device after a reload (forms-post.js draft). Only into a
+    // form with no photos chosen; notes: [{ c: caption, l: link }] in the same order. Returns how many were put in.
+    window.setContributeDraftImages = function(files, notes) {
+      if (contributeFiles.length || !files || !files.length) return 0;
+      var list = files.slice(0, 10), left = list.length;
+      list.forEach(function(file, i) {
+        var n = (notes && notes[i]) || {};
+        contributeFiles.push(file);
+        contributeCaptions.push(n.c || '');
+        contributeLinkUrls.push(n.l || '');
+        contributeImages.push('');
+        var reader = new FileReader();
+        var done = function() {
+          if (--left) return;
+          // a photo that could not be read is left out, with its note
+          for (var k = contributeImages.length - 1; k >= 0; k--) {
+            if (!contributeImages[k]) { contributeImages.splice(k, 1); contributeFiles.splice(k, 1); contributeCaptions.splice(k, 1); contributeLinkUrls.splice(k, 1); }
+          }
+          renderContributePreview();
+        };
+        reader.onload = function(e) { contributeImages[i] = e.target.result; done(); };
+        reader.onerror = done;
+        reader.readAsDataURL(file);
+      });
+      return list.length;
     };
     window.getContributeCaptions = function() {
       return contributeCaptions.slice();

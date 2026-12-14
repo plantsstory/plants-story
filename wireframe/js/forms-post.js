@@ -1917,6 +1917,57 @@
   var KEY = 'ao-draft:contribute';
   var page = document.getElementById('page-contribute');
   if (!page) return;
+
+  // ---- 12-14: the draft's photos stay on this device (IndexedDB), so going to the camera or another app and
+  // coming back to a reloaded page no longer means choosing them again. One record holds the photos of the form
+  // ('contribute') and of 原種Clone（ネームド個体） ('named'). It goes with the draft: sent, 消す, or logout
+  // (app-core.js aoClearPersonalData deletes the whole store), and is not used after 30 days. ----
+  var PDB = 'ao-draft-photos', PSTORE = 'photos', PKEY = 'draft';
+  function pdb(mode, fn) {
+    return new Promise(function(resolve) {
+      if (!window.indexedDB) return resolve(null);
+      var req;
+      try { req = indexedDB.open(PDB, 1); } catch (e) { return resolve(null); }
+      req.onupgradeneeded = function() { try { req.result.createObjectStore(PSTORE); } catch (e) {} };
+      req.onerror = req.onblocked = function() { resolve(null); };
+      req.onsuccess = function() {
+        var db = req.result, out = null;
+        try {
+          var tx = db.transaction(PSTORE, mode);
+          var r = fn(tx.objectStore(PSTORE));
+          if (r) r.onsuccess = function() { out = r.result; };
+          tx.oncomplete = function() { db.close(); resolve(out === undefined ? null : out); };
+          tx.onerror = tx.onabort = function() { try { db.close(); } catch (e) {} resolve(null); };
+        } catch (e) { try { db.close(); } catch (e2) {} resolve(null); }
+      };
+    });
+  }
+  function namedFiles() { return window.aoNamedPhotos ? window.aoNamedPhotos.get() : []; }
+  function formFiles() { return typeof window.getContributeFiles === 'function' ? window.getContributeFiles() : []; }
+  // what is in the store, as this page knows it: null until it is read or written once in this page's life
+  var stored = null, restoring = false;
+  function same(a, b) { return a.length === b.length && a.every(function(x, i) { return x === b[i]; }); }
+  function pack(f) { return { blob: f, name: f.name || '', type: f.type || '' }; }
+  function unpack(it) {
+    if (!it || !it.blob) return null;
+    try { return new File([it.blob], it.name || 'photo.jpg', { type: it.type || it.blob.type || 'image/jpeg', lastModified: Date.now() }); }
+    catch (e) { return it.blob; }
+  }
+  function keepPhotos() {
+    if (restoring) return;
+    var cf = formFiles(), nf = namedFiles();
+    // nothing chosen and nothing known about the store: left alone, so a draft's photos are not lost before they
+    // are brought back
+    if (stored === null && !cf.length && !nf.length) return;
+    if (stored && same(stored.cf, cf) && same(stored.nf, nf)) return;
+    stored = { cf: cf, nf: nf };
+    if (!cf.length && !nf.length) pdb('readwrite', function(st) { return st.delete(PKEY); });
+    else pdb('readwrite', function(st) { return st.put({ savedAt: Date.now(), contribute: cf.map(pack), named: nf.map(pack) }, PKEY); });
+  }
+  function dropPhotos() {
+    stored = { cf: [], nf: [] };
+    return pdb('readwrite', function(st) { return st.delete(PKEY); });
+  }
   function editing() {
     return page.classList.contains('contribute--individual') || page.classList.contains('contribute--edit') ||
       !!document.querySelector('#page-contribute [data-edit-mode="true"]') || (typeof window.isContributeEditMode === 'function' && window.isContributeEditMode());
@@ -1945,9 +1996,14 @@
     var data = { v: 1, savedAt: Date.now(), fields: {}, radios: {} };
     var any = false;
     fields().forEach(function(el) { if (el.value && el.tagName !== 'SELECT') any = true; data.fields[keyOf(el)] = el.value; });
-    // photos cannot be kept across a reload; their number is, so the form can ask for them again (11-28)
-    data.photos = typeof window.getContributeFiles === 'function' ? window.getContributeFiles().length : 0;
-    if (data.photos) any = true;
+    // the photos themselves are kept on this device (keepPhotos, 12-14); their number and notes go with the words,
+    // so the form can still ask for them where the device could not keep them (11-28)
+    var cf = formFiles(), caps = typeof window.getContributeCaptions === 'function' ? window.getContributeCaptions() : [];
+    var links = typeof window.getContributeLinkUrls === 'function' ? window.getContributeLinkUrls() : [];
+    data.photos = cf.length;
+    data.namedPhotos = namedFiles().length;
+    if (data.photos) data.photoNotes = cf.map(function(f, i) { return { c: caps[i] || '', l: links[i] || '' }; });
+    if (data.photos || data.namedPhotos) any = true;
     page.querySelectorAll('input[type="radio"]:checked').forEach(function(r) { if (r.name) data.radios[r.name] = r.value; });
     page.querySelectorAll('input[type="checkbox"][id]').forEach(function(c) { data.fields[c.id] = c.checked ? '1' : ''; });
     // the rank chip (aff. / cf. / sp. / var. / ssp.) is a button, not a field: kept on its own so it comes back too (11-27)
@@ -1956,8 +2012,9 @@
     var ep = document.getElementById('nb-epithet');
     if (ep && ep.getAttribute('data-unpub')) data.unpub = ep.getAttribute('data-unpub');
     try { if (any) localStorage.setItem(KEY, JSON.stringify(data)); else if (force !== true) localStorage.removeItem(KEY); } catch (e) {}
+    keepPhotos();
   };
-  window.clearContributeDraft = function() { try { localStorage.removeItem(KEY); } catch (e) {} var n = document.getElementById('draft-note'); if (n) n.remove(); };
+  window.clearContributeDraft = function() { clearTimeout(timer); try { localStorage.removeItem(KEY); } catch (e) {} dropPhotos(); var n = document.getElementById('draft-note'); if (n) n.remove(); };
   window.aoPost.real.restoreContributeDraft = function() {
     if (editing()) return false;
     // every fresh visit to the form brings the draft back (11-27: it used to be once per page load, so leaving the
@@ -1965,13 +2022,20 @@
     // one a draft is put into
     var data = null;
     try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    if (!data || !data.fields || Date.now() - (data.savedAt || 0) > 30 * 24 * 3600 * 1000) return false;
-    // only into an empty form, so a draft never overwrites what is on screen
-    if (fields().some(function(el) { return el.tagName !== 'SELECT' && el.value; })) return false;
+    if (!data || !data.fields || Date.now() - (data.savedAt || 0) > 30 * 24 * 3600 * 1000) {
+      // a draft that is gone or too old takes its photos with it (only when nothing is chosen on screen)
+      if (stored === null && !formFiles().length && !namedFiles().length) dropPhotos();
+      return false;
+    }
+    // only into an empty form, so a draft never overwrites what is on screen (the namer of 原種Clone is filled in by
+    // the form itself, so it does not count)
+    if (fields().some(function(el) { return el.tagName !== 'SELECT' && el.value && el.id !== 'named-namer'; })) return false;
     Object.keys(data.radios || {}).forEach(function(name) {
       var r = page.querySelector('input[type="radio"][name="' + name + '"][value="' + String(data.radios[name]).replace(/"/g, '') + '"]');
       if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
     });
+    // 原種 + はい: the 原種Clone（ネームド個体） part is put in now, so its fields (named-*) are there to be filled
+    if (typeof window.aoNamedSync === 'function') { try { window.aoNamedSync(); } catch (e) {} }
     if (data.subcat) {
       var chip = page.querySelector('#species-subcategory .chip[data-subcategory="' + String(data.subcat).replace(/"/g, '') + '"]');
       if (chip && !chip.classList.contains('active')) chip.click();
@@ -1998,25 +2062,49 @@
     }
     note.innerHTML = '';
     note.appendChild(document.createTextNode('下書きを戻しました · ' + d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · '));
-    var nowPhotos = typeof window.getContributeFiles === 'function' ? window.getContributeFiles().length : 0;
-    if (data.photos && !nowPhotos) {
-      var ph = document.createElement('strong');
-      ph.className = 'draft-note__photos';
-      ph.textContent = '写真' + (data.photos > 1 ? ' ' + data.photos + ' 枚' : '') + 'はもう一度選んでください · ';
-      note.appendChild(ph);
-    }
+    var wantPhotos = (data.photos || 0) + (data.namedPhotos || 0);
+    var nowPhotos = formFiles().length + namedFiles().length;
+    var ph = document.createElement('strong');
+    ph.className = 'draft-note__photos';
+    var askAgain = function(n) { ph.textContent = '写真' + (n > 1 ? ' ' + n + ' 枚' : '') + 'はもう一度選んでください · '; };
     var clr = document.createElement('button');
     clr.type = 'button'; clr.className = 'draft-note__clear'; clr.textContent = '消す';
     clr.addEventListener('click', function() {
       window.clearContributeDraft();
       fields().forEach(function(el) { if (el.tagName !== 'SELECT') { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+      // the photos of the draft go too
+      if (typeof window.resetContributeImages === 'function') window.resetContributeImages();
+      if (window.aoNamedPhotos) window.aoNamedPhotos.clear();
     });
-    note.appendChild(clr);
+    if (wantPhotos && !nowPhotos) {
+      note.appendChild(ph);
+      note.appendChild(clr);
+      // the photos kept on this device come back a moment later; where they cannot, the note asks for them again
+      ph.textContent = '写真を戻しています… · ';
+      restoring = true;
+      pdb('readonly', function(st) { return st.get(PKEY); }).then(function(rec) {
+        restoring = false;
+        var back = 0, cfIn = [], nfIn = [];
+        if (rec && Date.now() - (rec.savedAt || 0) <= 30 * 24 * 3600 * 1000) {
+          var cf = (rec.contribute || []).map(unpack).filter(Boolean), nf = (rec.named || []).map(unpack).filter(Boolean);
+          if (cf.length && typeof window.setContributeDraftImages === 'function') { var n1 = window.setContributeDraftImages(cf, data.photoNotes || []); cfIn = cf.slice(0, n1); back += n1; }
+          if (nf.length && window.aoNamedPhotos) { var n2 = window.aoNamedPhotos.set(nf); nfIn = nf.slice(0, n2); back += n2; }
+        }
+        // what came back is what the store holds; photos chosen while it was read are written now
+        stored = { cf: cfIn, nf: nfIn };
+        keepPhotos();
+        if (back) ph.textContent = '写真' + (back > 1 ? ' ' + back + ' 枚' : '') + 'も戻しました · ';
+        else askAgain(wantPhotos);
+        if (typeof gtag === 'function') gtag('event', 'draft_photos_restored', { wanted: wantPhotos, back: back });
+      });
+    } else note.appendChild(clr);
     return true;
   };
   var timer = null;
   page.addEventListener('input', function() { clearTimeout(timer); timer = setTimeout(window.saveContributeDraft, 400); });
   page.addEventListener('change', function() { clearTimeout(timer); timer = setTimeout(window.saveContributeDraft, 400); });
   page.addEventListener('click', function(e) { if (e.target.closest && e.target.closest('#species-subcategory .chip')) { clearTimeout(timer); timer = setTimeout(window.saveContributeDraft, 400); } });
+  // a photo added, removed, moved or replaced (forms.js and named.js say so)
+  page.addEventListener('ao:photos', function() { clearTimeout(timer); timer = setTimeout(window.saveContributeDraft, 400); });
   window.addEventListener('pagehide', function() { if (page.style.display !== 'none') window.saveContributeDraft(); });
 })();

@@ -1,9 +1,13 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v272';
+var CACHE_VERSION = 'aroid-origins-v273';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261213h';
+var ASSET_VERSION = '20261214a';
 var OFFLINE_PAGE = './offline.html';
+// 12-14: pages seen are kept for offline use in a cache of their own, the newest PAGE_LIMIT only (each is ~190KB;
+// with no cap, a reader who opened many pages between two updates kept them all on the phone)
+var PAGE_CACHE = CACHE_VERSION + '-pages';
+var PAGE_LIMIT = 30;
 // the site's top address ('/' on the custom domain), where index.html is the app shell
 var ROOT_PATH = new URL('./', self.location).pathname;
 var STATIC_ASSETS = [
@@ -64,7 +68,7 @@ self.addEventListener('activate', function(event) {
   event.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(key) { return key !== CACHE_VERSION; })
+        keys.filter(function(key) { return key !== CACHE_VERSION && key !== PAGE_CACHE; })
             .map(function(key) { return caches.delete(key); })
       );
     }).then(function() {
@@ -92,6 +96,23 @@ function pageKey(request) {
   keep.forEach(function(kv) { u.searchParams.append(kv[0], kv[1]); });
   u.hash = '';
   return new Request(u.toString());
+}
+
+// one page kept: put last (a page seen again moves to the end), then the oldest beyond PAGE_LIMIT are dropped.
+// Writes go one after another, so two pages opened at once cannot both read the old count.
+var pageWrites = Promise.resolve();
+function keepPage(key, response) {
+  pageWrites = pageWrites.then(function() {
+    return caches.open(PAGE_CACHE).then(function(cache) {
+      return cache.delete(key).then(function() { return cache.put(key, response); })
+        .then(function() { return cache.keys(); })
+        .then(function(keys) {
+          var extra = keys.length - PAGE_LIMIT;
+          return extra > 0 ? Promise.all(keys.slice(0, extra).map(function(k) { return cache.delete(k); })) : null;
+        });
+    });
+  }).catch(function() {});
+  return pageWrites;
 }
 
 // Fetch strategy: network-first with SPA navigation support
@@ -141,9 +162,8 @@ self.addEventListener('fetch', function(event) {
           if (type.indexOf('text/html') !== -1) {
             var clone = response.clone();
             var isTop = url.pathname === ROOT_PATH || url.pathname === ROOT_PATH + 'index.html';
-            caches.open(CACHE_VERSION).then(function(cache) {
-              cache.put(isTop ? new Request('./index.html') : pageKey(event.request), clone);
-            });
+            if (isTop) caches.open(CACHE_VERSION).then(function(cache) { cache.put(new Request('./index.html'), clone); });
+            else { var kept = keepPage(pageKey(event.request), clone); try { event.waitUntil(kept); } catch (e) {} }
           }
           return response;
         }

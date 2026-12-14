@@ -1550,6 +1550,8 @@ function updateCultivarDetail(cultivarName, rowEl) {
     if (genusLink) {
       genusLink.textContent = genusName;
       genusLink.setAttribute('data-genus', genusKey);
+      // 12-14: its real address, so Ctrl/⌘-click and a long press can open the list in a new tab
+      genusLink.setAttribute('href', (typeof _basePath !== 'undefined' ? _basePath : '/') + String(genusKey || '').toLowerCase() + '/');
     }
     var lastSpan = breadcrumb.querySelectorAll('span');
     var crumbName = lastSpan[lastSpan.length - 1];
@@ -2186,6 +2188,17 @@ document.addEventListener('click', function(e) {
   globalSearch(breederName);
 });
 
+// a link that can open in a new tab: an <a> with a real address (not '#'), on the way to the data-nav element or it
+function navNewTabOk(target, navEl) {
+  var page = navEl.getAttribute('data-nav');
+  if (page === 'contribute' || page === 'mypost') return false;
+  var a = target.closest ? target.closest('a[href]') : null;
+  if (!a || !(a === navEl || navEl.contains(a))) return false;
+  var href = a.getAttribute('href') || '';
+  return !!href && href.charAt(0) !== '#' && !/^javascript:/i.test(href);
+}
+window.navNewTabOk = navNewTabOk;
+
 // Navigation click handler
 document.addEventListener('click', function(e) {
   // Pagination clicks
@@ -2205,6 +2218,9 @@ document.addEventListener('click', function(e) {
 
   var navEl = e.target.closest('[data-nav]');
   if (navEl) {
+    // 12-14: Ctrl/⌘/Shift-click (and a middle click) on a link with a real address is left to the browser, so it
+    // opens in a new tab or window. The posting form and 自分の株 keep their login steps, so they stay here.
+    if ((e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) && navNewTabOk(e.target, navEl)) return;
     e.preventDefault();
     var page = navEl.getAttribute('data-nav');
     // 「＋ 原種Clone（ネームド個体）を追加」 on a species page: its own page, with the species filled in (12-01)
