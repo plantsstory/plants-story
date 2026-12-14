@@ -214,6 +214,23 @@ function updateCultivarDetail(key, row) {}
 function loadCultivarThumbnails() {}
 
 // HTML escape helper to prevent XSS
+// the genus name origin line (sourced; only genera with a checked line in the word list), in the language shown
+function aoGenusOrigin() {
+  document.querySelectorAll('.genus-origin--foot[data-genus-origin]').forEach(function(p) {
+    var slug = p.getAttribute('data-genus-origin'), key = 'genus_origin_' + slug, text = t(key), ipni = t('genus_ipni_' + slug);
+    if (text === key) { p.hidden = true; p.textContent = ''; return; }
+    p.textContent = text + ' ';
+    if (ipni !== 'genus_ipni_' + slug) {
+      var a = document.createElement('a');
+      a.href = 'https://www.ipni.org/n/' + encodeURIComponent(ipni);
+      a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'IPNI';
+      p.appendChild(a);
+    }
+    p.hidden = false;
+  });
+}
+window.aoGenusOrigin = aoGenusOrigin;
+
 function escHtml(str) {
   if (!str && str !== 0) return '';
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1969,7 +1986,9 @@ if (false) {
       html += '<div class="pagination"></div>';
       // where the genus name comes from (sourced; only genera with a checked line) — under the list, so the first
       // photos come up sooner (board 16 G5)
-      if (t('genus_origin_' + g.slug) !== 'genus_origin_' + g.slug) html += '<p class="genus-origin genus-origin--foot"><span data-i18n="genus_origin_' + escHtml(g.slug) + '">' + escHtml(t('genus_origin_' + g.slug)) + '</span> <a href="https://www.ipni.org/n/' + escHtml(t('genus_ipni_' + g.slug)) + '" target="_blank" rel="noopener">IPNI</a></p>';
+      // always drawn (hidden), then filled by aoGenusOrigin: this part can be drawn before the word list arrives, and the
+      // line was left out then; it also follows a language switch (12-14)
+      html += '<p class="genus-origin genus-origin--foot" data-genus-origin="' + escHtml(g.slug) + '" hidden></p>';
 
       if (g.has_seedlings) html += '</div>';
 
@@ -1993,6 +2012,7 @@ if (false) {
       html += '</div>'; // close genus-content
     });
     container.innerHTML = html;
+    aoGenusOrigin();
 
   }
 
@@ -3588,6 +3608,7 @@ if (false) {
   // 12-14: the stats line (収録 · 原種 · … / Recorded · Species · …) and the genus card counts are drawn once;
   // a switch of language draws them again, so a page opened in English and switched to 日本語 does not keep the English line
   document.addEventListener('ao:lang', function() {
+    aoGenusOrigin();
     (window._generaData || []).forEach(function(gObj) {
       var g = gObj.slug;
       var card = document.querySelector('.genus-card[data-genus="' + g + '"]');

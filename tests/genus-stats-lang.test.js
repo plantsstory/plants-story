@@ -17,6 +17,12 @@ test('stats line has Japanese labels', () => {
   ['収録 ', '原種 ', '未記載 ', '異名 ', '不明 ', '記録不足 '].forEach(w => assert.ok(src.includes("'" + w + "'"), w));
 });
 
-test('genus name origin line carries data-i18n so a language switch redraws it', () => {
-  assert.ok(src.includes(`<span data-i18n="genus_origin_' + escHtml(g.slug) + '">`));
+test('genus name origin line is filled after the word list and on a language switch', () => {
+  assert.ok(src.includes('data-genus-origin="'), 'line drawn with its genus');
+  assert.ok(src.includes('function aoGenusOrigin()'), 'filler exists');
+  const i = src.indexOf("document.addEventListener('ao:lang'");
+  assert.ok(src.slice(i, i + 200).includes('aoGenusOrigin()'), 'filled again on ao:lang');
+  const r = src.indexOf('function renderGenusContentSections()');
+  const end = src.indexOf('container.innerHTML = html;', r);
+  assert.ok(src.slice(end, end + 80).includes('aoGenusOrigin()'), 'filled right after drawing');
 });
