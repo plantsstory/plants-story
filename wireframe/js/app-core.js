@@ -1969,7 +1969,7 @@ if (false) {
       html += '<div class="pagination"></div>';
       // where the genus name comes from (sourced; only genera with a checked line) — under the list, so the first
       // photos come up sooner (board 16 G5)
-      if (t('genus_origin_' + g.slug) !== 'genus_origin_' + g.slug) html += '<p class="genus-origin genus-origin--foot">' + escHtml(t('genus_origin_' + g.slug)) + ' <a href="https://www.ipni.org/n/' + escHtml(t('genus_ipni_' + g.slug)) + '" target="_blank" rel="noopener">IPNI</a></p>';
+      if (t('genus_origin_' + g.slug) !== 'genus_origin_' + g.slug) html += '<p class="genus-origin genus-origin--foot"><span data-i18n="genus_origin_' + escHtml(g.slug) + '">' + escHtml(t('genus_origin_' + g.slug)) + '</span> <a href="https://www.ipni.org/n/' + escHtml(t('genus_ipni_' + g.slug)) + '" target="_blank" rel="noopener">IPNI</a></p>';
 
       if (g.has_seedlings) html += '</div>';
 

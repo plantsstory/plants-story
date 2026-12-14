@@ -16,3 +16,7 @@ test('genus stats line is drawn again when the language changes', () => {
 test('stats line has Japanese labels', () => {
   ['収録 ', '原種 ', '未記載 ', '異名 ', '不明 ', '記録不足 '].forEach(w => assert.ok(src.includes("'" + w + "'"), w));
 });
+
+test('genus name origin line carries data-i18n so a language switch redraws it', () => {
+  assert.ok(src.includes(`<span data-i18n="genus_origin_' + escHtml(g.slug) + '">`));
+});
