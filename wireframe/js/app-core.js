@@ -3585,6 +3585,21 @@ if (false) {
     statsEl.style.display = '';
   }
 
+  // 12-14: the stats line (収録 · 原種 · … / Recorded · Species · …) and the genus card counts are drawn once;
+  // a switch of language draws them again, so a page opened in English and switched to 日本語 does not keep the English line
+  document.addEventListener('ao:lang', function() {
+    (window._generaData || []).forEach(function(gObj) {
+      var g = gObj.slug;
+      var card = document.querySelector('.genus-card[data-genus="' + g + '"]');
+      var countEl = card && card.querySelector('.genus-card__count');
+      if (countEl && _genusItems[g]) {
+        var total = _genusItems[g].filter(function(it) { return it.meta.type !== 'seedling' && recordStateOf(it.fullName, it.entry, it.meta) === 'ok'; }).length;
+        countEl.textContent = total + (currentLang === 'en' ? ' Cultivars' : ' 品種');
+      }
+      try { refreshGenusStats(g); } catch (e) {}
+    });
+  });
+
   // Fetch genus counts from server and update top page cards
   function refreshGenusCountsFromServer() {
     if (!supabase) return;
