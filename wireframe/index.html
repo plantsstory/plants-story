@@ -12,7 +12,7 @@
   <meta name="color-scheme" content="only light">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-76jR9wqBDzVMki7NEqIYX8darWdkn+k4FBBOWJSynLM=' https://www.googletagmanager.com https://js.pay.jp; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://jpgbehsrglsiwijglhjo.supabase.co data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.rakuten.co.jp https://*.yahoo.co.jp https://i.moshimo.com https://ad.jp.ap.valuecommerce.com https://i.imgvc.com; connect-src 'self' https://jpgbehsrglsiwijglhjo.supabase.co https://api.gbif.org https://fonts.googleapis.com https://www.google.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com https://api.pay.jp; frame-src https://js.pay.jp; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-76jR9wqBDzVMki7NEqIYX8darWdkn+k4FBBOWJSynLM=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://jpgbehsrglsiwijglhjo.supabase.co data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.rakuten.co.jp https://*.yahoo.co.jp https://i.moshimo.com https://ad.jp.ap.valuecommerce.com https://i.imgvc.com; connect-src 'self' https://jpgbehsrglsiwijglhjo.supabase.co https://api.gbif.org https://fonts.googleapis.com https://www.google.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com; object-src 'none'; base-uri 'self';">
   <!-- Connections and the data library first (board 11 T162): the meta CSP stops the browser looking ahead, so the
        hints that sat after the stylesheets were found late. The library is a plain script (no CORS), so its host is
        warmed without crossorigin; the data host twice, for the API (CORS) and the photos (no CORS). -->
@@ -22,15 +22,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- 12-13: the list file, the plan of 今日の一葉 and today's photo start here, before the stylesheets (async: never
        holds the page; js/story-early.js) -->
-  <script async src="js/story-early.js?v=20261214d"></script>
+  <script async src="js/story-early.js?v=20261215a"></script>
   <!-- Stylesheets before the script preloads: they hold the first paint, the scripts run only at the end of the body (11-03) -->
-  <link rel="stylesheet" href="css/variables.css?v=20261214d">
-  <link rel="stylesheet" href="css/reset.css?v=20261214d">
-  <link rel="stylesheet" href="css/layout.css?v=20261214d">
-  <link rel="stylesheet" href="css/components.css?v=20261214d">
-  <link rel="stylesheet" href="css/pages.css?v=20261214d">
-  <link rel="stylesheet" href="css/utilities.css?v=20261214d">
-  <link rel="stylesheet" href="css/archive.css?v=20261214d">
+  <link rel="stylesheet" href="css/variables.css?v=20261215a">
+  <link rel="stylesheet" href="css/reset.css?v=20261215a">
+  <link rel="stylesheet" href="css/layout.css?v=20261215a">
+  <link rel="stylesheet" href="css/components.css?v=20261215a">
+  <link rel="stylesheet" href="css/pages.css?v=20261215a">
+  <link rel="stylesheet" href="css/utilities.css?v=20261215a">
+  <link rel="stylesheet" href="css/archive.css?v=20261215a">
   <!-- 12-13: the Latin display and mono fonts are served from this site (@font-face in variables.css, files in fonts/);
        the two used at the top start downloading here. -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/cormorant-normal-latin.woff2" crossorigin>
@@ -44,16 +44,16 @@
   <link rel="preload" as="script" href="js/vendor/supabase-js-2.99.1.js">
   <!-- Own scripts fetched in parallel (the meta CSP stops the browser's own look-ahead); they still run in order at
        the end of the body. gtag.js is loaded by gtag-init.js once the page has loaded (board 11 T156, 12-13). -->
-  <link rel="preload" as="script" href="js/record-gate.js?v=20261214d">
-  <link rel="preload" as="script" href="js/app-core.js?v=20261214d">
-  <link rel="preload" as="script" href="js/pages.js?v=20261214d">
-  <link rel="preload" as="script" href="js/forms.js?v=20261214d">
-  <link rel="preload" as="script" href="js/entry-meta.js?v=20261214d">
-  <link rel="preload" as="script" href="js/archive.js?v=20261214d">
-  <link rel="preload" as="script" href="js/tool-gate.js?v=20261214d">
-  <link rel="preload" as="script" href="js/tools.js?v=20261214d">
-  <link rel="preload" as="script" href="js/dialogs.js?v=20261214d">
-  <script src="js/textsize.js?v=20261214d"></script>
+  <link rel="preload" as="script" href="js/record-gate.js?v=20261215a">
+  <link rel="preload" as="script" href="js/app-core.js?v=20261215a">
+  <link rel="preload" as="script" href="js/pages.js?v=20261215a">
+  <link rel="preload" as="script" href="js/forms.js?v=20261215a">
+  <link rel="preload" as="script" href="js/entry-meta.js?v=20261215a">
+  <link rel="preload" as="script" href="js/archive.js?v=20261215a">
+  <link rel="preload" as="script" href="js/tool-gate.js?v=20261215a">
+  <link rel="preload" as="script" href="js/tools.js?v=20261215a">
+  <link rel="preload" as="script" href="js/dialogs.js?v=20261215a">
+  <script src="js/textsize.js?v=20261215a"></script>
   <title>Aroid Origins | アンスリウムなどアロイド品種の由来・歴史図鑑</title>
   <meta name="description" content="誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑。 アンスリウムなどアロイド品種の記載者・発表年・タイプ産地・交配式を、学名データベースと一次資料から集めています。">
   <meta property="og:title" content="Aroid Origins">
@@ -66,14 +66,14 @@
   <meta name="twitter:title" content="Aroid Origins">
   <meta name="twitter:description" content="誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑。">
   <meta name="twitter:image" content="https://aroidorigins.com/images/og-default-2026-12.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=20261214d">
-  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=20261214d">
-  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=20261214d">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=20261215a">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=20261215a">
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=20261215a">
   <link rel="manifest" href="/manifest.json">
   <meta name="apple-mobile-web-app-title" content="Aroid Origins">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#F4F1EA">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png?v=20261214d">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png?v=20261215a">
   <link rel="canonical" id="canonical-link" href="https://aroidorigins.com/">
   <link rel="alternate" hreflang="ja" id="hreflang-ja" href="https://aroidorigins.com/">
   <script type="application/ld+json">
@@ -1513,7 +1513,7 @@
 
       <h3 class="parts-head">葉のかたち<span class="parts-head__en" lang="en">leaf blade</span></h3>
       <div class="parts-group">
-        <figure class="parts-fig"><img src="images/glossary/parts-leaf.webp?v=20261214d" alt="アンスリウムの葉の表。葉身、葉先、基部裂片、湾入部、葉縁を線で指している" width="541" height="662" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
+        <figure class="parts-fig"><img src="images/glossary/parts-leaf.webp?v=20261215a" alt="アンスリウムの葉の表。葉身、葉先、基部裂片、湾入部、葉縁を線で指している" width="541" height="662" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
         <div class="parts-terms">
           <dl class="glossary glossary--parts">
             <dt id="g-sinus"><span class="parts-n" aria-hidden="true">1</span><span class="parts-en" lang="en">sinus</span><span class="parts-kana">サイナス</span><span class="parts-ja">湾入部<span class="parts-yomi">わんにゅうぶ</span></span></dt><dd>左右の裂片のあいだの切れ込み。</dd>
@@ -1528,7 +1528,7 @@
 
       <h3 class="parts-head">葉脈<span class="parts-head__en" lang="en">veins</span></h3>
       <div class="parts-group">
-        <figure class="parts-fig"><img src="images/glossary/parts-veins.webp?v=20261214d" alt="アンスリウムの葉の表。主脈、一次側脈、基部脈、二次脈を線で指している" width="540" height="662" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
+        <figure class="parts-fig"><img src="images/glossary/parts-veins.webp?v=20261215a" alt="アンスリウムの葉の表。主脈、一次側脈、基部脈、二次脈を線で指している" width="540" height="662" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
         <div class="parts-terms">
           <dl class="glossary glossary--parts">
             <dt id="g-basal-veins"><span class="parts-n" aria-hidden="true">1</span><span class="parts-en" lang="en">basal veins</span><span class="parts-kana">ベイサル ベインズ</span><span class="parts-ja">基部脈<span class="parts-yomi">きぶみゃく</span></span></dt><dd>葉柄が付く点から、放射状に出る脈。</dd>
@@ -1542,7 +1542,7 @@
 
       <h3 class="parts-head">葉の裏と葉柄<span class="parts-head__en" lang="en">petiole</span></h3>
       <div class="parts-group">
-        <figure class="parts-fig"><img src="images/glossary/parts-petiole.webp?v=20261214d" alt="アンスリウムの葉の裏と葉柄。葉の裏側、葉枕、葉柄、葉鞘を線で指している" width="509" height="742" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
+        <figure class="parts-fig"><img src="images/glossary/parts-petiole.webp?v=20261215a" alt="アンスリウムの葉の裏と葉柄。葉の裏側、葉枕、葉柄、葉鞘を線で指している" width="509" height="742" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
         <div class="parts-terms">
           <dl class="glossary glossary--parts">
             <dt id="g-geniculum"><span class="parts-n" aria-hidden="true">1</span><span class="parts-en" lang="en">geniculum</span><span class="parts-kana">ジェニキュラム</span><span class="parts-ja">葉枕<span class="parts-yomi">ようちん</span></span></dt><dd>葉柄の先の関節。ここで曲がって、葉を光の方へ向ける。</dd>
@@ -1556,7 +1556,7 @@
 
       <h3 class="parts-head">茎と根<span class="parts-head__en" lang="en">stem &amp; roots</span></h3>
       <div class="parts-group">
-        <figure class="parts-fig"><img src="images/glossary/parts-stem.webp?v=20261214d" alt="アンスリウムの茎と根。茎、葉痕、低出葉、根を線で指している" width="449" height="692" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
+        <figure class="parts-fig"><img src="images/glossary/parts-stem.webp?v=20261215a" alt="アンスリウムの茎と根。茎、葉痕、低出葉、根を線で指している" width="449" height="692" loading="lazy" decoding="async"><figcaption>写真　はれ</figcaption></figure>
         <div class="parts-terms">
           <dl class="glossary glossary--parts">
             <dt id="g-cataphyll"><span class="parts-n" aria-hidden="true">1</span><span class="parts-en" lang="en">cataphyll</span><span class="parts-kana">カタフィル</span><span class="parts-ja">低出葉<span class="parts-yomi">ていしゅつよう</span></span></dt><dd>新しい葉を包んで守る葉。のちに枯れて残る。</dd>
@@ -1570,7 +1570,7 @@
 
       <h3 class="parts-head">花<span class="parts-head__en" lang="en">inflorescence</span></h3>
       <div class="parts-group">
-        <figure class="parts-fig"><img src="images/glossary/parts-flower.webp?v=20261214d" alt="アンスリウムの花序。仏炎苞、肉穂花序、花序柄を線で指している" width="530" height="922" loading="lazy" decoding="async"><figcaption>写真　はれ（花は別の株）</figcaption></figure>
+        <figure class="parts-fig"><img src="images/glossary/parts-flower.webp?v=20261215a" alt="アンスリウムの花序。仏炎苞、肉穂花序、花序柄を線で指している" width="530" height="922" loading="lazy" decoding="async"><figcaption>写真　はれ（花は別の株）</figcaption></figure>
         <div class="parts-terms">
           <dl class="glossary glossary--parts">
             <dt id="g-spathe"><span class="parts-n" aria-hidden="true">1</span><span class="parts-en" lang="en">spathe</span><span class="parts-kana">スペイス</span><span class="parts-ja">仏炎苞<span class="parts-yomi">ぶつえんほう</span></span></dt><dd>花びらに見えるが、花序の付け根に付く苞（形を変えた葉）。</dd>
@@ -1860,61 +1860,7 @@
     </div>
   </section>
 
-  <!-- ========================================
-       PAYWALL MODAL
-       ======================================== -->
-  <div id="paywall-modal" class="paywall-modal d-none" role="dialog" aria-modal="true" aria-labelledby="paywall-modal-title">
-    <div class="paywall-modal__backdrop" id="paywall-backdrop"></div>
-    <div class="paywall-modal__content">
-      <button class="paywall-modal__close" id="paywall-close-btn" aria-label="閉じる">&times;</button>
-      <div class="paywall-modal__icon">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="1.5">
-          <path d="M12 2C8 1 4 4 3 10C2 16 8 22 12 26C16 22 22 16 21 10C20 4 16 1 12 2Z"/>
-          <path d="M12 8v4M12 14h0"/>
-        </svg>
-      </div>
-      <h3 class="paywall-modal__title" id="paywall-modal-title">会員</h3>
-      <p class="paywall-modal__desc">実生の投稿は<strong>会員の受付を始めるまで20件（受付開始後は5件）まで無料</strong>です。会員になると上限がなくなり、AI 再調査リクエストを優先して審査します。閲覧はどなたでも無料です。</p>
-      <div class="paywall-closed d-none" id="paywall-closed">
-        <p class="paywall-closed__title mono">会員受付は準備中です</p>
-        <p class="paywall-closed__text">決済の準備が整いしだい受付を始めます。それまで有料のお申込みはできません。閲覧と、実生の投稿20件までは今まで通り無料です（受付開始後は5件。それまでの記録は残ります）。</p>
-        <p class="paywall-closed__text" id="paywall-closed-done">受付を始めたとき、登録したメールアドレスに 1 回だけお知らせします（宣伝メールは送りません）。</p>
-        <button class="btn btn--primary" type="button" id="paywall-notify-btn" style="width:100%;min-height:44px;">受付開始をメールで受け取る</button>
-        <p class="paywall-closed__text d-none" id="paywall-notify-on">登録しました。受付開始のときに 1 回だけメールします。 <a href="#" id="paywall-notify-cancel">取り消す</a></p>
-        <button class="btn btn--primary" type="button" id="paywall-closed-login" style="width:100%;min-height:44px;">ログインして受付開始のお知らせを受け取る</button>
-      </div>
-      <div class="paywall-modal__plans" id="paywall-plan-select">
-        <button class="pricing-card" id="plan-monthly" type="button">
-          <div class="pricing-card__name">月額プラン</div>
-          <div class="pricing-card__price"><span class="pricing-card__amount">500</span><span class="pricing-card__unit">円/月</span></div>
-          <div class="pricing-card__desc">投稿数無制限</div>
-        </button>
-        <button class="pricing-card pricing-card--recommended" id="plan-annual" type="button">
-          <div class="pricing-card__name">年額プラン</div>
-          <div class="pricing-card__price"><span class="pricing-card__amount">5,000</span><span class="pricing-card__unit">円/年</span></div>
-          <div class="pricing-card__desc">月あたり約417円</div>
-        </button>
-      </div>
-      <div id="paywall-card-section" class="d-none">
-        <p class="text-sm mb-sm" id="paywall-selected-plan"></p>
-        <div id="payjp-card-element" class="payjp-card-element"></div>
-        <p id="payjp-card-error" class="text-sm" style="color:#c0392b;min-height:1.2em;margin:6px 0;"></p>
-        <div class="paywall-modal__legal text-xs" id="paywall-legal">
-          <p><strong>お申込み内容の確認</strong>（特定商取引法に基づく表示）</p>
-          <ul class="terms-list">
-            <li>料金: 月額 500円（税込）／年額 5,000円（税込）。カード払いのみ（決済代行会社: PAY.JP または Stripe）。</li>
-            <li>契約期間: 月額は1か月、年額は1年。<strong>期間満了時に同じ条件で自動更新</strong>され、更新日に翌期間分が請求されます。</li>
-            <li>解約: プロフィール編集ページの「サブスクリプションを解約」からいつでも解約できます。解約後も当期間の終了日まで利用でき、日割り返金はありません。</li>
-            <li>提供内容: 実生の投稿 無制限（非公開の記録も含む）、AI 再調査リクエストの優先審査（48時間以内に可否）。閲覧はどなたでも無料です。</li>
-            <li>詳細は <a href="/tokushoho/" data-nav="tokushoho">特定商取引法に基づく表記</a> と <a href="/terms/" data-nav="terms">利用規約</a> をご確認ください。</li>
-          </ul>
-        </div>
-        <button class="btn btn--primary" id="paywall-pay-btn" type="button" style="width:100%;">上記に同意して登録・支払う</button>
-        <button class="btn btn--outline mt-sm" id="paywall-back-btn" type="button" style="width:100%;">プラン選択に戻る</button>
-      </div>
-      <p class="paywall-modal__note">決済は決済代行会社（PAY.JP または Stripe）で処理されます。カード情報は当サイトのサーバーには保存されません。解約後も投稿済みの実生は閲覧・削除が可能です。<a href="/pricing/" data-nav="pricing">料金とサービス内容</a></p>
-    </div>
-  </div>
+  <!-- 12-15: the paywall modal (有料会員) moved to js/membership.js, loaded only while membership is not paused -->
   </main>
 
   <!-- App-like bottom bar (≤640px, preview html.app-ui only; BOARD 10-08 §4-1) -->
@@ -2030,23 +1976,23 @@
        ======================================== -->
   <!-- analytics set-up: here rather than in the head, so it never holds up the first view (PSI 11-26); it still runs
        before the scripts that send events -->
-  <script src="js/gtag-init.js?v=20261214d"></script>
+  <script src="js/gtag-init.js?v=20261215a"></script>
   <script src="js/vendor/supabase-js-2.99.1.js"></script>
-  <script src="js/record-gate.js?v=20261214d"></script>
-  <script src="js/record-text.js?v=20261214d"></script>
+  <script src="js/record-gate.js?v=20261215a"></script>
+  <script src="js/record-text.js?v=20261215a"></script>
   <!-- deploy-time photo copies on Pages (scripts/build-photos.js); missing → photos come from Supabase -->
   <script src="data/photos.js"></script>
-  <script src="js/app-core.js?v=20261214d"></script>
-  <script src="js/pages.js?v=20261214d"></script>
-  <script src="js/forms.js?v=20261214d"></script>
+  <script src="js/app-core.js?v=20261215a"></script>
+  <script src="js/pages.js?v=20261215a"></script>
+  <script src="js/forms.js?v=20261215a"></script>
   <!-- the posting form, 原種Clone, 写真を追加 and 運営として投稿 load only when posting starts (post-lazy.js, 12-08) -->
-  <script src="js/post-lazy.js?v=20261214d"></script>
-  <script src="js/ui-en.js?v=20261214d"></script>
-  <script src="js/entry-meta.js?v=20261214d"></script>
-  <script src="js/band.js?v=20261214d"></script>
-  <script src="js/archive.js?v=20261214d"></script>
-  <script src="js/tool-gate.js?v=20261214d"></script>
-  <script src="js/tools.js?v=20261214d"></script>
+  <script src="js/post-lazy.js?v=20261215a"></script>
+  <script src="js/ui-en.js?v=20261215a"></script>
+  <script src="js/entry-meta.js?v=20261215a"></script>
+  <script src="js/band.js?v=20261215a"></script>
+  <script src="js/archive.js?v=20261215a"></script>
+  <script src="js/tool-gate.js?v=20261215a"></script>
+  <script src="js/tools.js?v=20261215a"></script>
 
   <!-- Parent photo dialog lightbox -->
   <dialog class="parent-photo-dialog" id="parentPhotoDialog" aria-label="親株写真">
@@ -2056,8 +2002,8 @@
       <div class="dialog-label"></div>
     </div>
   </dialog>
-  <script src="js/dialogs.js?v=20261214d"></script>
-  <script src="js/sp-ask.js?v=20261214d"></script>
+  <script src="js/dialogs.js?v=20261215a"></script>
+  <script src="js/sp-ask.js?v=20261215a"></script>
 
   <!-- AI re-research request dialog -->
   <!-- Asked before anything is typed: posting, photos and records need a login (2026-10-08 app-ux) -->
@@ -2110,6 +2056,6 @@
     </div>
   </dialog>
 
-<script src="js/sw-register.js?v=20261214d"></script>
+<script src="js/sw-register.js?v=20261215a"></script>
 </body>
 </html>

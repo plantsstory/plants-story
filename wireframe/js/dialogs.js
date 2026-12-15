@@ -26,19 +26,24 @@
       dlgImg.src = '';
     });
 
-    // Open on parent photo click/tap
+    // Open on parent photo click/tap, or Enter / Space on its button (12-15). The enlarged view shows the original
+    // photo (data-full) even though the round one is a small copy, and its words follow the language.
     document.addEventListener('click', function(e) {
-      var el = e.target;
-      if (el.tagName === 'IMG' && el.classList.contains('has-photo')) {
-        var parent = el.closest('.parent-photo-display');
-        if (parent) {
-          e.preventDefault();
-          e.stopPropagation();
-          dlgImg.src = el.src;
-          dlgLabel.textContent = el.alt || '';
-          dialog.showModal();
-        }
-      }
+      var btn = e.target.closest && e.target.closest('.parent-photo-display .parent-photo-open');
+      var el = btn ? btn.querySelector('img.has-photo') : e.target;
+      if (!el || el.tagName !== 'IMG' || !el.classList.contains('has-photo') || !el.closest('.parent-photo-display')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var src = el.getAttribute('data-full') || el.currentSrc || el.src;
+      if (!src) return;   // a private photo whose address has not come yet
+      var en = typeof currentLang !== 'undefined' && currentLang === 'en';
+      dlgImg.src = src;
+      dlgImg.alt = el.alt || '';
+      dlgLabel.textContent = (btn && btn.getAttribute('data-title')) || el.alt || '';
+      dialog.setAttribute('aria-label', en ? 'Parent plant photo' : '親株写真');
+      dlgClose.setAttribute('aria-label', en ? 'Close' : '閉じる');
+      dialog.showModal();
+      dlgClose.focus();
     });
   })();
 

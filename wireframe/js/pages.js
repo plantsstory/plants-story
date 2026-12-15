@@ -1166,17 +1166,26 @@ function renderStructuredOrigin(s) {
 }
 
 function buildFormulaHtml(data, isSeedling, _sb) {
+  var en = typeof currentLang !== 'undefined' && currentLang === 'en';
   var noPhoto = '<div class="parent-photo-placeholder">No Photo</div>';
 
+  // 12-15 (改善提案 2): the round photo loads a small copy (the deploy-time /p/ copy, 240px wide) and opens the
+  // original as before on a tap; it is a button now, so Enter / Space open it too. The words follow the language
+  // switch (they read 「Mother (母)」 in both languages).
   function parentBlock(role, name, photoPath) {
-    var label = role === 'mother' ? 'Mother (母)' : 'Father (父)';
+    var label = role === 'mother' ? (en ? 'Mother' : '母株') : (en ? 'Father' : '父株');
     var h = '<div class="flex-center-md min-w-0">';
     if (isSeedling) {
       if (photoPath && _sb) {
         // a private seedling's parent photo (pv:) gets a signed address after drawing (12-13)
         var pv = /^pv:/.test(photoPath);
-        var url = window.aoParentPhotoUrl ? window.aoParentPhotoUrl(photoPath) : (pv ? '' : _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl);
-        h += '<div class="parent-photo-display flex-shrink-0"><img class="has-photo parent-photo"' + (pv ? ' data-pv-parent="' + escHtml(photoPath) + '"' : '') + ' src="' + escHtml(url) + '" alt="' + escHtml(label) + '" width="60" height="60" decoding="async" loading="lazy"></div>';
+        var full = window.aoParentPhotoUrl ? window.aoParentPhotoUrl(photoPath) : (pv ? '' : _sb.storage.from('gallery-images').getPublicUrl(photoPath).data.publicUrl);
+        var small = (!pv && window.localPhotoUrl && window.localPhotoUrl(photoPath, 240)) || full;
+        var open = en ? 'Enlarge the photo of the ' + label.toLowerCase() + ' plant' : label + 'の写真を拡大';
+        var title = label + (name ? (en ? ': ' : '：') + name : '');
+        h += '<div class="parent-photo-display flex-shrink-0"><button type="button" class="parent-photo-open" aria-label="' + escHtml(open) + '" data-title="' + escHtml(title) + '">'
+          + '<img class="has-photo parent-photo"' + (pv ? ' data-pv-parent="' + escHtml(photoPath) + '"' : '') + ' src="' + escHtml(small) + '"' + (full ? ' data-full="' + escHtml(full) + '"' : '')
+          + ' alt="' + escHtml(label) + '" width="60" height="60" decoding="async" loading="lazy"></button></div>';
       } else {
         h += '<div class="parent-photo-display flex-shrink-0">' + noPhoto + '</div>';
       }

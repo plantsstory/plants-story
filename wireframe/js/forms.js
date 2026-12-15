@@ -385,7 +385,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261214d')
+var _translationsReady = fetch('i18n/translations.json?v=20261215a')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -670,14 +670,27 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   function getSupabaseUrl() { return window._SUPABASE_URL || ''; }
 
   // Compress image using Canvas API (preserves aspect ratio)
+  // 12-15 (改善提案 3): what the shrinking used is let go as soon as it is done: the address made for the picked
+  // file, the decoded original (img) and the canvas's pixels. A phone posting many photos in a row kept every one of
+  // them in memory until the page was closed, and could slow down or reload the page.
   function compressImage(file, maxLongSide, quality) {
     maxLongSide = maxLongSide || 2048;
     quality = quality || 0.9;
     return new Promise(function(resolve, reject) {
       var img = new Image();
+      var url = URL.createObjectURL(file);
+      var canvas = null;
+      function release() {
+        if (url) { try { URL.revokeObjectURL(url); } catch (e) {} url = null; }
+        img.onload = img.onerror = null;
+        try { img.removeAttribute('src'); } catch (e) {}
+        if (canvas) { canvas.width = 0; canvas.height = 0; canvas = null; }
+      }
+      function done(result) { release(); resolve(result); }
+      function fail(err) { release(); reject(err); }
       img.onload = function() {
-        var w = img.width;
-        var h = img.height;
+        var w = img.naturalWidth || img.width;
+        var h = img.naturalHeight || img.height;
         // Resize if longer side exceeds maxLongSide
         if (Math.max(w, h) > maxLongSide) {
           if (w > h) {
@@ -688,31 +701,35 @@ updateCultivarDetail = function(cultivarName, rowEl) {
             h = maxLongSide;
           }
         }
-        var canvas = document.createElement('canvas');
+        canvas = document.createElement('canvas');
         canvas.width = w;
         canvas.height = h;
         var ctx = canvas.getContext('2d');
+        if (!ctx) { fail(new Error('Compression not supported')); return; }
         ctx.drawImage(img, 0, 0, w, h);
+        // the original is drawn: its address and decoded pixels are no longer needed while the canvas encodes
+        if (url) { try { URL.revokeObjectURL(url); } catch (e) {} url = null; }
+        try { img.removeAttribute('src'); } catch (e) {}
         // Prefer WebP for smaller file sizes, fallback to JPEG
         var useWebP = typeof canvas.toBlob === 'function';
         if (useWebP) {
           canvas.toBlob(function(webpBlob) {
             if (webpBlob && webpBlob.type === 'image/webp') {
-              resolve(new File([webpBlob], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' }));
+              done(new File([webpBlob], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' }));
             } else {
               // Browser doesn't support WebP encoding, fallback to JPEG
               canvas.toBlob(function(jpgBlob) {
-                if (!jpgBlob) { reject(new Error('Compression failed')); return; }
-                resolve(new File([jpgBlob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }));
+                if (!jpgBlob) { fail(new Error('Compression failed')); return; }
+                done(new File([jpgBlob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }));
               }, 'image/jpeg', quality);
             }
           }, 'image/webp', quality);
         } else {
-          reject(new Error('Compression not supported'));
+          fail(new Error('Compression not supported'));
         }
       };
-      img.onerror = function() { reject(new Error('Failed to load image')); };
-      img.src = URL.createObjectURL(file);
+      img.onerror = function() { fail(new Error('Failed to load image')); };
+      img.src = url;
     });
   }
   psExport('compressImage', compressImage); // Expose for parent photo uploads
@@ -1148,6 +1165,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       st.ready = true; fit('cover');
     }
     img.onload = function() { URL.revokeObjectURL(img.src); start(); if (!st.ready) setTimeout(start, 120); };
+    img.onerror = function() { try { URL.revokeObjectURL(img.src); } catch (e) {} };   // 12-15: a photo that cannot be read lets its address go too
     img.src = URL.createObjectURL(file);
     st.start = start;
     if (typeof ResizeObserver === 'function') new ResizeObserver(function() { if (st.ready && measure()) draw(); else start(); }).observe(box);
@@ -1198,6 +1216,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(st.img, st.x * k, st.y * k, st.iw * st.s * k, st.ih * st.s * k);
         c.toBlob(function(b) {
+          c.width = 0; c.height = 0;   // 12-15: the canvas's pixels go once the JPEG is made
           if (!b) { resolve(file); return; }
           resolve(new File([b], String(file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }));
         }, 'image/jpeg', 0.92);
@@ -1213,12 +1232,18 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var onPage = (function() { var h = document.querySelector('#page-cultivar h1'); return h && h1Key(h).replace(' [Seedling]', '') === String(cultivarName).replace(' [Seedling]', ''); })();
     // shown in front, where they will be once sent (12-02)
     var firstShown = gal && gal.parentNode.querySelector('.gallery__item');
+    var pendingUrls = [];
     if (gal && onPage) files.forEach(function(f) {
-      var it = createGalleryItem(URL.createObjectURL(f), { caption: '送信中…', status: true });
+      var u = URL.createObjectURL(f); pendingUrls.push(u);
+      var it = createGalleryItem(u, { caption: '送信中…', status: true });
       it.classList.add('gallery__item--sending'); it.removeAttribute('data-user-upload');
       gal.parentNode.insertBefore(it, firstShown || gal); pending.push(it);
     });
-    var clearPending = function() { pending.forEach(function(it) { it.remove(); }); pending = []; };
+    // the 送信中 previews go, and so do the addresses made for them (12-15)
+    var clearPending = function() {
+      pending.forEach(function(it) { it.remove(); }); pending = [];
+      pendingUrls.forEach(function(u) { try { URL.revokeObjectURL(u); } catch (e) {} }); pendingUrls = [];
+    };
     var sending = showToast('写真を送っています… 0 / ' + total, false, { sticky: true });
     var msg = sending && sending.querySelector('.toast__msg');
     (function next() {
@@ -2218,9 +2243,10 @@ var CONTACT_EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
     if (!c || !root) return;
     root.querySelectorAll('img[data-pv-parent]').forEach(function(img) {
       var p = img.getAttribute('data-pv-parent');
-      if (signed[p]) { img.src = signed[p]; return; }
+      // data-full: the address the enlarged view opens (12-15)
+      if (signed[p]) { img.src = signed[p]; img.setAttribute('data-full', signed[p]); return; }
       c.storage.from('private-images').createSignedUrl(p.slice(3), 3600).then(function(r) {
-        if (r && r.data && r.data.signedUrl) { signed[p] = r.data.signedUrl; img.src = r.data.signedUrl; }
+        if (r && r.data && r.data.signedUrl) { signed[p] = r.data.signedUrl; img.src = r.data.signedUrl; img.setAttribute('data-full', r.data.signedUrl); }
       }, function() {});
     });
   };

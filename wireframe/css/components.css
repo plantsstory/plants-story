@@ -1715,6 +1715,19 @@ a.genus-card:focus-visible {
 }
 
 /* Parent photo lightbox */
+/* 12-15: the round photo sits in a button, so the keyboard reaches it */
+.parent-photo-display .parent-photo-open {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.parent-photo-display .parent-photo-open:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
 .parent-photo-display img.has-photo {
   cursor: pointer;
   transition: opacity 0.15s;

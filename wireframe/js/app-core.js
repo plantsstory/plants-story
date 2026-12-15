@@ -1623,6 +1623,9 @@ if (false) {
 // ---- Supabase + localStorage persistence for user-added cultivars ----
 (function() {
   var STORAGE_KEY = 'plants-story-user-cultivars';
+  // where this file was loaded from (js/app-core.js?v=…), so js/membership.js is asked for with the same version
+  var _coreScriptSrc = (document.currentScript && document.currentScript.src) || '';
+  var _coreScriptVer = _coreScriptSrc.indexOf('?') !== -1 ? _coreScriptSrc.slice(_coreScriptSrc.indexOf('?')) : '';
   var SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
   // PAY.JP public key (pk_test_... / pk_live_...): set after creating the PAY.JP account.
   // Empty = payment UI shows "under preparation".
@@ -2290,390 +2293,38 @@ if (false) {
   }
 
   // ========================================
-  // PAY.JP CHECKOUT (inline card form in the paywall modal)
+  // 有料会員 (12-15, 改善提案 1): the paywall modal and the PAY.JP / Stripe checkout live in js/membership.js, which
+  // is loaded only while membership is not paused. Paused (now): nothing loads, the names below do nothing.
+  // How to turn it back on is written at the top of js/membership.js (this switch + the CSP entries).
   // ========================================
-  var _payjpInstance = null;
-  var _payjpCardElement = null;
-  var _selectedPlan = null;
-  var _checkoutInProgress = false;
-
-  // Lazy-load payjp.js v2 only when the card form is first shown
-  function loadPayjpJs() {
-    if (window.Payjp) return Promise.resolve();
-    return new Promise(function(resolve, reject) {
-      var s = document.createElement('script');
-      s.src = 'https://js.pay.jp/v2/pay.js';
-      s.onload = function() { resolve(); };
-      s.onerror = function() { reject(new Error('payjp.js load failed')); };
-      document.head.appendChild(s);
-    });
-  }
-
-  function mountPayjpCard() {
-    if (_payjpCardElement) return;
-    _payjpInstance = window.Payjp(window._PAYJP_PUBLIC_KEY);
-    var elements = _payjpInstance.elements();
-    _payjpCardElement = elements.create('card');
-    _payjpCardElement.mount('#payjp-card-element');
-  }
-
-  psExport('startCheckout', startCheckout);
-  function startCheckout(plan) {
-    if (!window._MEMBER_OPEN) { showPaywallModal('closed'); return; }
-    var sb = window._supabaseClient;
-    if (!sb || !window._currentUser) {
-      // Not logged in: remember the selected plan, send to Google OAuth,
-      // and resume checkout automatically on return (SIGNED_IN handler)
-      if (supabase) {
-        aoStore.setItem('pending_checkout_plan', plan === 'annual' ? 'annual' : 'monthly');
-        aoStore.setItem('login_return_path', window.location.pathname || _basePath);
-        showToast('ログイン後、そのままカード入力へ進みます');
-        supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: window.location.origin + _basePath,
-            queryParams: { prompt: 'select_account' }
-          }
-        });
-      } else {
-        showToast('ログインが必要です', true);
-      }
-      return;
-    }
-    showCardStep(plan);
-  }
-
-  // Stripe: confirmation step, then redirect to Stripe Checkout
-  function startStripeCheckout() {
-    if (_checkoutInProgress) return;
-    var errEl = document.getElementById('payjp-card-error');
-    var payBtn = document.getElementById('paywall-pay-btn');
-    _checkoutInProgress = true;
-    if (payBtn) { payBtn.disabled = true; payBtn.textContent = '決済ページへ移動中...'; }
-    if (errEl) errEl.textContent = '';
-    supabase.auth.getSession().then(function(res) {
-      if (!res.data || !res.data.session) { showToast('セッションエラー', true); _checkoutInProgress = false; if (payBtn) { payBtn.disabled = false; } return; }
-      return fetch(window._SUPABASE_URL + '/functions/v1/create-checkout', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + res.data.session.access_token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: _selectedPlan })
-      }).then(function(r) { return r.json(); }).then(function(data) {
-        if (data && data.url) {
-          if (typeof gtag === 'function') gtag('event', 'begin_checkout', { method: 'stripe_checkout', plan: _selectedPlan });
-          window.location.href = data.url;
-          return;
-        }
-        if (errEl) errEl.textContent = (data && data.error) || '決済ページを開けませんでした。時間をおいてお試しください。';
-        _checkoutInProgress = false;
-        if (payBtn) { payBtn.disabled = false; payBtn.textContent = '上記に同意して決済ページへ進む'; }
+  var _memberLoading = null;
+  function loadMembership() {
+    if (window.aoMember) return Promise.resolve(window.aoMember);
+    if (!_memberLoading) {
+      _memberLoading = new Promise(function(resolve, reject) {
+        var s = document.createElement('script');
+        s.src = _coreScriptSrc ? new URL('membership.js' + _coreScriptVer, _coreScriptSrc).href : 'js/membership.js' + _coreScriptVer;
+        s.onload = function() { if (window.aoMember) resolve(window.aoMember); else { _memberLoading = null; reject(new Error('membership.js')); } };
+        s.onerror = function() { _memberLoading = null; reject(new Error('load failed: membership.js')); };
+        document.body.appendChild(s);
       });
-    }).catch(function(err) {
-      if (errEl) errEl.textContent = 'エラー: ' + err.message;
-      _checkoutInProgress = false;
-      if (payBtn) { payBtn.disabled = false; payBtn.textContent = '上記に同意して決済ページへ進む'; }
-    });
-  }
-
-  // After returning from Stripe Checkout: confirm the subscription (webhook may lag a few seconds)
-  (function handleCheckoutReturn() {
-    var params = new URLSearchParams(window.location.search);
-    var result = params.get('subscription');
-    if (!result) return;
-    var clean = window.location.pathname + window.location.hash;
-    try { history.replaceState(history.state, '', clean); } catch (e) {}
-    if (result === 'canceled') { setTimeout(function() { showToast('決済はキャンセルされました'); }, 800); return; }
-    if (result !== 'success') return;
-    var tries = 0;
-    (function poll() {
-      if (!window._currentUser) { if (++tries < 40) return setTimeout(poll, 500); return; }
-      checkSubscription().then(function(ok) {
-        if (ok) {
-          if (typeof gtag === 'function') gtag('event', 'subscription_checkout_success', { method: 'stripe_checkout' });
-          showToast('サブスクリプションを開始しました。実生を無制限に投稿できます');
-          if (typeof renderProfileEditPage === 'function') renderProfileEditPage();
-          if (typeof refreshSeedlingPreview === 'function') refreshSeedlingPreview();
-        } else if (++tries < 40) {
-          setTimeout(poll, 1500);
-        } else {
-          showToast('決済の反映に時間がかかっています。数分後に再読み込みしてください', true);
-        }
-      });
-    })();
-  })();
-
-  // Step 2 of the paywall modal: card input for the chosen plan
-  function showCardStep(plan) {
-    _selectedPlan = plan === 'annual' ? 'annual' : 'monthly';
-    if (typeof gtag === 'function') {
-      gtag('event', 'plan_select', { plan: _selectedPlan });
-      gtag('event', 'checkout_card_step', { plan: _selectedPlan });
     }
-    var planSelect = document.getElementById('paywall-plan-select');
-    var cardSection = document.getElementById('paywall-card-section');
-    var planLabel = document.getElementById('paywall-selected-plan');
-    var errEl = document.getElementById('payjp-card-error');
-    if (!cardSection) return;
-    if (planLabel) {
-      planLabel.textContent = _selectedPlan === 'annual'
-        ? '年額: 5,000円/年'
-        : '月額: 500円/月';
-    }
-    if (errEl) errEl.textContent = '';
-    if (planSelect) planSelect.classList.add('d-none');
-    cardSection.classList.remove('d-none');
-
-    var cardEl = document.getElementById('payjp-card-element');
-    var payBtnS = document.getElementById('paywall-pay-btn');
-    if (window._PAYMENT_PROVIDER === 'stripe') {
-      // Card details are entered on Stripe's hosted page, not here
-      if (cardEl) cardEl.classList.add('d-none');
-      if (payBtnS) { payBtnS.disabled = false; payBtnS.textContent = '上記に同意して決済ページへ進む'; }
-      return;
-    }
-    if (cardEl) cardEl.classList.remove('d-none');
-    if (payBtnS) payBtnS.textContent = '上記に同意して登録・支払う';
-
-    if (!window._PAYJP_PUBLIC_KEY) {
-      if (errEl) errEl.textContent = '決済システムは現在準備中です。今しばらくお待ちください。';
-      var payBtn = document.getElementById('paywall-pay-btn');
-      if (payBtn) payBtn.disabled = true;
-      return;
-    }
-    var payBtn2 = document.getElementById('paywall-pay-btn');
-    if (payBtn2) payBtn2.disabled = false;
-    loadPayjpJs().then(function() {
-      mountPayjpCard();
-    }).catch(function() {
-      if (errEl) errEl.textContent = '決済モジュールの読み込みに失敗しました。再読み込みしてお試しください。';
-    });
+    return _memberLoading;
   }
-
-  // Back to plan selection
-  function showPlanStep() {
-    var planSelect = document.getElementById('paywall-plan-select');
-    var cardSection = document.getElementById('paywall-card-section');
-    if (planSelect) planSelect.classList.remove('d-none');
-    if (cardSection) cardSection.classList.add('d-none');
-    _selectedPlan = null;
+  function memberCall(name) {
+    return function() {
+      if (window._MEMBER_PAUSED) return;   // nothing is on sale: no modal, no checkout
+      var self = this, args = arguments;
+      loadMembership().then(function(m) {
+        if (typeof m[name] === 'function') m[name].apply(self, args);
+      }, function() { showToast('会員の画面を読み込めませんでした。通信を確かめて、もう一度お試しください', true); });
+    };
   }
-  psExport('resetPaywallSteps', showPlanStep);
-
-  // Tokenize the card and create the subscription server-side
-  function submitPayment() {
-    if (!window._MEMBER_OPEN) return;
-    if (window._PAYMENT_PROVIDER === 'stripe') { startStripeCheckout(); return; }
-    if (_checkoutInProgress || !_payjpInstance || !_payjpCardElement) return;
-    var errEl = document.getElementById('payjp-card-error');
-    var payBtn = document.getElementById('paywall-pay-btn');
-    _checkoutInProgress = true;
-    if (payBtn) { payBtn.disabled = true; payBtn.textContent = '処理中...'; }
-    if (errEl) errEl.textContent = '';
-
-    function resetBtn() {
-      _checkoutInProgress = false;
-      if (payBtn) { payBtn.disabled = false; payBtn.textContent = '登録して支払う'; }
-    }
-
-    _payjpInstance.createToken(_payjpCardElement).then(function(result) {
-      if (result.error) {
-        if (errEl) errEl.textContent = result.error.message || 'カード情報を確認してください';
-        resetBtn();
-        return;
-      }
-      var sb = window._supabaseClient;
-      sb.auth.getSession().then(function(res) {
-        if (!res.data || !res.data.session) { showToast('セッションエラー', true); resetBtn(); return; }
-        var token = res.data.session.access_token;
-        fetch(window._SUPABASE_URL + '/functions/v1/payjp-subscribe', {
-          method: 'POST',
-          headers: {
-            'Authorization': 'Bearer ' + token,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ card_token: result.id, plan: _selectedPlan })
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          if (data.success) {
-            if (typeof window.gtag === 'function') {
-              window.gtag('event', 'subscription_checkout_success', { method: 'payjp_inline' });
-            }
-            hidePaywallModal();
-            showPlanStep();
-            checkSubscription().then(function() {
-              showToast('🌱 サブスクリプションを開始しました！実生を無制限に投稿できます');
-              if (typeof refreshSeedlingPreview === 'function') refreshSeedlingPreview();
-            });
-            resetBtn();
-          } else {
-            if (errEl) errEl.textContent = data.error || '決済に失敗しました';
-            resetBtn();
-          }
-        })
-        .catch(function(err) {
-          if (errEl) errEl.textContent = 'エラー: ' + err.message;
-          resetBtn();
-        });
-      });
-    });
-  }
-
-  // Cancel subscription (stops renewal; access lasts until the period end)
-  psExport('cancelSubscription', cancelSubscription);
-  function cancelSubscription() {
-    var sb = window._supabaseClient;
-    if (!sb || !window._currentUser) return;
-    if (window._PAYMENT_PROVIDER === 'stripe' && window._subscriptionPlan !== 'granted') {
-      // Stripe: the hosted customer portal handles cancellation, card updates and invoices
-      sb.auth.getSession().then(function(res) {
-        if (!res.data || !res.data.session) return;
-        return fetch(window._SUPABASE_URL + '/functions/v1/create-portal', {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + res.data.session.access_token, 'Content-Type': 'application/json' },
-          body: '{}'
-        }).then(function(r) { return r.json(); }).then(function(data) {
-          if (data && data.url) { window.location.href = data.url; return; }
-          showToast('管理ページを開けませんでした: ' + ((data && data.error) || 'Unknown'), true);
-        });
-      }).catch(function(err) { showToast('エラー: ' + err.message, true); });
-      return;
-    }
-    var endDate = window._subscriptionEnd ? new Date(window._subscriptionEnd) : null;
-    var endStr = endDate ? (endDate.getFullYear() + '/' + (endDate.getMonth() + 1) + '/' + endDate.getDate()) : '期間終了日';
-    if (!window.confirm('サブスクリプションを解約しますか？\n' + endStr + ' までは引き続きご利用いただけます。以降の更新・請求は停止されます。')) {
-      return;
-    }
-    sb.auth.getSession().then(function(res) {
-      if (!res.data || !res.data.session) return;
-      var token = res.data.session.access_token;
-      fetch(window._SUPABASE_URL + '/functions/v1/payjp-cancel', {
-        method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + token,
-          'Content-Type': 'application/json'
-        },
-        body: '{}'
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (data.success) {
-          showToast('解約を受け付けました。期間終了までご利用いただけます');
-          checkSubscription().then(function() {
-            if (typeof renderProfileEditPage === 'function') renderProfileEditPage();
-          });
-        } else {
-          showToast('解約エラー: ' + (data.error || 'Unknown'), true);
-        }
-      })
-      .catch(function(err) { showToast('エラー: ' + err.message, true); });
-    });
-  }
-
-  // Card form buttons
-  (function() {
-    var payBtn = document.getElementById('paywall-pay-btn');
-    var backBtn = document.getElementById('paywall-back-btn');
-    if (payBtn) payBtn.addEventListener('click', submitPayment);
-    if (backBtn) backBtn.addEventListener('click', showPlanStep);
-  })();
-
-  // Show paywall modal with focus trap and keyboard support
-  var _paywallPreviousFocus = null;
-  psExport('showPaywallModal', showPaywallModal);
-  // the list of people who asked to hear when membership opens (BOARD 10-07b T86)
-  var _paywallSource = '';
-  var _memberNotifyOn = null;
-  function refreshMemberNotifyUI() {
-    var btn = document.getElementById('paywall-notify-btn'), on = document.getElementById('paywall-notify-on');
-    if (!btn || !on) return;
-    var logged = !!window._currentUser;
-    var show = function(isOn) { _memberNotifyOn = isOn; btn.classList.toggle('d-none', !logged || isOn); on.classList.toggle('d-none', !logged || !isOn); };
-    if (!logged || !supabase) { show(false); return; }
-    supabase.from('member_interest').select('user_id').eq('user_id', window._currentUser.id).maybeSingle().then(function(r) { show(!!(r && r.data)); }, function() { show(false); });
-  }
-  function joinMemberNotify(source) {
-    if (!supabase || !window._currentUser) return;
-    supabase.rpc('set_member_interest', { p_source: source }).then(function(r) {
-      if (r.error || !r.data || !r.data.ok) { showToast('登録できませんでした。時間をおいてお試しください', true); return; }
-      if (typeof gtag === 'function') gtag('event', 'member_notify', { source: source });
-      showToast('受付開始のお知らせを登録しました');
-      refreshMemberNotifyUI();
-    });
-  }
-  window.joinMemberNotify = joinMemberNotify;
-  function showPaywallModal(source) {
-    if (window._MEMBER_PAUSED) return;   // nothing is on sale
-    var modal = document.getElementById('paywall-modal');
-    if (!modal) return;
-    _paywallSource = source || 'unknown';
-    refreshMemberNotifyUI();
-    _paywallPreviousFocus = document.activeElement;
-    // Always start from the plan selection step
-    if (typeof window.resetPaywallSteps === 'function') window.resetPaywallSteps();
-    // Sign-up closed: one notice in place of the plans, the card form and the payment note
-    var closed = !window._MEMBER_OPEN;
-    ['paywall-plan-select', 'paywall-card-section'].forEach(function(id) { var el = document.getElementById(id); if (el && closed) el.classList.add('d-none'); });
-    var note = modal.querySelector('.paywall-modal__note');
-    if (note) note.classList.toggle('d-none', closed);
-    var notice = document.getElementById('paywall-closed');
-    if (notice) {
-      notice.classList.toggle('d-none', !closed);
-      var loginBtn = document.getElementById('paywall-closed-login');
-      if (loginBtn) loginBtn.classList.toggle('d-none', !!window._currentUser);
-      var done = document.getElementById('paywall-closed-done');
-      if (done) done.classList.toggle('d-none', !window._currentUser);
-    }
-    if (closed && typeof gtag === 'function') gtag('event', 'member_interest', { source: source || 'unknown' });
-    modal.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
-    if (typeof gtag === 'function') gtag('event', 'paywall_view', { source: source || 'unknown' });
-    // Focus the close button for keyboard users
-    var closeBtn = document.getElementById('paywall-close-btn');
-    if (closeBtn) setTimeout(function() { closeBtn.focus(); }, 50);
-  }
-  psExport('hidePaywallModal', hidePaywallModal);
-  function hidePaywallModal() {
-    var modal = document.getElementById('paywall-modal');
-    if (!modal) return;
-    modal.style.display = 'none';
-    document.body.style.overflow = '';
-    // Restore focus to the element that opened the modal
-    if (_paywallPreviousFocus && _paywallPreviousFocus.focus) {
-      _paywallPreviousFocus.focus();
-      _paywallPreviousFocus = null;
-    }
-  }
-
-  // Paywall modal: backdrop click, close button, plan buttons (replacing inline onclick)
-  (function() {
-    var backdrop = document.getElementById('paywall-backdrop');
-    var closeBtn = document.getElementById('paywall-close-btn');
-    var planMonthly = document.getElementById('plan-monthly');
-    var planAnnual = document.getElementById('plan-annual');
-    if (backdrop) backdrop.addEventListener('click', hidePaywallModal);
-    if (closeBtn) closeBtn.addEventListener('click', hidePaywallModal);
-    if (planMonthly) planMonthly.addEventListener('click', function() { startCheckout('monthly'); });
-    if (planAnnual) planAnnual.addEventListener('click', function() { startCheckout('annual'); });
-    var closedLogin = document.getElementById('paywall-closed-login');
-    // logged out: remember the wish, log in, and put the name on the list once the session is back (T86)
-    if (closedLogin) closedLogin.addEventListener('click', function() {
-      try { sessionStorage.setItem('member_notify_intent', _paywallSource || 'unknown'); } catch (e) {}
-      hidePaywallModal(); startGoogleLogin(window.location.pathname, 'member_interest');
-    });
-    var notifyBtn = document.getElementById('paywall-notify-btn');
-    if (notifyBtn) notifyBtn.addEventListener('click', function() { joinMemberNotify(_paywallSource || 'unknown'); });
-    var notifyCancel = document.getElementById('paywall-notify-cancel');
-    if (notifyCancel) notifyCancel.addEventListener('click', function(e) {
-      e.preventDefault();
-      if (!supabase || !window._currentUser) return;
-      supabase.from('member_interest').delete().eq('user_id', window._currentUser.id).then(function(r) {
-        if (r.error) { showToast('取り消せませんでした。時間をおいてお試しください', true); return; }
-        showToast('お知らせの登録を取り消しました');
-        if (typeof gtag === 'function') gtag('event', 'member_notify_cancel', { source: 'paywall' });
-        refreshMemberNotifyUI();
-      });
-    });
-  })();
+  ['showPaywallModal', 'hidePaywallModal', 'startCheckout', 'cancelSubscription', 'joinMemberNotify', 'resetPaywallSteps'].forEach(function(n) {
+    psExport(n, memberCall(n));
+  });
+  // on: loaded on every page, so a return from Stripe Checkout (?subscription=…) and the plan buttons work as before
+  if (!window._MEMBER_PAUSED) loadMembership().catch(function() {});
 
   // Delegated click handler for dynamically rendered paywall CTA buttons
   document.addEventListener('click', function(e) {
@@ -2690,34 +2341,6 @@ if (false) {
         var tab = document.querySelector('#genus-tabs-' + slug + ' [data-tab="seedlings"]');
         if (tab) tab.click();
       }, 100);
-    }
-  });
-
-  // Escape key closes paywall modal; focus trap keeps Tab inside
-  document.addEventListener('keydown', function(e) {
-    var modal = document.getElementById('paywall-modal');
-    if (!modal || modal.style.display !== 'flex') return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      hidePaywallModal();
-      return;
-    }
-    // Focus trap: Tab/Shift+Tab stays within modal content
-    if (e.key === 'Tab') {
-      var content = modal.querySelector('.paywall-modal__content');
-      if (!content) return;
-      var focusable = Array.prototype.filter.call(
-        content.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
-        function(el) { return el.offsetParent !== null && !el.disabled; }
-      );
-      if (focusable.length === 0) return;
-      var first = focusable[0];
-      var last = focusable[focusable.length - 1];
-      if (e.shiftKey) {
-        if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-      } else {
-        if (document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
     }
   });
 

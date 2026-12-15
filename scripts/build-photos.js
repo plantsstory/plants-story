@@ -29,6 +29,24 @@ function pickPhotos(images, publicNames) {
   return out;
 }
 
+// 12-15 (改善提案 2): the mother / father photos of public seedlings get copies too, so the round 60px photo on a
+// seedling page loads a 240px copy instead of the whole original (the enlarged view still opens the original).
+// They sit in the cross record (origins[]._type 'formula'), not in cultivar_images. Private ones (pv:) never.
+function parentPhotoPaths(seedlings, already) {
+  const seen = new Set(already || []), out = [];
+  for (const c of seedlings || []) {
+    for (const o of (c && Array.isArray(c.origins) ? c.origins : [])) {
+      const f = o && o._type === 'formula' && o.formula;
+      if (!f) continue;
+      for (const p of [f.motherPhoto, f.fatherPhoto]) {
+        if (!p || typeof p !== 'string' || /^pv:/.test(p) || seen.has(p)) continue;
+        seen.add(p); out.push(p);
+      }
+    }
+  }
+  return out;
+}
+
 const ALL_SIZES = P.SIZES.concat(P.EXTRA_SIZES);
 const resizeOne = (buf, w, sharp) => sharp(buf).rotate().resize({ width: w, height: w * 2, fit: 'inside', withoutEnlargement: true })
   .webp({ quality: QUALITY }).toBuffer();
@@ -127,6 +145,11 @@ async function main() {
   const cultivars = await getAll('/rest/v1/cultivars?select=cultivar_name&is_private=eq.false&order=id');
   const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path&order=id');
   const paths = pickPhotos(images, new Set(cultivars.map(c => c.cultivar_name)));
+  let seedlings = [];
+  try { seedlings = await getAll('/rest/v1/cultivars?select=origins&is_private=eq.false&type=eq.seedling&order=id'); } catch (e) { console.log('parent photos skipped (' + e.message + ')'); }
+  const parents = parentPhotoPaths(seedlings, paths);
+  paths.push(...parents);
+  console.log('parent photos of public seedlings: ' + parents.length);
   fs.rmSync(P.DIR, { recursive: true, force: true });
   fs.mkdirSync(P.DIR, { recursive: true });
   const { manifest, counts, bytes } = await run(paths, {
@@ -144,7 +167,7 @@ async function main() {
   if (counts.overBudget) console.log('::warning::' + counts.overBudget + ' photos are over the Pages budget and stay on Supabase');
 }
 
-module.exports = { pickPhotos, run, copiesFor, writeManifest, manifestScript, stampIndex, versionOf };
+module.exports = { pickPhotos, parentPhotoPaths, run, copiesFor, writeManifest, manifestScript, stampIndex, versionOf };
 if (require.main === module) main().catch(e => {
   try { writeManifest({}); } catch (_) {}
   console.log('photo copies not made (' + e.message + '); the app loads photos from Supabase');
