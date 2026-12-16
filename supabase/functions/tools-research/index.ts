@@ -50,9 +50,9 @@ function items(data: any): any[] {
 }
 
 // The Rakuten app is registered to one website, and the site moved (plantsstory.com → aroidorigins.com, 10-30).
-// Until the registration is changed Rakuten accepts the old address, afterwards the new one: on a refusal over the
-// referrer the other one is tried, so the owner can change the registration at any time without this breaking.
-const REFERRERS = [Deno.env.get("RAKUTEN_REFERRER") || "https://plantsstory.com/", "https://aroidorigins.com/", "https://plantsstory.com/"].filter((v, i, a) => a.indexOf(v) === i);
+// 12-16: the site's own address goes first; the old one is tried only when Rakuten refuses the referrer (the app's
+// registration still on the old site). Once the registration names aroidorigins.com, the old address is never sent.
+const REFERRERS = [Deno.env.get("RAKUTEN_REFERRER") || "https://aroidorigins.com/", "https://aroidorigins.com/", "https://plantsstory.com/"].filter((v, i, a) => a.indexOf(v) === i);
 let REFERRER = REFERRERS[0];
 async function rakuten(params: Record<string, string>) {
   const appId = Deno.env.get("RAKUTEN_APP_ID"), accessKey = Deno.env.get("RAKUTEN_ACCESS_KEY");

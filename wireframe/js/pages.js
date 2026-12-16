@@ -306,7 +306,9 @@
         box.innerHTML = rows.map(function(r) {
           var src = window.galleryImg ? window.galleryImg(r.storage_path, 240) : '';
           var key = (typeof cultivarData !== 'undefined' && !cultivarData[r.cultivar_name] && cultivarData[r.cultivar_name + ' [Seedling]']) ? r.cultivar_name + ' [Seedling]' : r.cultivar_name;
-          return '<a href="#" data-nav="cultivar" data-key="' + escHtml(key) + '" title="' + escHtml(r.cultivar_name) + '"><img src="' + escHtml(src) + '" alt="' + escHtml(r.cultivar_name) + '" loading="lazy" decoding="async"></a>';
+          // 12-16: its real address, so Ctrl/⌘-click and a long press open the plant in a new tab
+          var href = (typeof window.entryPathOf === 'function') ? _basePath + window.entryPathOf(key) + '/' : '#';
+          return '<a href="' + escHtml(href) + '" data-nav="cultivar" data-key="' + escHtml(key) + '" title="' + escHtml(r.cultivar_name) + '"><img src="' + escHtml(src) + '" alt="' + escHtml(r.cultivar_name) + '" loading="lazy" decoding="async"></a>';
         }).join('');
         sec.hidden = false;
       });

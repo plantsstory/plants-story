@@ -5,6 +5,12 @@
    related-entries block on the detail page.
    Reads the in-memory cultivar store built by app-core.js.
    ============================================================ */
+// 12-16: a plant page's real address for a link (Ctrl/⌘-click and a long press open it in a new tab; a plain tap
+// still moves inside the page through the data-nav handler)
+function aoEntryHref(name) {
+  var b = (typeof _basePath === 'string') ? _basePath : '/';
+  return (typeof window.entryPathOf === 'function') ? b + window.entryPathOf(name) + '/' : '#';
+}
 (function () {
   'use strict';
 
@@ -4304,7 +4310,7 @@
     if (near.length) {
       html += '<div class="cstep-near"><p class="cstep-near__q">似た名前がもうあります。打ち間違いではありませんか？</p><ul>' + near.map(function (n) {
         var nm = n.replace(' [Seedling]', '');
-        return '<li>' + sciHtml(nm) + ' <a href="#" data-nav="cultivar" data-key="' + esc(n) + '">この名前のページを見る</a></li>';
+        return '<li>' + sciHtml(nm) + ' <a href="' + esc(aoEntryHref(n)) + '" data-nav="cultivar" data-key="' + esc(n) + '">この名前のページを見る</a></li>';
       }).join('') + '</ul><p class="cstep-note">同じ植物なら、そのページから写真や記録を足せます。別の植物なら、このまま記録して大丈夫です。<a href="#" class="cstep-fix" data-goto="1">名前を直す</a></p></div>';
     }
     // the scientific-name check's note, said once more before recording (item 2, 11-27)
@@ -5052,7 +5058,14 @@
     }
     if (typeof zoom.showModal !== 'function') return;
     var it = im.closest('.gallery__item'), path = it && it.getAttribute('data-storage-path');
-    zoom.querySelector('img').src = path && window.galleryImg ? window.galleryImg(path, 1600) : im.getAttribute('src');
+    // 12-16: the close button in the page's language, and the photo named for a screen reader (its plant)
+    var en = window.currentLang === 'en', btn = zoom.querySelector('button');
+    btn.textContent = en ? 'Close' : '閉じる'; btn.setAttribute('aria-label', btn.textContent);
+    var h1 = document.querySelector('#page-cultivar h1');
+    var plant = (im.getAttribute('alt') || (it && it.getAttribute('data-for')) || (h1 ? h1.textContent : '') || '').replace(' [Seedling]', '').trim();
+    var zi = zoom.querySelector('img');
+    zi.setAttribute('alt', plant ? (en ? 'Photo of ' + plant + ', full size' : plant + ' の写真（拡大）') : (en ? 'Photo, full size' : '写真（拡大）'));
+    zi.src = path && window.galleryImg ? window.galleryImg(path, 1600) : im.getAttribute('src');
     zoom.showModal();
   });
   layout();
@@ -5278,7 +5291,7 @@
     var b = box(field);
     b.innerHTML = '<p class="nb-hits__q">登録済みの名前</p><ul>' + hs.map(function (n) {
       var short = n.replace(/^\S+\s+/, '').replace(' [Seedling]', '');
-      return '<li><a href="#" data-nav="cultivar" data-key="' + esc(n) + '"><span><i>' + esc(short) + '</i> <span class="nb-hits__kind">' + esc(KIND[String((data()[n] || {})._type || '').toLowerCase()] || '') + '</span></span><span class="nb-hits__go">写真や記録を足す →</span></a></li>';
+      return '<li><a href="' + esc(aoEntryHref(n)) + '" data-nav="cultivar" data-key="' + esc(n) + '"><span><i>' + esc(short) + '</i> <span class="nb-hits__kind">' + esc(KIND[String((data()[n] || {})._type || '').toLowerCase()] || '') + '</span></span><span class="nb-hits__go">写真や記録を足す →</span></a></li>';
     }).join('') + '</ul><p class="nb-hits__note">同じ植物なら、新しく登録せずに、そのページから写真や記録を足せます。</p>';
     b.hidden = false;
   }

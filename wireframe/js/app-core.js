@@ -1893,7 +1893,7 @@ if (false) {
     if (container) {
       var html = '';
       window._generaData.forEach(function(g) {
-        html += '<a href="#" data-nav="genus" data-genus="' + escHtml(g.slug) + '">' + escHtml(g.name) + '</a>';
+        html += '<a href="' + escHtml(_basePath + g.slug) + '/" data-nav="genus" data-genus="' + escHtml(g.slug) + '">' + escHtml(g.name) + '</a>';
       });
       container.innerHTML = html;
     }

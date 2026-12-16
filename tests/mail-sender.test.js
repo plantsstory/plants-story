@@ -1,6 +1,6 @@
-// 12-11: every function that sends mail sends from aroidorigins.com first and, while Resend refuses that domain
-// (not verified yet), once more from the old plantsstory.com address. The block is copied into each function (they
-// are deployed one by one from the dashboard), so this test keeps the copies identical and checks how it behaves.
+// 12-11: every function that sends mail sends from aroidorigins.com. 12-16: the fallback to the old plantsstory.com
+// address is gone (Resend verified aroidorigins.com on 12-13). The block is copied into each function (they are
+// deployed one by one from the dashboard), so this test keeps the copies identical and checks how it behaves.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -24,14 +24,13 @@ test('every mail-sending function has the same sender block, and no other sender
     assert.strictEqual(block(d), first, d + ': the block differs');
     assert.strictEqual((s.match(/api\.resend\.com/g) || []).length, 1, d + ': mail sent around sendMail');
     assert.doesNotMatch(s.replace(first, ''), /from:\s*"/, d + ': a fixed sender outside the block');
-    assert.doesNotMatch(s.replace(first, ''), /@plantsstory\.com/, d + ': an old-domain address outside the block');
+    assert.doesNotMatch(s, /@plantsstory\.com/, d + ': an old-domain address');
   }
 });
 
 function load(env) {
   const js = block(senders[0])
-    .replace('(resendKey: string, mail: Record<string, unknown>): Promise<Response>', '(resendKey, mail)')
-    .replace('(from: string)', '(from)');
+    .replace('(resendKey: string, mail: Record<string, unknown>): Promise<Response>', '(resendKey, mail)');
   const calls = [];
   const statuses = env.statuses.slice();
   const fetch = async (url, init) => {
@@ -51,12 +50,12 @@ test('sends from aroidorigins.com when it is accepted', async () => {
   assert.deepStrictEqual(calls, ['Aroid Origins <noreply@aroidorigins.com>']);
 });
 
-test('falls back to the old address while the new domain is refused', async () => {
+test('a refusal is not sent again from the old address', async () => {
   for (const refused of [403, 422]) {
     const { sendMail, calls } = load({ statuses: [refused, 200] });
     const r = await sendMail('k', { to: ['a@example.com'] });
-    assert.strictEqual(r.status, 200);
-    assert.deepStrictEqual(calls, ['Aroid Origins <noreply@aroidorigins.com>', 'Aroid Origins <noreply@plantsstory.com>']);
+    assert.strictEqual(r.status, refused);
+    assert.deepStrictEqual(calls, ['Aroid Origins <noreply@aroidorigins.com>']);
   }
 });
 
