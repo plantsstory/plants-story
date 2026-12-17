@@ -3480,7 +3480,7 @@ function aoEntryHref(name) {
     ['オリジナル個体', 'g-original'], ['流通名', 'g-trade-name'], ['斑入り', 'g-variegata'], ['ハイブリッド', 'g-hybrid'], ['交配種', 'g-hybrid'],
     ['クローン', 'g-clone'], ['実生', 'g-seedling'], ['学名', 'g-gakumei'], ['信頼度', 'g-trust'],
     ['ssp.', 'g-ssp-var'], ['var.', 'g-ssp-var'], ['aff.', 'g-aff'], ['cf.', 'g-cf'], ['sp.', 'g-sp'],
-    ['IPNI', 'g-databases'], ['POWO', 'g-databases'], ['GBIF', 'g-databases'], ['F1', 'g-f1'], ['F2', 'g-f1'], ['self', 'g-f1'], ['TC', 'g-tc']
+    ['IPNI', 'g-databases'], ['POWO', 'g-databases'], ['GBIF', 'g-databases'], ['F1', 'g-f1'], ['F2', 'g-f1'], ['sib', 'g-f1'], ['self', 'g-self'], ['TC', 'g-tc']
   ];
   function termRegex(term) {
     var e = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -4516,7 +4516,7 @@ function aoEntryHref(name) {
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
             head += '<div class="mypost-tools"><div class="chips">' + chip('all', 'すべて') + (noPhoto ? chip('nophoto', '写真なし') : '') + (seeds ? chip('seedling', '実生') : '') + (priv ? chip('private', '非公開') : '') + '</div>'
-              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="名前で絞り込む" aria-label="名前で絞り込む" autocomplete="off">'
+              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="名前で絞り込む" aria-label="名前で絞り込む" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
               + '<select class="form-input" id="mypost-sort" aria-label="並べ替え"><option value="new">新しい順</option><option value="name">名前順</option><option value="old-photo">写真が古い順</option></select></div></div>';
           }
           // the seedling allowance and the members' notice: only once the count gets near the free 20 (board 10: when it matters)
@@ -5201,8 +5201,8 @@ function aoEntryHref(name) {
       var qp = document.createElement('div');
       qp.className = 'quick-parents'; qp.id = 'quick-parents';
       qp.innerHTML = '<label class="form-label" for="qp-a">交配親（わかれば）</label>'
-        + '<div class="formula-box"><input type="text" class="form-input flex-1" id="qp-a" placeholder="母（種子親）" autocomplete="off" autocapitalize="off" spellcheck="false">'
-        + '<span class="formula-operator">&times;</span><input type="text" class="form-input flex-1" id="qp-b" placeholder="父（花粉親）" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'
+        + '<div class="formula-box"><input type="text" class="form-input flex-1" id="qp-a" placeholder="母（種子親）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
+        + '<span class="formula-operator">&times;</span><input type="text" class="form-input flex-1" id="qp-b" placeholder="父（花粉親）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'
         + '<p class="type-def">ラベルに「crystallinum × magnificum」のように親が書いてあれば、2 つとも入れてください。わからなければ空けたままで大丈夫です。</p>';
       back.insertAdjacentElement('afterend', qp);
     }

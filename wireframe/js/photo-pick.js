@@ -105,7 +105,7 @@
     dlg.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="photo-pick-title" tabindex="-1">' + L('どの株の写真ですか', 'Which plant is it?') + '</h3>'
       + '<button type="button" class="record-sheet__close" id="photo-pick-close" aria-label="' + L('閉じる', 'Close') + '">×</button></div>'
       + '<p class="photo-pick__lead">' + L('名前を選ぶと、写真を選ぶ画面が開きます。', 'Choose the name, then the photos.') + '</p>'
-      + '<input type="search" id="photo-pick-q" class="form-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + L('名前で探す（例: papil、Dark Mama）', 'Search a name (e.g. papil)') + '">'
+      + '<input type="search" id="photo-pick-q" class="form-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + L('名前で探す（例: papil、Dark Mama）', 'Search a name (e.g. papil)') + '">'
       + '<div id="photo-pick-list" class="photo-pick__list"></div>'
       + '<p class="photo-pick__new d-none" id="photo-pick-new">' + L('図鑑にない株は、', 'A plant not in the archive: ') + '<button type="button" id="photo-pick-register">' + L('新しい種・品種として登録', 'record it as a new name') + '</button>' + L('できます。写真もそこでつけられます。', ', with its photos.') + '</p>'
       + '<input type="file" id="photo-pick-input" accept="image/jpeg,image/png,image/webp" multiple class="d-none">';

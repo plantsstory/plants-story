@@ -71,7 +71,7 @@
       '<section class="cnamed__step">' + q(3, 'どの原種の株ですか', 'Which species is it?') +
       '<p class="named__help">' + esc(L('種小名を入れてください。図鑑にある原種が候補に出ます。', 'Type the species epithet. Species in the archive are offered as you type.')) + '</p>' +
       '<div class="cnamed__ep"><span class="cnamed__g" id="named-genus-t"></span>' +
-      '<input type="text" class="form-input" id="named-epithet" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="' + esc(L('例: papillilaminum', 'e.g. papillilaminum')) + '" aria-label="' + esc(L('種小名', 'Species epithet')) + '"></div>' +
+      '<input type="text" class="form-input" id="named-epithet" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="' + esc(L('例: papillilaminum', 'e.g. papillilaminum')) + '" aria-label="' + esc(L('種小名', 'Species epithet')) + '"></div>' +
       '<div class="named__sugg d-none" id="named-sugg" role="listbox"></div>' +
       '<div class="named__picked d-none" id="named-picked"></div></section>' +
 

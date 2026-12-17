@@ -76,7 +76,7 @@
           _detailEl.classList.toggle('d-none', !ask);
           if (_detailNote) _detailNote.classList.toggle('d-none', !ask);
           if (_rightsNote) _rightsNote.classList.toggle('d-none', e.target.value !== 'rights');
-          if (ask) { _detailEl.placeholder = ask.ph; _detailEl.focus(); }
+          if (ask) { _detailEl.placeholder = askPh(ask); _detailEl.focus(); }
         }
       });
 
@@ -96,7 +96,7 @@
         var reason = selected.value;
         var ask = DETAIL_ASK[reason];
         var reasonDetail = ask ? (_detailEl.value.trim() || null) : null;
-        if (ask && ask.required && !reasonDetail) { showToast(ask.need, true); _detailEl.focus(); return; }
+        if (ask && ask.required && !reasonDetail) { showToast(askNeed(ask), true); _detailEl.focus(); return; }
 
         var sbClient = window._supabaseClient;
         if (!sbClient) { showToast('データベース接続エラー', true); return; }
@@ -129,15 +129,22 @@
 
     // reasons that open the box: what it asks, and whether it may be left empty
     var DETAIL_ASK = {
-      wrong_info: { required: true, ph: 'どこが違いますか？（例: 交配式が逆。作出者の Instagram では A × B と書いています）。正しい情報や出典のリンクがあれば添えてください', need: 'どこが違うかを、ひとことでも書いてください' },
-      duplicate: { required: false, ph: 'どの名前と同じですか？（任意）', need: '' },
-      irrelevant: { required: false, ph: 'どこが違いますか？（任意）', need: '' },
-      copyright: { required: false, ph: 'もとの写真の場所（リンク）や、撮った人がわかれば書いてください（任意）', need: '' },
+      wrong_info: { required: true, ph: 'どこが違いますか？（例: 交配式が逆。作出者の Instagram では A × B と書いています）。正しい情報や出典のリンクがあれば添えてください', need: 'どこが違うかを、ひとことでも書いてください',
+        phEn: 'What is wrong? (e.g. The cross is the wrong way round. The breeder\'s Instagram says A × B.) Add the right information or a link to the source if you have one', needEn: 'Please say what is wrong, even in a few words' },
+      duplicate: { required: false, ph: 'どの名前と同じですか？（任意）', need: '', phEn: 'Which name is it the same as? (optional)', needEn: '' },
+      irrelevant: { required: false, ph: 'どこが違いますか？（任意）', need: '', phEn: 'What is wrong with it? (optional)', needEn: '' },
+      copyright: { required: false, ph: 'もとの写真の場所（リンク）や、撮った人がわかれば書いてください（任意）', need: '', phEn: 'Where the original photo is (a link), or who took it, if you know (optional)', needEn: '' },
       // 11-28: 名誉・プライバシー・著作権など. A formal 削除の申出 from the person or rights holder goes through お問い合わせ
-      rights: { required: true, ph: 'どの部分が、どの権利（名誉・プライバシー・著作権・肖像など）を侵害していますか？', need: 'どの部分が、どう侵害しているかを書いてください' },
-      impersonation: { required: false, ph: '本来の人やお店の名前、その方のページのリンクなど（任意）', need: '' },
-      other: { required: true, ph: '詳細を入力...', need: '詳細を入力してください' }
+      rights: { required: true, ph: 'どの部分が、どの権利（名誉・プライバシー・著作権・肖像など）を侵害していますか？', need: 'どの部分が、どう侵害しているかを書いてください',
+        phEn: 'Which part infringes which right (reputation, privacy, copyright, likeness, and so on)?', needEn: 'Please say which part infringes and how' },
+      impersonation: { required: false, ph: '本来の人やお店の名前、その方のページのリンクなど（任意）', need: '', phEn: 'The real person\'s or shop\'s name, a link to their page, and so on (optional)', needEn: '' },
+      other: { required: true, ph: '詳細を入力...', need: '詳細を入力してください', phEn: 'Add details...', needEn: 'Please add some details' }
     };
+    // 12-17: the box's hint and the "please write" message follow the page's language (a textarea's placeholder is
+    // never swapped by js/ui-en.js)
+    function _askEn() { return typeof currentLang !== 'undefined' && currentLang === 'en'; }
+    function askPh(ask) { return _askEn() ? ask.phEn : ask.ph; }
+    function askNeed(ask) { return _askEn() ? ask.needEn : ask.need; }
     var _detailNote = null, _rightsNote = null;
 
     var cultivarReasons = [
