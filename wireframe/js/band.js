@@ -101,7 +101,7 @@
     function card(c, hidden) {
       return '<a class="nstrip__card" href="' + esc(c.href) + '" data-nav="cultivar" data-key="' + esc(c.key) + '"'
         + (hidden ? ' aria-hidden="true" tabindex="-1"' : '') + '>'
-        + '<span class="nstrip__img' + (c.src ? '' : ' nstrip__img--none') + '">' + (c.src ? '<img src="' + esc(c.src) + '" alt="" width="128" height="128" decoding="async">' : LEAF + wantedHtml) + '</span>'
+        + '<span class="nstrip__img' + (c.src ? '' : ' nstrip__img--none') + '">' + (c.src ? '<img src="' + esc(c.src) + '" alt="" width="128" height="160" decoding="async">' : LEAF + wantedHtml) + '</span>'
         + '<span class="nstrip__name">' + c.nameHtml + '</span>'
         + '<span class="nstrip__kind"><b data-i18n="strip_move_' + esc(c.move) + '">' + esc(c.moveWord) + '</b> ' + esc(c.kindWord) + '</span></a>';
     }

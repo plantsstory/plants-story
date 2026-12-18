@@ -2936,7 +2936,8 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 @media (hover: hover) { .nstrip:hover .nstrip__track { animation-play-state: paused; } }
 @keyframes nstrip-flow { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .nstrip__card { flex: none; width: 128px; margin-right: 10px; display: flex; flex-direction: column; color: inherit; text-decoration: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.nstrip__img { display: block; width: 128px; height: 128px; overflow: hidden; background: var(--color-paper-2); border: 1px solid var(--color-rule); }
+/* upright 4:5 like the list tiles (owner, 12-18 「帯もそろえて」) */
+.nstrip__img { display: block; width: 128px; height: 160px; overflow: hidden; background: var(--color-paper-2); border: 1px solid var(--color-rule); }
 .nstrip__img img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
 .nstrip__img--none { display: flex; align-items: center; justify-content: center; color: #B9B1A0; }
 /* 「写真募集中」 under the leaf: small and light, the leaf stays in the middle (12-02) */
