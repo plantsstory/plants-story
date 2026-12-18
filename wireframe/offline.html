@@ -23,7 +23,7 @@
     <p class="mark">AROID ORIGINS</p>
     <h1 id="t">電波がありません</h1>
     <p id="b1">電波が戻ったら、もう一度開いてください。</p>
-    <p id="b2">新しい投稿のフォームに入れた文字は、この端末に下書きとして残っています。写真は残らないので、選び直してください。記録を直している途中の内容は残りません。</p>
+    <p id="b2">新しい投稿のフォームに入れた文字と選んだ写真は、この端末に下書きとして残っています。電波が戻ってから投稿のフォームを開くと、続きから書けます。記録を直している途中の内容は残りません。</p>
     <button type="button" id="r" onclick="location.reload()">もう一度</button>
   </main>
   <script>
@@ -37,7 +37,7 @@
       document.title = 'No connection · Aroid Origins';
       document.getElementById('t').textContent = 'No connection';
       document.getElementById('b1').textContent = 'Please open the page again once you are back online.';
-      document.getElementById('b2').textContent = 'The text you typed in the new post form is kept on this device as a draft. Photos are not kept, so please choose them again. Changes to a record you were editing are not kept.';
+      document.getElementById('b2').textContent = 'The text you typed in the new post form and the photos you chose are kept on this device as a draft. Once you are back online, open the post form to carry on. Changes to a record you were editing are not kept.';
       document.getElementById('r').textContent = 'Try again';
     })();
   </script>

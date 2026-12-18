@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const people = require('./lib/people');
 const geo = require('./lib/geo');
+const LocalityPowo = require('./lib/locality-powo');
 const RecordGate = require('../wireframe/js/record-gate');
 const ToolGate = require('../wireframe/js/tool-gate');
 const EntryMeta = require('../wireframe/js/entry-meta');
@@ -645,16 +646,25 @@ async function main() {
   // ---- Locality pages (/locality/ and /locality/<slug>/) ----
   const localityUrl = SITE + '/locality/';
   const localities = geo.localityIndex(publicCultivars, c => RecordGate.state(c) === 'ok');
+  // 12-18: the section 「アンスリウムの原種が自生する国」 (POWO counts) is in the served page too, not only drawn by the
+  // app after it opens, so search engines and share previews read the counts and the source (scripts/lib/locality-powo.js)
+  const powo = LocalityPowo.load();
+  const localityByKey = new Map(localities.map(l => [l.key, l]));
   let lh = buildStub(template, {
-    title: '産地索引 — 国ごとのアンスリウム原種 | Aroid Origins',
-    description: '原種をタイプ産地と分布の国ごとにまとめた索引。' + localities.map(l => l.ja + ' ' + l.rows.length + '種').join('、') + '。',
+    title: '産地索引 — アンスリウムの原種が自生する国 | Aroid Origins',
+    description: LocalityPowo.summary(powo) + 'この図鑑に記録した原種も、タイプ産地と分布の国ごとにまとめています。',
     url: localityUrl,
     ogType: 'website',
     jsonLd: [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
       { '@type': 'ListItem', 'position': 1, 'name': 'Aroid Origins', 'item': SITE + '/' },
       { '@type': 'ListItem', 'position': 2, 'name': '産地索引', 'item': localityUrl } ] }]
   });
-  lh = lh.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="localities"><ul>' + localities.map(l => '<li><a href="' + localityUrl + encodeURIComponent(l.slug) + '/">' + escAttr(l.ja) + '</a></li>').join('') + '</ul></nav>');
+  lh = lh.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="localities"><ul>' + localities.map(l => '<li><a href="' + localityUrl + encodeURIComponent(l.slug) + '/">' + escAttr(l.ja) + '</a></li>').join('') + '</ul></nav>'
+    + '\n<article id="static-entry" class="container static-entry"><h1 class="detail-title">産地索引</h1>'
+    + '<p class="static-entry__text">この図鑑に記録した原種を、タイプ産地と分布の国ごとにまとめています。</p><ul>'
+    + localities.map(l => '<li><a href="' + localityUrl + encodeURIComponent(l.slug) + '/">' + escAttr(l.ja) + '</a> ' + l.rows.length + '種</li>').join('') + '</ul>'
+    + LocalityPowo.sectionHtml(powo, en => localityByKey.has(en) ? localityUrl + encodeURIComponent(localityByKey.get(en).slug) + '/' : '')
+    + '</article>');
   fs.mkdirSync(path.join(WIREFRAME, 'locality'), { recursive: true });
   fs.writeFileSync(path.join(WIREFRAME, 'locality', 'index.html'), lh, 'utf8');
   written++;

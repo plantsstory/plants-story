@@ -984,7 +984,7 @@ html[data-textsize="xlarge"] .masthead__title { font-size: clamp(3.4rem, 9vw, 6.
 /* ---------- Tools catalogue as a shop (owner, 2026-10-02): departments, image cards, store links ---------- */
 .shop-search { display: flex; gap: 8px; margin: var(--space-md) 0; }
 .shop-search .search-bar__input { flex: 1; min-width: 0; border: 1px solid var(--color-ink); border-radius: 2px; padding: 10px 12px; background: var(--color-paper); font-size: var(--font-size-md); }
-.shop-sort { border: 1px solid var(--color-rule-strong); border-radius: 2px; background: var(--color-paper); padding: 0 8px; font-size: var(--font-size-sm); color: var(--color-ink); }
+.shop-sort { border: 1px solid var(--color-rule-strong); border-radius: 2px; background: var(--color-paper); padding: 0 8px; font-size: 1rem; /* 16px: no zoom on iPhone (12-18) */ color: var(--color-ink); }
 .shop-layout { display: grid; gap: var(--space-lg); }
 @media (min-width: 900px) { .shop-layout { grid-template-columns: 220px minmax(0, 1fr); align-items: start; } .shop-depts { position: sticky; top: 80px; } }
 .shop-depts__title { font-size: var(--fs-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-mid); margin: 0 0 6px; }
@@ -1356,7 +1356,7 @@ h2.section-title, .legal-page h2, .section-heading, h2.text-lg.font-bold {
 .genus-hits:empty { display: none; }
 .genus-content .sort-bar .chips { display: none; }
 .sort-selects { display: flex; gap: var(--s2); flex-wrap: wrap; }
-.sort-select, .filter-select { min-height: var(--tap); padding: 0 32px 0 12px; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-sm); background: var(--color-paper-2); color: var(--color-ink); font-family: var(--font-primary); font-size: 0.9375rem; }
+.sort-select, .filter-select { min-height: var(--tap); padding: 0 32px 0 12px; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-sm); background: var(--color-paper-2); color: var(--color-ink); font-family: var(--font-primary); font-size: 1rem; } /* 12-18: 16px, so iPhone Safari does not zoom the page when it is tapped (it zooms below 16px) */
 .genus-add-link { display: inline-flex; align-items: center; min-height: var(--tap); font-size: 0.9375rem; font-weight: 500; color: var(--color-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; margin-left: auto; }
 .genus-content .sort-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-bottom: var(--s3); }
 .genus-content .sort-bar .search-bar { flex: 1 1 100%; max-width: none; }

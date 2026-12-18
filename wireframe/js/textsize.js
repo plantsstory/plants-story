@@ -128,3 +128,24 @@
   // a stylesheet already in the cache can finish before this listener; check once more after parsing
   document.addEventListener('DOMContentLoaded', function () { if (l.sheet) on(); });
 })();
+
+/* 12-18: 「本文へ移動」 (index.html, the first thing Tab reaches). The page sets <base href="/">, so the link's own
+   "#app-main" would open the top page from any other page; here it moves the focus to what the open page shows
+   instead (the stub's first screen, else the page on screen), without leaving the page. In this early file so it
+   works from the first paint. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('.skip-to-content') : null;
+    if (!a) return;
+    e.preventDefault();
+    var main = document.getElementById('app-main');
+    var t = document.getElementById('static-entry') || (main && main.querySelector('.page.active')) || main;
+    if (!t) return;
+    if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+    t.classList.add('skip-target');
+    try { t.focus({ preventScroll: true }); } catch (err) { t.focus(); }
+    var header = document.querySelector('.header');
+    var top = t.getBoundingClientRect().top + window.pageYOffset - (header ? header.offsetHeight : 0);
+    window.scrollTo(0, Math.max(0, top));
+  });
+})();

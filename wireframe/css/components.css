@@ -2200,6 +2200,8 @@ dialog.parent-photo-dialog .dialog-label {
 .skip-to-content:focus {
   left: 0;
 }
+/* 12-18: the part 「本文へ移動」 moves to takes the focus without a ring around the whole page */
+.skip-target:focus { outline: none; }
 
 /* ========================================
    TROPICAL SHADE THEME OVERRIDES
