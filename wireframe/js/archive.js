@@ -2481,6 +2481,40 @@ function aoEntryHref(name) {
     return Object.keys(map).map(function (k) { var g = map[k]; g.count = g.typeItems.length + g.rangeItems.length; return g; })
       .sort(function (a, b) { return b.count - a.count || a.key.localeCompare(b.key); });
   }
+  // 12-17: POWO counts by country (genus Anthurium, accepted species, location = the country; introduced records included),
+  // as in the Instagram post 「原種が多い国」. Counted 2026-12-15〜17; the total and the top three re-read 2026-12-17.
+  var POWO_TOTAL = 1460;
+  var POWO_BY_COUNTRY = [['Colombia', 'コロンビア', 458], ['Ecuador', 'エクアドル', 435], ['Panama', 'パナマ', 297], ['Peru', 'ペルー', 164],
+    ['Brazil', 'ブラジル', 159], ['Costa Rica', 'コスタリカ', 117], ['Venezuela', 'ベネズエラ', 92], ['Mexico', 'メキシコ', 62],
+    ['Bolivia', 'ボリビア', 45], ['Guatemala', 'グアテマラ', 34], ['Nicaragua', 'ニカラグア', 32], ['Honduras', 'ホンジュラス', 25],
+    ['Guyana', 'ガイアナ', 22], ['French Guiana', 'フランス領ギアナ', 16], ['Suriname', 'スリナム', 14], ['Belize', 'ベリーズ', 13],
+    ['Trinidad and Tobago', 'トリニダード・トバゴ', 10], ['Cuba', 'キューバ', 6], ['El Salvador', 'エルサルバドル', 5], ['Jamaica', 'ジャマイカ', 5],
+    ['Puerto Rico', 'プエルトリコ', 3], ['Paraguay', 'パラグアイ', 3], ['Dominican Republic', 'ドミニカ共和国', 2], ['Haiti', 'ハイチ', 1],
+    ['Argentina', 'アルゼンチン', 1], ['Chile', 'チリ', 0], ['Uruguay', 'ウルグアイ', 0]];
+  function powoCountriesHtml(groups) {
+    var en = lang() === 'en';
+    var has = {};
+    groups.forEach(function (g) { has[g.key] = true; });
+    var h = '<section class="locality-powo" aria-labelledby="locality-powo-title">'
+      + '<h2 class="section-title" id="locality-powo-title"><span>' + esc(T('locality_powo_title')) + '</span></h2>'
+      + '<p>' + T('locality_powo_lead') + '</p>'
+      + '<ol class="locality-powo__list">';
+    POWO_BY_COUNTRY.forEach(function (c) {
+      var rank = 1 + POWO_BY_COUNTRY.filter(function (x) { return x[2] > c[2]; }).length;
+      var name = esc(en ? c[0] : c[1]);
+      if (has[c[0]]) name = '<a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(c[0])) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(c[0])) + '">' + name + '</a>';
+      h += '<li><span class="locality-powo__rank">' + rank + '</span><span class="locality-powo__name">' + name + '</span><span class="locality-powo__n">' + esc(T('locality_powo_n').replace('{n}', c[2])) + '</span></li>';
+    });
+    h += '</ol>'
+      + '<p class="locality-powo__total">' + esc(T('locality_powo_total').replace('{n}', POWO_TOTAL.toLocaleString('en-US'))) + '</p>'
+      + '<h3>' + esc(T('locality_powo_read_title')) + '</h3>'
+      + '<p>' + T('locality_powo_read1') + '</p>'
+      + '<p>' + T('locality_powo_read2') + '</p>'
+      + '<p>' + T('locality_powo_read3') + '</p>'
+      + '<p class="locality-powo__src">' + T('locality_powo_source') + '</p>'
+      + '</section>';
+    return h;
+  }
   function renderLocalityPageInner() {
     var body = document.getElementById('locality-body');
     var title = document.getElementById('locality-title');
@@ -2499,7 +2533,7 @@ function aoEntryHref(name) {
         var meta = T('locality_count').replace('{n}', g.count).replace('{a}', g.typeItems.length).replace('{b}', g.rangeItems.length);
         html += '<li><a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(g.key)) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(g.key)) + '">' + esc(countryLabel(g.key)) + '</a><span class="num">' + esc(meta) + '</span></li>';
       });
-      body.innerHTML = html + '</ul></div></div>';
+      body.innerHTML = html + '</ul></div></div>' + powoCountriesHtml(groups);
       return;
     }
     var g = groups.filter(function (x) { return countrySlug(x.key) === slug; })[0];

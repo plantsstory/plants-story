@@ -1440,6 +1440,42 @@
     "jp": "この産地の記録はまだありません",
     "en": "No species recorded for this locality yet"
   },
+  "locality_powo_title": {
+    "jp": "アンスリウムの原種が自生する国",
+    "en": "Where Anthurium species grow wild"
+  },
+  "locality_powo_lead": {
+    "jp": "アンスリウムの原種が自生しているのは、アメリカ大陸だけです。上の一覧はこの図鑑に記録した原種ですが、ここでは <a href=\"https://powo.science.kew.org/\" target=\"_blank\" rel=\"noopener\">POWO（Plants of the World Online）</a> に載っているすべての原種を国ごとに数えました。POWO は、イギリスのキュー王立植物園がまとめている植物のデータベースです。属をアンスリウム、場所を国の名前にして検索し、出てきた原種の数を並べています。",
+    "en": "Anthurium species grow wild only in the Americas. The list above counts the species recorded in this book; here we count every species in <a href=\"https://powo.science.kew.org/\" target=\"_blank\" rel=\"noopener\">POWO (Plants of the World Online)</a>, the plant database of the Royal Botanic Gardens, Kew, country by country. We searched for the genus Anthurium with each country as the location and listed the number of species found."
+  },
+  "locality_powo_n": {
+    "jp": "{n}種",
+    "en": "{n}"
+  },
+  "locality_powo_total": {
+    "jp": "POWO に載っているアンスリウムの原種は、全部で {n}種です。",
+    "en": "POWO lists {n} Anthurium species in all."
+  },
+  "locality_powo_read_title": {
+    "jp": "数字の読み方",
+    "en": "How to read the numbers"
+  },
+  "locality_powo_read1": {
+    "jp": "1つの原種がいくつもの国に自生していれば、その国すべてで1種ずつ数えています。例えば <i>crystallinum</i> は、パナマでもコロンビアでも1種です。そのため、国ごとの数を足すと1,460種より多くなります。",
+    "en": "A species that grows wild in several countries is counted once in each of them. <i>A. crystallinum</i>, for example, counts in both Panama and Colombia. So the numbers add up to more than 1,460."
+  },
+  "locality_powo_read2": {
+    "jp": "国ごとの数には、人が持ち込んだ記録も入ります。例えばトリニダード・トバゴの <i>andraeanum</i> は、自生ではなく、持ち込まれたものとして載っています。一覧は中米・カリブ海・南米の27か国で、アメリカ合衆国やカリブ海の小さな島々は数えていません。",
+    "en": "The numbers also include plants that people brought in. <i>A. andraeanum</i> in Trinidad and Tobago, for example, is recorded as introduced, not native. The list covers 27 countries in Central America, the Caribbean and South America; the United States and the small Caribbean islands were not counted."
+  },
+  "locality_powo_read3": {
+    "jp": "アジア、アフリカ、オセアニア、ヨーロッパに自生する原種は、0種です。アジアで育てられている株も、元をたどればアメリカ大陸の原種です。アジアと太平洋の島で、人が持ち込んだ株が外で増えた（野生化した）記録は、インドネシアのスマトラ島の <i>plowmanii</i>（元はペルー、ボリビア、ブラジル、パラグアイに自生）と、ハワイの4種（<i>cuspidatum</i>、<i>schlechtendalii</i>、<i>pentaphyllum</i>、<i>scandens</i>）です。",
+    "en": "No species grows wild in Asia, Africa, Oceania or Europe. Plants grown in Asia also go back to species from the Americas. In Asia and the Pacific, plants brought in by people have run wild (naturalised) in two places: <i>A. plowmanii</i> on Sumatra in Indonesia (native to Peru, Bolivia, Brazil and Paraguay), and four species in Hawaii (<i>A. cuspidatum</i>, <i>A. schlechtendalii</i>, <i>A. pentaphyllum</i>, <i>A. scandens</i>)."
+  },
+  "locality_powo_source": {
+    "jp": "出典　POWO（Plants of the World Online）。2026年12月15〜17日に数え、総数と上位3か国は12月17日に読み直しました。POWO の記録が更新されると、数も変わります。",
+    "en": "Source: POWO (Plants of the World Online). Counted on 15–17 December 2026; the total and the top three were checked again on 17 December. The numbers change when POWO updates its records."
+  },
   "glossary_title": {
     "jp": "由来の用語集",
     "en": "Glossary"
