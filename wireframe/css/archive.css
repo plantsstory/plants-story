@@ -3628,3 +3628,41 @@ html.ao-new .pl-crumb [aria-current] { color: var(--color-ink); font-style: ital
 html.ao-new #page-plant .pl-owner { box-shadow: var(--ao-shadow-1), inset 4px 0 0 var(--color-primary); }
 /* ==== 見分け END ==== */
 
+/* ==== 役同士の話し合い (12-19 15:40): 番号をやめて言葉で区別、株ページは呼び名＋図鑑札 (デザイン役 round 3) ==== */
+html.ao-new .pl-part__n, html.ao-new .pl-jump__num { display: none; }
+html.ao-new #pl-parts, html.ao-new #pl-part-photo, html.ao-new #plants-section > .pl-part { display: none; }
+html.ao-new #pl-part-src { margin: var(--s3) 0 6px; font-size: var(--fs-label); font-weight: 600; color: var(--color-mid); letter-spacing: 0; }
+html.ao-new #pl-part-admin > .pl-part { font-size: var(--fs-small); color: var(--color-ink); font-weight: 700; }
+html.ao-new #page-cultivar #detail-actions > #detail-add-photo-btn { flex: 1 1 100%; white-space: nowrap; }
+html.ao-new #page-cultivar #detail-actions { flex-wrap: wrap; }
+html.ao-new #page-cultivar #detail-actions > #detail-add-record-btn, html.ao-new #page-cultivar #detail-actions > .detail-more { flex: 1 1 0; }
+@media (min-width: 720px) { html.ao-new #page-cultivar #detail-actions > #detail-add-photo-btn { flex: 1.4 1 0; } }
+html.ao-new #page-plant .pl-crumb { display: none; }
+html.ao-new #page-plant .pl-species {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: var(--ao-tap); margin-top: 6px; padding: 0 14px 0 8px;
+  background: var(--ao-surface); border-radius: 999px; box-shadow: 0 0 0 1px var(--ao-line);
+  color: var(--color-ink); font-size: var(--fs-small); font-weight: 600; text-decoration: none;
+}
+html.ao-new #page-plant .pl-species .pl-zukan { margin-right: 0; flex: 0 0 auto; }
+html.ao-new #page-plant .pl-species__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.ao-new #page-plant .pl-species > span[aria-hidden] { color: var(--color-mid); }
+html.ao-new #page-plant .pl-species:hover { background: var(--color-lighter); }
+html.ao-new #page-plant .pl-acts { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+html.ao-new #page-plant .pl-acts .btn.btn--secondary:not(.btn--primary) {
+  align-self: center; min-height: var(--ao-tap); padding: 0 12px; background: none; border: 0; border-radius: 0;
+  color: var(--color-primary-dark); font-size: var(--fs-small); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+html.ao-new #page-plant .pl-acts .btn.btn--secondary:not(.btn--primary):hover { background: none; color: var(--color-ink); }
+html.ao-new #plant-sheet .pl-vis { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; background: var(--color-lighter); border: 0; border-radius: var(--ao-r-md); }
+html.ao-new #plant-sheet .pl-vis > div:first-child { display: none; }
+html.ao-new #plant-sheet .pl-vis .pv-switch { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+html.ao-new #plant-sheet .pl-vis .pv-switch button { justify-content: center; min-height: var(--ao-tap); }
+html.ao-new #plant-sheet .pl-vis .seedling-bar__note { margin: 0; padding: 0 4px; font-size: var(--fs-label); line-height: 1.6; }
+html.ao-new #photo-sheet-plant { min-width: 0; margin: var(--s3) 0 0; padding: 0; border: 0; }
+html.ao-new #photo-sheet-plant > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font-weight: 700; }
+html.ao-new #photo-sheet-plant > legend + * { clear: both; }
+/* the 図鑑's empty rows (記録なし) hidden; a timeline photo also in the 図鑑 says so; the plant facts are the owner's record */
+html.ao-new #page-cultivar .pl-empty-row { display: none !important; }
+html.ao-new .pl-tl__ph .pl-tag--zukan { left: auto; right: 4px; background: var(--color-ink); }
+.pl-facts__who { margin-left: 6px; font-family: var(--font-primary); font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
+/* ==== 話し合い END ==== */
