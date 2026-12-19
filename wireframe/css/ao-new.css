@@ -1122,8 +1122,6 @@ html.ao-new .pl-card--app .pl-card__img.pl-ph--none::after { content: "写真な
 html[lang="en"].ao-new .pl-card--app .pl-card__img.pl-ph--none::after { content: "No photo"; content: "No photo" / ""; }
 
 /* 12-20 写真を消す（オーナー）: 図鑑の自分の写真の「この写真を消す」、株の写真の拡大の左上 */
-.gallery__mydel { display: block; text-align: center; font-size: var(--font-size-xs); color: var(--color-gray); margin-top: var(--space-xs); cursor: pointer; }
-.gallery__mydel:hover { color: var(--color-danger); }
 html.ao-new #page-cultivar .gallery__mydel { display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0 4px; font-size: var(--fs-label); color: var(--color-mid); }
 .photo-zoom button.pl-zoom__del { left: 12px; right: auto; }
 .photo-zoom button.pl-zoom__del[hidden] { display: none; }
