@@ -3042,3 +3042,8 @@ html:has(#page-plant.active) body { background: var(--color-paper-2); }
 .pl-page { padding-top: var(--s3); padding-bottom: var(--s5, 48px); }
 .ps-new { display: none; }
 .photo-sheet__hint-short { display: none; }
+
+/* 12-19 (owner: どんなページ移動でも見やすい位置から): while a modal sheet is open the page behind stays where it is,
+   so closing it does not leave the reader somewhere else. No scrollbar-gutter (it moved the sheet by 7.5px) */
+@media (max-width: 640px) { html:has(dialog:modal) { overflow: hidden; } }
+dialog:modal { overscroll-behavior: contain; }

@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219zu')
+var _translationsReady = fetch('i18n/translations.json?v=20261219zv')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1060,6 +1060,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
             perPhoto.dates.push(dv); perPhoto.notes.push(cI ? cI.value.trim() : '');
           });
           if (bad) { if (bad.el) bad.el.focus(); showToast(bad.msg, true); return; }
+          var plk = document.getElementById('pl-quick-link');
+          if (plk && plk.offsetParent !== null && plk.value.trim() && !photoLink(plk.value)) { showToast('関連リンクは https:// で始まるアドレスを入れてください', true); plk.focus(); return; }
         }
         var ownRow = document.getElementById('photo-sheet-own-row'), ownChk = document.getElementById('photo-sheet-own');
         if (ownRow && !ownRow.classList.contains('d-none') && ownChk && !ownChk.checked) { showToast('自分で撮った写真かどうか、確かめてください', true); return; }
@@ -1246,18 +1248,18 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         di.dataset.touched = '1';
         if (i >= 0) _sheetDates[i] = di.value;
         var dh = fg.querySelector('[data-ps="datehint"]');
-        if (dh) dh.textContent = di.value && di.value === di.dataset.exif ? '写真の記録の日付です' : di.value ? '手で入れた日付です' : '日付なし';
+        if (dh) dh.textContent = di.value && di.value === di.dataset.exif ? '写真に記録された日付です' : di.value ? '手で入れた日付です' : '日付なし';
       });
       var why = document.createElement('p'); why.id = 'photo-sheet-why'; why.className = 'photo-sheet__why'; why.setAttribute('aria-live', 'polite');
       acts.insertBefore(why, acts.firstChild);
       var ask = document.createElement('div'); ask.id = 'photo-sheet-ask'; ask.className = 'photo-sheet__ask'; ask.hidden = true; ask.setAttribute('role', 'group'); ask.setAttribute('aria-labelledby', 'photo-sheet-ask-t');
-      ask.innerHTML = '<p id="photo-sheet-ask-t">入力した内容と写真を消して閉じますか？</p><div class="photo-sheet__askrow"><button type="button" class="btn btn--secondary btn--sm" id="photo-sheet-ask-no">続ける</button><button type="button" class="btn btn--primary btn--sm" id="photo-sheet-ask-yes">閉じる</button></div>';
+      ask.innerHTML = '<p id="photo-sheet-ask-t">入力した内容と写真を消して閉じますか？</p><div class="photo-sheet__askrow"><button type="button" class="btn btn--primary btn--sm" id="photo-sheet-ask-no">続ける</button><button type="button" class="btn btn--secondary btn--sm" id="photo-sheet-ask-yes">閉じる</button></div>';
       acts.appendChild(ask);
       // the photos' own heading (the one form has the name above them)
       var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.textContent = '② 写真（' + REG_MAX + ' 枚まで）';
       var first = dlg.querySelector('.photo-sheet__hint-short') || plates;
       first.parentNode.insertBefore(sec, first);
-      document.getElementById('photo-sheet-ask-no').addEventListener('click', function() { showAsk(false); });
+      document.getElementById('photo-sheet-ask-no').addEventListener('click', function() { showAsk(false); var c0 = document.getElementById('photo-sheet-cancel'); if (c0) { try { c0.focus({ preventScroll: true }); } catch (e) { c0.focus(); } } });
       document.getElementById('photo-sheet-ask-yes').addEventListener('click', function() { var go = _askThen; showAsk(false); dlg.close(); if (go) go(); });
     }
     if (add) add.hidden = !on;
@@ -1330,7 +1332,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     syncDates();
     if (window.aoPlants && window.aoPlants.sheetPhotos) window.aoPlants.sheetPhotos();
     syncCompose();
-    var add = document.getElementById('photo-sheet-addbtn'); if (add) add.focus();
+    var nx = plates.children[i] || plates.children[i - 1];
+    var tgt = (nx && nx.querySelector('.photo-sheet__x')) || document.getElementById('photo-sheet-addbtn');
+    if (tgt) { try { tgt.focus({ preventScroll: true }); } catch (e) { tgt.focus(); } }
   }
   // the button waits for a name and a photo (and for the plants list: hold 'plants'), and says why
   function syncCompose() {
@@ -1340,6 +1344,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     dlg.classList.toggle('is-named', !!_sheetName);
     dlg.classList.toggle('no-photos', !_sheetFiles.length);
     var add = document.getElementById('photo-sheet-addbtn'); if (add) add.hidden = _sheetFiles.length >= REG_MAX;
+    var full = _sheetFiles.length >= REG_MAX, ah = document.getElementById('photo-sheet-addhint');
+    dlg.classList.toggle('is-full', full);
+    if (ah) ah.textContent = full ? '写真は ' + REG_MAX + ' 枚までです（いま ' + _sheetFiles.length + ' 枚）' : '写真は ' + REG_MAX + ' 枚まで。1 枚以上が必要です';
     // what is still missing, said once and kindly (Fable 12-19)
     var noName = !_sheetName, noPhoto = !_sheetFiles.length;
     var w = document.getElementById('photo-sheet-why');

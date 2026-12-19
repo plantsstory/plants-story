@@ -3961,7 +3961,8 @@ function aoEntryHref(name) {
     var k = a.getAttribute('data-appbar');
     if (k !== currentPage()) return;
     e.preventDefault(); e.stopPropagation();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
     if (k === 'genus') { var si = document.querySelector('.page.active input[type=search], .page.active .genus-search input'); if (si) setTimeout(function () { si.focus(); }, 300); }
   }, true);
   var more = $('appbar-more');
@@ -5046,6 +5047,8 @@ function aoEntryHref(name) {
     // nothing behind it in this visit: up to the parent
     var a = document.createElement('a'), sub = function (seg) { return new RegExp('/' + seg + '/.+').test(location.pathname); };
     a.href = '#'; a.style.display = 'none';
+    // a plant page opened from a link (LINE, Instagram): up to its name in the 図鑑, joined by ID (.pl-species)
+    if (cur === 'plant') { var sp = document.querySelector('#page-plant .pl-species'); if (sp) { sp.click(); return; } }
     if (cur === 'cultivar') {
       var ex = document.querySelector('#page-cultivar .related__exit a[data-genus]');
       a.setAttribute('data-nav', 'genus'); a.setAttribute('data-genus', ex ? ex.getAttribute('data-genus') : 'anthurium');

@@ -292,6 +292,12 @@
     var q = $('preg-q').value, box = $('preg-list'), html = '';
     _st.q = q;
     if (q !== _st.preQ) saveDraft(q);   // a plant page's own name (＋投稿 there) is not kept as typed
+    if (!window._dataFullyLoaded && Date.now() - (_st.t0 || 0) < 8000) {
+      box.innerHTML = foldQ(q) ? '<p class="photo-pick__none">' + L('図鑑を読み込んでいます…', 'Loading the archive…') + '</p>' : '';
+      $('preg-new').classList.add('d-none'); var nh0 = $('preg-new-h'); if (nh0) nh0.classList.add('d-none'); sayCount(-1);
+      clearTimeout(_st.dt); _st.dt = setTimeout(function () { if (_st && hostOpen() && _st.step === 's1') draw(); }, 400);
+      return;
+    }
     var fq = foldQ(q), latin = /[A-Za-z]/.test(stripGenusX(q));
     // owner 12-19 夜 3: the search lists 図鑑 names only (not each plant); a person's own plants of a name are chosen
     // after the name (「どの株に入れますか」, plants.js), and a name row says how many they have
@@ -564,11 +570,11 @@
       if ((b = t.closest('[data-preg-pick]'))) { var x = _st.rows[+b.getAttribute('data-preg-pick')]; if (x) setTarget({ name: x.accepted || x.name }); return; }
       if ((b = t.closest('[data-preg-yes]'))) { var y = _st.near[+b.getAttribute('data-preg-yes')]; if (y) setTarget({ name: y.accepted || y.name }); return; }
       if ((b = t.closest('[data-preg-gbif]'))) { var gx = _st.extra[+b.getAttribute('data-preg-gbif')]; if (gx) openNew(gx.gbif, { status: 'exact', name: gx.gbif }, 'species'); return; }
-      if ((b = t.closest('[data-preg-kind]'))) { _st.kind = b.getAttribute('data-preg-kind'); drawNew(); return; }
+      if ((b = t.closest('[data-preg-kind]'))) { _st.kind = b.getAttribute('data-preg-kind'); drawNew(); var kb = document.querySelector('#preg-s3 [data-preg-kind="' + _st.kind + '"]'); if (kb) kb.focus({ preventScroll: true }); return; }
       if ((b = t.closest('[data-preg-fix]'))) {
         var k = b.getAttribute('data-preg-fix'), d = shownAs(_st.fixed[k] || _st.newRaw, k);
         if (d.fix) _st.fixed[k] = d.fix.body;
-        drawNew(); return;
+        drawNew(); var pb = $('preg-photos'); if (pb) pb.focus({ preventScroll: true }); return;
       }
       if (t.closest('#preg-chip-change')) { unsetTarget(); return; }
       if (t.closest('#preg-abbr-ok')) { _st.abbrOk = foldQ($('preg-q').value); draw(); var nb2 = $('preg-new'); if (nb2 && !nb2.classList.contains('d-none')) nb2.focus(); return; }
@@ -675,7 +681,7 @@
     if (window.requireLogin && !window.requireLogin({ a: 'photo-pick', path: location.pathname })) return;
     var dlg = build();
     if (!dlg || !window.openPhotoSheet || !window.aoPhotoSheet) return;
-    _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: '', fixed: {}, seq: 0 };
+    _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: '', fixed: {}, seq: 0, t0: Date.now() };
     loadPlants(_st);
     // ＋投稿 on a plant page starts on that page's name (archive.js oneEntrance); otherwise the last name typed
     var pre = window._aoRegPrefill; window._aoRegPrefill = null;

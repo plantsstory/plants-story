@@ -386,6 +386,11 @@ function showToast(msg, isError, opts) {
     container.setAttribute('aria-atomic', 'true');
     document.body.appendChild(container);
   }
+  var tHost = document.querySelector('dialog:modal') || document.body;
+  if (container.parentNode !== tHost) {
+    tHost.appendChild(container);
+    if (tHost !== document.body) tHost.addEventListener('close', function() { document.body.appendChild(container); }, { once: true });
+  }
   var toast = document.createElement('div');
   var actionable = !!(opts.action || opts.sticky);
   toast.className = 'toast-notification' + (isError ? ' toast-error' : '') + (actionable ? ' toast--actionable' : '');
@@ -1233,7 +1238,9 @@ function navigateTo(page, options, pushHistory) {
     history.replaceState(currentState, '');
 
     var routePath = buildPath(page, options);
-    history.pushState({ page: page, genus: options.genus, cultivar: options.cultivar, userId: options.userId, username: options.username, q: options.q, person: options.person, place: options.place, tool: options.tool, genre: options.genre, plantId: options.plantId }, '', routePath);
+    if (_aoHereKey) delete _aoLeft[_aoHereKey];
+    _aoHereKey = aoEntryKey();
+    history.pushState({ page: page, genus: options.genus, cultivar: options.cultivar, userId: options.userId, username: options.username, q: options.q, person: options.person, place: options.place, tool: options.tool, genre: options.genre, plantId: options.plantId, _k: _aoHereKey }, '', routePath);
     // Send GA4 page view for SPA navigation
     if (typeof gtag === 'function') {
       gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
@@ -1261,20 +1268,45 @@ if ('scrollRestoration' in history) {
 
 // Back with a sheet open (写真を追加, 記録を追加, ＋投稿, ログイン…) closes the sheet and stays on the page. It used to
 // change the page underneath while the sheet stayed on top (11-28). The step back is undone with one step forward.
+document.addEventListener('wheel', function (e) {
+  var d = e.target && e.target.nodeName === 'DIALOG' && e.target.matches(':modal') ? e.target : null;
+  if (!d) return;
+  var r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.preventDefault();
+}, { passive: false });
 var _aoUndoBack = false;
+// where each history entry was when it was left by Back/Forward (an entry left by a link keeps it in its own state)
+var _aoLeft = {}, _aoHereKey = null, _aoEntrySeq = 0;
+function aoEntryKey() { return 'e' + Date.now().toString(36) + '-' + (++_aoEntrySeq); }
 function aoCloseSheetOnBack() {
   var open = document.querySelector('dialog[open]');
+  // P3: the menu is closed by Back the same way (it used to stay open over the page that came back)
+  var menu = document.getElementById('mobileNav');
+  if (!open && menu && menu.classList.contains('open')) {
+    _aoUndoBack = true;
+    setTimeout(function() { _aoUndoBack = false; }, 1500);
+    history.forward();
+    var hb = document.getElementById('hamburger');
+    if (hb) hb.click(); else menu.classList.remove('open');
+    return true;
+  }
   if (!open) return false;
   _aoUndoBack = true;
   setTimeout(function() { _aoUndoBack = false; }, 1500);
   history.forward();
+  open._aoTop = open.scrollTop;   // 「続ける」 opens it at the same place (the field being written stays in view)
   if (open.id === 'record-sheet' && typeof window.closeRecordSheet === 'function') window.closeRecordSheet();
   else open.close();
   // the new-plant form (plants.js) goes back to its photos the same way
   var again = open.id === 'photo-sheet' ? window.aoReopenPhotoSheet : open.id === 'record-sheet' ? window.aoReopenRecordSheet : open.id === 'plant-sheet' ? window.aoReopenPlantSheet : null;
   if (typeof again === 'function' && typeof showToast === 'function') {
-    var closedText = open.id === 'plant-sheet' && window.aoPlantSheetClosedText ? window.aoPlantSheetClosedText() : open.id === 'photo-sheet' ? '写真の追加を閉じました' : '記録の追加を閉じました';
-    showToast(closedText, false, { action: { label: '続ける', fn: again } });
+    var closedText = open.id === 'plant-sheet' && window.aoPlantSheetClosedText ? window.aoPlantSheetClosedText()
+      : open.id === 'photo-sheet' ? (window.aoPhotoSheet && window.aoPhotoSheet.composing && window.aoPhotoSheet.composing() ? '自分の株の記録を閉じました' : '写真の追加を閉じました')
+      : '記録の追加を閉じました';
+    // one such note at a time: two 「続ける」 on top of each other opened the wrong sheet
+    document.querySelectorAll('#toast-container .toast--sheet').forEach(function(t) { t.remove(); });
+    var tn = showToast(closedText, false, { action: { label: '続ける', fn: again } });
+    if (tn && tn.classList) tn.classList.add('toast--sheet');
   }
   if (typeof gtag === 'function') gtag('event', 'sheet_closed_by_back', { sheet: open.id });
   return true;
@@ -1285,6 +1317,8 @@ window.addEventListener('popstate', function(e) {
   if (_aoUndoBack) { _aoUndoBack = false; return; }
   if (aoCloseSheetOnBack()) return;
   var state = e.state || parseRoute();
+  if (_aoHereKey) _aoLeft[_aoHereKey] = { y: window.scrollY, key: window._lastNavKey || null, anchor: aoScrollAnchor() };
+  _aoHereKey = (e.state && e.state._k) || null;
   // a step of the posting form going back or forward is the same page: the form keeps what was typed and the
   // photos (archive.js shows the step). Going through navigateTo would empty it (owner, 11-27)
   if (state.page === 'contribute' && state.cstep && _currentPageId === 'contribute') return;
@@ -1297,7 +1331,10 @@ window.addEventListener('popstate', function(e) {
   }
   if (window.aoCountView) window.aoCountView();
   // Restore scroll position if saved
-  if (state._scrollY !== undefined) restoreScroll(state._scrollY, state._navKey, state._anchor);
+  var left = state._k ? _aoLeft[state._k] : null;
+  if (left) restoreScroll(left.y, left.key, left.anchor);
+  else if (state._scrollY !== undefined) restoreScroll(state._scrollY, state._navKey, state._anchor);
+  else { _aoRestoreSeq++; window.scrollTo(0, 0); }
   _isPopstate = false;
 });
 
@@ -1313,16 +1350,24 @@ function aoScrollAnchor() {
     if (!page) return null;
     var head = document.querySelector('.site-header, header');
     var top = Math.min(window.innerHeight * 0.4, Math.max(90, head ? head.getBoundingClientRect().bottom + 24 : 90));
-    var el = document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(top));
-    for (; el && el !== page && page.contains(el); el = el.parentElement) {
-      for (var i = 0; i < AO_ANCHOR_ATTRS.length; i++) {
-        var a = AO_ANCHOR_ATTRS[i], v = el.getAttribute(a);
-        if (!v || (a === 'id' && /^(page-|static-entry$)/.test(v))) continue;
-        var sel = '[' + a + '="' + (window.CSS && CSS.escape ? CSS.escape(v) : v.replace(/"/g, '\\"')) + '"]';
-        if (page.querySelectorAll(sel).length !== 1) continue;
-        return { sel: sel, off: Math.round(el.getBoundingClientRect().top) };
+    var XS = [0.5, 0.25, 0.75], best = null;
+    for (var k = 0; k < XS.length; k++) {
+      var el = document.elementFromPoint(Math.round(window.innerWidth * XS[k]), Math.round(top));
+      for (var q = el; q && q !== page; q = q.parentElement) { var ps = getComputedStyle(q).position; if (ps === 'sticky' || ps === 'fixed') { el = null; break; } }
+      walk: for (; el && el !== page && page.contains(el); el = el.parentElement) {
+        for (var i = 0; i < AO_ANCHOR_ATTRS.length; i++) {
+          var a = AO_ANCHOR_ATTRS[i], v = el.getAttribute(a);
+          if (!v || (a === 'id' && /^(page-|static-entry$)/.test(v))) continue;
+          var sel = '[' + a + '="' + (window.CSS && CSS.escape ? CSS.escape(v) : v.replace(/"/g, '\\"')) + '"]';
+          if (page.querySelectorAll(sel).length !== 1) continue;
+          var r = el.getBoundingClientRect(), hit = { sel: sel, off: Math.round(r.top) };
+          if (r.height <= window.innerHeight * 1.5) return hit;   // a card, a row, a small part
+          if (!best) best = hit;                                  // a whole section: only if nothing smaller is found
+          break walk;
+        }
       }
     }
+    return best;
   } catch (e) { /* fall back to the number */ }
   return null;
 }
@@ -1374,7 +1419,8 @@ function handleInitialRoute() {
     navigateTo(state.page, state, false);
   }
   // Record initial state so back button works from first navigation
-  history.replaceState({ page: state.page, genus: state.genus, cultivar: state.cultivar, userId: state.userId, q: state.q, person: state.person, place: state.place, tool: state.tool, genre: state.genre, plantId: state.plantId }, '', buildPath(state.page, state));
+  _aoHereKey = aoEntryKey();
+  history.replaceState({ page: state.page, genus: state.genus, cultivar: state.cultivar, userId: state.userId, q: state.q, person: state.person, place: state.place, tool: state.tool, genre: state.genre, plantId: state.plantId, _k: _aoHereKey }, '', buildPath(state.page, state));
 }
 // Wait for genera to load before routing (genera create the DOM targets)
 if (window._generaLoaded) {
@@ -2964,7 +3010,10 @@ if (false) {
         var dispKey = key.replace(' [Seedling]', '');
         if (dispKey !== key) cultivarData[dispKey] = entry;
       }
-      history.pushState({ page: 'cultivar', genus: genus.toLowerCase(), cultivar: genus + ' ' + displayName }, '', _basePath + entryPathOf(genus + ' ' + displayName) + '/');
+      var st0 = history.state || {}; st0._scrollY = window.scrollY; st0._anchor = aoScrollAnchor(); history.replaceState(st0, '');
+      if (_aoHereKey) delete _aoLeft[_aoHereKey];
+      _aoHereKey = aoEntryKey();
+      history.pushState({ page: 'cultivar', genus: genus.toLowerCase(), cultivar: genus + ' ' + displayName, _k: _aoHereKey }, '', _basePath + entryPathOf(genus + ' ' + displayName) + '/');
       navigateTo('cultivar', { genus: genus.toLowerCase(), cultivar: genus + ' ' + displayName }, false);
     });
   };
