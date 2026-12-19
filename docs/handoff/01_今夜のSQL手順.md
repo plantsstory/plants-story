@@ -1,6 +1,6 @@
 # 今夜のSQL（個人の株ページ）手順
 
-Yuta さんのPCのChromeで、Supabase の SQL Editor に1本ずつ貼って実行します。11本とも未適用で、この順番で流します（どれも2回流しても壊れない作り）。
+Yuta さんのPCのChromeで、Supabase の SQL Editor に1本ずつ貼って実行します。**12-19 夜に PC の Claude Code が11本とも本番に適用済み（Supabase CLI、1本ずつ begin/commit で包んで順に。エラーなし）。** 以下は記録として残す。この順番で流します（どれも2回流しても壊れない作り）。
 
 1. 20261219100000_plants.sql — 株・株の写真・系統の表（試験中は はれ だけ）
 2. 20261219200000_plants_phase2.sql — みんなの株・増えた株など

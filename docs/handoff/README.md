@@ -5,7 +5,7 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261219zp**（sw.js `aroid-origins-v325`、コミット b1ad491）。次に出す版は 20261219zq 以降。
 - 株ページまわりは **はれ（管理者）にだけ見える試験中**。全員に開くのは Yuta さんの一言があってから。
-- 株ページ用の SQL は **11本すべて未適用**（`01_今夜のSQL手順.md`）。流すまで株ページの部品は何も表示されません。
+- 株ページ用の SQL は **11本とも適用済み（12-19 夜）**（`01_今夜のSQL手順.md`）。plants_open() は false のまま、はれ 以外には何も見えない。流すまで株ページの部品は何も表示されません。
 
 ## 1. 目的
 
@@ -47,7 +47,15 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 - 確かめる前の新しい名前を一覧から外すスイッチ: `wireframe/js/record-gate.js` の `api.HIDE_UNCONFIRMED_NAMES = false`（全員に開くときに true）。
 - 主な機能（すべて はれ だけ）: 株ページ、写真の振り分け、成長記録と出来事（植え替え・新しい葉・開花・株分け）、系統（母・父・元の株）、いまの株（育てている/手放した）と鉢の数、みんなの株、プロフィールの株カード、株ページの報告、管理画面の非表示・削除・名前の付け替え・名前のまとめ、自分の株を登録シート、フォローと「フォロー中の人の株」、画像で共有、育ててみたい。
 
-## 5. SQL（すべて未適用）
+## 5. SQL（12-19 夜に PC の Claude Code が11本とも本番に適用済み（Supabase CLI、1本ずつ begin/commit で包んで順に。エラーなし））
+
+適用前に Fable 5.2 が本番と突き合わせて確認（本番 PostgreSQL 17.6）。止める理由なし。そのときの注意:
+- 「2回流しても壊れない」は **そのファイル以降を順に流し直すとき** だけ。100000 だけ・200000 だけを流し直すと、後のファイルが足した列の権限や get_plant などが前の段階に戻る。
+- 950000 は本番の get_genus_counts / get_cultivars_paginated と中身が同じだった（足したのは needs_kind の条件だけ）。get_cultivars_paginated には本番になかった statement_timeout 5s が付いた。
+- 800000: 新しい名前が cultivars に入ると、今ある投稿チェック（post-check、AI・予算の枠あり）が動く。全員に開く日は 1人1日20件まで新しい名前が来うる。
+- 800000 の名前のまとめ（admin_merge_cultivar）は、消える側の名前の ask_comments・post_checks・origin_translations・ai_suggestions・research_requests・grow_wishes を移さずに消す。
+- 適用後の確認: 7つの表は RLS あり、未ログインは plants などを読めない（plant_events は空で返る設計）、トップ・一覧・名前のページは 375/1280 でエラーなし。
+
 
 `supabase/migrations/20261219100000_plants.sql` 〜 `20261219960000_grow_wishes.sql` の11本。順番と手順は `01_今夜のSQL手順.md`。
 Yuta さんの PC の Chrome で Supabase の SQL Editor に1本ずつ貼る。どれも2回流しても壊れない作り。
