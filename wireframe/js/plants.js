@@ -663,10 +663,119 @@
     });
   }
   window.renderPlantPage = renderPlantPage;
+  // ---------- 成長記録 (phase 2, owner 12-19): the plant's photos by date ----------
+  function noteOf(ph) {
+    var c = String((ph && ph.caption) || '');
+    return c.replace(/^撮影 [\d.]+( · )?/, '').trim();
+  }
+  // the cover: the one chosen, else the newest dated photo, else the last added (the big photo = the plant now)
+  function coverOf(p, photos) {
+    var chosen = photos.filter(function (x) { return x.id === p.cover_photo_id; })[0];
+    if (chosen) return chosen;
+    var dated = photos.filter(function (x) { return /^\d{4}-\d{2}-\d{2}/.test(x.taken_on || ''); });
+    if (dated.length) return dated.slice().sort(function (a, b) { return a.taken_on < b.taken_on ? 1 : a.taken_on > b.taken_on ? -1 : (b.sort_order || 0) - (a.sort_order || 0); })[0];
+    return photos.length ? photos[photos.length - 1] : null;
+  }
+  // 「入手から…」: only with a month on both sides (no guessing)
+  function sinceText(acq, day) {
+    var a = String(acq || '').match(/^(\d{4})-(\d{2})$/), d = String(day || '').match(/^(\d{4})-(\d{2})/);
+    if (!a || !d) return '';
+    var n = (+d[1] - +a[1]) * 12 + (+d[2] - +a[2]);
+    if (n < 0) return L('入手前', 'Before you got it');
+    if (n === 0) return L('入手した月', 'The month you got it');
+    if (n < 12) return L('入手から' + n + 'か月', n + (n === 1 ? ' month' : ' months') + ' after getting it');
+    var y = Math.floor(n / 12), m = n % 12;
+    return L('入手から' + y + '年' + (m ? m + 'か月' : ''), y + (y === 1 ? ' year' : ' years') + (m ? ' ' + m + ' mo' : '') + ' after getting it');
+  }
+  var TL_FIRST = 20;
+  function tlRowHtml(p, row, cover) {
+    var notes = [];
+    row.photos.forEach(function (ph) { var n = noteOf(ph); if (n && notes.indexOf(n) < 0) notes.push(n); });
+    var m = String(row.day || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    var since = m ? sinceText(p.acquired_ym, row.day) : '';
+    return '<div class="pl-tl__row' + (m ? '' : ' pl-tl__row--nodate') + '">'
+      + '<div class="pl-tl__when">' + (m ? '<b>' + L((+m[2]) + '月' + (+m[3]) + '日', ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2]] + ' ' + (+m[3])) + '</b>' : '')
+      +   (since ? '<small>' + esc(since) + '</small>' : '') + '</div>'
+      + '<div class="pl-tl__body"><div class="pl-tl__photos">' + row.photos.map(function (ph) {
+          return '<button type="button" class="pl-ph pl-tl__ph" data-pl-zoom="' + ph.id + '" aria-label="' + L('写真を大きく見る', 'View the photo larger') + '"><img alt="" loading="lazy" data-src-path="' + esc(ph.storage_path) + '">'
+            + (cover && ph.id === cover.id ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + '</button>';
+        }).join('') + '</div>'
+      + notes.map(function (n) { return '<p class="pl-tl__note">' + esc(n) + '</p>'; }).join('')
+      + '</div></div>';
+  }
+  function tlRows(photos) {
+    var dated = {}, days = [], undated = [];
+    photos.forEach(function (ph, i) {
+      var m = String(ph.taken_on || '').match(/^(\d{4}-\d{2}-\d{2})/);
+      if (!m) { undated.push(ph); return; }
+      if (!dated[m[1]]) { dated[m[1]] = []; days.push(m[1]); }
+      dated[m[1]].push(ph);
+    });
+    days.sort();   // oldest → newest: the record reads forward (the cover above is the plant now)
+    var bySort = function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id; };
+    var rows = days.map(function (d) { return { day: d, year: d.slice(0, 4), photos: dated[d].sort(bySort) }; });
+    return { rows: rows, undated: undated.sort(bySort) };
+  }
+  function tlRowsHtml(p, rows, cover, lastYear) {
+    var h = '', y = lastYear || '';
+    rows.forEach(function (r) {
+      if (r.year !== y) { y = r.year; h += '<h3 class="pl-tl__year mono">' + esc(y) + '</h3>'; }
+      h += tlRowHtml(p, r, cover);
+    });
+    return h;
+  }
+  function timelineHtml(p, photos, cover) {
+    var t = tlRows(photos), rows = t.rows;
+    var span = '';
+    if (rows.length > 1) {
+      var a = rows[0].day, b = rows[rows.length - 1].day;
+      span = '<p class="pl-tl__span text-muted">' + esc(ymText(a.slice(0, 7))) + ' 〜 ' + esc(ymText(b.slice(0, 7))) + '</p>';
+    }
+    var first = rows.slice(0, TL_FIRST), rest = rows.length - first.length;
+    return '<section class="pl-tl" aria-labelledby="pl-tl-h">'
+      + '<h2 class="section-title" id="pl-tl-h">' + L('成長記録', 'Growth record') + ' <span class="mono pl-count">' + photos.length + L('枚', (photos.length === 1 ? ' photo' : ' photos')) + '</span></h2>'
+      + span
+      + (p.mine && !rows.length ? '<p class="text-muted pl-empty-note">' + L('写真を追加するときに撮影日を入れると、日付の順に並びます', 'Add the date when you add photos and they line up by date.') + '</p>' : '')
+      + '<div class="pl-tl__list">' + tlRowsHtml(p, first, cover) + '</div>'
+      + (rest ? '<p class="pl-more"><button type="button" class="btn btn--secondary btn--sm" data-pl-tl-more="1">' + L('続きを見る（あと' + rest + '日分）', 'Show more (' + rest + (rest === 1 ? ' day' : ' days') + ')') + '</button></p>' : '')
+      + (t.undated.length ? '<h3 class="pl-tl__year mono">' + L('日付なし', 'No date') + '</h3><div class="pl-tl__list">' + tlRowHtml(p, { day: '', photos: t.undated }, cover) + '</div>' : '')
+      + '</section>';
+  }
+  function wireTimeline(s, p, photos) {
+    var more = s.querySelector('[data-pl-tl-more]');
+    if (!more) return;
+    more.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var t = tlRows(photos), cover = coverOf(p, photos), list = s.querySelector('.pl-tl__list');
+      var rest = t.rows.slice(TL_FIRST);
+      list.insertAdjacentHTML('beforeend', tlRowsHtml(p, rest, cover, t.rows[TL_FIRST - 1] ? t.rows[TL_FIRST - 1].year : ''));
+      list.querySelectorAll('img[data-src-path]:not([src])').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
+      more.parentNode.remove();
+    });
+  }
+  // the photo whole, on black, with its date and note; any tap puts it away (the species page's zoom look)
+  var _zoom = null;
+  function zoomPhoto(ph, p) {
+    if (!_zoom) {
+      _zoom = document.createElement('dialog'); _zoom.className = 'photo-zoom pl-zoom';
+      _zoom.innerHTML = '<img alt=""><p class="pl-zoom__cap"></p><button type="button"></button>';
+      document.body.appendChild(_zoom);
+      _zoom.addEventListener('click', function () { _zoom.close(); });
+    }
+    if (typeof _zoom.showModal !== 'function') return;
+    var btn = _zoom.querySelector('button'); btn.textContent = L('閉じる', 'Close'); btn.setAttribute('aria-label', btn.textContent);
+    var img = _zoom.querySelector('img');
+    img.removeAttribute('src');
+    img.setAttribute('alt', L(shown(p.cultivar_name) + ' の写真（拡大）', 'Photo of ' + shown(p.cultivar_name) + ', full size'));
+    fillImg(img, ph.storage_path, 1600);
+    _zoom.querySelector('.pl-zoom__cap').textContent = [ph.taken_on ? L('撮影 ', 'Taken ') + String(ph.taken_on).replace(/-/g, '.') : '', noteOf(ph)].filter(Boolean).join(' · ');
+    _zoom.showModal();
+  }
   function drawPlant(s, p) {
     var o = p.owner || {}, name = o.display_name || L('名前のない人', 'Someone');
     var photos = p.photos || [];
-    var cover = photos.filter(function (x) { return x.id === p.cover_photo_id; })[0] || photos[0] || null;
+    var cover = coverOf(p, photos);
+    var withTl = photos.length > 1;   // 成長記録 (phase 2): the photos by date; it replaces the strip
     var facts = [];
     var entryHref = typeof entryPathOf === 'function' ? base() + entryPathOf(p.cultivar_name) + '/' : '#';
     facts.push([L('品種', 'Name'), p.cultivar_id ? '<a href="' + esc(entryHref) + '" data-pl-go="entry">' + sci(p.cultivar_name) + '</a>' : sci(p.cultivar_name)]);
@@ -684,14 +793,12 @@
       + '<h1 class="pl-title">' + sci(p.cultivar_name) + '</h1>'
       + (p.nickname ? '<p class="pl-nick">' + esc(p.nickname) + '</p>' : '') + '</div>'
       + '<div class="pl-media">'
-      + (cover ? '<figure class="pl-cover pl-ph"><img alt="" id="pl-cover-img"><figcaption id="pl-cover-cap"></figcaption></figure>'
+      + (cover ? '<figure class="pl-cover pl-ph"><button type="button" class="pl-cover__btn" data-pl-zoom="' + cover.id + '" aria-label="' + L('写真を大きく見る', 'View the photo larger') + '"><img alt="" id="pl-cover-img"></button><figcaption id="pl-cover-cap"></figcaption></figure>'
                : '<div class="pl-cover pl-cover--empty"><p>' + (_sendingTo === p.id ? L('写真を送っています…', 'Sending photos…') : L('写真はまだありません', 'No photos yet')) + '</p></div>')
-      + (photos.length > 1 ? '<div class="pl-strip">' + photos.map(function (ph) {
-          return '<button type="button" class="pl-ph pl-strip__item' + (ph === cover ? ' is-on' : '') + '" data-pl-show="' + ph.id + '"><img alt="" data-src-path="' + esc(ph.storage_path) + '"><span>' + esc(dateShort(ph.taken_on)) + '</span></button>';
-        }).join('') + '</div>' : '')
       + '</div><div class="pl-info">'
       + '<dl class="pl-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>'
       + (memo ? '<div class="seedling-memo pl-memo">' + memo + '</div>' : (p.mine && facts.length < 3 && _sendingTo !== p.id ? '<p class="text-muted pl-empty-note">' + L('「編集」から、入手した時期や入手元、メモを書いておけます', 'Use "Edit" to note when and where you got it, and more.') + '</p>' : ''))
+      + (withTl ? timelineHtml(p, photos, cover) : (p.mine && photos.length === 1 ? '<p class="text-muted pl-empty-note pl-tl-hint">' + L('写真を足していくと、日付の順に並んで成長記録になります', 'Add more photos and they line up by date as a growth record.') + '</p>' : ''))
       + (p.mine && p.cultivar_id ? '<p class="pl-acts"><button type="button" class="btn btn--primary btn--sm" data-pl-go="add">' + L('写真を追加', 'Add photos') + '</button>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="from-archive">' + L('図鑑の自分の写真から選ぶ', 'Choose from your archive photos') + '</button></p>' : '')
       + (!p.cultivar_id ? '' : '<a class="pl-to-entry" href="' + esc(entryHref) + '" data-pl-go="entry">' + L(sci(p.cultivar_name) + ' の図鑑へ →', sci(p.cultivar_name) + ' in the archive →') + '</a>')
@@ -708,15 +815,16 @@
       img.removeAttribute('src');
       fillImg(img, ph.storage_path, 960);
       var cap = $('pl-cover-cap');
-      if (cap) cap.textContent = [ph.taken_on ? L('撮影 ', 'Taken ') + String(ph.taken_on).replace(/-/g, '.') : '', ph.caption && !/^撮影 \d/.test(ph.caption) ? ph.caption : String(ph.caption || '').replace(/^撮影 [\d.]+( · )?/, '')].filter(Boolean).join(' · ');
-      s.querySelectorAll('[data-pl-show]').forEach(function (b) { b.classList.toggle('is-on', +b.getAttribute('data-pl-show') === ph.id); });
+      // with the 成長記録 below, the cover says only its date (the note is in the record)
+      if (cap) cap.textContent = [ph.taken_on ? L('撮影 ', 'Taken ') + String(ph.taken_on).replace(/-/g, '.') : '', withTl ? '' : noteOf(ph)].filter(Boolean).join(' · ');
     }
     show(cover);
-    s.querySelectorAll('.pl-strip img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 240); });
+    s.querySelectorAll('.pl-tl img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
+    wireTimeline(s, p, photos);
     s.onclick = function (ev) {
-      var t = ev.target.closest('[data-pl-show],[data-pl-go]');
+      var t = ev.target.closest('[data-pl-zoom],[data-pl-go]');
       if (!t) return;
-      if (t.hasAttribute('data-pl-show')) { show(byId[+t.getAttribute('data-pl-show')]); return; }
+      if (t.hasAttribute('data-pl-zoom')) { var zp = byId[+t.getAttribute('data-pl-zoom')]; if (zp) zoomPhoto(zp, p); return; }
       var a = t.getAttribute('data-pl-go');
       if (a === 'entry') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('cultivar', { genus: p.cultivar_name.split(' ')[0].toLowerCase(), cultivar: p.cultivar_name }); return; }
       if (a === 'owner') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('profile', o.username ? { username: o.username } : { userId: p.user_id }); return; }

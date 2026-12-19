@@ -261,7 +261,8 @@ begin
              (select coalesce(ph.storage_path, i.storage_path)
                 from public.plant_photos ph left join public.cultivar_images i on i.id = ph.image_id
                where ph.plant_id = pl.id
-               order by (ph.id = pl.cover_photo_id) desc, ph.sort_order, ph.id limit 1) as cover_path,
+               -- the cover: the one chosen, else the newest dated photo, else the last added (12-19 成長記録)
+               order by (ph.id = pl.cover_photo_id) desc, coalesce(ph.taken_on, i.taken_on) desc nulls last, ph.sort_order desc, ph.id desc limit 1) as cover_path,
              (select count(*) from public.plant_photos ph where ph.plant_id = pl.id) as photo_count,
              -- the species-page photos of this plant: the 図鑑 gallery links them to the plant page (12-19 Yuta)
              (select coalesce(jsonb_agg(ph.image_id), '[]'::jsonb) from public.plant_photos ph
