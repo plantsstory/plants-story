@@ -871,3 +871,24 @@ html.ao-new .preg-admin__d { margin: 0 0 2px; }
 html.ao-new .preg-admin .preg-link { display: block; padding: 0; text-align: left; }
 /* text only a screen reader hears (the register sheet's match count) */
 .pl-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* 画像で共有 (12-19, js/plants.js openCardDialog): the owner's public plant as a story (9:16) or a square picture */
+.pl-kicker__acts { display: inline-flex; align-items: center; gap: 4px; }
+.pl-card-dlg { width: min(440px, calc(100vw - 24px)); }
+.pl-card-dlg .dialog-subtitle { margin-bottom: 12px; }
+.pl-card__kinds { display: flex; gap: 0; margin: 0 0 12px; border: 1px solid var(--color-rule-strong); border-radius: 10px; overflow: hidden; }
+.pl-card__kind { flex: 1 1 0; position: relative; display: flex; align-items: center; justify-content: center; min-height: var(--tap, 44px); padding: 0 8px; font-size: 0.875rem; text-align: center; cursor: pointer; color: var(--color-mid); }
+.pl-card__kind + .pl-card__kind { border-left: 1px solid var(--color-rule-strong); }
+.pl-card__kind input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.pl-card__kind.is-on { background: var(--color-ink); color: var(--color-paper); font-weight: 600; }
+.pl-card__kind:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: -4px; }
+.pl-card__fig { position: relative; margin: 0 auto; background: var(--color-lighter); outline: 1px solid var(--color-rule); }
+.pl-card__fig--story { width: min(100%, 236px, calc((100dvh - 330px) * 9 / 16)); aspect-ratio: 9 / 16; }
+.pl-card__fig--square { width: min(100%, 300px); aspect-ratio: 1; }
+.pl-card__fig img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pl-card__fig img:not([src]) { visibility: hidden; }
+.pl-card__wait[hidden] { display: none; }
+.pl-card__wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 12px; font-size: 0.8125rem; color: var(--color-mid); text-align: center; }
+.pl-card__note { min-height: 0; margin: 10px 0 0; white-space: pre-line; }
+.pl-card__note:empty { display: none; }
+.pl-card-dlg .dialog-actions { margin-top: 14px; flex-wrap: wrap; }
+.pl-card-dlg .dialog-actions .btn { min-height: var(--tap, 44px); }
