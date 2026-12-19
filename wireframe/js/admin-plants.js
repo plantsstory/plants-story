@@ -19,7 +19,7 @@
     return c === '42P01' || c === 'PGRST202' || c === 'PGRST205' || c === '42703' || /does not exist|Could not find the (function|table)/i.test(m);
   }
   var NO_SQL = '<p class="desc-text pl-adm-note">株の表を入れる前は出ません。</p>';
-  var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null;
+  var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null, relinkOk = null;
 
   function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : ''); }
   function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
@@ -58,6 +58,8 @@
     ((rq && !rq.error && rq.data) || []).forEach(function (x) { reportsN[String(x.target_id)] = (reportsN[String(x.target_id)] || 0) + 1; });
     byId = {};
     rows.forEach(function (p) { byId[String(p.id)] = p; });
+    // 名前を付け替える (20261219800000_plants_register.sql): shown once the function is there
+    if (relinkOk === null) { var pr = await sb.rpc('admin_relink_plant', { p_plant_id: 0, p_cultivar_id: 0 }); relinkOk = !pr.error; }
     $('pl-adm-count').textContent = rows.length + ' 件' + (rows.length >= 300 ? '（新しい 300 件まで。探すと絞れます）' : '');
     render();
   };
@@ -83,6 +85,7 @@
           + (p.hidden_by_admin
             ? '<button type="button" class="btn btn-outline btn-sm" data-pl-act="unhide" data-pl-id="' + id + '">非表示を解く</button>'
             : '<button type="button" class="btn btn-outline btn-sm" data-pl-act="hide" data-pl-id="' + id + '">非表示にする</button>')
+          + (relinkOk ? ' <button type="button" class="btn btn-outline btn-sm" data-pl-act="relink" data-pl-id="' + id + '">名前を付け替える</button>' : '')
           + ' <button type="button" class="btn btn-danger btn-sm" data-pl-act="delete" data-pl-id="' + id + '">削除</button></td></tr>'
           + '<tr class="d-none" data-pl-photos="' + id + '"><td colspan="6"></td></tr>';
       }).join('') + '</tbody></table>'
@@ -197,7 +200,24 @@
     else if (act === 'hide') hide(p, true, b);
     else if (act === 'unhide') hide(p, false, b);
     else if (act === 'delete') remove(p, b);
+    else if (act === 'relink') relink(p, b);
   });
+
+  // a plant registered under the wrong name goes to another 図鑑 name (the name exactly as the 図鑑 shows it)
+  async function relink(p, btn) {
+    var name = prompt('「' + label(p) + '」（' + owner(p) + ' さん）の株を、どの名前に付け替えますか？\n図鑑の名前をそのまま入れてください（例: Anthurium crystallinum）。', p.cultivar_name || '');
+    if (name === null || !name.trim() || name.trim() === p.cultivar_name) return false;
+    var r0 = await sb.from('cultivars').select('id, cultivar_name').ilike('cultivar_name', name.trim().replace(/[\\%_]/g, '\\$&')).limit(2);
+    var hit = (r0.data || []).filter(function (x) { return x.cultivar_name.toLowerCase() === name.trim().toLowerCase(); })[0];
+    if (!hit) { toast('「' + name.trim() + '」は図鑑にありません。名前を確かめてください'); return false; }
+    if (btn) btn.disabled = true;
+    var r = await sb.rpc('admin_relink_plant', { p_plant_id: Number(p.id), p_cultivar_id: hit.id });
+    var d = r.data || {};
+    if (r.error || d.success === false) { if (btn) btn.disabled = false; toast('付け替えられませんでした: ' + ((r.error && r.error.message) || d.error || '')); return false; }
+    toast('「' + d.cultivar_name + '」に付け替えました');
+    refreshList();
+    return true;
+  }
 
   // which plant pages show these 図鑑 photos: { image id: plant id }. Empty when the plant tables are not in yet.
   window.plantUsesOfImages = async function (ids) {

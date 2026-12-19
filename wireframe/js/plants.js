@@ -258,6 +258,9 @@
     var intent = !!(ii && ii.mode !== 'archive'), archiveOnly = !!(ii && ii.mode === 'archive');
     if (!on()) return;
     opts = opts || {};
+    // 「自分の株を登録」 (plant-register.js) with a name the 図鑑 does not have yet: nothing is written until
+    // 株のページを作る, then the name and the plant are made in one step (register_plant, quickCreate)
+    if (opts.pending) { preparePending(cultivarName, files, opts.pending); return; }
     var e = entryOf(cultivarName);
     var cid = (e && e._id) || opts.cultivarId;
     if (!cid) return;
@@ -271,14 +274,7 @@
     _pick.archiveOnly = archiveOnly;
     _pick.startPath = location.pathname;
     var mine = _pick;
-    // the 「図鑑にも載せる」 box under each photo
-    document.querySelectorAll('#photo-sheet-plates figure').forEach(function (fig, i) {
-      var lab = document.createElement('label');
-      lab.className = 'pl-pub d-none';
-      lab.innerHTML = '<input type="checkbox" checked data-pl-pub="' + i + '"> <span>' + (isNew() ? L('図鑑の写真にも使う（あなたの名前が出ます）', 'Also use in the archive (your name shows)') : L('図鑑にも載せる', 'Also add to the archive')) + '</span>';
-      lab.querySelector('input').addEventListener('change', function (ev) { if (_pick === mine) mine.pub[i] = ev.target.checked; });
-      fig.appendChild(lab);
-    });
+    pubBoxes(mine);
     // the place is kept while the plants load, and the button waits, so nothing moves under a finger
     $('photo-sheet-plant-rows').innerHTML = '<p class="text-muted pl-pick__loading">' + L('読み込み中…', 'Loading…') + '</p>';
     b.classList.remove('d-none');
@@ -325,6 +321,35 @@
       });
     });
   }
+  // the 「図鑑にも載せる」 box under each photo
+  function pubBoxes(mine) {
+    document.querySelectorAll('#photo-sheet-plates figure').forEach(function (fig, i) {
+      var lab = document.createElement('label');
+      lab.className = 'pl-pub d-none';
+      lab.innerHTML = '<input type="checkbox" checked data-pl-pub="' + i + '"> <span>' + (isNew() ? L('図鑑の写真にも使う（あなたの名前が出ます）', 'Also use in the archive (your name shows)') : L('図鑑にも載せる', 'Also add to the archive')) + '</span>';
+      lab.querySelector('input').addEventListener('change', function (ev) { if (_pick === mine) mine.pub[i] = ev.target.checked; });
+      fig.appendChild(lab);
+    });
+  }
+  // a new name (not in the 図鑑 yet): only 「新しい株のページを作る」; for それ以外 the sheet's 「写っている株」 is asked, so a
+  // 実生 can still be 自分だけ (Yuta 12-19); a 原種 name is asked nothing more, like an existing species' sheet
+  function preparePending(cultivarName, files, pending) {
+    if (!isNew()) return;
+    var b = sheetBlock();
+    if (!b) return;
+    _pick = { name: shown(pending.name || cultivarName), cultivarId: null, pending: { name: pending.name || cultivarName, kind: pending.kind === 'species' ? 'species' : 'other' },
+              isPrivate: false, seedEntry: false, plants: [], pub: files.map(function () { return true; }), value: 'new', ready: true, specimen: '', intent: true, archiveOnly: false, startPath: location.pathname };
+    pubBoxes(_pick);
+    var kb = $('photo-sheet-kind');
+    if (kb) kb.classList.toggle('d-none', _pick.pending.kind !== 'other');
+    $('photo-sheet-plant-rows').innerHTML = '<p class="form-hint pl-pick__newname">' + L('図鑑にまだない名前です。株のページを作ると、図鑑にこの名前が載ります。区分と由来は運営が確かめて整えます。', 'This name is not in the archive yet. When you create the plant page, the name is added to the archive; the team checks its kind and origin later.') + '</p>'
+      + row('new', '', L('新しい株のページを作る', 'Make a new plant page'), L('この写真から、あなたの株のページを作ります', 'Starts a page for your plant with these photos'));
+    var inp = b.querySelector('input[value="new"]');
+    if (inp) inp.checked = true;
+    b.classList.remove('d-none');
+    sendBtn(false);
+    syncSheet();
+  }
   function row(value, thumb, title, desc) {
     return '<label class="pl-pick__row"><input type="radio" name="photo-sheet-plant" value="' + esc(value) + '">' + thumb
       + '<span class="pl-pick__text"><b>' + title + '</b>' + (desc ? '<small>' + desc + '</small>' : '') + '</span></label>';
@@ -334,7 +359,7 @@
     if (!_pick || !on() || !_pick.ready || _pick.value === 'none') return null;
     var qn = $('pl-quick-nick');
     var quick = _pick.value === 'new' && isNew() && qn ? { nickname: qn.value.trim().slice(0, 40), vis: quickVis(), prop: quickProp() } : null;
-    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, seedEntry: !!_pick.seedEntry, pub: _pick.pub.slice(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick };
+    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, seedEntry: !!_pick.seedEntry, pub: _pick.pub.slice(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick, pending: _pick.pending || null };
   }
 
   // ---------- sending photos into a plant ----------
@@ -440,13 +465,14 @@
   function takeSheet(job) {
     // back from the form and 次へ again: what was typed comes back (forms.js makes a new job each time)
     if (_pick && _pick.draft && _pick.cultivarId === job.choice.cultivarId) job.draft = _pick.draft;
-    if (job.choice.value === 'new' && job.choice.quick) { quickCreate(job); return; }
+    if (job.choice.value === 'new' && (job.choice.quick || job.choice.pending)) { quickCreate(job); return; }
     if (job.choice.value === 'new') { openPlantSheet({ mode: 'new', cultivarId: job.choice.cultivarId, name: job.choice.name, isPrivate: job.choice.isPrivate, job: job }); return; }
     sendToPlant(job.choice.plantId, job, false);
   }
   function quickCreate(job) {
     var c = sb(), q = job.choice.quick;
     if (!c) return failQuick(job);
+    if (job.choice.pending) return registerCreate(job);
     var prop = job.choice.seedEntry ? 'seed' : job.extra ? ({ original: 'clone', f_seedling: 'seed' }[job.extra.specimen_kind] || null) : (q.prop || null);
     // only a 実生 may be 自分だけ (the database turns any other 'private' into 'public' too)
     var v = { cultivar_id: job.choice.cultivarId, cultivar_name: job.choice.name, nickname: q.nickname || null, visibility: job.choice.isPrivate ? 'private' : prop === 'seed' ? q.vis : 'public', source_hidden: true, propagation: prop };
@@ -459,6 +485,80 @@
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
     }, function () { if (making && making.remove) making.remove(); failQuick(job); });
+  }
+  // 「自分の株を登録」 with a new name: the name and the plant in one step (register_plant, SQL 20261219800000). Before
+  // that file is in, the name is made first (insert_with_edit_key_hash, as quick posts are; no AI research) and the
+  // plant the usual way; a retry finds the name made by the earlier try, so it is never made twice.
+  var _regMissing = false;
+  function propOf(job) {
+    var q = job.choice.quick || {};
+    return job.extra ? ({ original: 'clone', f_seedling: 'seed' }[job.extra.specimen_kind] || null) : (q.prop || null);
+  }
+  function nameTags(kind) { return kind === 'species' ? ['from_plant', 'quick_post', 'needs_kind'] : ['parentage:unknown', 'from_plant', 'quick_post', 'needs_kind']; }
+  // the new name in this page's own list, as a quick post's is (forms-post.js aoSpeciesFor)
+  function addLocalEntry(name, id, kind) {
+    if (typeof cultivarData === 'undefined' || !cultivarData || cultivarData[name]) return;
+    var entry = { origins: [], _type: kind === 'species' ? 'species' : 'clone', _tags: nameTags(kind), _id: id, _userId: me() ? me().id : null, _created_at: new Date().toISOString() };
+    cultivarData[name] = entry;
+    if (typeof _genusItems !== 'undefined' && _genusItems) {
+      if (!_genusItems.anthurium) _genusItems.anthurium = [];
+      _genusItems.anthurium.push({ fullName: name, entry: entry, meta: { genus: 'Anthurium', type: entry._type, created_at: entry._created_at, user_id: entry._userId, id: id } });
+    }
+  }
+  function regErrorText(code) {
+    return ({ name: L('この名前は登録できません。アルファベットで入れてください', 'This name can\'t be added. Please write it in the Latin alphabet.'),
+              species_name: L('\' \' や × の付いた名前は「それ以外」で登録してください', 'A name with quotes or × goes under "Other".'),
+              too_many: L('今日はこれ以上新しい名前を登録できません。明日またお試しください', 'You can\'t add more new names today. Please try again tomorrow.'),
+              name_taken: L('この名前は登録できません。名前を確かめてください', 'This name can\'t be added. Please check it.'),
+              suspended: L('このアカウントは利用を停止しているため、投稿や編集はできません。', 'This account is suspended.') })[code] || '';
+  }
+  function registerCreate(job) {
+    var c = sb(), q = job.choice.quick || {}, pd = job.choice.pending;
+    var prop = propOf(job);
+    var vis = prop === 'seed' ? (q.vis || 'public') : 'public';
+    var making = toast(L('株のページを作っています…', 'Creating the plant page…'), false, { sticky: true });
+    function done(d) {
+      if (making && making.remove) making.remove();
+      if (d.created_name) addLocalEntry(d.cultivar_name, d.cultivar_id, pd.kind);
+      job.choice = Object.assign({}, job.choice, { cultivarId: d.cultivar_id, name: d.cultivar_name, pending: null });
+      _sendingTo = d.plant_id;
+      try { sessionStorage.setItem('ao-pl-ask-acq', String(d.plant_id)); } catch (e) { /* ignore */ }
+      openPlant(d.plant_id);
+      sendToPlant(d.plant_id, job, true);
+    }
+    function refused(code) {
+      if (making && making.remove) making.remove();
+      var t = regErrorText(code);
+      if (t) { toast(t, true, { sticky: true }); return; }
+      failQuick(job);
+    }
+    function legacy() {
+      if (making && making.remove) making.remove();
+      var genus = 'Anthurium', type = pd.kind === 'species' ? 'species' : 'clone';
+      c.from('cultivars').select('id, cultivar_name').eq('genus', genus).ilike('cultivar_name', pd.name.replace(/[\\%_]/g, '\\$&')).limit(1).then(function (r) {
+        var row = r && !r.error && (r.data || []).filter(function (x) { return String(x.cultivar_name).toLowerCase() === pd.name.toLowerCase(); })[0];
+        if (row) return { id: row.id, name: row.cultivar_name, created: false };
+        return c.rpc('insert_with_edit_key_hash', { p_genus: genus, p_cultivar_name: pd.name, p_type: type, p_origins: [], p_ai_status: type === 'species' ? 'completed' : null,
+          p_created_ip: null, p_is_private: false, p_meta: { tags: nameTags(pd.kind) } }).then(function (res) {
+          if (res.error || !res.data || res.data.success === false || !res.data.id) throw (res.error || new Error((res.data && res.data.error) || 'insert failed'));
+          return { id: res.data.id, name: pd.name, created: true };
+        });
+      }).then(function (n) {
+        if (n.created) addLocalEntry(n.name, n.id, pd.kind);
+        job.choice = Object.assign({}, job.choice, { cultivarId: n.id, name: shown(n.name), pending: null,
+          quick: Object.assign({ nickname: '', vis: 'public', prop: null }, job.choice.quick || {}) });
+        quickCreate(job);
+      }, function (err) { console.warn(err); failQuick(job); });
+    }
+    if (_regMissing) return legacy();
+    c.rpc('register_plant', { p_name: pd.name, p_kind: pd.kind, p_nickname: q.nickname || null, p_visibility: vis, p_propagation: prop, p_genus: 'Anthurium' }).then(function (r) {
+      if (r.error) {
+        if (isMissing(r.error)) { _regMissing = true; return legacy(); }
+        console.warn(r.error); return refused('');
+      }
+      if (!r.data || !r.data.success) return refused(r.data && r.data.error);
+      done(r.data);
+    }, function () { refused(''); });
   }
   // the sheet closed when 株のページを作る was pressed: nothing typed or chosen is lost, and one tap tries again
   function failQuick(job) {
@@ -2230,6 +2330,9 @@
     drawEntrySection: drawEntrySection,
     drawProfileSection: drawProfileSection,
     drawMineSection: drawMineSection,
+    // plant-register.js: own plants' covers, and whether the plant tables are there
+    photoSrc: photoSrc,
+    isMissing: isMissing,
     // for the tests
     _ymText: ymText,
     _isMissing: isMissing

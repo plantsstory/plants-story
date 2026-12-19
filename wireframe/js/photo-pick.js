@@ -135,6 +135,8 @@
     return dlg;
   }
   window.aoPost.real.aoOpenPhotoPick = function () {
+    // 新しい見た目（はれだけ, 12-19）: 「自分の株を登録」 (plant-register.js), one search for your plants and the 図鑑's names
+    if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open(); return; }
     if (window.requireLogin && !window.requireLogin({ a: 'photo-pick', path: location.pathname })) return;
     var dlg = build();
     $('photo-pick-q').value = '';

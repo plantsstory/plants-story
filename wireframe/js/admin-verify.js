@@ -23,11 +23,137 @@
     var root = document.getElementById('verify-root');
     if (!root) return;
     root.innerHTML = '<p style="color:var(--color-gray);">読み込み中…</p>';
-    var r = await sb.from('cultivars').select('id, cultivar_name, type, origins, verified_at, verification_note, user_id, is_private, tags').eq('is_private', false).order('type').order('cultivar_name');
+    var r = await sb.from('cultivars').select('id, cultivar_name, type, origins, verified_at, verification_note, user_id, is_private, tags, aliases, created_at').eq('is_private', false).order('type').order('cultivar_name');
     if (r.error) { root.innerHTML = '<p style="color:#a8712e;">読み込みエラー: ' + esc(r.error.message) + '</p>'; return; }
     rows = (r.data || []).filter(function (c) { return c.type !== 'seedling'; });
+    await loadNeeds();
     render();
   };
+
+  // ---------- 図鑑にまだない名前 (12-19, 自分の株を登録: js/plant-register.js) ----------
+  // Names made from a plant page (tag needs_kind): name only, 原種 or それ以外 as the person said. Here the admin
+  // decides the real kind, or folds the name into one already here (admin_merge_cultivar, SQL 20261219800000).
+  var needsInfo = { plants: {}, plantsOk: false, mergeOk: false };
+  function isNeeds(c) { return (c.tags || []).indexOf('needs_kind') !== -1; }
+  function foldN(s) {
+    s = String(s || '');
+    try { s = s.normalize('NFKC'); } catch (e) { /* old browser */ }
+    s = s.toLowerCase().replace(/^\s*(?:anthurium|anth\.|a\.)\s+/, '').replace(/×/g, ' ').replace(/(^|\s)x(?=\s|$)/g, ' ').replace(/(^|\s)(?:var|subsp|ssp|f)\.(?=\s)/g, ' ');
+    return s.replace(/[\s'"‘’“”`.,()\-]/g, '');
+  }
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 99;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) { cur = [i]; for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+    return prev[b.length];
+  }
+  // names already here that look like this one: the same when folded, one inside the other, or a letter or two off
+  function nearOf(c) {
+    var f = foldN(c.cultivar_name), out = [];
+    rows.forEach(function (o) {
+      if (o.id === c.id) return;
+      var keys = [o.cultivar_name].concat(o.aliases || []).map(foldN);
+      var hit = keys.some(function (k) {
+        if (!k || !f) return false;
+        if (k === f) return true;
+        if (f.length >= 5 && k.length >= 5 && (k.indexOf(f) !== -1 || f.indexOf(k) !== -1)) return true;
+        var allow = f.length >= 8 ? 2 : f.length >= 4 ? 1 : 0;
+        return allow && lev(f, k) <= allow;
+      });
+      if (hit) out.push(o);
+    });
+    // a confirmed name first
+    return out.sort(function (a, b) { return isNeeds(a) - isNeeds(b) || a.cultivar_name.length - b.cultivar_name.length; }).slice(0, 3);
+  }
+  async function loadNeeds() {
+    var ids = rows.filter(isNeeds).map(function (c) { return c.id; });
+    needsInfo = { plants: {}, plantsOk: false, mergeOk: false };
+    if (!ids.length) return;
+    try {
+      // the plant tables (20261219100000) and the merge (20261219800000) may not be in yet: then their parts stay hidden
+      var pr = await sb.from('plants').select('cultivar_id').in('cultivar_id', ids).limit(2000);
+      if (!pr.error) { needsInfo.plantsOk = true; (pr.data || []).forEach(function (x) { needsInfo.plants[x.cultivar_id] = (needsInfo.plants[x.cultivar_id] || 0) + 1; }); }
+      var mr = await sb.rpc('admin_merge_cultivar', { p_from: 0, p_into: 0 });
+      needsInfo.mergeOk = !mr.error;
+    } catch (e) { /* the list still shows */ }
+  }
+  var KINDS = [['species', '原種'], ['hybrid', 'Hybrid'], ['unknown', '不明（Clone）'], ['hybrid_clone', 'Hybrid・Clone'], ['named', '原種Clone（ネームド個体）']];
+  function kindNow(c) {
+    var t = c.tags || [];
+    if (t.indexOf('individual') !== -1) return '原種Clone（ネームド個体）';
+    var p = (t.filter(function (x) { return /^parentage:/.test(x); })[0] || '').slice(10);
+    if (c.type === 'species') return '原種';
+    if (c.type === 'hybrid') return 'Hybrid';
+    return p === 'hybrid' ? 'Hybrid・Clone' : p === 'species' ? '原種・Clone' : '不明（Clone）';
+  }
+  function needsHtml() {
+    var list = rows.filter(isNeeds).sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+    var species = rows.filter(function (c) { return c.type === 'species' && !isNeeds(c) && (c.tags || []).indexOf('individual') === -1 && (c.tags || []).indexOf('synonym') === -1; })
+      .map(function (c) { return c.cultivar_name; }).sort();
+    var h = '<div class="stat-card" id="v-needs" style="margin:var(--space-sm) 0;">'
+      + '<h3 style="font-size:1rem;margin:0 0 4px;">図鑑にまだなかった名前（株の登録から）' + list.length + ' 件</h3>'
+      + '<p style="color:var(--color-gray);font-size:var(--font-size-sm);margin:0 0 var(--space-sm);">登録した人は「原種 / それ以外」だけを選んでいます（それ以外は 不明・Clone で入っています）。区分を決めると、この一覧から外れます。同じ植物の名前が既にあれば「まとめる」で 1 つにします（株と写真が移り、この綴りは別名として残ります）。由来は名前のページで記録してください。</p>';
+    if (!list.length) return h + '<p style="font-size:var(--font-size-sm);margin:0;">いまはありません。</p></div>';
+    h += '<datalist id="v-species-list">' + species.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+    list.forEach(function (c) {
+      var near = nearOf(c), n = needsInfo.plants[c.id] || 0;
+      h += '<div class="v-need" data-need="' + c.id + '" style="border-top:1px solid var(--color-light,#ddd);padding:var(--space-sm) 0;">'
+        + '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;"><strong>' + esc(c.cultivar_name) + '</strong>'
+        + '<span style="font-size:var(--font-size-xs);color:var(--color-gray);">いまの区分: ' + esc(kindNow(c)) + (needsInfo.plantsOk ? ' · 株 ' + n + ' 件' : '') + ' · ' + esc(String(c.created_at || '').slice(0, 10)) + '</span></div>'
+        + (near.length ? '<div style="margin-top:6px;font-size:var(--font-size-sm);">似た名前: ' + near.map(function (o) {
+            return '<span style="display:inline-flex;gap:4px;align-items:center;margin:2px 8px 2px 0;">' + esc(o.cultivar_name) + (isNeeds(o) ? '（確認待ち）' : '')
+              + (needsInfo.mergeOk && !isNeeds(o) ? ' <button class="btn btn-outline btn-sm" data-vmerge="' + o.id + '" style="min-height:36px;">この名前にまとめる</button>' : '') + '</span>';
+          }).join('') + '</div>' : '')
+        + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;">'
+        + '<select class="form-input" data-vkind style="max-width:220px;font-size:16px;min-height:40px;">' + KINDS.map(function (k) { return '<option value="' + k[0] + '"' + ((c.type === 'species' ? 'species' : 'unknown') === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select>'
+        + '<input class="form-input d-none" data-vfrom list="v-species-list" placeholder="どの原種の株か（例: Anthurium ○○）" style="max-width:260px;font-size:16px;min-height:40px;">'
+        + '<button class="btn btn-primary btn-sm" data-vsetkind style="min-height:40px;">区分を決める</button>'
+        + '<button class="btn btn-outline btn-sm" data-vopen style="min-height:40px;">名前のページで詳しく直す</button>'
+        + '</div></div>';
+    });
+    return h + '</div>';
+  }
+  function wireNeeds(root) {
+    root.querySelectorAll('.v-need').forEach(function (box) {
+      var id = +box.getAttribute('data-need'), c = rows.filter(function (x) { return x.id === id; })[0];
+      var sel = box.querySelector('[data-vkind]'), from = box.querySelector('[data-vfrom]');
+      sel.addEventListener('change', function () { from.classList.toggle('d-none', sel.value !== 'named'); });
+      box.querySelector('[data-vopen]').addEventListener('click', function () { if (window.openEntry) window.openEntry(id); });
+      box.querySelector('[data-vsetkind]').addEventListener('click', async function () {
+        var k = sel.value, up = {}, tags = (c.tags || []).filter(function (t) { return t !== 'needs_kind' && t !== 'individual' && !/^parentage:/.test(t); });
+        if (k === 'species') { up.type = 'species'; }
+        else if (k === 'hybrid') { up.type = 'hybrid'; tags.push('parentage:hybrid'); }
+        else if (k === 'unknown') { up.type = 'clone'; tags.push('parentage:unknown'); }
+        else if (k === 'hybrid_clone') { up.type = 'clone'; tags.push('parentage:hybrid'); }
+        else if (k === 'named') {
+          var sp = rows.filter(function (x) { return x.type === 'species' && x.cultivar_name === from.value.trim(); })[0];
+          if (!sp) { toast('どの原種の株かを、一覧の名前から選んでください'); from.focus(); return; }
+          up.type = 'clone'; up.selected_from_id = sp.id; tags.push('individual');
+        }
+        up.tags = tags.length ? tags : null;
+        up.updated_at = new Date().toISOString();
+        this.disabled = true;
+        var r = await sb.from('cultivars').update(up).eq('id', id);
+        if (r.error) { toast('エラー: ' + r.error.message); this.disabled = false; return; }
+        toast('「' + c.cultivar_name + '」を ' + KINDS.filter(function (x) { return x[0] === k; })[0][1] + ' にしました');
+        window.loadVerify();
+      });
+      box.querySelectorAll('[data-vmerge]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          var into = rows.filter(function (x) { return x.id === +b.getAttribute('data-vmerge'); })[0];
+          if (!into) return;
+          var n = needsInfo.plants[id] || 0;
+          if (!confirm('「' + c.cultivar_name + '」を「' + into.cultivar_name + '」にまとめます。\n株 ' + n + ' 件と写真が「' + into.cultivar_name + '」に移り、「' + c.cultivar_name + '」は別名として残ります。取り消せません。')) return;
+          b.disabled = true;
+          var r = await sb.rpc('admin_merge_cultivar', { p_from: id, p_into: into.id });
+          if (r.error || !r.data || r.data.success === false) { toast('まとめられませんでした: ' + ((r.error && r.error.message) || (r.data && r.data.error) || '')); b.disabled = false; return; }
+          toast('「' + into.cultivar_name + '」にまとめました（株 ' + (r.data.plants || 0) + ' 件・写真 ' + (r.data.photos || 0) + ' 枚）');
+          window.loadVerify();
+        });
+      });
+    });
+  }
 
   function render() {
     var root = document.getElementById('verify-root');
@@ -42,7 +168,7 @@
       + [['list', '一覧'], ['queue', '再確認キュー（' + queue.length + '）'], ['quick', '写真と名前だけの投稿（' + quick.length + '）']].map(function (x) { return '<button class="btn btn-sm ' + (tab === x[0] ? 'btn-primary' : 'btn-outline') + '" data-vtab="' + x[0] + '">' + x[1] + '</button>'; }).join('')
       + (tab === 'list' ? ' <span style="margin-left:8px;"></span>' + [['unverified', '未検証'], ['verified', '検証済'], ['all', 'すべて']].map(function (x) { return '<button class="btn btn-sm ' + (filter === x[0] ? 'btn-primary' : 'btn-outline') + '" data-vf="' + x[0] + '">' + x[1] + '</button>'; }).join('') : '')
       + '</div>';
-    if (tab === 'quick') html += '<p style="color:var(--color-gray);font-size:var(--font-size-sm);">名前と写真だけで投稿された名前です。区分（原種・Hybrid・不明・Clone）と由来を確かめて、名前のページから記録を足してください。</p>';
+    if (tab === 'quick') html += needsHtml() + '<p style="color:var(--color-gray);font-size:var(--font-size-sm);">名前と写真だけで投稿された名前です。区分（原種・Hybrid・不明・Clone）と由来を確かめて、名前のページから記録を足してください。</p>';
     var list = tab === 'queue' ? queue : tab === 'quick' ? quick : rows.filter(function (c) { return filter === 'all' || (filter === 'verified' ? !!c.verified_at : !c.verified_at); });
     if (tab === 'list' && filter === 'unverified') {
       var ipni = list.filter(function (c) { var o = top(c.origins); return o && o.source_type === 'ipni_powo'; });
@@ -62,6 +188,7 @@
     });
     html += '</tbody></table></div>';
     root.innerHTML = html;
+    if (tab === 'quick') wireNeeds(root);
     root.querySelectorAll('[data-vtab]').forEach(function (b) { b.addEventListener('click', function () { tab = b.getAttribute('data-vtab'); render(); }); });
     root.querySelectorAll('[data-vf]').forEach(function (b) { b.addEventListener('click', function () { filter = b.getAttribute('data-vf'); render(); }); });
     root.querySelectorAll('[data-vact]').forEach(function (b) {

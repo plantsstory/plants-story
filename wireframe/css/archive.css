@@ -3797,3 +3797,35 @@ button.pl-ev:hover .pl-ev__edit, button.pl-ev:focus-visible .pl-ev__edit { color
 .pl-ev-sheet .pl-ev-date { max-width: 12em; }
 .pl-ev-sheet .pl-ev-err { color: var(--color-danger, #a33); }
 .pl-ev-sheet .pl-ev-del { margin-top: var(--s3, 16px); }
+
+/* 自分の株を登録 (12-19, js/plant-register.js): one search for your plants and the 図鑑's names, 「これですか？」, and
+   原種 / それ以外 for a new name. Admin + new look only during the trial (the sheet is never built for anyone else). */
+html.ao-new .preg .preg-q { margin: var(--s2, 12px) 0 var(--s1, 6px); font-size: var(--fs-body); font-weight: 600; color: var(--color-ink); }
+html.ao-new .preg .preg-input { width: 100%; font-size: 16px; min-height: var(--ao-tap, 44px); }
+html.ao-new .preg .photo-pick__rows button { min-height: var(--ao-tap, 44px); }
+html.ao-new .preg .pl-ph--none img { display: none; }
+html.ao-new .preg-new { display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--ao-tap, 44px); margin: var(--s3, 16px) 0 0; padding: 8px 12px; border: 1px dashed var(--color-rule-strong); border-radius: var(--ao-r-md, 14px); background: none; font: inherit; font-size: var(--fs-body); color: var(--color-ink); cursor: pointer; text-align: center; }
+html.ao-new .preg-new.d-none { display: none; }
+html.ao-new .preg-new[aria-busy="true"] { opacity: .6; }
+html.ao-new .preg-seed { margin: var(--s3, 16px) 0 0; text-align: center; }
+html.ao-new .preg-link { min-height: var(--ao-tap, 44px); padding: 0 6px; border: 0; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html.ao-new .preg-opts { display: grid; gap: 10px; margin: var(--s2, 12px) 0 0; }
+html.ao-new .preg-opt { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-height: var(--ao-tap, 44px); padding: 12px; border: 1px solid var(--color-rule-strong); border-radius: var(--ao-r-md, 14px); background: var(--color-paper); font: inherit; color: var(--color-ink); text-align: left; cursor: pointer; }
+html.ao-new .preg-opt.is-on { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); background: var(--color-lighter); }
+html.ao-new .preg-opt[disabled] { opacity: .55; cursor: default; }
+html.ao-new .preg-opt__dot { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 2px; border: 2px solid var(--color-rule-strong); border-radius: 50%; }
+html.ao-new .preg-opt.is-on .preg-opt__dot { border-color: var(--color-primary); background: radial-gradient(var(--color-primary) 45%, transparent 50%); }
+html.ao-new .preg-opt__txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+html.ao-new .preg-opt__txt b { font-size: var(--fs-body); }
+html.ao-new .preg-opt__txt small { font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-opt__as { margin-top: 4px; font-size: var(--fs-small); color: var(--color-mid); overflow-wrap: anywhere; }
+html.ao-new .preg-opt__name { font-weight: 600; color: var(--color-ink); }
+html.ao-new .preg-opt__hint { font-size: var(--fs-small); color: var(--color-primary); }
+html.ao-new .preg-opt__err { margin-top: 4px; font-size: var(--fs-small); color: #a8712e; }
+html.ao-new .preg-fix { margin: -2px 0 0; padding: 0 4px; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-warn { margin: var(--s2, 12px) 0; padding: 12px; border-radius: var(--ao-r-md, 14px); background: var(--color-lighter); font-size: var(--fs-small); }
+html.ao-new .preg-note { margin: var(--s2, 12px) 0 0; }
+html.ao-new .preg-actions { display: flex; gap: 10px; margin: var(--s3, 16px) 0 0; }
+html.ao-new .preg-actions .preg-btn { flex: 1 1 0; min-height: var(--ao-tap, 44px); }
+html.ao-new .preg-actions .preg-btn:only-child { flex: 0 1 auto; }
+html.ao-new .pl-pick__newname { margin: 0 0 8px; }
