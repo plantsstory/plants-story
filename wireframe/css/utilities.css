@@ -347,3 +347,15 @@ button:focus-visible,
   padding: 0 4px;
   line-height: 1;
 }
+
+/* 12-19: an iPhone zooms the whole page in when a typing box with text under 16px is tapped
+   (記録の編集の「撮影日など」「リンク」, the Clone / self choice, the request and report boxes, admin boxes).
+   On touch screens every typing box is at least the normal body size; a box that is already larger keeps
+   its size (1em = the text around it). Computers with a mouse keep the small boxes as they were. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="hidden"]),
+  select,
+  textarea { font-size: max(1rem, 1em) !important; }
+  /* the name builder's epithet boxes were drawn larger than the body text on purpose */
+  #name-builder.nb-tpl-on #nb-epithet-row .form-input, #name-builder.nb-tpl-on #nb-infra-row .form-input { font-size: max(17px, 1.0625rem) !important; }
+}
