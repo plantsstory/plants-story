@@ -4002,6 +4002,30 @@ function aoEntryHref(name) {
   document.addEventListener('focusin', kb);
   document.addEventListener('focusout', function () { setTimeout(kb, 120); });
   // owner 12-05: the bar stays on screen while scrolling (it used to slide away on the way down, like Safari's toolbar)
+  // owner 12-20: on his iPhone (Safari) the bar still vanished all at once on the way down, and no other phone showed it.
+  // When the bar should be there but is hidden or off the screen after a scroll, what the page looked like goes to
+  // error_logs once per visit, so the cause can be read there.
+  (function () {
+    var noted = false, t = 0;
+    function look() {
+      t = 0;
+      if (noted || !window.aoNoteIssue) return;
+      var bar = document.querySelector('.appbar'), html = document.documentElement, b = document.body;
+      if (!bar || !html.classList.contains('app-ui') || window.innerWidth > 640) return;
+      if (b.classList.contains('appbar-hidden') || b.classList.contains('menu-open') || document.querySelector('dialog[open]')) return;
+      var cs = getComputedStyle(bar), r = bar.getBoundingClientRect(), vv = window.visualViewport;
+      var seenH = vv ? vv.height + vv.offsetTop : window.innerHeight;
+      var hidden = cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.1;
+      var off = r.height < 20 || r.top > seenH - 10 || r.bottom < 10;
+      if (!hidden && !off) return;
+      noted = true;
+      var a = document.activeElement;
+      window.aoNoteIssue('appbar gone: ' + JSON.stringify({ y: Math.round(window.scrollY), disp: cs.display, vis: cs.visibility, op: cs.opacity, tf: cs.transform, tr: cs.translate,
+        top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), inner: window.innerHeight, vvH: vv && Math.round(vv.height), vvTop: vv && Math.round(vv.offsetTop), vvScale: vv && vv.scale,
+        body: b.className, html: html.className, active: a && (a.tagName + (a.type ? ':' + a.type : '')), page: (document.querySelector('.page.active') || {}).id }));
+    }
+    window.addEventListener('scroll', function () { if (!t) t = setTimeout(look, 400); }, { passive: true });
+  })();
 
   // ---- 「＋投稿」 sheet on a plant page ----
   // three choices on every page (board 9 D3); on a plant page photo and seedling belong to that plant

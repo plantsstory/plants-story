@@ -26,6 +26,9 @@ function psExport(name, val) { window.PlantStory[name] = val; window[name] = val
     }
   }
 
+  // 12-20: other scripts note a problem the reader can see but no script error raises (the bottom bar gone on an iPhone)
+  psExport('aoNoteIssue', function (message) { queueError({ message: String(message || '').slice(0, 1000), source: 'note', url: location.href, userAgent: navigator.userAgent }); });
+
   function flushErrors() {
     if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
     if (!errorQueue.length) return;

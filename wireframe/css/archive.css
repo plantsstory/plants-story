@@ -1629,6 +1629,9 @@ html[data-boot="entry"] #page-cultivar { display: none !important; }
 .cstep-review__scope { font-size: var(--fs-small); color: var(--color-mid); margin: var(--s3) 0; }
 @media (max-width: 640px) {
   html.app-ui .appbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 95; background: var(--color-paper); border-top: 1px solid var(--color-rule-strong, var(--color-ink)); padding-bottom: env(safe-area-inset-bottom); }
+  /* owner 12-20 「下にスクロールしたときに下部のメニューが消える」 (iPhone Safari, all at once): Safari can stop painting a
+     fixed bar while the page scrolls; its own layer keeps it painted. */
+  html.app-ui .appbar { transform: translateZ(0); will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
   html.app-ui .appbar__item { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 2px; background: none; border: 0; border-top: 2px solid transparent; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); text-decoration: none; text-align: center; cursor: pointer; }
   html.app-ui .appbar__item[aria-current="page"] { color: var(--color-ink); border-top-color: var(--color-ink); }
   html.app-ui .appbar__post { background: var(--color-ink); color: var(--color-paper); font-weight: 500; }
