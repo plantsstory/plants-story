@@ -1,0 +1,116 @@
+name: Apply SQL to Supabase
+
+# 12-20 (owner: 「SQLファイルをpushしたら、GitHub ActionsでSupabaseに流す仕組みを作って。接続キーはGitHubのSecretsに入れて」)
+#
+# What it runs: only the .sql files ADDED under supabase/migrations/ by the pushed commits, oldest name first
+# (a renamed or edited file does not run; run it by hand below if it should).
+# A file that was only edited is never run again, and nothing older is replayed: production's migration history does
+# not match the files (about 50 of them were applied by hand and never recorded, and some versions repeat), so
+# `supabase db push` would run old SQL over newer definitions. Each file that runs is recorded in
+# supabase_migrations.schema_migrations; a version already recorded there is skipped.
+#
+# The key: the repository secret SUPABASE_ACCESS_TOKEN (a Supabase access token, made by the owner). Without it the
+# job only lists what it would run. The first failure stops the rest, and GitHub mails the failure.
+# By hand: Actions → Apply SQL to Supabase → Run workflow, with one file's path (dry run lists only).
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'supabase/migrations/**.sql'
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'One file to run, e.g. supabase/migrations/20261220100000_x.sql'
+        required: true
+        type: string
+      dry_run:
+        description: 'Only show what would run'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migrations
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: jpgbehsrglsiwijglhjo
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Which files
+        id: pick
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          ONE: ${{ inputs.file }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            case "$ONE" in supabase/migrations/*.sql) ;; *) echo "::error::Give a file under supabase/migrations/ ending in .sql"; exit 1;; esac
+            [ -f "$ONE" ] || { echo "::error::$ONE is not in the repository"; exit 1; }
+            printf '%s\n' "$ONE" > files.txt
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "::notice::No earlier commit to compare with: nothing runs"
+            : > files.txt
+          else
+            git diff --name-only --diff-filter=A "$BEFORE" "$AFTER" -- 'supabase/migrations/*.sql' | sort > files.txt
+          fi
+          echo "Files:"; cat files.txt || true
+          echo "count=$(grep -c . files.txt || true)" >> "$GITHUB_OUTPUT"
+
+      - uses: supabase/setup-cli@v1
+        if: steps.pick.outputs.count != '0'
+        with:
+          version: 3.7.0
+
+      - name: Run them
+        if: steps.pick.outputs.count != '0'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN}" ]; then
+            echo "::warning::The secret SUPABASE_ACCESS_TOKEN is not set: nothing was run. These would run:"
+            cat files.txt
+            exit 0
+          fi
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            base="$(basename "$f" .sql)"
+            version="${base%%_*}"
+            name="${base#*_}"
+            case "$version" in (*[!0-9]*|'') echo "::error::$f: the name must start with digits and _"; exit 1;; esac
+            case "$name" in (*[!A-Za-z0-9_-]*) echo "::error::$f: use only letters, digits, _ and - in the name"; exit 1;; esac
+            # already recorded in production: not again
+            echo "select count(*) as n from supabase_migrations.schema_migrations where version = '${version}';" > check.sql
+            n="$(supabase db query --remote="$PROJECT_REF" --read-only -o csv -f check.sql | tail -n 1 | tr -dc '0-9')"
+            if [ "${n:-0}" != "0" ]; then
+              echo "::notice::$f: version ${version} is already recorded in production, skipped"
+              continue
+            fi
+            if [ "$DRY" = "true" ]; then echo "::notice::dry run: would run $f"; continue; fi
+            echo "::group::Run $f"
+            # a file without its own begin/commit runs as one transaction (all or nothing)
+            if grep -qiE '^[[:space:]]*(begin|commit|start transaction)[[:space:]]*;|concurrently' "$f"; then
+              cp "$f" run.sql
+            else
+              { echo 'begin;'; cat "$f"; echo; echo 'commit;'; } > run.sql
+            fi
+            supabase db query --remote="$PROJECT_REF" --yes -f run.sql
+            echo "insert into supabase_migrations.schema_migrations (version, name) values ('${version}', '${name}') on conflict (version) do nothing;" > record.sql
+            supabase db query --remote="$PROJECT_REF" --yes -f record.sql
+            echo "::endgroup::"
+            echo "::notice::Ran $f"
+          done < files.txt
