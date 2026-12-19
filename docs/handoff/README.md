@@ -61,7 +61,7 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 Yuta さんの PC の Chrome で Supabase の SQL Editor に1本ずつ貼る。どれも2回流しても壊れない作り。
 950000 は流す前に本番の関数定義と見比べる（`02_全員に公開する日の手順.md` の手順1）。
 
-**未適用（Yuta さんの判断待ち）**: `20261219970000_plant_photo_link_time.sql`（12-19 夜 2）。株ページの写真ごとの関連リンク（plant_photos.link_url）と撮影時刻（taken_time）、get_plant に2項目。get_plant は 12-19 夜の本番定義から作り直したもの。流すまでは、図鑑に使わない写真のリンクと時刻は保存されない（plants.js が列の有無を1回だけ確かめて、無ければ送らない）。
+**未適用（Yuta さんの判断待ち）**: `20261219970000_plant_link.sql`（12-19 夜 3）。株ごとの関連リンク（plants.link_url、写真ごとではない。時刻は持たない＝オーナー決定）、get_plant に link_url。get_plant は 12-19 夜の本番定義から作り直したもの。流すまでは、登録の画面と編集にリンクの欄が出ない（plants.js が列の有無を1回だけ確かめる）。
 
 手元の検査（Postgres 16）: `tests/sql/*-run.sh`。例 `PGHOST=/tmp/pgsock PGPORT=5544 PGUSER=postgres bash tests/sql/plants-register-run.sh`。
 件数の目安: plants 26 / phase2 104 / phase3 70 / admin 55 / reports 39 / plant-events 64 / seedling-private 67 / register 76 / follows 55 / hide-unconfirmed 13 / grow-wishes 51。

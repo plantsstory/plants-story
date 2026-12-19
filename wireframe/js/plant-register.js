@@ -231,7 +231,8 @@
     return '<span class="photo-pick__thumb">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span>' + (window._thumbsReady ? L('写真なし', 'No photo') : '…') + '</span>') + '</span>';
   }
   function nameRow(x, i, act) {
-    var sub = [kindText(x.e)];
+    var sub = [kindText(x.e)], mine = ownCount(x.name);
+    if (mine) sub.push(L('自分の株 ' + mine, 'Mine: ' + mine));
     if (x.accepted) sub.push(L('今の学名 ', 'Current name ') + x.accepted);
     else if (x.alias) sub.push(L('別名 ', 'Also called ') + x.alias);
     return '<li><button type="button" data-preg-' + (act || 'pick') + '="' + i + '">' + markHtml('zukan')
@@ -249,6 +250,10 @@
     return '<li><button type="button" data-preg-plant="' + i + '">' + markHtml('kabu')
       + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + title + '</span><span class="sheet-rows__d">' + sub + '</span></span>'
       + '<span class="photo-pick__go">' + L('写真を足す', 'Add photos') + '</span></button></li>';
+  }
+  function ownCount(name) {
+    var n = shown(name);
+    return (_st && _st.plants || []).filter(function (p) { return p.status !== 'gone' && shown(p.cultivar_name) === n; }).length;
   }
   function myPlantsFor(q) {
     var list = (_st.plants || []).filter(function (p) { return p.status !== 'gone'; });
@@ -288,7 +293,9 @@
     _st.q = q;
     if (q !== _st.preQ) saveDraft(q);   // a plant page's own name (＋投稿 there) is not kept as typed
     var fq = foldQ(q), latin = /[A-Za-z]/.test(stripGenusX(q));
-    var plants = myPlantsFor(q);
+    // owner 12-19 夜 3: the search lists 図鑑 names only (not each plant); a person's own plants of a name are chosen
+    // after the name (「どの株に入れますか」, plants.js), and a name row says how many they have
+    var plants = [];
     _st.shownPlants = plants;
     _st.rows = fq ? searchIndex(index(), q, 20) : [];
     if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株（写真を足す）', 'My plants (add photos)') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';

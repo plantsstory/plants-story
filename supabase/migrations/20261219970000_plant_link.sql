@@ -1,20 +1,18 @@
--- 12-19 夜 2 (owner): a photo on a plant page keeps its own 関連リンク and the time it was taken (from the photo).
--- NOT APPLIED: waits for Yuta. The site works without it (plants.js asks once whether these columns exist).
--- get_plant below is rebuilt from the live definition (12-19 夜), only the photos' two fields are added.
+-- 12-19 夜 3 (owner): one 関連リンク per plant (not per photo, no time: the date is enough).
+-- NOT APPLIED: waits for Yuta. The site works without it (plants.js asks once whether plants.link_url exists and only
+-- then shows the boxes for it). get_plant below is rebuilt from the live definition (12-19 夜); only link_url is added.
 begin;
 
-alter table public.plant_photos
-  add column if not exists link_url text,
-  add column if not exists taken_time time;
+alter table public.plants add column if not exists link_url text;
 
 -- the same rule as the 図鑑's photos (cultivar_images_link_url_web): a web address only
-alter table public.plant_photos drop constraint if exists plant_photos_link_url_web;
-alter table public.plant_photos add constraint plant_photos_link_url_web
+alter table public.plants drop constraint if exists plants_link_url_web;
+alter table public.plants add constraint plants_link_url_web
   check (link_url is null or link_url = '' or (length(link_url) <= 500 and link_url ~* '^https?://[^\s<>""]+$'));
 
--- the browser may write the two new fields (the rest of the grants are as in 20261219100000_plants.sql)
-grant insert (link_url, taken_time) on public.plant_photos to authenticated;
-grant update (link_url, taken_time) on public.plant_photos to authenticated;
+-- the owner may write it (the rest of the grants are as in 20261219100000_plants.sql)
+grant insert (link_url) on public.plants to authenticated;
+grant update (link_url) on public.plants to authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_plant(p_id bigint)
  RETURNS jsonb
@@ -43,6 +41,8 @@ begin
     'nickname', v.nickname, 'acquired_ym', v.acquired_ym,
     'source', case when v_own or not v.source_hidden then v.source end,
     'source_hidden', v.source_hidden, 'propagation', v.propagation, 'memo', v.memo,
+    -- 12-19 夜 3: the plant's own 関連リンク
+    'link_url', v.link_url,
     'visibility', v.visibility, 'cover_photo_id', v.cover_photo_id, 'created_at', v.created_at,
     'updated_at', v.updated_at, 'mine', v_own,
     'owner', (select jsonb_build_object('display_name', pr.display_name, 'username', pr.username, 'avatar_url', pr.avatar_url)
@@ -55,9 +55,7 @@ begin
                  -- the raw values: the edit sheet tells this page's own date/note from the 図鑑's (12-19 成長記録)
                  'own_taken_on', ph.taken_on, 'own_caption', ph.caption,
                  'archive_taken_on', i.taken_on, 'archive_caption', i.caption,
-                 'sort_order', ph.sort_order,
-                 -- 12-19 夜 2: each photo's own link (a 図鑑 photo: the 図鑑's link) and the time from the photo
-                 'link_url', coalesce(nullif(ph.link_url, ''), i.link_url), 'taken_time', to_char(ph.taken_time, 'HH24:MI')) order by ph.sort_order, ph.id)
+                 'sort_order', ph.sort_order) order by ph.sort_order, ph.id)
                from public.plant_photos ph left join public.cultivar_images i on i.id = ph.image_id
                where ph.plant_id = v.id), '[]'::jsonb),
     -- ---- phase 2: lineage ----
