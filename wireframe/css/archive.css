@@ -3152,7 +3152,14 @@ html.ao-new {
   --ao-fs-title: 1.25rem;              /* section title (sans, bold) */
   --ao-tap: 44px;
 }
-.ps-new { display: none; }             /* new post-sheet markup: hidden unless ao-new */
+.ps-new { display: none; }
+html.ao-new .ps-choice.d-none, html.ao-new .ps-rows li.d-none { display: none; }
+/* the owner line's two parts (both looks) */
+.pl-owner__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.pl-owner__text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-owner__sub { font-size: var(--fs-label); color: var(--color-mid); font-weight: 400; }
+/* the photo whose menu is open (the edit sheet) */
+.pl-edit-ph.is-picked img { outline: 3px solid var(--color-primary); outline-offset: 1px; }             /* new post-sheet markup: hidden unless ao-new */
 
 /* ---- C-1 shared: section titles, focus, press feedback ---- */
 html.ao-new #page-cultivar h2.section-title,
@@ -3224,7 +3231,7 @@ html.ao-new .pl-jump__thumbs img { display: block; width: 100%; height: 100%; ob
 html.ao-new .pl-jump__n { min-width: 1.6em; padding: 1px 7px; border-radius: var(--radius-full); background: var(--ao-tint); color: var(--color-primary-dark); font-weight: 700; text-align: center; }
 html.ao-new .pl-jump__go { color: var(--color-mid); font-size: 1.125rem; line-height: 1; }
 /* the bridge link under a 図鑑 photo → a pill */
-html.ao-new .pl-bridge { display: inline-flex; align-items: center; min-height: 36px; margin-top: 6px; padding: 0 12px; border-radius: var(--radius-full); background: var(--ao-tint); color: var(--color-primary-dark); font-weight: 600; text-decoration: none; }
+html.ao-new .pl-bridge { display: inline-flex; align-items: center; min-height: var(--ao-tap); margin-top: 6px; padding: 0 12px; border-radius: var(--radius-full); background: var(--ao-tint); color: var(--color-primary-dark); font-weight: 600; text-decoration: none; }
 
 /* ---- C-3 「みんなの株」 / 「育てている株」: 2-column photo cards ---- */
 html.ao-new .pl-many--app, html.ao-new #profile-plants-section { margin-top: var(--s5); scroll-margin-top: 72px; }
@@ -3319,7 +3326,7 @@ html.ao-new #page-plant .pl-owner .pl-av { width: 44px; height: 44px; }
 html.ao-new #page-plant .pl-owner__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
 html.ao-new #page-plant .pl-owner__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.ao-new #page-plant .pl-owner__sub { font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
-html.ao-new #page-plant .pl-owner__acts .btn { min-height: 40px; border-radius: var(--radius-full); padding: 0 16px; }
+html.ao-new #page-plant .pl-owner__acts .btn { min-height: var(--ao-tap); border-radius: var(--radius-full); padding: 0 16px; }
 html.ao-new #page-plant .pl-state { padding: 3px 10px; border-radius: var(--radius-full); background: var(--ao-tint); font-weight: 600; }
 html.ao-new #page-plant .pl-state--private { background: #F3E9DA; }   /* accent-warm text on it ≥4.5:1 */
 html.ao-new #page-plant .pl-state::before { content: none; }
@@ -3359,10 +3366,8 @@ html.ao-new #page-plant .pl-to-entry {
 }
 
 /* ---- C-6 profile: the plant cards right under the profile card ---- */
-html.ao-new #page-profile > .container { display: flex; flex-direction: column; }
-html.ao-new #page-profile > .container > * { order: 2; min-width: 0; max-width: 100%; }
-html.ao-new #page-profile > .container > .card:first-child { order: 0; }
-html.ao-new #page-profile > .container > #profile-plants-section { order: 1; margin-top: var(--s4); }
+/* the section is placed right after the profile card in the DOM (plants.js drawProfileSection), so reading order = screen order */
+html.ao-new #page-profile > .container > #profile-plants-section { margin-top: var(--s4); }
 html.ao-new #page-profile > .container > .card:first-child { border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
 html.ao-new #page-profile #profile-edit-link .btn { min-height: var(--ao-tap); border-radius: var(--radius-full); padding: 0 18px; display: inline-flex; align-items: center; }
 html.ao-new #page-profile .profile-photos { gap: 6px; }

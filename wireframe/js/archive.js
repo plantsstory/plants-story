@@ -4023,7 +4023,7 @@ function aoEntryHref(name) {
     var noPhoto = _sheetOnEntry && (!ph || ph.style.display === 'none');
     hide('record', !_sheetOnEntry || !rec || rec.style.display === 'none');
     hide('photo', noPhoto);
-    hide('plant', noPhoto || !(window.aoPlantsOn && window.aoPlantsOn()));
+    hide('plant', noPhoto || !(window.aoPlantsOn && window.aoPlantsOn()) || !!(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()));
     hide('seedling', _sheetOnEntry && (!sdl || sdl.classList.contains('d-none')));
     hide('individual', !_sheetOnEntry || !ind || ind.classList.contains('d-none'));
     var pd = $('ps-plant-d'); if (pd) pd.textContent = _sheetOnEntry ? 'このページの名前で、写真からあなたの株のページを作ります' : '写真を選んで名前を選ぶだけ。あなたの株のページができます';
@@ -4056,7 +4056,7 @@ function aoEntryHref(name) {
     window.aoStartPick('photo');
   };
   function endPick() { var band = $('intent-band'); if (band) band.hidden = true; }
-  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'intent-band-stop') { window._postIntent = null; endPick(); } });
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'intent-band-stop') { window._postIntent = null; window._aoPlantIntent = null; endPick(); } });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'cultivar' || e.detail === 'top' || e.detail === 'mypost' || e.detail === 'contribute' || !window._postIntent) endPick(); });
   var ps = $('post-sheet');
   if (ps) ps.addEventListener('click', function (e) {
@@ -4069,7 +4069,8 @@ function aoEntryHref(name) {
     if (act === 'close') return;
     // 「自分の株を記録する」 (new look): the photo flow, ending on the plant page
     if (act === 'plant') { if (window.aoStartPlantRecord) window.aoStartPlantRecord(); return; }
-    window._aoPlantIntent = null;
+    // 「図鑑に写真だけ載せる」 (new look): the same photo flow with 「株のページには入れない」 chosen
+    window._aoPlantIntent = (act === 'photo' && b.closest('.ps-new')) ? { mode: 'archive', at: Date.now() } : null;
     // each row hands over to the button that already does it (same login check, same form)
     if (typeof gtag === 'function') gtag('event', 'post_sheet_choice', { choice: act, on_entry: _sheetOnEntry ? 1 : 0 });
     var map = { photo: 'detail-add-photo-btn', record: 'detail-add-record-btn', individual: 'detail-add-individual', seedling: 'detail-add-seedling' };

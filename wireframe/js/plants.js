@@ -34,6 +34,7 @@
   // (css/archive.css, the block 「アプリっぽい見た目」). ?preview=new-off shows the old look on this browser, ?preview=new undoes it.
   function newUiWanted(u) {
     if (!isAdmin(u || me())) return false;
+    if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;   // 「運営として投稿」: no plant parts, so the old look
     try {
       if (/[?&]preview=new-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-new-ui-off', '1');
       if (/[?&]preview=new(?:&|$)/.test(location.search)) localStorage.removeItem('ao-new-ui-off');
@@ -200,8 +201,9 @@
   function prepareSheet(cultivarName, files, opts) {
     clearSheet();
     // 「自分の株を記録する」 (the post sheet, the ＋ tile) started this pick: it ends on the plant page
-    var intent = !!(window._aoPlantIntent && Date.now() - window._aoPlantIntent.at < 600000);
+    var ii = window._aoPlantIntent && Date.now() - window._aoPlantIntent.at < 180000 ? window._aoPlantIntent : null;
     window._aoPlantIntent = null;
+    var intent = !!(ii && ii.mode !== 'archive'), archiveOnly = !!(ii && ii.mode === 'archive');
     if (!on()) return;
     opts = opts || {};
     var e = entryOf(cultivarName);
@@ -214,6 +216,8 @@
     _pick = { name: shown(cultivarName), cultivarId: cid, isPrivate: !!((e && e._isPrivate) || opts.isPrivate), plants: [], pub: files.map(function () { return true; }),
               value: opts.plantId ? String(opts.plantId) : 'none', ready: false, specimen: '' };
     _pick.intent = intent;
+    _pick.archiveOnly = archiveOnly;
+    _pick.startPath = location.pathname;
     var mine = _pick;
     // the 「図鑑にも載せる」 box under each photo
     document.querySelectorAll('#photo-sheet-plates figure').forEach(function (fig, i) {
@@ -246,7 +250,7 @@
       // the first choice: the plant asked for, else the newest plant of this name, else a new one
       var asked = opts.plantId && plants.some(function (p) { return p.id === opts.plantId; });
       // a list that came after the wait keeps what the button would send now (nothing changes under a finger)
-      var want = mine.late ? mine.value : asked ? String(opts.plantId) : plants.length ? String(plants[0].id) : 'new';
+      var want = mine.late ? mine.value : asked ? String(opts.plantId) : mine.archiveOnly ? 'none' : plants.length ? String(plants[0].id) : 'new';
       mine.value = want;
       var inp = b.querySelector('input[value="' + want + '"]');
       if (inp) inp.checked = true;
@@ -267,7 +271,7 @@
   // forms.js asks this as 追加する / 次へ is pressed: null = the usual way (図鑑 only)
   function sheetChoice() {
     if (!_pick || !on() || !_pick.ready || _pick.value === 'none') return null;
-    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, pub: _pick.pub.slice(), intent: !!_pick.intent };
+    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, pub: _pick.pub.slice(), intent: !!_pick.intent, startPath: _pick.startPath };
   }
 
   // ---------- sending photos into a plant ----------
@@ -328,7 +332,8 @@
           try { localStorage.setItem('ao-posted', '1'); } catch (e) {}
           var go = { label: L('見る', 'View'), fn: function () { openPlant(plantId); } };
           // 「自分の株を記録する」 ends on the plant page
-          var toPage = !!(job.choice.intent && !isShown(plantId));
+          // only when the person is still where the upload started (it can take a while)
+          var toPage = !!(job.choice.intent && !isShown(plantId) && job.choice.startPath === location.pathname);
           toast(L('株のページに写真を ' + total + ' 枚載せました', 'Added ' + total + (total === 1 ? ' photo' : ' photos') + ' to the plant page'), false, (isShown(plantId) || toPage) ? null : { action: go });
           if (toPage) { openPlant(plantId); return; }
           refreshIfShown(plantId);
@@ -760,7 +765,7 @@
         +   '</span>'
         +   '<span class="pl-card__body"><span class="pl-card__name">' + title + '</span>' + (sub ? '<span class="pl-card__nick">' + sub + '</span>' : '') + '</span>'
         + '</a>'
-        + (withOwner ? '<a class="pl-card__who" href="' + esc(profileHref({ username: p.username }, p.user_id)) + '" data-pl-owner="' + esc(p.user_id) + '" data-pl-un="' + esc(p.username || '') + '">'
+        + (withOwner ? '<a class="pl-card__who" href="' + esc(profileHref({ username: p.username }, p.user_id)) + '" data-pl-owner="' + esc(p.user_id) + '" data-pl-un="' + esc(p.username || '') + '"' + (p.display_name ? '' : ' aria-label="' + L('プロフィール', 'Profile') + '"') + '>'
                      + avatarHtml(p.avatar_url, p.user_id, 'pl-av pl-av--sm') + '<span>' + esc(p.display_name || '') + '</span></a>' : '')
         + '</div>';
     }).join('');
@@ -962,9 +967,10 @@
     if (!old) {
       var page = $('page-profile');
       if (!page) return;
-      var holder = $('profile-photos-section');
+      var holder = $('profile-photos-section'), card = page.querySelector('.container > .card');
       s.classList.add('mt-xl');
-      if (holder) holder.parentNode.insertBefore(s, holder);
+      if (NEW && card && card.parentNode) card.parentNode.insertBefore(s, card.nextSibling);
+      else if (holder) holder.parentNode.insertBefore(s, holder);
       else (page.querySelector('.container') || page).appendChild(s);
     }
     s.querySelector('.pl-grid').innerHTML = '';
