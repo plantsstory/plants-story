@@ -51,6 +51,8 @@
     Object.keys(data).forEach(function (k) {
       var e = data[k];
       if (!e || e._type !== 'species' || k.indexOf(pre) !== 0 || k === pre) return;
+      // a new name waiting for its kind is not offered once the opening-day switch is on (record-gate.js)
+      if (window.RecordGate && window.RecordGate.listed && !window.RecordGate.listed(e)) return;
       if (k.split(' ').length !== 2) return;
       out.push(k);
     });

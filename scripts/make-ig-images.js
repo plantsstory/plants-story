@@ -212,7 +212,7 @@ async function main() {
   for (const c of rows) {
     byName[c.cultivar_name] = c;
     if (!visible.has(c.genus || 'Anthurium')) continue;
-    if (c.type === 'seedling' || (c.tags || []).includes('individual') || RecordGate.state(c) !== 'ok') continue;
+    if (c.type === 'seedling' || (c.tags || []).includes('individual') || RecordGate.state(c) !== 'ok' || !RecordGate.listed(c)) continue;
     const photo = await photoDataUri(firstImage[c.cultivar_name]);
     fs.writeFileSync(path.join(OUT, ogSlug(c.genus || 'Anthurium', c.cultivar_name) + '.png'), render(entrySvg(c, photo)));
     n++;

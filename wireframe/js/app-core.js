@@ -3222,6 +3222,9 @@ if (false) {
   psExport('_genusItems', _genusItems);
 
   // Store cultivar data without creating DOM elements
+  // false for a name to keep out of the lists (wireframe/js/record-gate.js); true for every name while the switch is off
+  function aoListed(rec) { return !(window.RecordGate && window.RecordGate.listed) || window.RecordGate.listed(rec); }
+  window.aoListed = aoListed;
   function addCultivarRow(fullName, entry, meta) {
     if (cultivarData[fullName]) return;
     entry._type = meta.type;
@@ -3244,6 +3247,9 @@ if (false) {
       }
     }
     cultivarData[fullName] = entry;
+    // 12-19 opening-day switch (RecordGate.listed, record-gate.js): a new name waiting for its kind opens by its
+    // address (cultivarData) but is not in the genus lists, their counts and search (_genusItems)
+    if (!aoListed(entry)) return;
 
     // Add to per-genus data store
     var slug = meta.genus.toLowerCase();
@@ -3441,9 +3447,12 @@ if (false) {
       // the band's own shape while it loads (12-02), not the old cards' column
       if (!grid.querySelector('.nstrip')) grid.innerHTML = window.newStripWaitHtml ? window.newStripWaitHtml() : skeletonCards(5);
       var visibleNames = (window._generaData || []).map(function(g) { return g.name; });
+      // 12-19 opening-day switch: with it on, the tags come too and a new name waiting for its kind is left out
+      // (a few more rows are read so the band still has 12); off, the question is the one it always was
+      var hideNew = !!(window.RecordGate && window.RecordGate.HIDE_UNCONFIRMED_NAMES);
       // "New entries" includes seedlings: the ledger is the record of the archive growing
       var recentQuery = supabase.from('cultivars')
-        .select('id, cultivar_name, genus, type, origins, updated_at, created_at')
+        .select('id, cultivar_name, genus, type, origins, updated_at, created_at' + (hideNew ? ', tags' : ''))
         .eq('is_private', false);
       if (visibleNames.length > 0) recentQuery = recentQuery.in('genus', visibleNames);
       recentQuery = recentQuery
@@ -3451,7 +3460,7 @@ if (false) {
         .order('created_at', { ascending: false, nullsFirst: false })
         // names added together share one time (a batch of 10-02): the later id first, as in the list's 新着順
         .order('id', { ascending: false })
-        .limit(12);
+        .limit(hideNew ? 40 : 12);
       // 「最近更新された品種」 (owner, 12-08): the band also brings up plants that got a photo or an origin lately.
       // The newest photos come from here (photos of private entries are not readable); origins come from the
       // archive once it is in (archive.js aoRecentMoves)
@@ -3462,6 +3471,7 @@ if (false) {
           var res = both[0], photos = (both[1] && !both[1].error && both[1].data) || [];
           // a failed read is not an empty archive (12-08): say it could not be read, with a way to try again
           if (res.error || !res.data) { grid.innerHTML = bandFailHtml(); return; }
+          if (hideNew) res = { data: res.data.filter(aoListed).slice(0, 12) };
           if (res.data.length === 0) { grid.innerHTML = bandEmptyHtml(); return; }
           window._aoBandPhotos = photos;
           renderRecentCards(grid, res.data, photos);
@@ -3477,7 +3487,7 @@ if (false) {
       var d = cultivarData[name];
       return { cultivar_name: name, updated_at: d._updated_at || d._created_at || '', type: d._type || '', origins: d.origins || [] };
     }).filter(function(item) {
-      return item.type !== 'seedling';
+      return item.type !== 'seedling' && aoListed(cultivarData[item.cultivar_name]);
     }).sort(function(a, b) {
       return (b.updated_at || '').localeCompare(a.updated_at || '');
     }).slice(0, 5);

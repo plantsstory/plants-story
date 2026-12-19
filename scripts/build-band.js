@@ -13,6 +13,7 @@ const { getAll } = require('./lib/rest');
 const P = require('./lib/photos');
 const EntryMeta = require('../wireframe/js/entry-meta.js');
 const AoBand = require('../wireframe/js/band.js');
+const RecordGate = require('../wireframe/js/record-gate.js');
 const { sciNameHtml } = require('./build-story-plan');
 
 const SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
@@ -36,9 +37,10 @@ function storeOf(rows) {
   return store;
 }
 
-// app-core.js refreshRecentlyUpdated: the 12 newest public names of the genera shown
+// app-core.js refreshRecentlyUpdated: the 12 newest public names of the genera shown (a new name waiting for its
+// kind is left out once the opening-day switch is on: RecordGate.listed, wireframe/js/record-gate.js)
 function newestPosts(rows, genusNames) {
-  return rows.filter(r => r && r.cultivar_name && !r.is_private && (!genusNames || genusNames.has(r.genus)))
+  return rows.filter(r => r && r.cultivar_name && !r.is_private && (!genusNames || genusNames.has(r.genus)) && RecordGate.listed(r))
     .slice()
     .sort((a, b) => {
       const ta = a.created_at ? new Date(a.created_at).getTime() : -Infinity, tb = b.created_at ? new Date(b.created_at).getTime() : -Infinity;
@@ -133,7 +135,7 @@ function buildBand(opts) {
     const k = String(key || '').replace(' [Seedling]', '');
     return firstAny[k] || firstPublic[k] || (mv && mv.photo) || '';
   };
-  const moves = AoBand.photoFirst(AoBand.recentMoves(store, posts, newest, vis, true, opts.now || Date.now(), 12), thumbOf);
+  const moves = AoBand.photoFirst(AoBand.recentMoves(store, posts, newest, vis, true, opts.now || Date.now(), 12, RecordGate.listed), thumbOf);
   const words = opts.words || {};
   const W = (k, lang, jp, en) => { const e = words[k]; return (e && (e[lang] || e.jp)) || (lang === 'en' ? en : jp); };
   const out = {};

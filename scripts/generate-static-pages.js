@@ -382,6 +382,10 @@ async function main() {
   const publicCultivars = cultivars.filter(c =>
     c.type !== 'seedling' && !String(c.cultivar_name).includes('[Seedling]'));
   ADDR = Addresses.assign(cultivars, m => console.warn(m));
+  // 12-19 opening-day switch (RecordGate.listed, wireframe/js/record-gate.js): a new name waiting for its kind
+  // (needs_kind) keeps its own page (noindex) but stays out of every list, link list, index and English page.
+  // With the switch off every name is listed and nothing below changes.
+  const listed = c => RecordGate.listed(c);
 
   // Generated directories only: clear them so renamed or removed entries leave no stale stub behind
   for (const g of genera) { if (safeDirName(g.slug)) fs.rmSync(path.join(WIREFRAME, g.slug), { recursive: true, force: true }); }
@@ -389,7 +393,7 @@ async function main() {
 
   const countByGenus = {};
   for (const c of publicCultivars) {
-    if (RecordGate.state(c) !== 'ok') continue; // recorded entries only (individuals count since 11-25)
+    if (RecordGate.state(c) !== 'ok' || !listed(c)) continue; // recorded entries only (individuals count since 11-25)
     const g = c.genus || 'Anthurium';
     countByGenus[g] = (countByGenus[g] || 0) + 1;
   }
@@ -399,7 +403,7 @@ async function main() {
   // 12-19: the entries that get an English page: recorded, public, not a numbered plant, with English words in the
   // top record (an entry without them would be a Japanese page under an English address)
   const EN_STATIC = ['about', 'guide', 'glossary'];
-  const enEntry = new Set(publicCultivars.filter(c => RecordGate.state(c) === 'ok' && !(c.tags || []).includes('individual') && EntryMeta.englishText(c)).map(c => c.cultivar_name));
+  const enEntry = new Set(publicCultivars.filter(c => RecordGate.state(c) === 'ok' && listed(c) && !(c.tags || []).includes('individual') && EntryMeta.englishText(c)).map(c => c.cultivar_name));
   const enHref = (name, genus) => enEntry.has(name) ? En.enUrl(entryHref(name, genus)) : entryHref(name, genus);
 
 
@@ -426,7 +430,7 @@ async function main() {
   // /ig/ in plain HTML (T157): the same plates as the app draws — recorded entries, photos first, newest first,
   // 「図版 n」 = the entry id
   const igStatic = html => {
-    const plates = publicCultivars.filter(c => !(c.tags || []).includes('individual') && RecordGate.state(c) === 'ok' && c.id)
+    const plates = publicCultivars.filter(c => !(c.tags || []).includes('individual') && RecordGate.state(c) === 'ok' && listed(c) && c.id)
       .map(c => ({ c, p: firstByDate[c.cultivar_name] || '' }))
       .sort((a, b) => (!!b.p - !!a.p) || (b.c.id - a.c.id));
     const li = plates.map(({ c, p }) => {
@@ -465,7 +469,7 @@ async function main() {
   const listKey = n => String(n).replace(/^\S+\s+/, '').replace(/['"‘’“”]/g, '').replace(/^(sp|aff|cf)\.\s*/i, '').toLowerCase();
   const entryOrder = {};
   for (const c of publicCultivars) {
-    if (RecordGate.state(c) !== 'ok') continue;
+    if (RecordGate.state(c) !== 'ok' || !listed(c)) continue;
     (entryOrder[c.genus || 'Anthurium'] = entryOrder[c.genus || 'Anthurium'] || []).push(c);
   }
   for (const k of Object.keys(entryOrder)) entryOrder[k].sort((a, b) => ((KIND_RANK[a.type] || 0) - (KIND_RANK[b.type] || 0)) || listKey(a.cultivar_name).localeCompare(listKey(b.cultivar_name)));
@@ -519,7 +523,7 @@ async function main() {
   // parents ⇄ children and selections, by id or by the exact registered name only (never a partial match)
   const NAMES_PAGES = JSON.parse(fs.readFileSync(path.join(WIREFRAME, 'data', 'names.json'), 'utf8')).pages || [];
   const linkable = new Map();   // id → row, only entries with a page worth following (recorded)
-  for (const c of publicCultivars) if (RecordGate.state(c) === 'ok') linkable.set(c.id, c);
+  for (const c of publicCultivars) if (RecordGate.state(c) === 'ok' && listed(c)) linkable.set(c.id, c);
   const byExactName = new Map(); for (const c of linkable.values()) byExactName.set(c.cultivar_name, c);
   const parentOf = (id, text) => (id && linkable.get(id)) || (text && byExactName.get(String(text).trim())) || null;
   const relUrl = x => entryHref(x.cultivar_name, x.genus || 'Anthurium');
@@ -560,7 +564,7 @@ async function main() {
     const img = SITE + '/images/og/' + ogSlug(genus, c.cultivar_name) + '.png';
 
     const html = buildStub(template, {
-      noindex: RecordGate.state(c) !== 'ok',
+      noindex: RecordGate.state(c) !== 'ok' || !listed(c),
       entryKey: fullNameOf(c.cultivar_name, genus),
       title: EntryMeta.title(c),
       description: desc,
@@ -679,7 +683,7 @@ async function main() {
 
   // ---- People pages (/people/ and /people/<slug>/) ----
   const ROLE_JP = { author: '記載者', collector: '採集者', breeder: '作出者', namer: '命名者', introducer: '導入者' };
-  const personList = people.peopleIndex(cultivars);
+  const personList = people.peopleIndex(cultivars.filter(listed));
   const peopleUrl = SITE + '/people/';
   const peopleLinks = personList.map(p => '<li><a href="' + peopleUrl + encodeURIComponent(p.slug) + '/">' + escAttr(p.key) + '</a></li>').join('');
   let html = buildStub(template, {
@@ -789,7 +793,7 @@ async function main() {
 
   // ---- Locality pages (/locality/ and /locality/<slug>/) ----
   const localityUrl = SITE + '/locality/';
-  const localities = geo.localityIndex(publicCultivars, c => RecordGate.state(c) === 'ok');
+  const localities = geo.localityIndex(publicCultivars.filter(listed), c => RecordGate.state(c) === 'ok');
   // 12-18: the section 「アンスリウムの原種が自生する国」 (POWO counts) is in the served page too, not only drawn by the
   // app after it opens, so search engines and share previews read the counts and the source (scripts/lib/locality-powo.js)
   const powo = LocalityPowo.load();

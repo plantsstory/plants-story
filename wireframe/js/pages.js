@@ -91,8 +91,9 @@
         return;
       }
       // a private entry is never on a public page, also not on the person's own (that is 自分の株, board 16 C3);
-      // nor an entry of a genus the site does not show yet (only Anthurium for now, 11-30)
-      var rows = (res.data || []).filter(function(r) { return !r.is_private && (r.tags || []).indexOf('official_post') === -1 && shownGenusName(r.genus || String(r.cultivar_name || '').split(' ')[0]); });
+      // nor an entry of a genus the site does not show yet (only Anthurium for now, 11-30), nor (with the opening-day
+      // switch on, record-gate.js) a name made from a plant page that still waits for its kind
+      var rows = (res.data || []).filter(function(r) { return !r.is_private && (r.tags || []).indexOf('official_post') === -1 && shownGenusName(r.genus || String(r.cultivar_name || '').split(' ')[0]) && (!window.aoListed || window.aoListed(r)); });
       var countEl = document.getElementById('profile-post-count');
       if (countEl) countEl.textContent = rows.length;
       if (rows.length === 0) {

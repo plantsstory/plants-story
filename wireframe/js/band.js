@@ -22,13 +22,15 @@
        read only once the whole archive is in: full).
      store: { <cultivar_name>: entry } (app-core.js archiveEntryOf + addCultivarRow: origins, _id, _type,
      _created_at, _changedAt, _isPrivate); vis: { <genus slug>: truthy }. Private entries, entries of hidden genera
-     and deleted ones never show. */
-  function recentMoves(store, posts, photos, vis, full, now, max) {
+     and deleted ones never show.
+     listed (optional, 12-19): RecordGate.listed — a new name waiting for its kind never shows once the opening-day
+     switch is on (wireframe/js/record-gate.js); it answers true for every name while the switch is off. */
+  function recentMoves(store, posts, photos, vis, full, now, max, listed) {
     var by = {};
     function ms(v) { var t = new Date(v || 0).getTime(); return t > 0 ? Math.min(t, now) : 0; }
     function shown(key) {
       var e = store[key];
-      return !!e && !e._isPrivate && !!vis[key.split(' ')[0].toLowerCase()];
+      return !!e && !e._isPrivate && !!vis[key.split(' ')[0].toLowerCase()] && (!listed || listed(e));
     }
     function rowOf(key) {
       var e = store[key];
@@ -42,6 +44,7 @@
     }
     (posts || []).forEach(function (row) {
       if (store[row.cultivar_name] && store[row.cultivar_name]._isPrivate) return;
+      if (listed && !(listed(row) && (!store[row.cultivar_name] || listed(store[row.cultivar_name])))) return;
       put(row.cultivar_name, ms(row.created_at), 'post', row);
     });
     (photos || []).forEach(function (img) {

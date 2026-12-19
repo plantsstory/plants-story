@@ -266,13 +266,16 @@ function aoEntryHref(name) {
     }).join('');
   }
   window.aoLinkPeople = linkPeople;
+  // 12-19 opening-day switch (RecordGate.listed, record-gate.js): false for a new name waiting for its kind, which
+  // then opens by its address only and is in none of the lists below. True for every name while the switch is off.
+  function listedEntry(e) { return !(window.RecordGate && window.RecordGate.listed) || window.RecordGate.listed(e); }
   function collectAll() {
     var vis = visibleSlugs();
     var out = [];
     var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
     Object.keys(store).forEach(function (name) {
       var slug = name.split(' ')[0].toLowerCase();
-      if (!vis[slug]) return;
+      if (!vis[slug] || !listedEntry(store[name])) return;
       out.push(describe(name, store[name], store[name]._type));
     });
     return out;
@@ -439,7 +442,7 @@ function aoEntryHref(name) {
     var since = new Date(Date.now() - 7 * 864e5).toISOString();
     var store = window.cultivarData || {}, seen = {}, names = 0, verified = 0, vis = visibleSlugs();
     Object.keys(store).forEach(function (k) {
-      var e = store[k]; if (!e || seen[e._id || k] || e._isPrivate) return; seen[e._id || k] = 1;
+      var e = store[k]; if (!e || seen[e._id || k] || e._isPrivate || !listedEntry(e)) return; seen[e._id || k] = 1;
       if (!vis[k.split(' ')[0].toLowerCase()]) return;   // a genus the site does not show yet (11-30)
       if (e._type !== 'seedling' && (e._created_at || '') > since) names++;
       if (e._verifiedAt && String(e._verifiedAt) > since) verified++;
@@ -465,7 +468,7 @@ function aoEntryHref(name) {
     var thumbs = window._thumbMap || {};
     var seen = {}, n = { species: 0, undescribed: 0, synonyms: 0, cultivar: 0, hybrid: 0, unknown: 0, clone: 0, wanted: 0, seedling: 0 }, people = {}, places = {};
     Object.keys(store).forEach(function (k) {
-      var e = store[k]; if (!e || seen[e._id || k]) return;
+      var e = store[k]; if (!e || seen[e._id || k] || !listedEntry(e)) return;
       // 「実生記録を見る」 counts the seedlings of the shown genera that this reader can see (owner, 12-01)
       if (/ \[Seedling\]$/.test(k) || e._type === 'seedling') { seen[e._id || k] = true; if (shownGenus({ genus: k.split(' ')[0] })) n.seedling++; return; }
       seen[e._id || k] = true;
@@ -494,7 +497,7 @@ function aoEntryHref(name) {
     var seen = {}, list = [];
     Object.keys(store).forEach(function (k) {
       var e = store[k];
-      if (!e || seen[e._id || k] || e._type === 'seedling' || / \[Seedling\]$/.test(k)) return;
+      if (!e || seen[e._id || k] || e._type === 'seedling' || / \[Seedling\]$/.test(k) || !listedEntry(e)) return;
       seen[e._id || k] = true;
       var d;
       try { d = describe(k, e, e._type); } catch (er) { return; }
@@ -561,7 +564,7 @@ function aoEntryHref(name) {
       var seen = {}, list = [];
       Object.keys(store).forEach(function (k) {
         var e = store[k];
-        if (!e || !e._id || seen[e._id] || e._type === 'seedling' || / \[Seedling\]$/.test(k)) return;
+        if (!e || !e._id || seen[e._id] || e._type === 'seedling' || / \[Seedling\]$/.test(k) || !listedEntry(e)) return;
         seen[e._id] = true;
         var d;
         try { d = describe(k, e, e._type); } catch (er) { return; }
@@ -1565,7 +1568,7 @@ function aoEntryHref(name) {
   // the rule lives in js/band.js (shared with the deploy's band, scripts/build-band.js)
   window.aoRecentMoves = function (posts, photos, max) {
     var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
-    return window.AoBand.recentMoves(store, posts, photos, visibleSlugs(), !!window._dataFullyLoaded, Date.now(), max);
+    return window.AoBand.recentMoves(store, posts, photos, visibleSlugs(), !!window._dataFullyLoaded, Date.now(), max, window.RecordGate && window.RecordGate.listed);
   };
   /* 更新順 in the list (12-08): every plant's latest move by the band's own rule. Names alone are left out: the list
      falls back to when the name came. The photos' dates are the newest 1000 photos (an older photo is older than

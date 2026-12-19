@@ -145,5 +145,20 @@
   }
   function visibleCount(rec) { return records(rec).filter(function (o) { return !isDraft(o); }).length; }
 
-  return { gate: gate, state: state, isDraft: isDraft, hasSourceUrl: hasSourceUrl, visibleCount: visibleCount, RESEARCH_HOURS: RESEARCH_HOURS };
+  /* The opening-day switch (12-19, 個人の株ページ). A name made from a plant page (「自分の株を登録」, register_plant)
+     is tagged needs_kind until an admin sets its kind (admin-verify.js). Once the plant pages are open to everyone,
+     such a name stays out of every public list (genus lists and counts, the top band, search and its suggestions,
+     related names, people and places, the sitemap and the deploy's static pages) and opens only by its own address,
+     for the person who registered it and from the plant pages that link to it.
+     ONE switch for the site and the deploy scripts (they all read this file): false = nothing changes anywhere.
+     Turn it to true on the day the plant pages open (/mnt/project-files/plants-page/全員に公開する日の手順.md). */
+  var api = { gate: gate, state: state, isDraft: isDraft, hasSourceUrl: hasSourceUrl, visibleCount: visibleCount, RESEARCH_HOURS: RESEARCH_HOURS };
+  api.HIDE_UNCONFIRMED_NAMES = false;
+  // listed(rec) → false for a name to keep out of the lists. rec: a row ({ tags }) or an archive entry ({ _tags })
+  api.listed = function (rec) {
+    if (!api.HIDE_UNCONFIRMED_NAMES || !rec) return true;
+    var tags = rec.tags || rec._tags || [];
+    return !(tags.indexOf && tags.indexOf('needs_kind') !== -1);
+  };
+  return api;
 });

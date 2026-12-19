@@ -81,6 +81,8 @@ async function main() {
     // Public seedlings are free to read and get their own page (BOARD 10-07b T85).
     if ((c.tags || []).includes('individual')) continue;
     if (RecordGate.state(c) !== 'ok') continue;
+    // a new name waiting for its kind stays out once the opening-day switch is on (RecordGate.listed, record-gate.js)
+    if (!RecordGate.listed(c)) continue;
 
     const genus = c.genus || 'Anthurium';
     const genusSlug = genus.toLowerCase();
@@ -94,7 +96,7 @@ async function main() {
 
   // People pages
   xml += `  <url>\n    <loc>${SITE}/people/</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>\n`;
-  for (const p of people.peopleIndex(cultivars.filter(c => !c.cultivar_name.includes('[Seedling]')))) {
+  for (const p of people.peopleIndex(cultivars.filter(c => !c.cultivar_name.includes('[Seedling]') && RecordGate.listed(c)))) {
     xml += `  <url>\n    <loc>${SITE}/people/${encodeURIComponent(p.slug)}/</loc>\n    <lastmod>${newest(p.rows || [], today)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.5</priority>\n  </url>\n`;
   }
 
@@ -113,7 +115,7 @@ async function main() {
     for (const m of part.matchAll(/<dt id="(g-[a-z0-9-]+)">/g)) xml += `  <url>\n    <loc>${SITE}/glossary/${m[1]}/</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.4</priority>\n  </url>\n`;
   }
   xml += `  <url>\n    <loc>${SITE}/locality/</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>\n`;
-  for (const l of geo.localityIndex(cultivars.filter(c => !c.cultivar_name.includes('[Seedling]')), c => RecordGate.state(c) === 'ok')) {
+  for (const l of geo.localityIndex(cultivars.filter(c => !c.cultivar_name.includes('[Seedling]') && RecordGate.listed(c)), c => RecordGate.state(c) === 'ok')) {
     xml += `  <url>\n    <loc>${SITE}/locality/${encodeURIComponent(l.slug)}/</loc>\n    <lastmod>${newest(l.rows, today)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.5</priority>\n  </url>\n`;
   }
 

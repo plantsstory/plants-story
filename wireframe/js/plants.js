@@ -539,6 +539,8 @@
     if (typeof cultivarData === 'undefined' || !cultivarData || cultivarData[name]) return;
     var entry = { origins: [], _type: kind === 'species' ? 'species' : 'clone', _tags: nameTags(kind), _id: id, _userId: me() ? me().id : null, _created_at: new Date().toISOString() };
     cultivarData[name] = entry;
+    // with the opening-day switch on, a name waiting for its kind opens by its address only (record-gate.js)
+    if (window.aoListed && !window.aoListed(entry)) return;
     if (typeof _genusItems !== 'undefined' && _genusItems) {
       if (!_genusItems.anthurium) _genusItems.anthurium = [];
       _genusItems.anthurium.push({ fullName: name, entry: entry, meta: { genus: 'Anthurium', type: entry._type, created_at: entry._created_at, user_id: entry._userId, id: id } });
