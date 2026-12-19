@@ -3732,3 +3732,12 @@ html.ao-new .pl-seedpick .form-hint { margin-top: 6px; }
 #pl-seed-picker .pl-pick__text { display: grid; gap: 2px; }
 #pl-seed-picker .pl-pick__thumb { flex: 0 0 auto; width: 56px; height: 56px; }
 .pl-adm-hidden { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #F3E9DA; color: var(--color-ink); font-size: var(--fs-small); line-height: 1.6; }
+/* 12-19 設計役・利用者役: a nudge for today's photo; the owner's other plants; "do you grow it too" */
+.pl-nudge, .pl-others, .pl-grow-too { display: none; }
+html.ao-new .pl-nudge { display: grid; gap: 10px; margin: var(--s3) 0; padding: 12px 14px; background: var(--ao-tint); border-radius: var(--ao-r-md); font-size: var(--fs-small); line-height: 1.6; }
+html.ao-new .pl-nudge .btn { justify-self: start; min-height: var(--ao-tap); }
+html.ao-new .pl-others { display: block; margin-top: var(--s5); }
+html.ao-new .pl-others.d-none { display: none; }
+html.ao-new .pl-others .pl-grid { display: grid; }
+html.ao-new .pl-grow-too { display: grid; gap: 6px; margin-top: var(--s4); padding: 14px; border: 1px dashed var(--ao-line); border-radius: var(--ao-r-md); font-size: var(--fs-small); }
+html.ao-new .pl-grow-too a { display: inline-flex; align-items: center; min-height: var(--ao-tap); font-weight: 600; color: var(--color-primary-dark); }

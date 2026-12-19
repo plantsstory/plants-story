@@ -95,7 +95,10 @@
       return u;
     }, function () { return ''; });
   }
-  function fillImg(img, path, w) { photoSrc(path, w).then(function (u) { if (u) img.src = u; else img.closest('.pl-ph') && img.closest('.pl-ph').classList.add('pl-ph--none'); }); }
+  function fillImg(img, path, w) {
+    if (!img._aoErr) { img._aoErr = true; img.addEventListener('error', function () { if (img.getAttribute('src')) { img.removeAttribute('src'); var b = img.closest('.pl-ph'); if (b) b.classList.add('pl-ph--none'); } }); }
+    photoSrc(path, w).then(function (u) { if (u) img.src = u; else img.closest('.pl-ph') && img.closest('.pl-ph').classList.add('pl-ph--none'); });
+  }
   function avatarHtml(url, uid, cls) {
     var u = (window.usableAvatarUrl && window.usableAvatarUrl(url)) || (window.defaultAvatarUrl ? window.defaultAvatarUrl(uid) : '');
     return '<span class="' + (cls || 'pl-av') + '"><img alt="" src="' + esc(u) + '" data-fallback="' + esc(window.defaultAvatarUrl ? window.defaultAvatarUrl(uid) : '') + '"></span>';
@@ -969,6 +972,30 @@
     (main || document.body).appendChild(s);
     return s;
   }
+  // someone else's plant page goes on to their other plants, not only to the 図鑑 (12-19 設計役・利用者役)
+  function othersOf(p) {
+    listPlants({ userId: p.user_id, limit: 12 }).then(function (list) {
+      var sec = $('pl-others'); if (!sec || !list || !list.length) return;
+      var rest = list.filter(function (q) { return q.id !== p.id; }).slice(0, 6);
+      if (!rest.length) return;
+      var grid = sec.querySelector('.pl-grid');
+      grid.innerHTML = appCardsHtml(rest, false);
+      wireCards(grid); wireAvatars(grid);
+      sec.classList.remove('d-none');
+    });
+  }
+  // a plant whose newest dated photo is two months old or more: one line asking for today's look (owner only)
+  function nudgeHtml(p, photos) {
+    if (!p.mine || !isNew() || p.status === 'gone' || !p.cultivar_id || _sendingTo === p.id) return '';
+    var last = photos.map(function (x) { return String(x.taken_on || '').slice(0, 10); }).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort().pop();
+    if (!last) return '';
+    var now = new Date(), d = last.split('-');
+    var months = (now.getFullYear() - +d[0]) * 12 + (now.getMonth() + 1 - +d[1]) - (now.getDate() < +d[2] ? 1 : 0);
+    if (months < 2) return '';
+    var span = months < 12 ? L(months + 'か月', months + ' months') : L(Math.floor(months / 12) + '年' + (months % 12 ? (months % 12) + 'か月' : ''), Math.floor(months / 12) + (months < 24 ? ' year' : ' years'));
+    return '<p class="pl-nudge"><span>' + L('最後の写真から' + span + 'たちました。いまの姿を足すと、成長記録が続きます', span + ' since the last photo. Add how it looks now to keep the growth record going.') + '</span>'
+      + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="add">' + L('いまの写真を追加', 'Add a photo now') + '</button></p>';
+  }
   // the admin hid this page (SQL 20261219400000: plants.hidden_by_admin): its owner is told, and why 公開 won't stay on.
   // Before that SQL the column is not there and nothing is shown.
   function adminHiddenNote(id, s) {
@@ -1147,7 +1174,7 @@
     return '<a class="pl-kin" href="' + base() + 'plant/' + c.id + '/" data-pl-card="' + c.id + '">'
       + '<span class="pl-kin__img pl-ph"><img alt="" data-src-path="' + esc(c.cover_path || '') + '"></span>'
       + '<span class="pl-kin__t"><span class="pl-kin__lab">' + linLabel(x.role) + '</span><b>' + sci(c.cultivar_name || '') + '</b>'
-      + '<span class="pl-kin__who">' + avatarHtml(c.avatar_url, c.user_id, 'pl-av pl-av--xs') + '<span>' + L(esc(c.display_name || '名前のない人') + (isNew() ? ' さんの株' : ' の株'), esc(c.display_name || 'Someone') + '\'s plant') + '</span></span>'
+      + '<span class="pl-kin__who">' + avatarHtml(c.avatar_url, c.user_id, 'pl-av pl-av--xs') + '<span>' + (isNew() && me() && c.user_id === me().id ? L('自分の株', 'My plant') : L(esc(c.display_name || '名前のない人') + (isNew() ? ' さんの株' : ' の株'), esc(c.display_name || 'Someone') + '\'s plant')) + '</span></span>'
       + (c.nickname ? '<span class="pl-kin__nick">' + esc(c.nickname) + '</span>' : '') + (who ? '<span class="pl-kin__note">' + who + '</span>' : '') + '</span></a>';
   }
   function kinHidden(x) { return '<div class="pl-kin pl-kin--none"><span class="pl-kin__t"><span class="pl-kin__lab">' + linLabel(x.role) + '</span><small>' + L('今は見られない株です（非公開になったか、消えました）', 'This plant can\'t be seen now (made private or deleted).') + '</small></span></div>'; }
@@ -1241,15 +1268,19 @@
           + '<button type="button" class="pl-ask__x" data-pl-go="ask-off" aria-label="' + L('閉じる', 'Close') + '">✕</button></div>' : '')
       + (memo ? '<div class="seedling-memo pl-memo">' + memo + '</div>' : (p.mine && !askAcq(p) && facts.length < 3 && _sendingTo !== p.id ? '<p class="text-muted pl-empty-note">' + L('「編集」から、入手した時期や入手元、メモを書いておけます', 'Use "Edit" to note when and where you got it, and more.') + '</p>' : ''))
       + (withTl ? timelineHtml(p, photos, cover) : (p.mine && photos.length === 1 ? '<p class="text-muted pl-empty-note pl-tl-hint">' + L('写真を足していくと、日付の順に並んで成長記録になります', 'Add more photos and they line up by date as a growth record.') + '</p>' : ''))
+      + nudgeHtml(p, photos)
       + (p.mine && p.cultivar_id ? '<p class="pl-acts"><button type="button" class="btn btn--primary btn--sm" data-pl-go="add">' + L('写真を追加', 'Add photos') + '</button>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="from-archive">' + L('図鑑の自分の写真から選ぶ', 'Choose from your archive photos') + '</button></p>' : '')
       + (!p.cultivar_id ? '' : '<a class="pl-to-entry" href="' + esc(entryHref) + '" data-pl-go="entry">' + L(sci(p.cultivar_name) + ' の図鑑へ →', sci(p.cultivar_name) + ' in the archive →') + '</a>')
+      + (!p.mine && isNew() ? '<section class="pl-others d-none" id="pl-others"><h2 class="section-title">' + L(esc(o.display_name || name) + ' さんのほかの株', 'More plants by ' + esc(o.display_name || name)) + '</h2><div class="pl-grid pl-grid--app"></div></section>'
+          + (p.cultivar_id && me() ? '<p class="pl-grow-too"><span>' + L('この品種を育てていますか？', 'Do you grow this one too?') + '</span><a href="' + esc(entryHref) + '" data-pl-go="entry">' + L('図鑑から自分の株を記録する →', 'Record yours from the archive →') + '</a></p>' : '') : '')
       + '</div>'
       + '<input type="file" class="d-none" id="pl-add-input" accept="image/jpeg,image/png,image/webp" multiple>'
       + '</div>';
     s.innerHTML = h;
     wireAvatars(s);
     if (p.mine) adminHiddenNote(p.id, s);
+    if (!p.mine && isNew()) othersOf(p);
     var byId = {};
     photos.forEach(function (ph) { byId[ph.id] = ph; });
     function show(ph) {
@@ -1674,7 +1705,7 @@
       if (list === null || list === false) { s.remove(); return; }
       s.classList.remove('d-none');
       var mine = me() && me().id === userId;
-      fillSection(s, list, false, mine ? '<p class="text-muted pl-empty-note">' + L('写真を追加するときに「新しい株のページを作る」を選ぶと、ここに株のページが並びます。', 'Choose "Make a new plant page" when adding photos, and your plant pages will be listed here.') + '</p>' : '', mine, 'mine');
+      fillSection(s, list, false, mine ? '<p class="text-muted pl-empty-note">' + (isNew() ? L('「自分の株を記録」から写真を載せると、ここに株のページが並びます。', 'Record a plant with photos and your plant pages are listed here.') : L('写真を追加するときに「新しい株のページを作る」を選ぶと、ここに株のページが並びます。', 'Choose "Make a new plant page" when adding photos, and your plant pages will be listed here.')) + '</p>' : '', mine, 'mine');
       if (!list.length && !mine) s.remove();
     });
   }
@@ -1700,7 +1731,7 @@
       if (req !== _mineReq || !document.body.contains(s)) return;
       if (list === null || list === false) { s.remove(); return; }
       s.classList.remove('d-none');
-      fillSection(s, list, false, '<p class="text-muted pl-empty-note">' + L('「写真を追加」で「新しい株のページを作る」を選ぶと、ここに並びます。', 'Choose "Make a new plant page" when adding photos and it shows here.') + '</p>', true, 'mine');
+      fillSection(s, list, false, '<p class="text-muted pl-empty-note">' + (isNew() ? L('「自分の株を記録」から写真を載せると、ここに並びます。', 'Record a plant with photos and it shows here.') : L('「写真を追加」で「新しい株のページを作る」を選ぶと、ここに並びます。', 'Choose "Make a new plant page" when adding photos and it shows here.')) + '</p>', true, 'mine');
     });
   }
 
