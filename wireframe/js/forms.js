@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219zv')
+var _translationsReady = fetch('i18n/translations.json?v=20261219zw')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -810,6 +810,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   function imageReportLink(opts) {
     if (!(opts && opts.imageId) || !window._currentUser) return '';
+    // one's own photo: deleted at once (owner 12-20); the database lets the uploader delete it (policy
+    // "Owner or admin delete images", storage "Gallery delete own")
+    if (opts.ownerId && opts.ownerId === window._currentUser.id) return '<a class="gallery__mydel" role="button" tabindex="0">' + t('delete_my_photo') + '</a>';
     return canRequestImageDelete(opts)
       ? '<a class="gallery__delete" data-mine="1">' + t('request_delete') + '</a>'
       : '<a class="gallery__delete">' + t('report_photo') + '</a>';
@@ -1599,6 +1602,56 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       });
   }
 
+  // one's own 図鑑 photo: the row first (so a refusal leaves nothing half gone), then its file. A plant page that
+  // carries the photo loses it with the row (plant_photos.image_id on delete cascade)
+  window.aoDeleteMyPhoto = function(imageId, storagePath) {
+    var sb = getSupabase();
+    if (!sb) return Promise.reject(new Error('no client'));
+    return sb.from('cultivar_images').delete().eq('id', imageId).select('id').then(function(r) {
+      if (r.error) throw r.error;
+      if (!r.data || !r.data.length) throw new Error('not allowed');
+      if (!storagePath) return;
+      var pv = /^pv:/.test(storagePath);
+      return sb.storage.from(pv ? 'private-images' : BUCKET_NAME).remove([pv ? storagePath.slice(3) : storagePath]).then(function() {}, function() {});
+    });
+  };
+  function onPlantPage(imageId) {
+    var sb = getSupabase();
+    if (!sb) return Promise.resolve(false);
+    return sb.from('plant_photos').select('id', { count: 'exact', head: true }).eq('image_id', imageId)
+      .then(function(r) { return !r.error && (r.count || 0) > 0; }, function() { return false; });
+  }
+  function myDelete(link) {
+    var item = link.closest('.gallery__item');
+    if (!item || link.getAttribute('aria-busy') === 'true') return;
+    var id = item.getAttribute('data-image-id'), path = item.getAttribute('data-storage-path');
+    if (!id) return;
+    var gu = document.getElementById('gallery-upload');
+    var name = (gu && gu.parentNode && gu.parentNode.getAttribute('data-for')) || '';
+    onPlantPage(id).then(function(onPlant) {
+      if (!window.confirm('この写真を消します。元には戻せません。' + (onPlant ? '\n株のページにも載っている写真なので、株のページからも消えます。' : ''))) return;
+      link.setAttribute('aria-busy', 'true'); link.textContent = '消しています…';
+      window.aoDeleteMyPhoto(id, path).then(function() {
+        showToast('写真を消しました');
+        if (name && typeof window.renderGalleryForCultivar === 'function') window.renderGalleryForCultivar(name); else item.remove();
+      }, function() {
+        link.removeAttribute('aria-busy'); link.textContent = t('delete_my_photo');
+        showToast('消せませんでした。もう一度お試しください', true);
+      });
+    });
+  }
+  document.addEventListener('click', function(e) {
+    var a = e.target.closest && e.target.closest('.gallery__mydel');
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    myDelete(a);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var a = e.target.closest && e.target.closest('.gallery__mydel');
+    if (!a) return;
+    e.preventDefault(); myDelete(a);
+  });
   function deleteImageFromSupabase(imageId, storagePath) {
     var sb = getSupabase();
     if (!sb) return Promise.reject('No Supabase');

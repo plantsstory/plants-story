@@ -155,6 +155,10 @@
     "jp": "画像",
     "en": "Images"
   },
+  "delete_my_photo": {
+    "jp": "この写真を消す",
+    "en": "Delete this photo"
+  },
   "request_delete": {
     "jp": "削除依頼",
     "en": "Request removal"

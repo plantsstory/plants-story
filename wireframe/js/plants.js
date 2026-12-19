@@ -1265,6 +1265,7 @@
     menu.setAttribute('data-for', String(id));
     menu.innerHTML = (isCover ? '' : '<button type="button" data-m="cover">' + L('表紙にする', 'Use as cover') + '</button>')
       + (ph.on_archive ? '<button type="button" data-m="unlink">' + L('この株から外す（図鑑には残ります）', 'Remove from this plant (stays in the archive)') + '</button>'
+                       + '<button type="button" data-m="delete-all" class="text-danger">' + L('写真を消す（図鑑からも消えます）', 'Delete the photo (from the archive too)') + '</button>'
                        : '<button type="button" data-m="delete" class="text-danger">' + L('この写真を消す', 'Delete this photo') + '</button>');
     // under the photos, so nothing in the grid moves under the finger
     btn.parentNode.appendChild(menu);
@@ -1282,6 +1283,10 @@
           done();
         });
       };
+      if (m === 'delete-all') {
+        deletePlantPhoto(ph).then(done, function () { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); });
+        return;
+      }
       if (m === 'delete' && !window.confirm(L('この写真を消します。元には戻せません。', 'This deletes the photo. It cannot be undone.'))) return;
       go();
     });
@@ -1728,16 +1733,45 @@
     var nm = shown(p.cultivar_name) + (p.nickname ? " '" + bareName(p.nickname) + "'" : ''), day = ph && ph.taken_on ? dayText(ph.taken_on) : '';
     return L(nm + ' の写真を大きく見る' + (day ? '（' + day + '）' : ''), 'View larger photo of ' + nm + (day ? ', ' + day : ''));
   }
-  var _zoom = null;
+  // one photo of one's own plant, asked once: a photo also in the 図鑑 goes from there too (its row; the plant's
+  // row follows by cascade), a photo only on the plant page goes with its file. Resolves when it is gone,
+  // rejects on failure, resolves to false when the person said no.
+  function deletePlantPhoto(ph) {
+    var c = sb();
+    var text = ph.on_archive ? L('この写真を消します。図鑑にも載っている写真なので、図鑑からも消えます。元には戻せません。', 'This deletes the photo. It is in the archive too, so it goes from there as well. It cannot be undone.')
+      : L('この写真を消します。元には戻せません。', 'This deletes the photo. It cannot be undone.');
+    if (!window.confirm(text)) return Promise.resolve(false);
+    if (ph.on_archive && ph.image_id && window.aoDeleteMyPhoto) return window.aoDeleteMyPhoto(ph.image_id, ph.storage_path).then(function () { return true; });
+    return c.from('plant_photos').delete().eq('id', ph.id).select('id').then(function (r) {
+      if (r.error || !r.data || !r.data.length) throw r.error || new Error('not allowed');
+      if (/^pv:/.test(ph.storage_path || '')) c.storage.from('private-images').remove([ph.storage_path.slice(3)]);
+      return true;
+    });
+  }
+  var _zoom = null, _zoomFor = null;
   function zoomPhoto(ph, p) {
     if (!_zoom) {
       _zoom = document.createElement('dialog'); _zoom.className = 'photo-zoom pl-zoom'; _zoom.setAttribute('aria-modal', 'true');
-      _zoom.innerHTML = '<img alt=""><p class="pl-zoom__cap"></p><button type="button"></button>';
+      _zoom.innerHTML = '<img alt=""><p class="pl-zoom__cap"></p><button type="button" class="pl-zoom__close"></button><button type="button" class="pl-zoom__del"></button>';
       document.body.appendChild(_zoom);
-      _zoom.addEventListener('click', function () { _zoom.close(); });
+      _zoom.addEventListener('click', function (ev) {
+        if (!(ev.target.closest && ev.target.closest('.pl-zoom__del'))) { _zoom.close(); return; }
+        ev.stopPropagation();
+        var z = _zoomFor; if (!z) return;
+        deletePlantPhoto(z.ph).then(function (gone) {
+          if (!gone) return;
+          _zoom.close();
+          toast(L('写真を消しました', 'Photo deleted'));
+          if (_plantSeen) delete _plantSeen[z.p.id];
+          refreshIfShown(z.p.id);
+        }, function () { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); });
+      });
     }
+    _zoomFor = { ph: ph, p: p };
+    var del = _zoom.querySelector('.pl-zoom__del');
+    del.hidden = !p.mine; del.textContent = L('この写真を消す', 'Delete this photo');
     if (typeof _zoom.showModal !== 'function') return;
-    var btn = _zoom.querySelector('button'); btn.textContent = L('閉じる', 'Close'); btn.setAttribute('aria-label', btn.textContent);
+    var btn = _zoom.querySelector('.pl-zoom__close'); btn.textContent = L('閉じる', 'Close'); btn.setAttribute('aria-label', btn.textContent);
     _zoom.setAttribute('aria-label', L('写真（拡大）', 'Photo, full size'));
     var img = _zoom.querySelector('img');
     img.removeAttribute('src');
