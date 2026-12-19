@@ -39,6 +39,35 @@ select pg_temp.ok('admin-get', (select (public.get_plant(id) ->> 'mine')::boolea
 select pg_temp.ok('admin-list-cover', (select (public.list_plants(1, null, 10) -> 0 ->> 'cover_path') like 'pv:%'));
 reset role;
 
+select pg_temp.fails('set-id', $q$insert into public.plants (id, cultivar_id, cultivar_name) values (999, 1, 'x')$q$);
+select pg_temp.fails('set-owner-col', $q$update public.plants set user_id = '00000000-0000-0000-0000-00000000000b' where nickname = '1号'$q$);
+reset role;
+-- an admin can still delete an entry that has plants: the plant keeps its name, the link goes
+insert into public.cultivars (id, cultivar_name, type) values (3, 'Anthurium gone', 'species');
+update auth.ctx set uid = '00000000-0000-0000-0000-00000000000a', admin = true;
+set role authenticated;
+insert into public.plants (cultivar_id, cultivar_name, nickname) values (3, 'x', 'gone');
+reset role;
+delete from public.cultivars where id = 3;
+select pg_temp.ok('entry-delete', (select cultivar_id is null and cultivar_name = 'Anthurium gone' from public.plants where nickname = 'gone'));
+delete from public.plants where nickname = 'gone';
+-- a renamed entry: the plant shows the new name
+update public.cultivars set cultivar_name = 'Anthurium carlablackiae Renamed' where id = 1;
+set role authenticated;
+select pg_temp.ok('rename-follows', (select public.get_plant(id) ->> 'cultivar_name' = 'Anthurium carlablackiae Renamed' from public.plants where nickname = '1号'));
+reset role;
+update public.cultivars set cultivar_name = 'Anthurium carlablackiae' where id = 1;
+-- a private seedling's own plant stays 自分だけ
+update auth.ctx set uid = '00000000-0000-0000-0000-00000000000b', admin = true;
+set role authenticated;
+insert into public.plants (cultivar_id, cultivar_name, nickname, visibility) values (2, 'x', 'seedling', 'public');
+select pg_temp.ok('private-seedling', (select visibility = 'private' from public.plants where nickname = 'seedling'));
+update public.plants set visibility = 'public' where nickname = 'seedling';
+select pg_temp.ok('private-seedling-stays', (select visibility = 'private' from public.plants where nickname = 'seedling'));
+delete from public.plants where nickname = 'seedling';
+reset role;
+update auth.ctx set uid = '00000000-0000-0000-0000-00000000000a', admin = true;
+
 -- open it (as at launch) and look as member B
 create or replace function public.plants_open() returns boolean language sql stable as $$ select true $$;
 update auth.ctx set uid = '00000000-0000-0000-0000-00000000000b', admin = false;

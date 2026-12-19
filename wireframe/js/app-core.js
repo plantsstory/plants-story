@@ -957,7 +957,7 @@ function navigateTo(page, options, pushHistory) {
   } else if (page === 'profile' && options.userId && typeof window.loadProfilePage === 'function') {
     window.loadProfilePage(options.userId);
   }
-  if (page === 'plant' && options.plantId && typeof window.renderPlantPage === 'function') window.renderPlantPage(options.plantId);
+  if (page === 'plant' && typeof window.renderPlantPage === 'function') window.renderPlantPage(options.plantId || parseRoute().plantId || 0);
   if (page === 'profile-edit' && typeof window.loadProfileEditPage === 'function') {
     window.loadProfileEditPage();
   }
@@ -1110,9 +1110,10 @@ function aoCloseSheetOnBack() {
   history.forward();
   if (open.id === 'record-sheet' && typeof window.closeRecordSheet === 'function') window.closeRecordSheet();
   else open.close();
-  var again = open.id === 'photo-sheet' ? window.aoReopenPhotoSheet : open.id === 'record-sheet' ? window.aoReopenRecordSheet : null;
+  // the new-plant form (plants.js) goes back to its photos the same way
+  var again = open.id === 'photo-sheet' ? window.aoReopenPhotoSheet : open.id === 'record-sheet' ? window.aoReopenRecordSheet : open.id === 'plant-sheet' ? window.aoReopenPlantSheet : null;
   if (typeof again === 'function' && typeof showToast === 'function') {
-    showToast(open.id === 'photo-sheet' ? '写真の追加を閉じました' : '記録の追加を閉じました', false, { action: { label: '続ける', fn: again } });
+    showToast(open.id === 'photo-sheet' || open.id === 'plant-sheet' ? '写真の追加を閉じました' : '記録の追加を閉じました', false, { action: { label: '続ける', fn: again } });
   }
   if (typeof gtag === 'function') gtag('event', 'sheet_closed_by_back', { sheet: open.id });
   return true;
@@ -1162,7 +1163,7 @@ function handleInitialRoute() {
     navigateTo(state.page, state, false);
   }
   // Record initial state so back button works from first navigation
-  history.replaceState({ page: state.page, genus: state.genus, cultivar: state.cultivar, userId: state.userId, q: state.q, person: state.person, place: state.place, tool: state.tool, genre: state.genre }, '', buildPath(state.page, state));
+  history.replaceState({ page: state.page, genus: state.genus, cultivar: state.cultivar, userId: state.userId, q: state.q, person: state.person, place: state.place, tool: state.tool, genre: state.genre, plantId: state.plantId }, '', buildPath(state.page, state));
 }
 // Wait for genera to load before routing (genera create the DOM targets)
 if (window._generaLoaded) {

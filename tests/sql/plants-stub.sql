@@ -3,6 +3,8 @@ do $$ begin create role anon; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
 create schema auth;
 grant usage on schema auth to anon, authenticated;
+create table auth.users(id uuid primary key);
+insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
 create table auth.ctx(uid uuid, admin boolean);
 insert into auth.ctx values (null, false);
 grant select on auth.ctx to anon, authenticated;
