@@ -37,6 +37,7 @@ select pg_temp.fails('move-photo', $q$update public.plant_photos set storage_pat
 update public.plants set cover_photo_id = (select id from public.plant_photos where storage_path is not null) where nickname = '1号';
 select pg_temp.ok('admin-get', (select (public.get_plant(id) ->> 'mine')::boolean and public.get_plant(id) ->> 'source' = 'Shop X' and jsonb_array_length(public.get_plant(id) -> 'photos') = 2 from public.plants where nickname = '1号'));
 select pg_temp.ok('admin-list-cover', (select (public.list_plants(1, null, 10) -> 0 ->> 'cover_path') like 'pv:%'));
+select pg_temp.ok('admin-list-image-ids', (select public.list_plants(1, null, 10) -> 0 -> 'image_ids' = '["10000000-0000-0000-0000-000000000001"]'::jsonb));
 reset role;
 
 select pg_temp.fails('set-id', $q$insert into public.plants (id, cultivar_id, cultivar_name) values (999, 1, 'x')$q$);

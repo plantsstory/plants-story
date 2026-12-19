@@ -262,7 +262,10 @@ begin
                 from public.plant_photos ph left join public.cultivar_images i on i.id = ph.image_id
                where ph.plant_id = pl.id
                order by (ph.id = pl.cover_photo_id) desc, ph.sort_order, ph.id limit 1) as cover_path,
-             (select count(*) from public.plant_photos ph where ph.plant_id = pl.id) as photo_count
+             (select count(*) from public.plant_photos ph where ph.plant_id = pl.id) as photo_count,
+             -- the species-page photos of this plant: the 図鑑 gallery links them to the plant page (12-19 Yuta)
+             (select coalesce(jsonb_agg(ph.image_id), '[]'::jsonb) from public.plant_photos ph
+               where ph.plant_id = pl.id and ph.image_id is not null) as image_ids
         from public.plants pl left join public.profiles pr on pr.id = pl.user_id
        where (p_cultivar_id is null or pl.cultivar_id = p_cultivar_id)
          and (p_user_id is null or pl.user_id = p_user_id)

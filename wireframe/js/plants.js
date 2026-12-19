@@ -735,31 +735,88 @@
       b.onclick = function () { grid.insertAdjacentHTML('beforeend', cardsHtml(rest, withOwner)); wireCards(grid); wireAvatars(grid); more.classList.add('d-none'); };
     }
   }
-  // the species page: after the page has drawn (archive.js / pages.js), the section goes before the reading list
-  var _entryFor = '', _entryName = '';
+  // the species page (Yuta 12-19: 「全体ページから個人のその品種へ移動できたら良い」「小さい写真は表示が良さそう」):
+  // a row of small photos, one per person's plant, right under the page's actions; and under each 図鑑 photo that
+  // belongs to a plant, a link to that plant page
+  var _entryFor = '', _entryName = '', _bridge = {}, _bridgeObs = null;
+  function stripHtml(list) {
+    return list.map(function (p) {
+      return '<a class="pl-mini" href="' + base() + 'plant/' + p.id + '/" data-pl-card="' + p.id + '">'
+        + '<span class="pl-mini__img pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '"></span>'
+        + '<span class="pl-mini__who">' + avatarHtml(p.avatar_url, p.user_id, 'pl-av pl-av--xs') + '<span>' + esc(p.display_name || '') + '</span></span>'
+        + (p.nickname ? '<span class="pl-mini__nick">' + esc(p.nickname) + '</span>' : '')
+        + (p.visibility === 'private' ? '<span class="pl-card__lock">' + L('自分だけ', 'Only me') + '</span>' : '')
+        + '</a>';
+    }).join('');
+  }
+  function decorateGallery() {
+    var g = $('gallery-carousel');
+    if (!g) return;
+    g.querySelectorAll('[data-image-id]').forEach(function (item) {
+      var p = _bridge[item.getAttribute('data-image-id')];
+      var old = item.querySelector('.pl-bridge');
+      if (!p) { if (old) old.remove(); return; }
+      if (old && old.getAttribute('data-pl-card') === String(p.id)) return;
+      if (old) old.remove();
+      var a = document.createElement('a');
+      a.className = 'pl-bridge';
+      a.href = base() + 'plant/' + p.id + '/';
+      a.setAttribute('data-pl-card', String(p.id));
+      a.textContent = p.mine ? L('自分の株のページへ →', 'My plant page →') : L((p.display_name || '') + ' の株を見る →', 'See ' + (p.display_name || '') + '\'s plant →');
+      a.addEventListener('click', function (ev) { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); ev.stopPropagation(); openPlant(p.id); });
+      var credit = item.querySelector('.gallery__credit');
+      if (credit && credit.parentNode) credit.parentNode.insertBefore(a, credit.nextSibling);
+      else item.appendChild(a);
+    });
+  }
+  function watchGallery() {
+    var g = $('gallery-carousel');
+    if (_bridgeObs) { _bridgeObs.disconnect(); _bridgeObs = null; }
+    if (!g || !Object.keys(_bridge).length) return;
+    decorateGallery();
+    // the gallery draws (and redraws) after the page: link the photos as they come
+    var t = null;
+    _bridgeObs = new MutationObserver(function () { clearTimeout(t); t = setTimeout(decorateGallery, 60); });
+    _bridgeObs.observe(g, { childList: true, subtree: true });
+  }
   function drawEntrySection(name) {
     _entryName = name;
     var old = $('plants-section');
+    _bridge = {};
+    if (_bridgeObs) { _bridgeObs.disconnect(); _bridgeObs = null; }
+    document.querySelectorAll('#gallery-carousel .pl-bridge').forEach(function (n) { n.remove(); });
     if (!on()) { if (old) old.remove(); return; }
     var e = entryOf(name);
     if (!e || !e._id) { if (old) old.remove(); return; }
     var key = shown(name);
     _entryFor = key;
-    var s = old || section('plants-section', L('みんなの株', 'Everyone\'s plants'));
-    if (!old) {
+    var s = old;
+    if (!s) {
+      s = document.createElement('section');
+      s.id = 'plants-section'; s.className = 'pl-many pl-many--strip';
+      s.innerHTML = '<h2 class="pl-many__title">' + L('みんなの株', 'Everyone\'s plants') + ' <span class="mono pl-count"></span></h2><div class="pl-row"></div>';
       var page = $('page-cultivar');
       if (!page) return;
-      var anchor = page.querySelector('#reading-for-section') || page.querySelector('#individuals-section');
-      if (anchor && anchor.id === 'individuals-section') anchor.parentNode.insertBefore(s, anchor.nextSibling);
-      else if (anchor) anchor.parentNode.insertBefore(s, anchor);
+      var anchor = page.querySelector('#detail-actions');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(s, anchor.nextSibling);
       else (page.querySelector('.container') || page).appendChild(s);
     }
-    s.querySelector('.pl-grid').innerHTML = '';
+    var row = s.querySelector('.pl-row');
+    row.innerHTML = '';
+    s.classList.add('d-none');
     listPlants({ cultivarId: e._id }).then(function (list) {
       if (_entryFor !== key || !document.body.contains(s)) return;
       if (list === null) { s.remove(); return; }   // the table is not there yet
-      var empty = '<p class="text-muted pl-empty-note">' + L('この品種の株のページはまだありません。写真を追加するときに、あなたの株のページを作れます。', 'No plant pages for this name yet. You can make one when you add photos.') + '</p>';
-      fillSection(s, list, true, empty);
+      s.querySelector('.pl-count').textContent = list.length ? String(list.length) : '';
+      s.classList.remove('d-none');
+      if (!list.length) {
+        row.innerHTML = '<p class="text-muted pl-empty-note">' + L('この品種の株のページはまだありません。「写真を追加」から作れます。', 'No plant pages for this name yet. Make one with "Add photos".') + '</p>';
+        return;
+      }
+      row.innerHTML = stripHtml(list);
+      wireCards(row); wireAvatars(row);
+      list.forEach(function (p) { (p.image_ids || []).forEach(function (id) { _bridge[id] = p; }); });
+      watchGallery();
     });
   }
   // the profile: 「株」 above 「写真」
