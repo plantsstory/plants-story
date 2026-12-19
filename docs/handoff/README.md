@@ -61,7 +61,9 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 Yuta さんの PC の Chrome で Supabase の SQL Editor に1本ずつ貼る。どれも2回流しても壊れない作り。
 950000 は流す前に本番の関数定義と見比べる（`02_全員に公開する日の手順.md` の手順1）。
 
-**未適用（Yuta さんの判断待ち）**: `20261219970000_plant_link.sql`（12-19 夜 3）。株ごとの関連リンク（plants.link_url、写真ごとではない。時刻は持たない＝オーナー決定）、get_plant に link_url。get_plant は 12-19 夜の本番定義から作り直したもの。流すまでは、登録の画面と編集にリンクの欄が出ない（plants.js が列の有無を1回だけ確かめる）。
+**12-19 夜に本番へ適用済み**（Yuta さんの OK）: `20261219970000_plant_link.sql`（株ごとの関連リンク plants.link_url、写真ごとではない。時刻は持たない＝オーナー決定）、get_plant に link_url。
+
+**12-19 夜 図鑑の写真を株のページへ割り振り**（Yuta さん決定: 1人×1名前で1枚だけの組は自動、2枚以上の組は Yuta さんが決める。持ち主に確かめず公開のまま＝図鑑で公開済みのため）: CLI で株 36 件（id 2〜37）を作り、各 1 枚の図鑑の写真を plant_photos に入れた（taken_on・caption は空＝図鑑の値を見せる。図鑑側は1行も変えていない）。2枚以上の14組は `docs/handoff/photo-assign-groups.html` の G1〜G14、Yuta さんの答え待ち。
 
 手元の検査（Postgres 16）: `tests/sql/*-run.sh`。例 `PGHOST=/tmp/pgsock PGPORT=5544 PGUSER=postgres bash tests/sql/plants-register-run.sh`。
 件数の目安: plants 26 / phase2 104 / phase3 70 / admin 55 / reports 39 / plant-events 64 / seedling-private 67 / register 76 / follows 55 / hide-unconfirmed 13 / grow-wishes 51。
