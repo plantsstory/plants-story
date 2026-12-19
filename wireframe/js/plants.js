@@ -335,7 +335,9 @@
           // 「自分の株を記録する」 ends on the plant page
           // only when the person is still where the upload started (it can take a while)
           var toPage = !!(job.choice.intent && !isShown(plantId) && job.choice.startPath === location.pathname);
-          toast(L('株のページに写真を ' + total + ' 枚載せました', 'Added ' + total + (total === 1 ? ' photo' : ' photos') + ' to the plant page'), false, (isShown(plantId) || toPage) ? null : { action: go });
+          var undated = (job.dates || []).filter(function (x) { return !x; }).length;
+          toast(L('株のページに写真を ' + total + ' 枚載せました', 'Added ' + total + (total === 1 ? ' photo' : ' photos') + ' to the plant page')
+            + (undated ? L('。日付のない写真が ' + undated + ' 枚あります。編集で入れられます', '. ' + undated + (undated === 1 ? ' photo has' : ' photos have') + ' no date; you can add it in Edit.') : ''), false, (isShown(plantId) || toPage) ? null : { action: go });
           if (toPage) { openPlant(plantId); return; }
           refreshIfShown(plantId);
           refreshEntry();

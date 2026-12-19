@@ -4572,7 +4572,8 @@ function aoEntryHref(name) {
           var state = { f: 'all', sort: 'new', q: '' };
           var many = items.length >= 8;
           var noPhoto = items.filter(function (x) { return !x.n; }).length;
-          var head = '<p class="mypost-counts">株 <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 非公開 <span class="num">' + priv + '</span></span></p>'
+          // the new look (admin trial): these are names, the plants themselves are the cards above (利用者役 12-19)
+          var head = '<p class="mypost-counts">' + (window.aoNewUi && window.aoNewUi() ? '載せた名前' : '株') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 非公開 <span class="num">' + priv + '</span></span></p>'
             + '<div id="mypost-updates"></div>'
             + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto">写真のない株が <span class="num">' + noPhoto + '</span> 件あります → 写真を足す</button></p>' : '');
           if (many) {

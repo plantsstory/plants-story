@@ -3574,3 +3574,12 @@ html.ao-new #page-plant .pl-kin { background: var(--color-paper); border: 0; box
 .pl-lin__slot--hidden { grid-template-columns: minmax(0, 1fr) 44px; padding-left: 12px; }
 /* ==== 系統 END ==== */
 
+/* ==== 見直し 4 周目 (利用者役 12-19): less space above, a one-line photo hint ==== */
+.photo-sheet__hint-short { display: none; }
+html.ao-new .photo-sheet__hint-short { display: block; margin: 0 0 var(--s2); font-size: var(--fs-small); line-height: 1.55; color: var(--color-mid); }
+html.ao-new .photo-sheet__hint-short:has(+ .photo-sheet__frame-hint + .photo-sheet__plates:empty) { display: none; }
+html.ao-new #photo-sheet .photo-sheet__frame-hint { display: none; }
+html.ao-new #page-plant, html.ao-new #page-cultivar, html.ao-new #page-profile, html.ao-new #page-mypost { padding-top: 12px; }
+html.ao-new #page-plant .pl-page { padding-top: 4px; }
+/* ==== 見直し 4 周目 END ==== */
+
