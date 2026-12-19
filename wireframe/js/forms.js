@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219zp')
+var _translationsReady = fetch('i18n/translations.json?v=20261219zq')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -945,9 +945,14 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (window.requireLogin && !window.requireLogin({ a: 'photo', k: cultivarName })) return;
     var dlg = document.getElementById('photo-sheet');
     if (!dlg || typeof dlg.showModal !== 'function') return;
+    // 「自分の株を記録」 (plant-register.js, admin trial, 12-19 owner): one form — the name is chosen in it, photos are
+    // added to it and taken off it, and nothing is sent before its button. Opens with no name and no photos.
+    var reg = !!(opts && opts.register);
     files = (files || []).filter(function(f) { return validateFile(f); });
-    if (!files.length) return;
+    if (!files.length && !reg) return;
     if (files.length > 3) { showToast('一度に載せられるのは 3 枚までです。最初の 3 枚にしました'); files = files.slice(0, 3); }
+    _compose = reg; _holds = {};
+    composeMode(dlg, reg);
     _sheetFiles = files; _sheetName = cultivarName; _sheetDates = files.map(function() { return ''; });
     var shown = cultivarName.replace(/ \[Seedling\]$/, '');
     document.getElementById('photo-sheet-name').innerHTML = typeof italicizeSciNames === 'function' ? italicizeSciNames(escHtml(shown)) : escHtml(shown);
@@ -957,12 +962,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var dateGroup = document.getElementById('photo-sheet-date').closest('.form-group');
     if (dateGroup) dateGroup.classList.toggle('d-none', !single);
     _sheetFrames = [];
-    files.forEach(function(f, i) {
-      var fig = document.createElement('figure');
-      _sheetFrames[i] = makeFramer(fig, f);
-      if (!single) { var cap = document.createElement('figcaption'); cap.className = 'photo-sheet__date'; cap.textContent = '…'; fig.appendChild(cap); }
-      plates.appendChild(fig);
-    });
+    files.forEach(function(f) { addPlate(f, !single); });
     var dateEl = document.getElementById('photo-sheet-date'), hint = document.getElementById('photo-sheet-date-hint');
     dateEl.value = ''; hint.textContent = '';
     document.getElementById('photo-sheet-caption').value = '';
@@ -985,18 +985,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       }
     }
     // each photo its own date, from its own EXIF; a photo without one has none (never the date of another)
-    files.forEach(function(f, i) {
-      exifDate(f).then(function(d) {
-        _sheetDates[i] = d;
-        if (single) {
-          dateEl.value = d;
-          hint.textContent = d ? '写真に記録された日付です' : '写真に日付がありません。わかれば入れてください';
-        } else {
-          var caps = plates.querySelectorAll('.photo-sheet__date');
-          if (caps[i]) caps[i].textContent = d ? '撮影 ' + d.replace(/-/g, '.') : '日付なし';
-        }
-      });
-    });
+    files.forEach(function(f) { readDate(f); });
     // which plant a Clone/Hybrid photo shows (default: not known → nothing is written)
     var e = (typeof cultivarData !== 'undefined' && (cultivarData[cultivarName] || cultivarData[shown])) || {};
     var kindBox = document.getElementById('photo-sheet-kind');
@@ -1033,9 +1022,31 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         if (/^(?:https?:|\/\/|(?:www\.|m\.)?(?:instagram\.com|instagr\.am)\/)/i.test(nv)) nv = igHandle(nv) || nv;
         if (nv !== v) igBox.value = nv;
       });
-      document.getElementById('photo-sheet-cancel').addEventListener('click', function() { dlg.close(); });
-      dlg.addEventListener('click', function(ev) { if (ev.target === dlg) dlg.close(); });
+      // the one form: closing it with a name or photos in it asks first (inside the form, not a second dialog)
+      document.getElementById('photo-sheet-cancel').addEventListener('click', function() { if (_compose) askClose(); else dlg.close(); });
+      dlg.addEventListener('click', function(ev) {
+        if (ev.target !== dlg) return;
+        if (!_compose) { dlg.close(); return; }
+        // the one form fills the phone's screen: a tap on its own blank edge is not a tap outside it, and with a name
+        // or photos in it a tap outside does nothing (やめる asks first)
+        var r = dlg.getBoundingClientRect();
+        var out = ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+        if (out && !composeDirty()) dlg.close();
+      });
+      // Esc: これですか？ / 原種・それ以外 go back to the name first (plant-register.js), then the same question
+      dlg.addEventListener('cancel', function(ev) {
+        if (!_compose) return;
+        ev.preventDefault();
+        if (window.aoPlantRegister && window.aoPlantRegister.stepBack && window.aoPlantRegister.stepBack()) return;
+        askClose();
+      });
       document.getElementById('photo-sheet-send').addEventListener('click', function() {
+        if (_compose) {
+          if (!_sheetName || !_sheetFiles.length) { syncCompose(); return; }
+          // the plant could not be prepared (the list did not load): say so and keep everything; never send to the
+          // 図鑑 alone from here
+          if (!(window.aoPlants && window.aoPlants.sheetChoice && window.aoPlants.sheetChoice())) { showToast('株のページを作れませんでした。もう一度お試しください', true); return; }
+        }
         var ownRow = document.getElementById('photo-sheet-own-row'), ownChk = document.getElementById('photo-sheet-own');
         if (ownRow && !ownRow.classList.contains('d-none') && ownChk && !ownChk.checked) { showToast('自分で撮った写真かどうか、確かめてください', true); return; }
         if (ownRow && !ownRow.classList.contains('d-none')) { try { localStorage.setItem('ao-photo-own-ok', '1'); } catch (er) {} }
@@ -1068,6 +1079,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           specimen_kind: kindIn ? kindIn.value : 'unknown'
         };
         dlg.close();
+        _compose = false;   // sent: Back's 「続ける」 has nothing to bring back
         if (typeof gtag === 'function') gtag('event', 'photo_sheet_send', { count: _sheetFiles.length, framed: _sheetFrames.filter(function(fr) { return fr && fr.touched; }).length });
         // every photo goes up in the frame's shape, as it was placed (a photo that could not be read goes up as it is)
         var name = _sheetName, originals = _sheetFiles.slice();
@@ -1083,12 +1095,200 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     }
     if (typeof gtag === 'function') gtag('event', 'photo_sheet_open', { count: files.length });
     // 個人の株ページ (12-19, plants.js): which plant these photos are of — drawn only for the admin during the trial
-    if (window.aoPlants) { try { window.aoPlants.prepareSheet(cultivarName, files, opts || null); } catch (e) { console.warn(e); } }
+    // the one form starts with no name: nothing to prepare until plant-register.js chooses one (aoPhotoSheet.setName)
+    if (window.aoPlants) {
+      try { if (reg) { if (window.aoPlants.clearSheet) window.aoPlants.clearSheet(); } else window.aoPlants.prepareSheet(cultivarName, files, opts || null); } catch (e) { console.warn(e); }
+    }
     dlg.showModal();
+    if (reg) syncCompose();
     // 「続ける」 after Back closed the sheet: the same photos, frames and words, as they were left
-    window.aoReopenPhotoSheet = function() { if (!dlg.open && _sheetFiles && _sheetFiles.length) dlg.showModal(); };
+    window.aoReopenPhotoSheet = function() { if (!dlg.open && (_compose || (_sheetFiles && _sheetFiles.length))) dlg.showModal(); };
   };
   var _sheetDates = [], _sheetFrames = [];
+  var _compose = false, _holds = {};
+  // one photo in the sheet: its frame (and, with two or more, its date under it). The one form also gives it ×.
+  function addPlate(f, withCap) {
+    var plates = document.getElementById('photo-sheet-plates');
+    var fig = document.createElement('figure');
+    _sheetFrames.push(makeFramer(fig, f));
+    // the usual sheet: a date under each photo only with two or more (as before); the one form keeps it on every
+    // photo and shows it when there are two or more (syncDates)
+    if (withCap || _compose) {
+      var cap = document.createElement('figcaption'); cap.className = 'photo-sheet__date'; cap.textContent = '…';
+      if (!withCap) cap.classList.add('d-none');
+      fig.appendChild(cap);
+    }
+    if (_compose) {
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'photo-sheet__x'; x.setAttribute('aria-label', 'この写真を外す'); x.textContent = '×';
+      fig.appendChild(x);
+    }
+    plates.appendChild(fig);
+    return fig;
+  }
+  // a photo's own date from its own EXIF, written to that photo even if others were added or taken off meanwhile
+  function readDate(f) {
+    exifDate(f).then(function(d) {
+      var i = _sheetFiles.indexOf(f);
+      if (i < 0) return;
+      _sheetDates[i] = d;
+      var fig = document.getElementById('photo-sheet-plates').children[i];
+      var cap = fig && fig.querySelector('.photo-sheet__date');
+      if (cap) cap.textContent = d ? '撮影 ' + d.replace(/-/g, '.') : '日付なし';
+      if (_sheetFiles.length === 1) {
+        document.getElementById('photo-sheet-date').value = d;
+        document.getElementById('photo-sheet-date-hint').textContent = d ? '写真に記録された日付です' : '写真に日付がありません。わかれば入れてください';
+      }
+    });
+  }
+  // one photo: the date box (it can be typed); two or more: each photo's date under it. A date typed for the one
+  // photo stays with it when a second is added, and the one left keeps its date when the other is taken off.
+  function syncDates() {
+    var dateEl = document.getElementById('photo-sheet-date'), hint = document.getElementById('photo-sheet-date-hint');
+    var single = _sheetFiles.length === 1, was = !dateEl.closest('.form-group').classList.contains('d-none');
+    if (was && !single && _sheetFiles.length) _sheetDates[0] = dateEl.value || _sheetDates[0] || '';
+    dateEl.closest('.form-group').classList.toggle('d-none', !single);
+    document.querySelectorAll('#photo-sheet-plates .photo-sheet__date').forEach(function(c, i) {
+      c.classList.toggle('d-none', single);
+      if (_sheetDates[i] !== undefined && _sheetDates[i] !== '') c.textContent = '撮影 ' + _sheetDates[i].replace(/-/g, '.');
+    });
+    if (single && !was) {
+      dateEl.value = _sheetDates[0] || '';
+      hint.textContent = _sheetDates[0] ? '写真に記録された日付です' : '写真に日付がありません。わかれば入れてください';
+    }
+  }
+  function composeMode(dlg, on) {
+    // what plants.js left on the sheet last time (its title and button words) goes first, so the title below is right
+    if (window.aoPlants && window.aoPlants.clearSheet) { try { window.aoPlants.clearSheet(); } catch (e) { console.warn(e); } }
+    // a button left waiting by the last sheet starts ready (plants.js or the one form sets it again as needed)
+    var sendB = document.getElementById('photo-sheet-send'); if (sendB) sendB.disabled = false;
+    dlg.classList.toggle('photo-sheet--reg', on);
+    dlg.classList.toggle('sheet-dialog--full', on);
+    dlg.classList.remove('is-named', 'is-asking');
+    var reg = document.getElementById('plant-reg'); if (reg) reg.hidden = !on;
+    var add = document.getElementById('photo-sheet-add');
+    if (on && !add) {
+      // ＋ 写真を追加 under the photos, and the reason the button waits, above the buttons
+      add = document.createElement('div'); add.id = 'photo-sheet-add'; add.className = 'photo-sheet__add';
+      add.innerHTML = '<button type="button" class="photo-sheet__addbtn" id="photo-sheet-addbtn">＋ 写真を追加</button><p class="form-hint photo-sheet__addhint" id="photo-sheet-addhint">写真は 3 枚まで。1 枚以上が必要です</p>'
+        + '<input type="file" id="photo-sheet-addin" accept="image/jpeg,image/png,image/webp" multiple class="d-none" aria-label="写真を選ぶ">';
+      var plates = document.getElementById('photo-sheet-plates');
+      plates.parentNode.insertBefore(add, plates.nextSibling);
+      // the chooser opens from the tap itself (iPhone opens it from a tap only)
+      document.getElementById('photo-sheet-addbtn').addEventListener('click', function() { var inp = document.getElementById('photo-sheet-addin'); inp.value = ''; inp.click(); });
+      document.getElementById('photo-sheet-addin').addEventListener('change', function() { var fs = Array.prototype.slice.call(this.files || []); this.value = ''; composeAdd(fs); });
+      plates.addEventListener('click', function(ev) {
+        var x = ev.target.closest && ev.target.closest('.photo-sheet__x');
+        if (!x || !_compose) return;
+        var fig = x.closest('figure');
+        composeRemove(Array.prototype.indexOf.call(plates.children, fig));
+      });
+      // both live in the footer that stays on screen: why the button waits, and the question before closing
+      var acts = dlg.querySelector('.dialog-actions');
+      var why = document.createElement('p'); why.id = 'photo-sheet-why'; why.className = 'photo-sheet__why'; why.setAttribute('aria-live', 'polite');
+      acts.insertBefore(why, acts.firstChild);
+      var ask = document.createElement('div'); ask.id = 'photo-sheet-ask'; ask.className = 'photo-sheet__ask'; ask.hidden = true; ask.setAttribute('role', 'group'); ask.setAttribute('aria-labelledby', 'photo-sheet-ask-t');
+      ask.innerHTML = '<p id="photo-sheet-ask-t">入力した内容と写真を消して閉じますか？</p><div class="photo-sheet__askrow"><button type="button" class="btn btn--secondary btn--sm" id="photo-sheet-ask-no">続ける</button><button type="button" class="btn btn--primary btn--sm" id="photo-sheet-ask-yes">閉じる</button></div>';
+      acts.appendChild(ask);
+      // the photos' own heading (the one form has the name above them)
+      var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.textContent = '写真（3 枚まで）';
+      var first = dlg.querySelector('.photo-sheet__hint-short') || plates;
+      first.parentNode.insertBefore(sec, first);
+      document.getElementById('photo-sheet-ask-no').addEventListener('click', function() { showAsk(false); });
+      document.getElementById('photo-sheet-ask-yes').addEventListener('click', function() { var go = _askThen; showAsk(false); dlg.close(); if (go) go(); });
+    }
+    if (add) add.hidden = !on;
+    var why2 = document.getElementById('photo-sheet-why'); if (why2) why2.hidden = !on;
+    var sec2 = document.getElementById('photo-sheet-sec'); if (sec2) sec2.hidden = !on;
+    showAsk(false);
+    var ttl = document.getElementById('photo-sheet-title');
+    if (ttl) {
+      if (on) { if (!ttl.dataset.regTitle) ttl.dataset.regTitle = ttl.textContent; ttl.textContent = '自分の株を記録'; }
+      else if (ttl.dataset.regTitle) { ttl.textContent = ttl.dataset.regTitle; delete ttl.dataset.regTitle; }
+    }
+    // the button before a name is chosen (plants.js then says 株のページを作る or 追加する)
+    if (sendB) {
+      if (on) { if (!sendB.dataset.regLabel) sendB.dataset.regLabel = sendB.textContent; sendB.textContent = '記録する'; }
+      else if (sendB.dataset.regLabel) { sendB.textContent = sendB.dataset.regLabel; delete sendB.dataset.regLabel; }
+    }
+  }
+  var _askThen = null;
+  function showAsk(on, then) {
+    var ask = document.getElementById('photo-sheet-ask'), dlg = document.getElementById('photo-sheet');
+    if (!ask) return;
+    _askThen = on ? (then || null) : null;
+    ask.hidden = !on;
+    dlg.classList.toggle('is-asking', !!on);
+    if (on) { var no = document.getElementById('photo-sheet-ask-no'); if (no) no.focus(); }
+  }
+  function composeDirty() {
+    var v = function(id) { var el = document.getElementById(id); return !!(el && el.value.trim()); };
+    return !!(_sheetName || _sheetFiles.length || v('photo-sheet-caption') || v('photo-sheet-link') || v('pl-quick-nick'));
+  }
+  // close the form, or (with something in it) ask first; then: what to do after closing (a link out of the form)
+  function askClose(then) {
+    var dlg = document.getElementById('photo-sheet');
+    if (!composeDirty()) { dlg.close(); if (then) then(); return; }
+    showAsk(true, then);
+  }
+  function composeAdd(list) {
+    list = (list || []).filter(function(f) { return validateFile(f); });
+    if (!list.length) return;
+    var room = 3 - _sheetFiles.length;
+    if (list.length > room) { showToast('一度に載せられるのは 3 枚までです'); list = list.slice(0, Math.max(0, room)); }
+    list.forEach(function(f) { _sheetFiles.push(f); _sheetDates.push(''); addPlate(f, true); readDate(f); });
+    syncDates();
+    if (window.aoPlants && window.aoPlants.sheetPhotos) window.aoPlants.sheetPhotos();
+    syncCompose();
+    if (typeof gtag === 'function') gtag('event', 'plant_register_photos', { count: _sheetFiles.length });
+  }
+  function composeRemove(i) {
+    if (i < 0 || i >= _sheetFiles.length) return;
+    var plates = document.getElementById('photo-sheet-plates');
+    var fig = plates.children[i];
+    _sheetFiles.splice(i, 1); _sheetDates.splice(i, 1); _sheetFrames.splice(i, 1);
+    if (fig) fig.remove();
+    syncDates();
+    syncCompose();
+    var add = document.getElementById('photo-sheet-addbtn'); if (add) add.focus();
+  }
+  // the button waits for a name and a photo (and for the plants list: hold 'plants'), and says why
+  function syncCompose() {
+    var dlg = document.getElementById('photo-sheet'), send = document.getElementById('photo-sheet-send');
+    var held = Object.keys(_holds).some(function(k) { return _holds[k]; });
+    if (!_compose) { if (send) send.disabled = held; return; }
+    dlg.classList.toggle('is-named', !!_sheetName);
+    dlg.classList.toggle('no-photos', !_sheetFiles.length);
+    var add = document.getElementById('photo-sheet-addbtn'); if (add) add.hidden = _sheetFiles.length >= 3;
+    var why = [];
+    if (!_sheetName) why.push('名前を選んでください');
+    if (!_sheetFiles.length) why.push('写真を追加してください');
+    var w = document.getElementById('photo-sheet-why'); if (w) w.textContent = why.join('・');
+    if (send) send.disabled = held || why.length > 0;
+  }
+  window.aoPhotoSheet = {
+    composing: function() { return _compose; },
+    count: function() { return _sheetFiles.length; },
+    dirty: composeDirty,
+    askClose: askClose,
+    hold: function(key, on) { _holds[key] = !!on; syncCompose(); },
+    // the name chosen in the one form ('' = none yet): plants.js prepares which plant, as the sheet did when it opened
+    setName: function(name, opts) {
+      if (!_compose) return;
+      _sheetName = name || '';
+      var shown = _sheetName.replace(/ \[Seedling\]$/, '');
+      document.getElementById('photo-sheet-name').innerHTML = typeof italicizeSciNames === 'function' ? italicizeSciNames(escHtml(shown)) : escHtml(shown);
+      var e = (typeof cultivarData !== 'undefined' && (cultivarData[_sheetName] || cultivarData[shown])) || {};
+      var kindBox = document.getElementById('photo-sheet-kind');
+      if (kindBox) kindBox.classList.toggle('d-none', !_sheetName || !(e._type === 'clone' || e._type === 'hybrid'));
+      notePlaceholder();
+      _holds = {};
+      if (window.aoPlants) {
+        try { if (_sheetName) window.aoPlants.prepareSheet(_sheetName, _sheetFiles, opts || null); else if (window.aoPlants.clearSheet) window.aoPlants.clearSheet(); } catch (er) { console.warn(er); }
+      }
+      syncCompose();
+    }
+  };
   // '' when empty, the address when it is a web address, null when it is not one
   function photoLink(v) {
     v = String(v || '').trim();

@@ -240,6 +240,8 @@
     box.classList.remove('d-none');
   }
   function sendBtn(disabled) {
+    // the one form (「自分の株を記録」) also waits for a name and a photo: forms.js keeps the reasons together
+    if (window.aoPhotoSheet && window.aoPhotoSheet.hold) { window.aoPhotoSheet.hold('plants', !!disabled); return; }
     var send = $('photo-sheet-send');
     if (send) send.disabled = !!disabled;
   }
@@ -348,16 +350,29 @@
       });
     });
   }
-  // the 「図鑑にも載せる」 box under each photo
-  function pubBoxes(mine) {
-    document.querySelectorAll('#photo-sheet-plates figure').forEach(function (fig, i) {
+  // the 「図鑑にも載せる」 box under each photo. Photos can be added and taken off in the one form (12-19), so a
+  // figure gets its box once, the tick is kept on the figure (a name changed meanwhile keeps it), and sheetChoice
+  // reads the ticks in the photos' order
+  function pubBoxes() {
+    document.querySelectorAll('#photo-sheet-plates figure').forEach(function (fig) {
+      if (fig.querySelector('.pl-pub')) return;
       var lab = document.createElement('label');
       lab.className = 'pl-pub d-none';
-      lab.innerHTML = '<input type="checkbox" checked data-pl-pub="' + i + '"> <span>' + (isNew() ? L('図鑑の写真にも使う（あなたの名前が出ます）', 'Also use in the archive (your name shows)') : L('図鑑にも載せる', 'Also add to the archive')) + '</span>';
-      lab.querySelector('input').addEventListener('change', function (ev) { if (_pick === mine) mine.pub[i] = ev.target.checked; });
+      lab.innerHTML = '<input type="checkbox" data-pl-pub> <span>' + (isNew() ? L('図鑑の写真にも使う（あなたの名前が出ます）', 'Also use in the archive (your name shows)') : L('図鑑にも載せる', 'Also add to the archive')) + '</span>';
+      var box = lab.querySelector('input');
+      box.checked = fig.dataset.plPub !== '0';
+      box.addEventListener('change', function (ev) { fig.dataset.plPub = ev.target.checked ? '1' : '0'; });
       fig.appendChild(lab);
     });
   }
+  function pubTicks() {
+    return Array.prototype.map.call(document.querySelectorAll('#photo-sheet-plates figure'), function (fig) {
+      var c = fig.querySelector('[data-pl-pub]');
+      return c ? c.checked : true;
+    });
+  }
+  // forms.js, after photos were added to the one form: their boxes, shown as the plant choice says
+  function sheetPhotos() { if (!_pick) return; pubBoxes(); syncSheet(); }
   // a new name (not in the 図鑑 yet): only 「新しい株のページを作る」; for それ以外 the sheet's 「写っている株」 is asked, so a
   // 実生 can still be 自分だけ (Yuta 12-19); a 原種 name is asked nothing more, like an existing species' sheet
   function preparePending(cultivarName, files, pending) {
@@ -386,7 +401,7 @@
     if (!_pick || !on() || !_pick.ready || _pick.value === 'none') return null;
     var qn = $('pl-quick-nick');
     var quick = _pick.value === 'new' && isNew() && qn ? { nickname: qn.value.trim().slice(0, 40), vis: quickVis(), prop: quickProp() } : null;
-    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, seedEntry: !!_pick.seedEntry, pub: _pick.pub.slice(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick, pending: _pick.pending || null };
+    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, seedEntry: !!_pick.seedEntry, pub: pubTicks(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick, pending: _pick.pending || null };
   }
 
   // ---------- sending photos into a plant ----------
@@ -3235,6 +3250,7 @@
     sheetChoice: sheetChoice,
     takeSheet: takeSheet,
     clearSheet: clearSheet,
+    sheetPhotos: sheetPhotos,
     drawEntrySection: drawEntrySection,
     drawProfileSection: drawProfileSection,
     drawMineSection: drawMineSection,

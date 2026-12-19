@@ -920,3 +920,35 @@ html.ao-new .pl-wish-row__from { grid-column: 1; display: inline-flex; align-ite
 html.ao-new .pl-wish-row__x { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--ao-tap); height: var(--ao-tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-mid); font: inherit; font-size: 1rem; cursor: pointer; }
 html.ao-new .pl-wish-row__x:hover { background: var(--ao-tint); color: var(--color-ink); }
 html.ao-new .pl-wish-row__x:disabled { opacity: .5; cursor: default; }
+
+/* ==== 12-19 夜 (owner): 「自分の株を記録」 is one form — the name is chosen in it, photos are added and taken off in it,
+   nothing is sent before its button (forms.js register mode, plant-register.js mounted inside #photo-sheet) ==== */
+html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-name { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg:not(.is-named) > .form-group,
+html.ao-new #photo-sheet.photo-sheet--reg:not(.is-named) > .photo-sheet__own,
+html.ao-new #photo-sheet.photo-sheet--reg:not(.is-named) > #photo-sheet-note { display: none; }
+html.ao-new #photo-sheet .preg { margin: 0 0 var(--s3); padding: 0 0 var(--s3); border-bottom: 1px solid var(--color-rule); }
+html.ao-new .photo-sheet__sec { margin: 0 0 var(--s1); font-size: var(--fs-body); font-weight: 600; color: var(--color-ink); }
+html.ao-new .photo-sheet--reg .photo-sheet__plates:empty { display: none; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig { position: relative; }
+html.ao-new .photo-sheet__x { position: absolute; z-index: 3; top: 4px; right: 4px; width: var(--ao-tap, 44px); height: var(--ao-tap, 44px); padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .62); color: #fff; font: inherit; font-size: var(--fs-body); line-height: 1; cursor: pointer; }
+html.ao-new .photo-sheet__x:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+html.ao-new .photo-sheet__add { margin: var(--s2) 0 var(--s3); }
+html.ao-new .photo-sheet__add[hidden], html.ao-new .photo-sheet__addbtn[hidden] { display: none; }
+html.ao-new .photo-sheet__addbtn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 64px; padding: 8px 12px; border: 1px dashed var(--color-rule-strong); border-radius: var(--ao-r-md, 14px); background: none; font: inherit; font-size: var(--fs-body); color: var(--color-ink); cursor: pointer; }
+html.ao-new .photo-sheet__addbtn:hover { background: var(--ao-tint); }
+html.ao-new .photo-sheet__addhint { margin: 6px 0 0; text-align: center; }
+html.ao-new .photo-sheet--reg:not(.no-photos) .photo-sheet__addhint { display: none; }
+html.ao-new .preg-chip { display: flex; align-items: center; gap: var(--s2); padding: 10px 12px; border: 1px solid var(--color-primary); border-radius: var(--ao-r-md, 14px); background: var(--color-lighter); }
+html.ao-new .preg-chip .photo-pick__txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+html.ao-new .preg-chip .pl-ph--none img { display: none; }
+html.ao-new .preg-chip__change { flex: 0 0 auto; min-width: var(--ao-tap, 44px); color: var(--color-ink); }
+html.ao-new #photo-sheet.photo-sheet--reg .dialog-actions { flex-wrap: wrap; }
+html.ao-new .photo-sheet__why { flex: 1 0 100%; margin: 0 0 6px; font-size: var(--fs-small); color: var(--color-mid); text-align: right; }
+html.ao-new .photo-sheet__why:empty, html.ao-new .photo-sheet__why[hidden] { display: none; }
+html.ao-new .photo-sheet__ask { flex: 1 0 100%; }
+html.ao-new .photo-sheet__ask[hidden] { display: none; }
+html.ao-new .photo-sheet__ask p { margin: 0 0 8px; font-size: var(--fs-body); font-weight: 600; }
+html.ao-new .photo-sheet__askrow { display: flex; gap: 10px; justify-content: flex-end; }
+html.ao-new #photo-sheet.is-asking .dialog-actions > .btn, html.ao-new #photo-sheet.is-asking .photo-sheet__why { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-send:disabled { opacity: .4; cursor: default; }

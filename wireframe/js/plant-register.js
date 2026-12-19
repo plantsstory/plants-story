@@ -11,8 +11,11 @@
    2. これですか？: a new name that is close to one here (or to the GBIF spelling of a species) is asked about once.
    3. a new name only: how the 図鑑 will show it, and one question: 原種 or それ以外. Nothing else is asked; the kind
       and the origin are for the team (needs_kind, the admin screen), and no record text is written.
-   4. the usual photo sheet (forms.js openPhotoSheet + plants.js): photos, nickname, 公開/自分だけ for a 実生 only.
-      A new name is made together with the plant when 株のページを作る is pressed (register_plant), never before.
+   4. all of it in ONE form (12-19 夜, Yuta: 「投稿のUIの中で種名などを書いてそこにこれですか？…写真も追加後にちゃんと登録の
+      ページに戻る…写真を選択後に取り消す方法もない」): this part sits inside the photo sheet (forms.js openPhotoSheet
+      register mode + plants.js). A chosen name becomes a chip (「変える」 keeps the photos); ＋ 写真を追加 and × are in the
+      same form; nickname, 公開/自分だけ for a 実生 only. Nothing is sent and no name is made before 株のページを作る /
+      追加する (register_plant for a new name), and that button waits for a name and a photo.
    Unnamed seedlings (自分で種をまいた株) keep their own way (the 実生 form with parents from your plants).
    ============================================================ */
 (function () {
@@ -250,15 +253,19 @@
       return fold(shown(p.cultivar_name)).indexOf(fq) !== -1 || (p.nickname && fold(p.nickname).indexOf(fq) !== -1);
     }).slice(0, 5);
   }
+  // the name part lives in the one form (#photo-sheet, 12-19 owner): searching (s1), これですか？ (s2), 原種/それ以外 (s3),
+  // or the name chosen (chip). Each replaces the one before in place; the photos below stay as they are.
+  function host() { return $('photo-sheet'); }
+  function hostOpen() { var h = host(), r = $('plant-reg'); return !!(h && h.open && r && !r.hidden); }
   function show(step) {
     var moved = _st.step !== step;
     _st.step = step;
-    ['s1', 's2', 's3'].forEach(function (k) { var el = $('preg-' + k); if (el) el.hidden = k !== step; });
-    var t = $('preg-title');
-    if (t) t.textContent = step === 's3' ? L('図鑑にまだない名前です', 'A name not in the archive yet') : L('自分の株を記録', 'Record my plant');
-    var dlg = $('plant-reg'); if (dlg) dlg.scrollTop = 0;
-    // the button pressed is in the step now hidden: the reader (and the keyboard) go to the new step's title
-    if (moved && step !== 's1' && t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+    ['s1', 's2', 's3', 'chip'].forEach(function (k) { var el = $('preg-' + k); if (el) el.hidden = k !== step; });
+    var h = host(), part = $('plant-reg');
+    if (h && part && moved && step !== 'chip') { var top = part.offsetTop - 8; if (h.scrollTop > top) h.scrollTop = top; }
+    // the button pressed is in the step now hidden: the reader (and the keyboard) go to the new step's question
+    var t = moved && step !== 's1' && step !== 'chip' ? document.querySelector('#preg-' + step + ' .preg-q') : null;
+    if (t) { t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
   }
   // a screen reader hears how many rows the typed name found (once typing pauses), not each redraw
   var _sayT = 0;
@@ -316,7 +323,7 @@
     if (w && !exact) _st.gt = setTimeout(function () { gbif(w); }, 600);
   }
   var _redrawT = 0;
-  function redraw() { clearTimeout(_redrawT); _redrawT = setTimeout(function () { var d = $('plant-reg'); if (d && d.open && _st && _st.step === 's1') { var y = d.scrollTop; draw(); d.scrollTop = y; } }, 40); }
+  function redraw() { clearTimeout(_redrawT); _redrawT = setTimeout(function () { var d = host(); if (hostOpen() && _st && _st.step === 's1') { var y = d.scrollTop; draw(); d.scrollTop = y; } }, 40); }
   document.addEventListener('ao:thumbs', function () { window._thumbsReady = true; redraw(); });
 
   // GBIF's list of scientific names: EXACT / a synonym (with its current name) / the nearest spelling (FUZZY)
@@ -353,7 +360,7 @@
     var go = function (g) {
       // only the last press counts, and only while the sheet is still on this name (not closed, retyped or a row
       // chosen meanwhile)
-      if (_st !== st || st.seq !== my || st.q !== q || st.step !== 's1' || !$('plant-reg').open) return;
+      if (_st !== st || st.seq !== my || st.q !== q || st.step !== 's1' || !hostOpen()) return;
       nb.disabled = false; nb.removeAttribute('aria-busy');
       _st.gbifRes = g || null;
       var extra = [];
@@ -400,20 +407,14 @@
       if (st.step === 's1' && nb) { nb.disabled = true; nb.setAttribute('aria-busy', 'true'); nb.textContent = L('名前を確かめています…', 'Checking the name…'); }
       // still the same name and step when the answer comes (not retyped, closed or another row chosen)
       var at = st.q + '\n' + st.step + '\n' + st.seq;
-      var still = function () { return _st === st && $('plant-reg').open && st.q + '\n' + st.step + '\n' + st.seq === at; };
+      var still = function () { return _st === st && hostOpen() && st.q + '\n' + st.step + '\n' + st.seq === at; };
       var wait = setTimeout(function () { wait = null; st.plantsKnown = true; if (still()) openNew(q, g, kind); }, 4000);
       st.plantsRead.then(function () { if (wait) { clearTimeout(wait); wait = null; if (still()) openNew(q, g, kind); } });
       return;
     }
     // the plant tables are not there yet (before tonight's SQL): a new name cannot become a plant page, so it goes to
     // the posting form, as 写真を追加 did
-    if (_st.plantsMissing) {
-      $('plant-reg').close();
-      var l = document.createElement('a');
-      l.href = (typeof _basePath !== 'undefined' ? _basePath : '/') + 'contribute'; l.setAttribute('data-nav', 'contribute');
-      l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove();
-      return;
-    }
+    if (_st.plantsMissing) { leave(goContribute); return; }
     _st.newRaw = stripGenus(q);
     _st.kind = kind || '';
     _st.fixed = {};
@@ -448,54 +449,74 @@
       + '</div>'
       + '<p class="form-hint preg-note">' + L('細かい区分（Hybrid・Clone など）と由来は、運営があとで確かめて整えます。あなたは株の記録だけで大丈夫です。', 'The finer kind (Hybrid, Clone …) and the origin are checked and filled in later by the team. You only record your plant.') + '</p>'
       + '<div class="preg-actions"><button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('戻る', 'Back') + '</button>'
-      + '<button type="button" class="btn btn--primary preg-btn" id="preg-photos"' + (_st.kind && !shownAs(_st.fixed[_st.kind] || raw, _st.kind).error ? '' : ' disabled') + '>' + L('写真を選ぶ', 'Choose photos') + '</button></div>';
+      + '<button type="button" class="btn btn--primary preg-btn" id="preg-photos"' + (_st.kind && !shownAs(_st.fixed[_st.kind] || raw, _st.kind).error ? '' : ' disabled') + '>' + L('この名前にする', 'Use this name') + '</button></div>';
     $('preg-s3').innerHTML = html;
   }
 
-  // ---------- the photos (same tap: iPhone opens the chooser only from a tap) ----------
-  function choose(target) {
+  // ---------- the name chosen: shown as a chip in the one form, the photos stay (12-19 owner: no jump to a chooser) ----------
+  function setTarget(t) {
     _st.seq++;   // a 「これですか？」 still on its way is not wanted any more
-    _st.target = target;
-    $('preg-file').click();
-  }
-  function onFiles(files) {
-    var t = _st && _st.target;
-    var dlg = $('plant-reg');
-    if (!files.length || !t) return;
-    dlg.close();
+    _st.target = t;
     if (typeof gtag === 'function') gtag('event', 'plant_register_choice', { kind: t.pending ? 'new' : t.plantId ? 'mine' : 'archive' });
     // a 図鑑 name or a new one starts a new plant page (your plants of that name are still listed to pick)
-    if (!t.plantId) window._aoPlantIntent = { at: Date.now() };
-    if (!window.openPhotoSheet) return;
-    if (t.pending) window.openPhotoSheet(t.pending.name, files, { pending: t.pending });
-    else if (t.plantId) window.openPhotoSheet(t.name, files, { plantId: t.plantId, cultivarId: t.cultivarId, isPrivate: t.isPrivate });
-    else window.openPhotoSheet(t.name, files);
+    window._aoPlantIntent = t.plantId ? null : { at: Date.now() };
+    drawChip(t);
+    show('chip');
+    var name = t.pending ? t.pending.name : t.name;
+    var opts = t.pending ? { pending: t.pending } : t.plantId ? { plantId: t.plantId, cultivarId: t.cultivarId, isPrivate: t.isPrivate } : null;
+    if (window.aoPhotoSheet) window.aoPhotoSheet.setName(name, opts);
+    var ch = $('preg-chip-change'); if (ch) { try { ch.focus({ preventScroll: true }); } catch (e) { ch.focus(); } }
   }
+  function drawChip(t) {
+    var name = t.pending ? t.pending.name : t.name, e = t.pending ? null : (data()[name] || data()[name + ' [Seedling]']);
+    var sub = t.pending ? L('図鑑にまだない名前・株のページを作ると図鑑に載ります', 'Not in the archive yet · added when the plant page is made')
+      : t.plantId ? (t.nickname ? t.nickname + L('・', ' · ') : '') + L('自分の株に写真を足す', 'Add photos to my plant') : kindText(e);
+    var thumb = t.plantId ? '<span class="photo-pick__thumb pl-ph"><img alt="" id="preg-chip-cover"></span>' : t.pending ? '<span class="photo-pick__thumb"><span>' + L('新しい名前', 'New name') + '</span></span>' : thumbHtml(name);
+    $('preg-chip').innerHTML = '<p class="preg-q">' + L('名前', 'Name') + '</p><div class="preg-chip">' + thumb
+      + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(shown(name)) + '</span><span class="sheet-rows__d">' + esc(sub) + '</span></span>'
+      + '<button type="button" class="preg-link preg-chip__change" id="preg-chip-change" aria-label="' + L('名前を変える（いまは ', 'Change the name (now ') + esc(shown(name)) + L('）', ')') + '">' + L('変える', 'Change') + '</button></div>';
+    var img = $('preg-chip-cover');
+    if (img && t.cover && window.aoPlants && window.aoPlants.photoSrc) window.aoPlants.photoSrc(t.cover, 160).then(function (u) { if (u && img.isConnected) img.src = u; });
+    else if (img) img.closest('.pl-ph').classList.add('pl-ph--none');
+  }
+  // 「変える」: back to the name search with what was typed; the photos and what was written below stay
+  function unsetTarget() {
+    _st.target = null;
+    window._aoPlantIntent = null;
+    if (window.aoPhotoSheet) window.aoPhotoSheet.setName('', null);
+    show('s1');
+    draw();
+    setTimeout(function () { var q = $('preg-q'); if (q) q.focus(); }, 0);
+  }
+  // a link out of the form (実生・運営): with something in the form, it asks first, as やめる does
+  function leave(then) {
+    if (window.aoPhotoSheet && window.aoPhotoSheet.askClose) window.aoPhotoSheet.askClose(then);
+    else { var h = host(); if (h && h.open) h.close(); then(); }
+  }
+  // Esc on これですか？ or 原種/それ以外 goes back to the name, not out of the form (forms.js asks this first)
+  function back() { show('s1'); draw(); setTimeout(function () { $('preg-q').focus(); }, 0); }
+  function stepBack() { if (_st && hostOpen() && (_st.step === 's2' || _st.step === 's3')) { back(); return true; } return false; }
 
   function build() {
     if ($('plant-reg')) return $('plant-reg');
-    var dlg = document.createElement('dialog');
-    dlg.id = 'plant-reg'; dlg.className = 'dialog-clean sheet-dialog sheet-dialog--full photo-pick preg';
-    dlg.setAttribute('aria-labelledby', 'preg-title'); dlg.setAttribute('aria-modal', 'true');
-    dlg.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="preg-title" tabindex="-1">' + L('自分の株を記録', 'Record my plant') + '</h3>'
-      + '<button type="button" class="record-sheet__close" id="preg-close" aria-label="' + L('閉じる', 'Close') + '">×</button></div>'
-      + '<div id="preg-s1"><p class="preg-q" id="preg-q-l">' + L('どの植物ですか？', 'Which plant is it?') + '</p>'
+    var h = host();
+    if (!h) return null;
+    var dlg = document.createElement('div');
+    dlg.id = 'plant-reg'; dlg.className = 'photo-pick preg'; dlg.hidden = true;
+    dlg.innerHTML = '<div id="preg-s1"><p class="preg-q" id="preg-q-l">' + L('どの植物ですか？', 'Which plant is it?') + '</p>'
       + '<input type="search" id="preg-q" aria-labelledby="preg-q-l" aria-controls="preg-list" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('名前で探す（例: crystallinum、クリスタ）', 'Search a name (e.g. crystallinum)') + '">'
       + '<p class="pl-sr" id="preg-status" role="status" aria-live="polite"></p><div id="preg-list" class="photo-pick__list"></div>'
       + '<button type="button" class="preg-new d-none" id="preg-new"></button>'
-      + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-seed">' + L('名前のない実生（自分で種をまいた株）はこちら', 'An unnamed seedling you grew from seed') + '</button></p></div>'
-      + '<div id="preg-s2" hidden></div><div id="preg-s3" hidden></div>'
-      // the team's tools, folded at the bottom (admin only; ＋投稿 opens this sheet in the new look, 12-19)
+      + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-seed">' + L('名前のない実生（自分で種をまいた株）はこちら', 'An unnamed seedling you grew from seed') + '</button></p>'
+      // the team's tools, folded (admin only; ＋投稿 opens this form in the new look, 12-19)
       + '<details class="preg-admin" id="preg-admin" hidden><summary><span class="preg-admin__lab" aria-hidden="true">' + L('運営', 'Admin') + '</span>' + L('運営だけの登録', 'Admin-only forms') + '</summary>'
       + '<p class="preg-admin__d">' + L('入れた名前を引き継いで開きます。この枠は運営にだけ見えています。', 'Opens with the name typed above. Only the admin sees this.') + '</p>'
       + '<button type="button" class="preg-link" id="preg-adm-new">' + L('図鑑に名前を登録（由来つきの入力）', 'Register a name with its origin') + '</button>'
-      + '<button type="button" class="preg-link" id="preg-adm-ind">' + L('原種Clone（ネームド個体）を登録', 'Register a named species clone') + '</button></details>'
-      + '<input type="file" id="preg-file" accept="image/jpeg,image/png,image/webp" multiple class="d-none">';
-    document.body.appendChild(dlg);
-    $('preg-close').addEventListener('click', function () { dlg.close(); });
-    // Esc (and Android's back gesture) on これですか？ or 原種/それ以外 goes back to the name, not out of the sheet
-    function back() { show('s1'); draw(); setTimeout(function () { $('preg-q').focus(); }, 0); }
-    dlg.addEventListener('cancel', function (e) { if (_st && _st.step !== 's1') { e.preventDefault(); back(); } });
+      + '<button type="button" class="preg-link" id="preg-adm-ind">' + L('原種Clone（ネームド個体）を登録', 'Register a named species clone') + '</button></details></div>'
+      + '<div id="preg-s2" hidden></div><div id="preg-s3" hidden></div><div id="preg-chip" hidden></div>';
+    // under the form's title, above the photos
+    var after = $('photo-sheet-name') || h.firstElementChild;
+    after.parentNode.insertBefore(dlg, after.nextSibling);
     $('preg-q').addEventListener('input', draw);
     $('preg-q').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.isComposing) return;
@@ -503,20 +524,18 @@
       var nb = $('preg-new');
       if (!nb.classList.contains('d-none') && !nb.disabled) startNew();
     });
-    $('preg-file').addEventListener('change', function () { var f = Array.prototype.slice.call(this.files || []); this.value = ''; onFiles(f); });
     dlg.addEventListener('click', function (e) {
-      if (e.target === dlg) { dlg.close(); return; }
       var t = e.target.closest ? e.target : null;
       if (!t || !_st) return;
       var b;
       if ((b = t.closest('[data-preg-plant]'))) {
         var p = _st.shownPlants[+b.getAttribute('data-preg-plant')];
         var ent = p && (data()[shown(p.cultivar_name)] || data()[shown(p.cultivar_name) + ' [Seedling]']);
-        if (p) choose({ name: shown(p.cultivar_name), plantId: p.id, cultivarId: p.cultivar_id, isPrivate: !!(ent && ent._isPrivate) });
+        if (p) setTarget({ name: shown(p.cultivar_name), plantId: p.id, cultivarId: p.cultivar_id, isPrivate: !!(ent && ent._isPrivate), nickname: p.nickname || '', cover: p.cover_path || '' });
         return;
       }
-      if ((b = t.closest('[data-preg-pick]'))) { var x = _st.rows[+b.getAttribute('data-preg-pick')]; if (x) choose({ name: x.accepted || x.name }); return; }
-      if ((b = t.closest('[data-preg-yes]'))) { var y = _st.near[+b.getAttribute('data-preg-yes')]; if (y) choose({ name: y.accepted || y.name }); return; }
+      if ((b = t.closest('[data-preg-pick]'))) { var x = _st.rows[+b.getAttribute('data-preg-pick')]; if (x) setTarget({ name: x.accepted || x.name }); return; }
+      if ((b = t.closest('[data-preg-yes]'))) { var y = _st.near[+b.getAttribute('data-preg-yes')]; if (y) setTarget({ name: y.accepted || y.name }); return; }
       if ((b = t.closest('[data-preg-gbif]'))) { var gx = _st.extra[+b.getAttribute('data-preg-gbif')]; if (gx) openNew(gx.gbif, { status: 'exact', name: gx.gbif }, 'species'); return; }
       if ((b = t.closest('[data-preg-kind]'))) { _st.kind = b.getAttribute('data-preg-kind'); drawNew(); return; }
       if ((b = t.closest('[data-preg-fix]'))) {
@@ -524,6 +543,7 @@
         if (d.fix) _st.fixed[k] = d.fix.body;
         drawNew(); return;
       }
+      if (t.closest('#preg-chip-change')) { unsetTarget(); return; }
       if (t.closest('#preg-abbr-ok')) { _st.abbrOk = foldQ($('preg-q').value); draw(); var nb2 = $('preg-new'); if (nb2 && !nb2.classList.contains('d-none')) nb2.focus(); return; }
       if (t.closest('#preg-new')) { startNew(); return; }
       if (t.closest('#preg-not')) { openNew(_st.q, _st.gbifRes); return; }
@@ -533,20 +553,22 @@
         if (!_st.kind || dn.error) return;
         // the name this page shows already (typed again in another way): that one, not a second row
         var same = searchIndex(index(), dn.name, 3).filter(function (r) { return r.rank === 0; })[0];
-        if (same) { choose({ name: same.accepted || same.name }); return; }
-        choose({ pending: { name: dn.name, kind: _st.kind } });
+        if (same) { setTarget({ name: same.accepted || same.name }); return; }
+        setTarget({ pending: { name: dn.name, kind: _st.kind } });
         return;
       }
-      if (t.closest('#preg-adm-new')) { dlg.close(); adminNew(_st.q); return; }
-      if (t.closest('#preg-adm-ind')) { dlg.close(); adminIndividual(_st.q); return; }
+      var q0 = _st.q;
+      if (t.closest('#preg-adm-new')) { leave(function () { adminNew(q0); }); return; }
+      if (t.closest('#preg-adm-ind')) { leave(function () { adminIndividual(q0); }); return; }
       if (t.closest('#preg-seed')) {
-        dlg.close();
-        // on a plant page: 「この品種を親に実生を記録」 (the parent filled in), as the old ＋投稿 did there
-        var sdl = onEntryBtn('detail-add-seedling');
-        if (sdl) { sdl.click(); return; }
-        var l = document.createElement('a');
-        l.href = (typeof _basePath !== 'undefined' ? _basePath : '/') + 'contribute'; l.setAttribute('data-nav', 'contribute'); l.setAttribute('data-contribute-type', 'seedling');
-        l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove();
+        leave(function () {
+          // on a plant page: 「この品種を親に実生を記録」 (the parent filled in), as the old ＋投稿 did there
+          var sdl = onEntryBtn('detail-add-seedling');
+          if (sdl) { sdl.click(); return; }
+          var l = document.createElement('a');
+          l.href = (typeof _basePath !== 'undefined' ? _basePath : '/') + 'contribute'; l.setAttribute('data-nav', 'contribute'); l.setAttribute('data-contribute-type', 'seedling');
+          l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove();
+        });
       }
     });
     return dlg;
@@ -625,7 +647,8 @@
   function open() {
     if (window.requireLogin && !window.requireLogin({ a: 'photo-pick', path: location.pathname })) return;
     var dlg = build();
-    _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: 's1', fixed: {}, seq: 0 };
+    if (!dlg || !window.openPhotoSheet || !window.aoPhotoSheet) return;
+    _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: '', fixed: {}, seq: 0 };
     loadPlants(_st);
     // ＋投稿 on a plant page starts on that page's name (archive.js oneEntrance); otherwise the last name typed
     var pre = window._aoRegPrefill; window._aoRegPrefill = null;
@@ -633,15 +656,18 @@
     $('preg-q').value = _st.preQ || readDraft();
     var u = me(), adm = $('preg-admin');
     if (adm) { adm.hidden = !(u && u.app_metadata && u.app_metadata.role === 'admin'); adm.open = false; }
+    window._aoPlantIntent = null;
+    // the one form: no name, no photos yet (forms.js shows this part and the ＋ 写真を追加)
+    window.openPhotoSheet('', [], { register: true });
     show('s1');
     draw();
-    if (!dlg.open) dlg.showModal();
     if (!window._thumbsReady && typeof window.loadCultivarThumbnails === 'function') window.loadCultivarThumbnails();
   }
   window.aoPlantRegister = {
     wanted: isOn,
     open: open,
     clearDraft: clearDraft,
+    stepBack: stepBack,
     // for the tests
     _stripGenus: stripGenus, _foldQ: foldQ, _rankKey: rankKey, _buildIndex: buildIndex, _search: searchIndex,
     _displayFor: displayFor, _crossOf: crossOf, _gbifWord: gbifWord,
