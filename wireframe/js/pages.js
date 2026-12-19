@@ -154,6 +154,8 @@
     var sb = window._supabaseClient;
     if (!sb) return;
     _currentProfileUserId = userId;
+    // 個人の株ページ (12-19, plants.js): 「株」, admin only during the trial
+    if (window.aoPlants) { try { window.aoPlants.drawProfileSection(userId); } catch (e) { console.warn(e); } }
 
     // Reset search input
     var searchEl = document.getElementById('profile-post-search');

@@ -30,6 +30,7 @@ var STATIC_ASSETS = [
   './js/ui-en.js?v=' + ASSET_VERSION,
   './js/band.js?v=' + ASSET_VERSION,
   './js/archive.js?v=' + ASSET_VERSION,
+  './js/plants.js?v=' + ASSET_VERSION,
   './js/dialogs.js?v=' + ASSET_VERSION,
   './js/sp-ask.js?v=' + ASSET_VERSION,
   './js/gtag-init.js?v=' + ASSET_VERSION,

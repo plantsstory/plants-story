@@ -931,7 +931,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     });
   }
   var _sheetFiles = [], _sheetName = '';
-  window.openPhotoSheet = function(cultivarName, files) {
+  window.openPhotoSheet = function(cultivarName, files, opts) {
     if (window.requireLogin && !window.requireLogin({ a: 'photo', k: cultivarName })) return;
     var dlg = document.getElementById('photo-sheet');
     if (!dlg || typeof dlg.showModal !== 'function') return;
@@ -1061,11 +1061,19 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         if (typeof gtag === 'function') gtag('event', 'photo_sheet_send', { count: _sheetFiles.length, framed: _sheetFrames.filter(function(fr) { return fr && fr.touched; }).length });
         // every photo goes up in the frame's shape, as it was placed (a photo that could not be read goes up as it is)
         var name = _sheetName, originals = _sheetFiles.slice();
+        // 個人の株ページ (12-19, plants.js; admin only during the trial): photos of one of their plants, or of a new one
+        var plantChoice = window.aoPlants && window.aoPlants.sheetChoice();
+        var send = function(list) {
+          if (plantChoice) window.aoPlants.takeSheet({ files: list, captions: captions, dates: dates, note: note, link: link, extra: extra, choice: plantChoice });
+          else sendPhotos(name, list, captions, link, extra);
+        };
         Promise.all(originals.map(function(f, i) { return exportFramed(_sheetFrames[i], f); }))
-          .then(function(framed) { sendPhotos(name, framed, captions, link, extra); }, function() { sendPhotos(name, originals, captions, link, extra); });
+          .then(function(framed) { send(framed); }, function() { send(originals); });
       });
     }
     if (typeof gtag === 'function') gtag('event', 'photo_sheet_open', { count: files.length });
+    // 個人の株ページ (12-19, plants.js): which plant these photos are of — drawn only for the admin during the trial
+    if (window.aoPlants) { try { window.aoPlants.prepareSheet(cultivarName, files, opts || null); } catch (e) { console.warn(e); } }
     dlg.showModal();
     // 「続ける」 after Back closed the sheet: the same photos, frames and words, as they were left
     window.aoReopenPhotoSheet = function() { if (!dlg.open && _sheetFiles && _sheetFiles.length) dlg.showModal(); };

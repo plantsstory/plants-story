@@ -2649,6 +2649,8 @@ function aoEntryHref(name) {
     renderRecordHeadNotes(d, all);
     renderArticlesFor(d);
     renderIndividuals(d, all);
+    // 個人の株ページ (12-19, plants.js): 「みんなの株」, admin only during the trial
+    if (window.aoPlants) { try { window.aoPlants.drawEntrySection(d.fullName); } catch (e) { console.warn(e); } }
     renderGateNote(d);
     renderShareBand(d, entry);
     renderColophonLine(d, entry);

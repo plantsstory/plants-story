@@ -795,6 +795,8 @@ function buildPath(page, options) {
   if (page === 'profile' && options.username) return _basePath + 'profile/@' + options.username;
   if (page === 'profile' && options.userId) return _basePath + 'profile/' + options.userId;
   if (page === 'profile-edit') return _basePath + 'profile/edit';
+  // 個人の株ページ (12-19, plants.js): /plant/<number>/
+  if (page === 'plant' && options.plantId) return _basePath + 'plant/' + options.plantId + '/';
   // Trailing slash everywhere a static stub exists: the stubs, canonical and sitemap use /slug/, and a path
   // without it made the address bar disagree with the canonical (site check 2026-11-25)
   if (page === 'genus' && options.genus) return _basePath + options.genus.toLowerCase() + '/';
@@ -839,6 +841,12 @@ function parseRoute() {
     }
     if (segments[1]) return { page: 'profile', userId: segments[1] };
     return { page: 'top' };
+  }
+
+  // 個人の株ページ (12-19, plants.js): only a number after /plant/; plants.js shows the not-found page to anyone
+  // who may not see it
+  if (first === 'plant') {
+    return /^[1-9]\d{0,14}$/.test(segments[1] || '') ? { page: 'plant', plantId: +segments[1] } : { page: 'notfound' };
   }
 
   // Check if it's a genus
@@ -949,6 +957,7 @@ function navigateTo(page, options, pushHistory) {
   } else if (page === 'profile' && options.userId && typeof window.loadProfilePage === 'function') {
     window.loadProfilePage(options.userId);
   }
+  if (page === 'plant' && options.plantId && typeof window.renderPlantPage === 'function') window.renderPlantPage(options.plantId);
   if (page === 'profile-edit' && typeof window.loadProfileEditPage === 'function') {
     window.loadProfileEditPage();
   }
@@ -957,8 +966,8 @@ function navigateTo(page, options, pushHistory) {
     return; // globalSearch calls navigateTo internally
   }
 
-  // Update meta tags for non-cultivar pages (cultivar updates in updateCultivarDetail)
-  if (page !== 'cultivar') {
+  // Update meta tags for non-cultivar pages (cultivar updates in updateCultivarDetail; a plant page in plants.js)
+  if (page !== 'cultivar' && page !== 'plant') {
     var pageTitles = {
       top: _defaultTitle,
       favorites: 'お気に入り - ' + _defaultTitle,
@@ -1064,7 +1073,7 @@ function navigateTo(page, options, pushHistory) {
     history.replaceState(currentState, '');
 
     var routePath = buildPath(page, options);
-    history.pushState({ page: page, genus: options.genus, cultivar: options.cultivar, userId: options.userId, username: options.username, q: options.q, person: options.person, place: options.place, tool: options.tool, genre: options.genre }, '', routePath);
+    history.pushState({ page: page, genus: options.genus, cultivar: options.cultivar, userId: options.userId, username: options.username, q: options.q, person: options.person, place: options.place, tool: options.tool, genre: options.genre, plantId: options.plantId }, '', routePath);
     // Send GA4 page view for SPA navigation
     if (typeof gtag === 'function') {
       gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
