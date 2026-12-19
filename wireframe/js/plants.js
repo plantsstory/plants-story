@@ -53,7 +53,7 @@
   function whenAuth() {
     if (me()) return Promise.resolve(me());
     var c = sb();
-    if (!c || !c.auth) return Promise.resolve(null);
+    if (!c || !c.auth || typeof c.auth.getSession !== 'function') return Promise.resolve(null);
     return c.auth.getSession().then(function (r) { return (r && r.data && r.data.session && r.data.session.user) || me(); }, function () { return me(); });
   }
   // the table is not there yet (before tonight's SQL): the plant parts stay hidden and say so to the admin once
@@ -134,9 +134,9 @@
     var c = sb();
     if (!c) return Promise.resolve([]);
     return c.rpc('list_plants', { p_cultivar_id: opts.cultivarId || null, p_user_id: opts.userId || null, p_limit: opts.limit || 60 }).then(function (r) {
-      if (r.error) { return noteMissing(r.error) ? null : []; }
+      if (r.error) { return noteMissing(r.error) ? null : false; }
       return Array.isArray(r.data) ? r.data : [];
-    }, function () { return []; });
+    }, function () { return false; });   // false = could not load (not "no plants")
   }
   // the covers of a list of plants, for the photo sheet rows
   function coversOf(ids) {
@@ -195,7 +195,7 @@
       send.textContent = _pick.value === 'new' ? L('次へ', 'Next') : send.dataset.plLabel;
     }
   }
-  function plantRowTitle(p) { return p.nickname ? esc(p.nickname) : L('No.' + p.id + ' の株', 'Plant No.' + p.id); }
+  function plantRowTitle(p) { return p.nickname ? esc(p.nickname) : L('呼び名のない株', 'Unnamed plant'); }
   // forms.js calls this as the sheet opens (files already placed in #photo-sheet-plates).
   // opts.plantId: from a plant page's 写真を追加 (opts.cultivarId / opts.isPrivate come with it)
   function prepareSheet(cultivarName, files, opts) {
@@ -241,7 +241,7 @@
       mine.plants = plants;
       var rows = [];
       plants.forEach(function (p) {
-        var desc = [p.nickname ? 'No.' + p.id : '', p.acquired_ym ? L('入手 ', 'Acquired ') + ymText(p.acquired_ym) : ''].filter(Boolean).join('・');
+        var desc = [p.acquired_ym ? L('入手 ', 'Acquired ') + ymText(p.acquired_ym) : '', p.created_at ? L('作成 ', 'Made ') + dateShort(p.created_at) : ''].filter(Boolean).join('・');
         rows.push(row(String(p.id), '<span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + p.id + '"></span>', plantRowTitle(p), esc(desc)));
       });
       rows.push(row('new', '', L('新しい株のページを作る', 'Make a new plant page'), L('この写真から、あなたの株のページを作ります', 'Starts a page for your plant with these photos')));
@@ -250,7 +250,8 @@
       // the first choice: the plant asked for, else the newest plant of this name, else a new one
       var asked = opts.plantId && plants.some(function (p) { return p.id === opts.plantId; });
       // a list that came after the wait keeps what the button would send now (nothing changes under a finger)
-      var want = mine.late ? mine.value : asked ? String(opts.plantId) : mine.archiveOnly ? 'none' : plants.length ? String(plants[0].id) : 'new';
+      // 「自分の株を記録する」 starts a new plant page (the person's own plants are still listed to pick)
+      var want = mine.late ? mine.value : asked ? String(opts.plantId) : mine.archiveOnly ? 'none' : mine.intent ? 'new' : plants.length ? String(plants[0].id) : 'new';
       mine.value = want;
       var inp = b.querySelector('input[value="' + want + '"]');
       if (inp) inp.checked = true;
@@ -361,7 +362,7 @@
           if (sending && sending.remove) sending.remove();
           console.warn('Plant photo failed:', err);
           var rest = { files: files, captions: caps, dates: dates, note: job.note, link: job.link, extra: job.extra, choice: Object.assign({}, job.choice, { pub: pub }), imageIds: ids };
-          toast((done ? done + L(' 枚は載りました。残りの ', ' sent. The other ') + files.length + L(' 枚を', '') : L('写真を', 'The photos ')) + L('送れませんでした', ' could not be sent'), true,
+          toast((done ? done + L(' 枚は載りました。残りの ', ' sent. The other ') + files.length + L(' 枚を', '') : L('写真を', 'The photos')) + L('送れませんでした', ' could not be sent'), true,
             { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { sendToPlant(plantId, rest, made); } } });
         });
       })();
@@ -559,7 +560,7 @@
         console.warn(err);
         f.busy = false; saveLabel(false);
         // the plant saved: the sheet stays with the photo rows as typed
-        getPlant(f.plant.id).then(function (np) { if (np) { var keep = readPhotoInputs(); f.plant = np; drawEditPhotos(np, keep); } refreshIfShown(f.plant.id); });
+        getPlant(f.plant.id).then(function (np) { if (np) { var keep = readPhotoInputs(); f.plant = np; drawEditPhotos(np, keep); } refreshIfShown(f.plant.id); }).catch(function () {});
         toast(L('株の内容は保存しました。写真の日付・一言は保存できませんでした。もう一度「保存する」を押してください', 'The plant was saved, but the photo dates and notes were not. Please press "Save" again.'), true);
       });
     }, failSave);
@@ -645,7 +646,7 @@
       var m = ev.target.getAttribute('data-m');
       if (!m) return;
       menu.remove();
-      var c = sb(), done = function () { var keep = readPhotoInputs(); getPlant(f.plant.id).then(function (np) { if (np) { f.plant = np; drawEditPhotos(np, keep); } refreshIfShown(f.plant.id); }); };
+      var c = sb(), done = function () { var keep = readPhotoInputs(); getPlant(f.plant.id).then(function (np) { if (np) { f.plant = np; drawEditPhotos(np, keep); } refreshIfShown(f.plant.id); }).catch(function () {}); };
       if (m === 'cover') { c.from('plants').update({ cover_photo_id: id }).eq('id', f.plant.id).then(function (r) { if (r.error) toast(L('変えられませんでした', 'Could not change it'), true); else done(); }); return; }
       var go = function () {
         c.from('plant_photos').delete().eq('id', id).then(function (r) {
@@ -714,8 +715,12 @@
         drawPlant(s, p);
       }, function () {
         if (_current !== id) return;
-        if (_missing) s.innerHTML = '<div class="container container--narrow pl-page"><p class="text-muted">' + L('株のページの表がまだデータベースにありません。表を足すと、ここに株のページが出ます（運営だけに出ている表示です）。', 'The plant tables are not in the database yet (shown to the admin only).') + '</p></div>';
-        else notFound();
+        if (_missing) { s.innerHTML = '<div class="container container--narrow pl-page"><p class="text-muted">' + L('株のページの表がまだデータベースにありません。表を足すと、ここに株のページが出ます（運営だけに出ている表示です）。', 'The plant tables are not in the database yet (shown to the admin only).') + '</p></div>'; return; }
+        // a dropped connection is not a missing page: say so and offer another try
+        s.innerHTML = '<div class="container container--narrow pl-page pl-load-err"><p>' + L('株のページを読み込めませんでした。電波のよい所で、もう一度お試しください。', 'Couldn\'t load the plant page. Please try again.') + '</p>'
+          + '<p><button type="button" class="btn btn--primary btn--sm" data-pl-retry="1">' + L('もう一度読み込む', 'Try again') + '</button></p></div>';
+        var rb = s.querySelector('[data-pl-retry]');
+        if (rb) rb.addEventListener('click', function () { renderPlantPage(id); });
       });
     });
   }
@@ -739,23 +744,29 @@
     if (!a || !d) return '';
     var n = (+d[1] - +a[1]) * 12 + (+d[2] - +a[2]);
     if (n < 0) return L('入手前', 'Before you got it');
-    if (n === 0) return L('入手した月', 'The month you got it');
+    if (n === 0) return L('入手', 'Got it');
     if (n < 12) return L('入手から' + n + 'か月', n + (n === 1 ? ' month' : ' months') + ' after getting it');
     var y = Math.floor(n / 12), m = n % 12;
-    return L('入手から' + y + '年' + (m ? m + 'か月' : ''), y + (y === 1 ? ' year' : ' years') + (m ? ' ' + m + ' mo' : '') + ' after getting it');
+    return L('入手から' + y + '年' + (m ? m + 'か月' : ''), y + (y === 1 ? ' year' : ' years') + (m ? ' ' + m + (m === 1 ? ' month' : ' months') : '') + ' after getting it');
   }
   var TL_FIRST = 20;
   function tlRowHtml(p, row, cover) {
-    var notes = [];
-    row.photos.forEach(function (ph) { var n = noteOf(ph); if (n && notes.indexOf(n) < 0) notes.push(n); });
+    // one photo: its note under it; several: each note under its own tile (so it is clear which is which),
+    // and a note that every photo of the day shares (one upload's note) once under the row
+    var notes = [], many = row.photos.length > 1, all = row.photos.map(noteOf);
+    var shared = many && all[0] && all.every(function (x) { return x === all[0]; });
+    if (!many || shared) { if (all[0]) notes.push(all[0]); }
     var m = String(row.day || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
     var since = m ? sinceText(p.acquired_ym, row.day) : '';
+    if (since === L('入手前', 'Before you got it')) { if (row.beforeShown) since = ''; }
     return '<div class="pl-tl__row' + (m ? '' : ' pl-tl__row--nodate') + '">'
       + '<div class="pl-tl__when">' + (m ? '<b>' + L((+m[2]) + '月' + (+m[3]) + '日', ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2]] + ' ' + (+m[3])) + '</b>' : '')
       +   (since ? '<small>' + esc(since) + '</small>' : '') + '</div>'
       + '<div class="pl-tl__body"><div class="pl-tl__photos">' + row.photos.map(function (ph) {
-          return '<button type="button" class="pl-ph pl-tl__ph" data-pl-zoom="' + ph.id + '" aria-label="' + L('写真を大きく見る', 'View the photo larger') + '"><img alt="" loading="lazy" data-src-path="' + esc(ph.storage_path) + '">'
-            + (cover && ph.id === cover.id ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + '</button>';
+          var own = many && !shared ? noteOf(ph) : '';
+          return '<figure class="pl-tl__fig"><button type="button" class="pl-ph pl-tl__ph" data-pl-zoom="' + ph.id + '" aria-label="' + L('写真を大きく見る', 'View the photo larger') + '"><img alt="" loading="lazy" data-src-path="' + esc(ph.storage_path) + '">'
+            + (cover && ph.id === cover.id ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + '</button>'
+            + (own ? '<figcaption class="pl-tl__cap">' + esc(own) + '</figcaption>' : '') + '</figure>';
         }).join('') + '</div>'
       + notes.map(function (n) { return '<p class="pl-tl__note">' + esc(n) + '</p>'; }).join('')
       + '</div></div>';
@@ -771,6 +782,7 @@
     days.sort();   // oldest → newest: the record reads forward (the cover above is the plant now)
     var bySort = function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id; };
     var rows = days.map(function (d) { return { day: d, year: d.slice(0, 4), photos: dated[d].sort(bySort) }; });
+    rows.forEach(function (r, i) { if (i) r.beforeShown = true; });   // 「入手前」 says itself once, on the first row
     return { rows: rows, undated: undated.sort(bySort) };
   }
   function tlRowsHtml(p, rows, cover, lastYear) {
@@ -846,7 +858,7 @@
       + (p.mine ? '<span class="pl-owner__acts"><span class="pl-state pl-state--' + esc(p.visibility) + '">' + (p.visibility === 'private' ? L('自分だけ', 'Only me') : L('公開', 'Public')) + '</span>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="edit">' + L('編集', 'Edit') + '</button></span>' : '')
       + '</div>'
-      + '<div class="pl-head"><p class="pl-kicker mono">' + L('株 No.', 'Plant No.') + p.id + '</p>'
+      + '<div class="pl-head"><p class="pl-kicker">' + L('株の記録', 'Plant record') + '</p>'
       + '<h1 class="pl-title">' + sci(p.cultivar_name) + '</h1>'
       + (p.nickname ? '<p class="pl-nick">' + esc(p.nickname) + '</p>' : '') + '</div>'
       + '<div class="pl-media">'
@@ -919,7 +931,7 @@
   // the new look: a card holds two links (the plant page, the owner's profile), so it is a <div>, not an <a>
   function appCardsHtml(list, withOwner) {
     return list.map(function (p) {
-      var title = p.nickname ? esc(p.nickname) : (withOwner ? L('No.' + p.id + ' の株', 'Plant No.' + p.id) : sci(p.cultivar_name));
+      var title = p.nickname ? esc(p.nickname) : (withOwner ? L(esc(p.display_name || '名前のない人') + ' さんの株', esc(p.display_name || 'Someone') + '\'s plant') : sci(p.cultivar_name));
       var sub = withOwner ? '' : (p.nickname ? sci(p.cultivar_name) : '');
       var n = Number(p.photo_count) || 0;
       return '<div class="pl-card pl-card--app">'
@@ -936,11 +948,11 @@
     }).join('');
   }
   // 「＋ 自分の株を記録」: the last cell of a card grid (the species page; one's own profile)
-  function addTile(grid, n) {
+  function addTile(grid, n, where) {
     if (!grid || !me()) return;
     grid.insertAdjacentHTML('beforeend', '<button type="button" class="pl-card pl-card--add" data-pl-add="1"><span class="pl-card--add__plus" aria-hidden="true">＋</span>'
       + '<span class="pl-card--add__t">' + L('自分の株を記録', 'Record my plant') + '</span>'
-      + '<span class="pl-card--add__d">' + (n ? L('写真を選ぶと、あなたの株のページができます', 'Pick photos to start your plant page') : L('まだ誰も記録していません。最初の1株に', 'No plants yet. Be the first')) + '</span></button>');
+      + '<span class="pl-card--add__d">' + (n || where === 'mine' ? L('名前と写真を選ぶと、あなたの株のページができます', 'Pick the name and photos to start your plant page') : L('まだ誰も記録していません。最初の1株に', 'No plants yet. Be the first')) + '</span></button>');
   }
   function startPlantRecord() { if (window.aoStartPlantRecord) window.aoStartPlantRecord(); }
   function wireCards(box) {
@@ -968,19 +980,19 @@
     return s;
   }
   // withAdd: the 「＋ 自分の株を記録」 tile goes last (new look only)
-  function fillSection(s, list, withOwner, emptyHtml, withAdd) {
+  function fillSection(s, list, withOwner, emptyHtml, withAdd, where) {
     var grid = s.querySelector('.pl-grid'), more = s.querySelector('.pl-more');
     var NEW = isNew(), add = NEW && withAdd;
     s.querySelector('.pl-count').textContent = list.length ? String(list.length) : '';
     if (!list.length) {
       grid.innerHTML = add ? '' : (emptyHtml || '');
       more.classList.add('d-none');
-      if (add) { addTile(grid, 0); wireCards(grid); }
+      if (add) { addTile(grid, 0, where); wireCards(grid); }
       return;
     }
     var N = NEW ? 24 : 6, first = list.slice(0, N), rest = list.slice(N);
     grid.innerHTML = cardsHtml(first, withOwner);
-    if (add) addTile(grid, list.length);
+    if (add) addTile(grid, list.length, where);
     wireCards(grid); wireAvatars(grid);
     more.classList.toggle('d-none', !rest.length);
     if (rest.length) {
@@ -1038,15 +1050,19 @@
     _bridgeObs.observe(g, { childList: true, subtree: true });
   }
   // the new look: a small chip near the top of the species page (tiny photos + 「みんなの株 n ›」) that scrolls to the cards
+  // list: null = still loading (an invisible chip keeps its place, so the photo below does not jump)
   function drawJump(list) {
     var old = $('plants-jump'); if (old) old.remove();
-    if (!list.length) return;
     var head = document.querySelector('#page-cultivar .detail-head'); if (!head) return;
     var a = document.createElement('a');
-    a.id = 'plants-jump'; a.className = 'pl-jump'; a.href = '#plants-section';
-    a.innerHTML = '<span class="pl-jump__thumbs">' + list.slice(0, 3).map(function (p) {
-        return '<span class="pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '"></span>'; }).join('') + '</span>'
-      + '<span class="pl-jump__t">' + L('みんなの株', 'Everyone\'s plants') + '</span><span class="pl-jump__n">' + list.length + '</span><span class="pl-jump__go" aria-hidden="true">›</span>';
+    a.id = 'plants-jump'; a.className = 'pl-jump' + (list ? '' : ' is-loading'); a.href = '#plants-section';
+    if (!list) { a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; }
+    var n = list ? list.length : 0;
+    a.innerHTML = (n ? '<span class="pl-jump__thumbs">' + list.slice(0, 3).map(function (p) {
+        return '<span class="pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '"></span>'; }).join('') + '</span>' : '<span class="pl-jump__plus" aria-hidden="true">＋</span>')
+      + '<span class="pl-jump__t">' + L('みんなの株', 'Everyone\'s plants') + '</span>'
+      + (n ? '<span class="pl-jump__n">' + n + '</span>' : '<span class="pl-jump__first">' + L('最初に記録する', 'Be the first') + '</span>')
+      + '<span class="pl-jump__go" aria-hidden="true">›</span>';
     head.insertAdjacentElement('afterend', a);
     a.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
     a.addEventListener('click', function (ev) {
@@ -1071,13 +1087,14 @@
     var s = old, NEW = isNew();
     if (s && s.classList.contains('pl-many--strip') === NEW) { s.remove(); s = null; }   // the look changed
     var jumpOld = $('plants-jump'); if (jumpOld) jumpOld.remove();
+    if (NEW) drawJump(null);
     if (!s && NEW) {
       // the new look (Yuta 12-19: 図鑑は詳しく、そこに紐付いた一人ひとりのカード): a card grid at the end of the 図鑑 part
       var pg = $('page-cultivar');
       if (!pg) return;
       s = section('plants-section', L('みんなの株', 'Everyone\'s plants'));
       s.classList.add('pl-many--app');
-      s.querySelector('.section-title').insertAdjacentHTML('afterend', '<p class="pl-many__sub">' + L('この品種を育てている人の株。タップでその人の株のページへ', 'Each card is one person\'s plant of this name. Tap to open it') + '</p>');
+      s.querySelector('.section-title').insertAdjacentHTML('afterend', '<p class="pl-many__sub">' + L('この名前の株を育てている人たち。1枚が1人の株です', 'People growing this name. One card, one person\'s plant') + '</p>');
       var ind = $('individuals-section'), og = $('origins-container');
       if (ind && ind.parentNode) ind.parentNode.insertBefore(s, ind);
       else if (og && og.parentNode && og.parentNode.parentNode) og.parentNode.parentNode.insertBefore(s, og.parentNode.nextSibling);
@@ -1098,9 +1115,11 @@
     s.classList.add('d-none');
     listPlants({ cultivarId: e._id }).then(function (list) {
       if (_entryFor !== key || !document.body.contains(s)) return;
-      if (list === null) { s.remove(); return; }   // the table is not there yet
+      if (list === null || list === false) { s.remove(); var j = $('plants-jump'); if (j) j.remove(); return; }   // no table yet / not loaded
       if (NEW) {
         s.classList.remove('d-none');
+        var sub = s.querySelector('.pl-many__sub');
+        if (sub) sub.classList.toggle('d-none', !list.length);
         fillSection(s, list, true, '', true);
         drawJump(list);
         list.forEach(function (p) { (p.image_ids || []).forEach(function (id) { _bridge[id] = p; }); });
@@ -1139,12 +1158,39 @@
       else (page.querySelector('.container') || page).appendChild(s);
     }
     s.querySelector('.pl-grid').innerHTML = '';
+    s.classList.add('d-none');   // shown when the list is in (no bare heading that then grows)
     listPlants({ userId: userId }).then(function (list) {
       if (_profFor !== userId || !document.body.contains(s)) return;
-      if (list === null) { s.remove(); return; }
+      if (list === null || list === false) { s.remove(); return; }
+      s.classList.remove('d-none');
       var mine = me() && me().id === userId;
-      fillSection(s, list, false, mine ? '<p class="text-muted pl-empty-note">' + L('写真を追加するときに「新しい株のページを作る」を選ぶと、ここに株のページが並びます。', 'Choose "Make a new plant page" when adding photos, and your plant pages will be listed here.') + '</p>' : '', mine);
+      fillSection(s, list, false, mine ? '<p class="text-muted pl-empty-note">' + L('写真を追加するときに「新しい株のページを作る」を選ぶと、ここに株のページが並びます。', 'Choose "Make a new plant page" when adding photos, and your plant pages will be listed here.') + '</p>' : '', mine, 'mine');
       if (!list.length && !mine) s.remove();
+    });
+  }
+
+  // the 自分の株 page (bottom tab): the person's plant cards on top of the names they recorded (利用者役 12-19)
+  var _mineReq = 0;
+  function drawMineSection() {
+    var old = $('mine-plants-section'), u = me();
+    if (!on() || !u) { if (old) old.remove(); return; }
+    var NEW = isNew();
+    if (old && old.classList.contains('pl-many--app') !== NEW) { old.remove(); old = null; }
+    var s = old || section('mine-plants-section', L('育てている株', 'Plants'));
+    if (NEW) s.classList.add('pl-many--app');
+    if (!old) {
+      var grid0 = $('mypost-grid');
+      if (!grid0 || !grid0.parentNode) return;
+      s.classList.add('mb-lg');
+      grid0.parentNode.insertBefore(s, grid0);
+    }
+    s.classList.add('d-none');
+    var req = ++_mineReq;
+    listPlants({ userId: u.id }).then(function (list) {
+      if (req !== _mineReq || !document.body.contains(s)) return;
+      if (list === null || list === false) { s.remove(); return; }
+      s.classList.remove('d-none');
+      fillSection(s, list, false, '<p class="text-muted pl-empty-note">' + L('「写真を追加」で「新しい株のページを作る」を選ぶと、ここに並びます。', 'Choose "Make a new plant page" when adding photos and it shows here.') + '</p>', true, 'mine');
     });
   }
 
@@ -1190,7 +1236,7 @@
           return c.from('plant_photos').insert(rows).then(function (r) {
             if (r.error) throw r.error;
             d.close();
-            toast(L('株のページに写真を ' + rows.length + ' 枚載せました', 'Added ' + rows.length + ' photos to the plant page'));
+            toast(L('株のページに写真を ' + rows.length + ' 枚載せました', 'Added ' + rows.length + (rows.length === 1 ? ' photo' : ' photos') + ' to the plant page'));
             refreshIfShown(p.id);
           });
         }).catch(function (err) { console.warn(err); label(); toast(L('入れられませんでした。もう一度お試しください', 'That did not work. Please try again.'), true); });
@@ -1222,6 +1268,7 @@
     clearSheet: clearSheet,
     drawEntrySection: drawEntrySection,
     drawProfileSection: drawProfileSection,
+    drawMineSection: drawMineSection,
     // for the tests
     _ymText: ymText,
     _isMissing: isMissing
@@ -1233,6 +1280,12 @@
     if (_entryName && cp && cp.classList.contains('active')) drawEntrySection(_entryName);
     if (_current) refreshIfShown(_current);
   });
-  // the look follows the sign-in: supabase-js reports the first session (or none) as ao:auth too (INITIAL_SESSION)
-  if (me()) syncNewUi();
+  // the look follows the sign-in. supabase-js reports the first session as ao:auth (INITIAL_SESSION), but that can
+  // come before this file loads, so read it once here too: a signed-out browser drops a stale first-paint hint
+  // (only where the hint is on: other browsers have nothing to undo and make no call)
+  (function () {
+    var root = document.documentElement;
+    if (me()) syncNewUi();
+    else if (root && root.classList && root.classList.contains('ao-new')) whenAuth().then(function (u) { syncNewUi(u); }, function () { syncNewUi(null); });
+  })();
 })();

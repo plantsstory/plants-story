@@ -3380,6 +3380,79 @@ html.ao-new #page-profile .profile-photos a { border-radius: 10px; }
     background: var(--color-primary); color: #fff; box-shadow: 0 0 0 4px var(--color-paper), 0 4px 12px rgba(30, 38, 34, 0.22); stroke-width: 2; }
 }
 /* ==== アプリっぽい見た目 END ==== */
+/* ==== アプリっぽい見た目 round 2 (デザイン役 12-19) — append after 「アプリっぽい見た目 END」 ==== */
+/* R1 由来の記録: the heading first, the "no record yet" note as a compact card under it */
+html.ao-new #page-cultivar #label-extras + div { display: flex; flex-direction: column; }
+html.ao-new #page-cultivar #label-extras + div > h2.section-title { order: -1; margin-top: 0; }
+html.ao-new #page-cultivar #record-gate .sheet--gate {
+  margin: 0 0 var(--ao-gap); padding: 14px var(--ao-pad); text-align: left;
+  background: var(--ao-surface); border: 0; border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1);
+}
+html.ao-new #page-cultivar #record-gate .sheet__title { font-family: var(--font-heading); font-size: var(--fs-body); font-weight: 700; margin: 0 0 2px; }
+html.ao-new #page-cultivar #record-gate .sheet__note { font-family: var(--font-primary); font-size: var(--fs-small); letter-spacing: 0; margin: 0 0 4px; }
+html.ao-new #page-cultivar #record-gate .sheet__cta {
+  display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0; border: 0;
+  font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--color-primary-dark);
+}
+html.ao-new #page-cultivar #record-gate .sheet__cta::after { content: "\00a0›"; }
+
+/* R2 the 図鑑 photo: a paper mat instead of black bars; credit + 削除依頼 on one line; the bridge pill under them */
+html.ao-new #page-cultivar .gallery.gallery--b .gallery__img { background: var(--color-lighter); }
+html.ao-new #page-cultivar .gallery-thumbs { gap: 6px; margin-top: 8px; }
+html.ao-new #page-cultivar .gallery-thumbs button { background: var(--color-lighter); border-radius: 10px; overflow: hidden; }
+html.ao-new #page-cultivar .gallery-thumbs button[aria-pressed="true"] { outline: 0; box-shadow: inset 0 0 0 3px var(--color-primary); }
+html.ao-new #page-cultivar .gallery--b .gallery__item.is-shown,
+html.ao-new #page-cultivar #gallery-carousel .gallery__item[data-user-upload].is-shown { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; }   /* beats the pv-label block !important */
+html.ao-new #page-cultivar .gallery--b .gallery__item.is-shown > .gallery__img { flex: 0 0 100%; }
+html.ao-new #page-cultivar .gallery--b .gallery__item.is-shown > .gallery__credit { flex: 1 1 auto; min-width: 0; margin: 0; padding-left: 4px; }
+html.ao-new #page-cultivar .gallery--b .gallery__item.is-shown > .gallery__actions { flex: 0 0 auto; margin: 0 0 0 auto; }
+html.ao-new #page-cultivar .gallery__delete { display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0 4px; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-cultivar .gallery--b .gallery__item.is-shown > .pl-bridge { order: 5; margin-top: 2px; }
+
+/* R3 「みんなの株」 reads as its own zone: a deeper paper band under the 図鑑, cards sit on it */
+html.ao-new #page-cultivar .pl-many--app {
+  margin-top: var(--s4); padding: var(--s4) var(--ao-pad) var(--s4);
+  background: var(--color-lighter); border-radius: var(--ao-r-lg);
+}
+@media (max-width: 640px) {
+  html.ao-new #page-cultivar .pl-many--app { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; border-radius: 0; }
+}
+html.ao-new #page-cultivar .pl-many--app .pl-many__sub { color: var(--color-ink); }
+html.ao-new #page-cultivar #add-origin-section { border-top: 0; }
+html.ao-new #page-cultivar .pl-many--app .pl-more .btn { background: var(--ao-surface); }   /* 「ほかに n 株」 stays visible on the band */
+
+/* R4 the ＋ tile on phones: one full-width row, not a tall lonely card */
+@media (max-width: 719px) {
+  html.ao-new .pl-grid > .pl-card--add {
+    grid-column: 1 / -1; min-height: 64px; padding: 10px 14px; text-align: left;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 0; align-items: center;
+  }
+  html.ao-new .pl-grid > .pl-card--add .pl-card--add__plus { grid-row: 1 / span 2; }
+  html.ao-new .pl-grid > .pl-card--add .pl-card--add__d { line-height: 1.45; }
+}
+
+/* R5 the jump chip keeps its own width in the wide two-column grid */
+html.ao-new #page-cultivar .pl-jump { justify-self: start; align-self: start; width: auto; }
+
+/* R6 one secondary button for all three pages: filled paper, no outline box */
+html.ao-new #page-plant .pl-acts .btn:not(.btn--primary),
+html.ao-new #page-plant .pl-owner__acts .btn,
+html.ao-new #page-profile #profile-edit-link .btn,
+html.ao-new #page-profile #profile-logout-btn,
+html.ao-new #page-cultivar .individuals__add,
+html.ao-new .pl-more .btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--ao-tap); padding: 0 16px;
+  background: var(--color-lighter); color: var(--color-ink); border: 0; border-radius: var(--ao-r-sm);
+  font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+html.ao-new #page-plant .pl-acts .btn:not(.btn--primary):hover, html.ao-new #page-plant .pl-owner__acts .btn:hover,
+html.ao-new #page-profile #profile-edit-link .btn:hover, html.ao-new #page-profile #profile-logout-btn:hover,
+html.ao-new #page-cultivar .individuals__add:hover, html.ao-new .pl-more .btn:hover { background: #E2DCCE; color: var(--color-ink); }
+
+/* R7 the plant page names the plant in the same type as the species page; 「○○ の図鑑へ」 stays one phrase */
+html.ao-new #page-plant .pl-title, html.ao-new #page-plant .pl-title i { font-family: var(--font-name); font-weight: 600; letter-spacing: 0; line-height: 1.2; }
+html.ao-new #page-plant .pl-to-entry { justify-content: flex-start; flex-wrap: wrap; column-gap: 0.3em; padding-top: 12px; padding-bottom: 12px; }
+/* ==== round 2 END ==== */
 
 /* ==== 成長記録 (株ページ 第2段階, 12-19; the plant page is admin only during the trial) ==== */
 .pl-cover__btn { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: zoom-in; }
@@ -3420,3 +3493,16 @@ html.ao-new #page-plant .pl-tl > .section-title { margin-top: 12px; }
 .pl-edit-row .pl-tag { font-size: 0.6875rem; }
 .pl-edit-row .pl-tag--arc { top: auto; bottom: 3px; left: 3px; right: auto; }
 /* ==== 成長記録 END ==== */
+
+/* ==== 見直し 3 周目 (12-19 14:30): states and small fixes ==== */
+html.ao-new .pl-jump.is-loading { visibility: hidden; }
+html.ao-new .pl-jump__plus { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 1.125rem; line-height: 1; }
+html.ao-new .pl-jump__first { color: var(--color-primary-dark); font-weight: 700; }
+.pl-tl__fig { flex: 0 0 88px; width: 88px; margin: 0; min-width: 0; }
+.pl-tl__fig .pl-tl__ph { width: 100%; }
+.pl-tl__cap { margin-top: 4px; font-size: var(--fs-label); line-height: 1.45; color: var(--color-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 600px) { .pl-tl__fig { flex-basis: 112px; width: 112px; } }
+.pl-load-err { padding: var(--s5) 0; }
+html.ao-new #plant-sheet .dialog-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(-1 * var(--ao-pad)); padding: 10px var(--ao-pad) calc(10px + env(safe-area-inset-bottom)); background: var(--color-paper); box-shadow: 0 -1px 0 var(--color-rule); }
+html.ao-new #plant-sheet .dialog-actions .btn { min-height: var(--ao-tap); }
+/* ==== 見直し 3 周目 END ==== */

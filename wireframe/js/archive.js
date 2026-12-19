@@ -4026,7 +4026,7 @@ function aoEntryHref(name) {
     hide('plant', noPhoto || !(window.aoPlantsOn && window.aoPlantsOn()) || !!(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()));
     hide('seedling', _sheetOnEntry && (!sdl || sdl.classList.contains('d-none')));
     hide('individual', !_sheetOnEntry || !ind || ind.classList.contains('d-none'));
-    var pd = $('ps-plant-d'); if (pd) pd.textContent = _sheetOnEntry ? 'このページの名前で、写真からあなたの株のページを作ります' : '写真を選んで名前を選ぶだけ。あなたの株のページができます';
+    var pd = $('ps-plant-d'); if (pd) pd.textContent = _sheetOnEntry ? 'このページの名前で、写真からあなたの株のページを作ります' : '名前と写真を選ぶだけで、あなたの株のページができます';
     var po = dlg.querySelector('.ps-other'); if (po) po.open = false;
     dlg.showModal();
     var psName = $('post-sheet-name'); psName.setAttribute('tabindex', '-1'); psName.focus();
@@ -4057,6 +4057,8 @@ function aoEntryHref(name) {
   };
   function endPick() { var band = $('intent-band'); if (band) band.hidden = true; }
   document.addEventListener('click', function (e) { if (e.target && e.target.id === 'intent-band-stop') { window._postIntent = null; window._aoPlantIntent = null; endPick(); } });
+  // 「自分の株を記録する」 lasts while its photo flow runs: leaving for another kind of page drops it
+  document.addEventListener('ao:page', function (e) { if (e.detail !== 'cultivar' && e.detail !== 'explore') window._aoPlantIntent = null; });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'cultivar' || e.detail === 'top' || e.detail === 'mypost' || e.detail === 'contribute' || !window._postIntent) endPick(); });
   var ps = $('post-sheet');
   if (ps) ps.addEventListener('click', function (e) {
@@ -4499,6 +4501,7 @@ function aoEntryHref(name) {
       return;
     }
     if (loginMsg) loginMsg.style.display = 'none';
+    if (window.aoPlants && window.aoPlants.drawMineSection) window.aoPlants.drawMineSection();
     var sbc = window._supabaseClient;
     if (!sbc) return;
     grid.innerHTML = '<p class="text-muted">読み込み中…</p>';
