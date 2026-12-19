@@ -859,3 +859,13 @@ html.ao-new .pl-fl-row { display: flex; align-items: center; justify-content: sp
 html.ao-new .pl-fl-who { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: var(--ao-tap); color: var(--color-ink); text-decoration: none; font-weight: 600; }
 html.ao-new .pl-fl-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.ao-new .pl-fl-row .pl-follow { min-width: 0; padding: 0 14px; font-size: var(--fs-label); }
+/* 12-19 one entrance (Yuta 「入口を一緒にして欲しい」): ＋投稿 opens 自分の株を記録; the team's full forms fold at its foot */
+html.ao-new .preg-admin { margin: var(--s4, 24px) 0 0; padding-top: var(--s2, 12px); border-top: 1px solid var(--color-rule); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .preg-admin[hidden] { display: none; }
+html.ao-new .preg-admin > summary { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ao-tap, 44px); cursor: pointer; list-style: none; }
+html.ao-new .preg-admin > summary::-webkit-details-marker { display: none; }
+html.ao-new .preg-admin > summary::after { content: '›'; transform: rotate(90deg); transition: transform .15s; }
+html.ao-new .preg-admin[open] > summary::after { transform: rotate(-90deg); }
+html.ao-new .preg-admin__lab { padding: 1px 6px; border: 1px solid var(--color-rule); border-radius: 4px; font-size: 0.6875rem; letter-spacing: 0.04em; }
+html.ao-new .preg-admin__d { margin: 0 0 2px; }
+html.ao-new .preg-admin .preg-link { display: block; padding: 0; text-align: left; }

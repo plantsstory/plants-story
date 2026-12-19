@@ -188,3 +188,30 @@ test('one request key per sheet, sent again on retry', () => {
   const SQL = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261219800000_plants_register.sql'), 'utf8');
   assert.ok(SQL.includes("v_key_in !~ '^[A-Za-z0-9-]{16,64}$'"));
 });
+
+// 12-19 one entrance (Yuta 「では入口を一緒にして欲しい」): ＋投稿 opens this sheet in the new look; the team's full forms
+// fold at its foot and start with the typed name where the form can take it
+test('the admin forms start with the typed name only where the kind is clear', () => {
+  const { r } = load();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._contributeSeed('A. crystallinum'))), { type: 'species', epithet: 'crystallinum', infra: '' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._contributeSeed('crystallinum var. variegatum'))), { type: 'species', epithet: 'crystallinum', infra: 'variegatum' });
+  assert.strictEqual(r._contributeSeed('crystallinum × magnificum').type, 'hybrid');
+  // one cultivar name may be a Clone or a Hybrid: the name only
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._contributeSeed("'Dark Mama'"))), { type: '', cultivar: 'Dark Mama' });
+  assert.strictEqual(r._contributeSeed('Dark Mama').type, '');
+  for (const q of ['', 'クリスタ', "sp. 'Peru'", 'sp. "Peru"']) assert.strictEqual(r._contributeSeed(q), null, q);
+});
+
+test('＋投稿 is one entrance in the new look, the old sheet stays for everyone else', () => {
+  const AR = fs.readFileSync(path.join(W, 'js', 'archive.js'), 'utf8');
+  const m = AR.match(/  function oneEntrance\(\) \{[\s\S]*?\n  \}\n/);
+  assert.ok(m);
+  // new look + plant pages on + not 運営として投稿, and only then
+  assert.ok(m[0].includes("if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted() || !window.aoOpenPhotoPick) return false;"));
+  assert.ok(m[0].includes('if (!(window.aoPlantsOn && window.aoPlantsOn())) return false;'));
+  assert.ok(m[0].includes('if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;'));
+  assert.ok(AR.includes('    if (oneEntrance()) return;\n    _sheetOnEntry ='));
+  // the admin's fold is hidden unless the account is the admin's
+  assert.ok(SRC.includes("adm.hidden = !(u && u.app_metadata && u.app_metadata.role === 'admin')"));
+  assert.ok(SRC.includes('<details class="preg-admin" id="preg-admin" hidden>'));
+});

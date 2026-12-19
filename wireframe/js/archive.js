@@ -4006,9 +4006,26 @@ function aoEntryHref(name) {
   // three choices on every page (board 9 D3); on a plant page photo and seedling belong to that plant
   var _sheetOnEntry = false;
   var _hasMine = false;   // the new look: someone with a plant page sees 「記録した株に写真を足す」
+  // 12-19 (Yuta 「では入口を一緒にして欲しい」, 12-01 「one entry point」): in the new look ＋投稿 is one way in, the
+  // 自分の株を記録 sheet itself (plant-register.js): your plants first (→ photos), the 図鑑's names (→ your plant), a
+  // new name, 実生, and for the team a folded 運営 line with the full forms. On a plant page it starts on that name.
+  // The sheet below stays for everyone else, for 運営として投稿 and while the plant pages are off
+  function oneEntrance() {
+    if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted() || !window.aoOpenPhotoPick) return false;
+    if (!(window.aoPlantsOn && window.aoPlantsOn())) return false;
+    if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;
+    var onEntry = currentPage() === 'cultivar' && !!entryName(), ph = $('detail-add-photo-btn');
+    // another person's seedling has no photo button: nothing of this page to start on
+    var q = onEntry && ph && ph.style.display !== 'none' ? entryName().replace(' [Seedling]', '') : '';
+    window._aoRegPrefill = { q: q, at: Date.now() };
+    window._aoPlantIntent = null;
+    window.aoOpenPhotoPick();
+    return true;
+  }
   function openPostSheet() {
     var dlg = $('post-sheet');
     if (!dlg || typeof dlg.showModal !== 'function') return;
+    if (oneEntrance()) return;
     _sheetOnEntry = currentPage() === 'cultivar' && !!entryName();
     var std = document.querySelector('#page-cultivar .detail-standard');
     var h1 = document.querySelector('#page-cultivar h1');
@@ -4605,7 +4622,7 @@ function aoEntryHref(name) {
           // the new look (admin trial): these are names, the plants themselves are the cards above (利用者役 12-19)
           var head = '<p class="mypost-counts">' + (window.aoNewUi && window.aoNewUi() ? '載せた名前' : '株') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 非公開 <span class="num">' + priv + '</span></span></p>'
             + '<div id="mypost-updates"></div>'
-            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto">写真のない' + (window.aoNewUi && window.aoNewUi() ? '名前' : '株') + 'が <span class="num">' + noPhoto + '</span> 件あります → 写真を足す</button></p>' : '');
+            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto"><span class="mypost-next__t">写真のない' + (window.aoNewUi && window.aoNewUi() ? '名前' : '株') + 'が<span class="num">' + noPhoto + '</span>件あります <span class="mypost-next__go">→ 写真を足す</span></span></button></p>' : '');
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
             head += '<div class="mypost-tools"><div class="chips">' + chip('all', 'すべて') + (noPhoto ? chip('nophoto', '写真なし') : '') + (seeds ? chip('seedling', '実生') : '') + (priv ? chip('private', '非公開') : '') + '</div>'

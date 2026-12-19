@@ -264,12 +264,14 @@
     if (!_st) return;
     var q = $('preg-q').value, box = $('preg-list'), html = '';
     _st.q = q;
-    saveDraft(q);
+    if (q !== _st.preQ) saveDraft(q);   // a plant page's own name (＋投稿 there) is not kept as typed
     var fq = foldQ(q), latin = /[A-Za-z]/.test(stripGenusX(q));
     var plants = myPlantsFor(q);
     _st.shownPlants = plants;
     _st.rows = fq ? searchIndex(index(), q, 20) : [];
     if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株', 'My plants') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';
+    // ＋投稿 opens here (12-19): with nothing typed, say how a new plant starts as well as how photos are added
+    if (!fq && plants.length) html += '<p class="photo-pick__none preg-start">' + L('新しく記録する株は、上の欄で名前を探してください。', 'For a new plant, search its name above.') + '</p>';
     if (_st.rows.length) html += '<p class="photo-pick__head">' + L('図鑑の名前', 'Names in the archive') + '</p><ul class="sheet-rows photo-pick__rows">' + _st.rows.map(function (x, i) { return nameRow(x, i); }).join('') + '</ul>';
     // 「Anthurium」 alone (or 「A.」 on the way to a name) is not a name yet
     if (!fq && !plants.length) html = '<p class="photo-pick__none">' + L('名前を入れると、図鑑の名前が出ます。ラベルの名前をそのまま入れて大丈夫です。', 'Type the name, as on the label, to find it in the archive.') + '</p>';
@@ -473,6 +475,11 @@
       + '<button type="button" class="preg-new d-none" id="preg-new"></button>'
       + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-seed">' + L('名前のない実生（自分で種をまいた株）はこちら', 'An unnamed seedling you grew from seed') + '</button></p></div>'
       + '<div id="preg-s2" hidden></div><div id="preg-s3" hidden></div>'
+      // the team's tools, folded at the bottom (admin only; ＋投稿 opens this sheet in the new look, 12-19)
+      + '<details class="preg-admin" id="preg-admin" hidden><summary><span class="preg-admin__lab">' + L('運営', 'Admin') + '</span>' + L('運営だけの登録', 'Admin-only forms') + '</summary>'
+      + '<p class="preg-admin__d">' + L('入れた名前を引き継いで開きます。この枠は運営にだけ見えています。', 'Opens with the name typed above. Only the admin sees this.') + '</p>'
+      + '<button type="button" class="preg-link" id="preg-adm-new">' + L('図鑑に名前を登録（由来つきの入力）', 'Register a name with its origin') + '</button>'
+      + '<button type="button" class="preg-link" id="preg-adm-ind">' + L('原種Clone（ネームド個体）を登録', 'Register a named species clone') + '</button></details>'
       + '<input type="file" id="preg-file" accept="image/jpeg,image/png,image/webp" multiple class="d-none">';
     document.body.appendChild(dlg);
     $('preg-close').addEventListener('click', function () { dlg.close(); });
@@ -520,8 +527,13 @@
         choose({ pending: { name: dn.name, kind: _st.kind } });
         return;
       }
+      if (t.closest('#preg-adm-new')) { dlg.close(); adminNew(_st.q); return; }
+      if (t.closest('#preg-adm-ind')) { dlg.close(); adminIndividual(_st.q); return; }
       if (t.closest('#preg-seed')) {
         dlg.close();
+        // on a plant page: 「この品種を親に実生を記録」 (the parent filled in), as the old ＋投稿 did there
+        var sdl = onEntryBtn('detail-add-seedling');
+        if (sdl) { sdl.click(); return; }
         var l = document.createElement('a');
         l.href = (typeof _basePath !== 'undefined' ? _basePath : '/') + 'contribute'; l.setAttribute('data-nav', 'contribute'); l.setAttribute('data-contribute-type', 'seedling');
         l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove();
@@ -529,6 +541,63 @@
     });
     return dlg;
   }
+  // ---------- 運営: the full forms, with the typed name carried over where the form can take it ----------
+  function onEntryBtn(id) {
+    var pg = document.querySelector('.page.active');
+    var b = pg && pg.id === 'page-cultivar' ? $(id) : null;
+    return b && !b.classList.contains('d-none') && b.style.display !== 'none' ? b : null;
+  }
+  function goContribute() {
+    var l = document.createElement('a');
+    l.href = (typeof _basePath !== 'undefined' ? _basePath : '/') + 'contribute'; l.setAttribute('data-nav', 'contribute');
+    l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove();
+  }
+  // what the posting form can be started with (pure: tests): a 原種's epithet, or a cross as a Hybrid; a single
+  // cultivar name may be a Clone or a Hybrid, so only the name box is filled and the kind is left to the team
+  function contributeSeed(raw) {
+    var s = stripGenusX(raw || '');
+    if (!s || !/[A-Za-z]/.test(s)) return null;
+    if (gbifWord(s) && !/['"]/.test(s) && s === s.toLowerCase()) return { type: 'species', epithet: s.replace(/\s+(var|subsp)\.\s+.*$/, ''), infra: (s.match(/\s(?:var|subsp)\.\s+(\S+)$/) || [])[1] || '' };
+    var cp = crossOf(s);
+    if (cp) return { type: 'hybrid', cultivar: cp[0] + ' × ' + cp[1] };
+    if (/^[^'"]*$|^'[^']+'$|^"[^"]+"$/.test(s) && !/(^|\s)(?:sp|aff|cf)\./.test(s)) return { type: '', cultivar: s.replace(/^['"]+|['"]+$/g, '') };
+    return null;
+  }
+  function adminNew(q) {
+    var seed = contributeSeed(q);
+    goContribute();
+    if (!seed) return;
+    // the form may still be loading (post-lazy.js): fill it once it is on screen, for a few seconds at most
+    var tries = 0;
+    (function fill() {
+      var pg = $('page-contribute'), ep = $('nb-epithet'), cv = $('nb-cultivar');
+      if (!(pg && pg.classList.contains('active') && ep && cv)) { if (++tries < 40) setTimeout(fill, 125); return; }
+      setTimeout(function () {
+        if (seed.type) {
+          var r = document.querySelector('#page-contribute input[name="cultivar-type"][value="' + seed.type + '"]');
+          if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+        }
+        var put = function (el, v) { if (el && v && !el.value) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+        if (seed.type === 'species') { put(ep, seed.epithet); put($('nb-infra'), seed.infra); }
+        else put(cv, seed.cultivar);
+      }, 60);
+    })();
+  }
+  function adminIndividual(q) {
+    // on a 原種's page: its own form with the species filled in
+    var ib = onEntryBtn('detail-add-individual');
+    if (ib) { ib.click(); return; }
+    // elsewhere: choose the 原種 first (the band under the top bar), with the typed name in the search
+    if (typeof window.aoStartPick !== 'function') return;
+    window.aoStartPick('individual');
+    var w = stripGenus(q || '');
+    if (!w) return;
+    setTimeout(function () {
+      var si = document.querySelector('#page-explore .search-bar__input');
+      if (si && !si.value) { si.value = w; si.dispatchEvent(new Event('input', { bubbles: true })); }
+    }, 400);
+  }
+
   // own plants (one read each time the sheet opens). The plant tables not there yet (before tonight's SQL): the
   // sheet still finds names (the photo sheet then sends to the 図鑑 only, as before), and a new name goes to the
   // posting form (openNew)
@@ -548,7 +617,12 @@
     var dlg = build();
     _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: 's1', fixed: {}, seq: 0 };
     loadPlants(_st);
-    $('preg-q').value = readDraft();
+    // ＋投稿 on a plant page starts on that page's name (archive.js oneEntrance); otherwise the last name typed
+    var pre = window._aoRegPrefill; window._aoRegPrefill = null;
+    if (pre && pre.q && Date.now() - pre.at < 30000) _st.preQ = stripGenus(pre.q);
+    $('preg-q').value = _st.preQ || readDraft();
+    var u = me(), adm = $('preg-admin');
+    if (adm) { adm.hidden = !(u && u.app_metadata && u.app_metadata.role === 'admin'); adm.open = false; }
     show('s1');
     draw();
     if (!dlg.open) dlg.showModal();
@@ -561,6 +635,6 @@
     // for the tests
     _stripGenus: stripGenus, _foldQ: foldQ, _rankKey: rankKey, _buildIndex: buildIndex, _search: searchIndex,
     _displayFor: displayFor, _crossOf: crossOf, _gbifWord: gbifWord,
-    _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft
+    _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft, _contributeSeed: contributeSeed
   };
 })();
