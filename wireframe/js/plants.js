@@ -2946,7 +2946,7 @@
       followLabel(btn, on);
       setFollow(uid, on).then(function () {
         btn._aoBusy = false; btn.removeAttribute('aria-busy');
-        toast(on ? L((name || '') + ' さんをフォローしました。新しい株は「自分の株」タブの「フォロー中の人の株」に並びます', 'Following ' + (name || '') + '. Their new plants show under "From people you follow" in the My plants tab.')
+        toast(on ? L((name || '') + ' さんをフォローしました。「自分の株」タブの「フォロー中の人」に並びます', 'Following ' + (name || '') + '. They are listed under "People you follow" in the My plants tab.')
                  : L('フォローをやめました', 'Stopped following'));
       }, function (err) {
         btn._aoBusy = false; btn.removeAttribute('aria-busy');
@@ -2989,7 +2989,7 @@
         box.querySelector('[data-pl-following]').addEventListener('click', openFollowingSheet);
       } else {
         var nm = ($('profile-display-name') && $('profile-display-name').textContent) || '';
-        box.innerHTML = followBtnHtml(userId) + '<small class="pl-follow-note">' + L('フォローすると、この人の新しい株が「自分の株」タブの「フォロー中の人の株」に並びます。相手に知らせは届きません', 'Following puts this person\'s new plants under "From people you follow" in the My plants tab. They aren\'t notified.') + '</small>';
+        box.innerHTML = followBtnHtml(userId) + '<small class="pl-follow-note">' + L('フォローすると、この人が「自分の株」タブの「フォロー中の人」に並びます。相手に知らせは届きません', 'Following lists this person under "People you follow" in the My plants tab. They are not told.') + '</small>';
         var b = box.querySelector('[data-pl-follow]');
         followLabel(b, !!st.following); b.hidden = false;
         wireFollowBtn(b, userId, nm);
@@ -3088,60 +3088,52 @@
       return r.data || [];
     }, function () { return null; });
   }
+  // owner 12-20 「フォローした人の株はいらないと思う。フォローしたらフォローした人の一覧でいい」: the section lists the
+  // people you follow (each to their page), not their plants. readFeed/feedCardsHtml stay for now, unused.
   function drawFeedSection() {
     var old = $('follow-feed-section'), u = me();
     if (!on() || !u || !isNew()) { if (old) old.remove(); return; }
+    var c = sb(); if (!c) return;
     var s = old;
     if (!s) {
       var mine = $('mine-plants-section'), grid0 = $('mypost-grid');
       var after = $('grow-wish-section') || mine || null;
       if (!after && !(grid0 && grid0.parentNode)) return;
       s = document.createElement('section');
-      s.id = 'follow-feed-section'; s.className = 'pl-many pl-many--app pl-feed mb-lg';
-      s.innerHTML = '<div class="pl-feed__head"><h2 class="section-title">' + L('フォロー中の人の株', 'From people you follow') + '</h2>'
-        + '<button type="button" class="pl-feed__people d-none" data-pl-following="1"></button></div>'
-        + '<p class="pl-many__sub pl-feed__sub"></p><div class="pl-grid"></div>'
-        + '<p class="pl-more d-none"><button type="button" class="btn btn--secondary btn--sm">' + L('もっと見る', 'Show more') + '</button></p>';
+      s.id = 'follow-feed-section'; s.className = 'pl-many pl-many--app pl-follows mb-lg';
+      s.innerHTML = '<h2 class="section-title">' + L('フォロー中の人', 'People you follow') + ' <span class="pl-follows__n"></span></h2>'
+        + '<p class="pl-many__sub pl-follows__sub d-none"></p><div class="pl-fl-list"></div>';
       if (after) after.insertAdjacentElement('afterend', s); else grid0.parentNode.insertBefore(s, grid0);
-      s.querySelector('[data-pl-following]').addEventListener('click', openFollowingSheet);
+      s.addEventListener('click', function (ev) {
+        var who = ev.target.closest('[data-fl-who]');
+        if (!who || ev.metaKey || ev.ctrlKey) return;
+        ev.preventDefault();
+        var un = who.getAttribute('data-fl-un');
+        if (typeof navigateTo === 'function') navigateTo('profile', un ? { username: un, userId: who.getAttribute('data-fl-who') } : { userId: who.getAttribute('data-fl-who') });
+      });
     }
     s.classList.add('d-none');
-    var req = ++_feedReq, seen = feedSeen();
-    Promise.all([readFeed(null), followState(u.id)]).then(function (rs) {
+    var req = ++_feedReq;
+    c.rpc('list_following', { p_limit: 500 }).then(function (r) {
       if (req !== _feedReq || !document.body.contains(s)) return;
-      var list = rs[0], st = rs[1];
-      if (list === null || !st) { s.remove(); return; }   // the SQL is not in yet (or not readable): nothing
-      var fc = Number(st.following_count) || 0;
-      var grid = s.querySelector('.pl-grid'), sub = s.querySelector('.pl-feed__sub'), more = s.querySelector('.pl-more'), ppl = s.querySelector('.pl-feed__people');
-      ppl.classList.toggle('d-none', !fc);
-      ppl.innerHTML = L(fc + ' 人をフォロー中', 'Following ' + fc) + ' <span aria-hidden="true">›</span>';
+      if (r.error) { noteMissing(r.error); s.remove(); return; }   // the SQL is not in yet (or not readable): nothing
+      var list = r.data || [], box = s.querySelector('.pl-fl-list'), sub = s.querySelector('.pl-follows__sub');
+      s.querySelector('.pl-follows__n').textContent = list.length ? String(list.length) : '';
       s.classList.remove('d-none');
-      if (!fc) {
-        sub.textContent = L('気になる人のページで「フォローする」を押すと、その人が株や写真を追加したときに、ここに新しい順で並びます。', 'Tap "Follow" on someone\'s page and their new plants and photos show here, newest first.');
-        grid.innerHTML = ''; more.classList.add('d-none'); return;
-      }
       if (!list.length) {
-        sub.textContent = L('フォロー中の人の公開している株は、まだありません', 'The people you follow have no public plants yet.');
-        grid.innerHTML = ''; more.classList.add('d-none'); return;
+        sub.textContent = L('気になる人のページで「フォローする」を押すと、ここに並びます。相手に知らせは届きません。', 'Tap "Follow" on someone\'s page and they are listed here. They are not told.');
+        sub.classList.remove('d-none'); box.innerHTML = ''; return;
       }
-      sub.textContent = L('株の記録や写真が新しい順です', 'Newest plants and photos first.');
-      grid.innerHTML = feedCardsHtml(list, seen);
-      wireCards(grid); wireAvatars(grid);
-      feedSeenSet(list[0].activity_at);
-      var last = list[list.length - 1].activity_at;
-      more.classList.toggle('d-none', list.length < 30);
-      var b = more.querySelector('button');
-      b.onclick = function () {
-        b.disabled = true;
-        readFeed(last).then(function (next) {
-          b.disabled = false;
-          if (req !== _feedReq) return;
-          if (!next) { toast(L('読み込めませんでした。もう一度お試しください', 'Couldn\'t load. Please try again.'), true); return; }
-          if (next.length) { grid.insertAdjacentHTML('beforeend', feedCardsHtml(next, seen)); wireCards(grid); wireAvatars(grid); last = next[next.length - 1].activity_at; }
-          more.classList.toggle('d-none', next.length < 30);
-        });
-      };
-    });
+      sub.classList.add('d-none');
+      box.innerHTML = list.map(function (x) {
+        var nm = x.display_name || L('名前のない人', 'Someone');
+        return '<div class="pl-fl-row"><a class="pl-fl-who" href="' + esc(profileHref({ username: x.username }, x.user_id)) + '" data-fl-who="' + esc(x.user_id) + '" data-fl-un="' + esc(x.username || '') + '">'
+          + avatarHtml(x.avatar_url, x.user_id, 'pl-av pl-av--sm') + '<span id="pl-ff-n-' + esc(x.user_id) + '">' + esc(nm) + '</span></a>'
+          + '<button type="button" class="pl-follow is-on" data-pl-follow="' + esc(x.user_id) + '" data-fl-name="' + esc(nm) + '" aria-pressed="true" aria-describedby="pl-ff-n-' + esc(x.user_id) + '">' + L('フォロー中', 'Following') + '</button></div>';
+      }).join('');
+      wireAvatars(box);
+      box.querySelectorAll('[data-pl-follow]').forEach(function (b) { wireFollowBtn(b, b.getAttribute('data-pl-follow'), b.getAttribute('data-fl-name')); });
+    }, function () { if (req === _feedReq && s.isConnected) s.remove(); });
   }
 
   // ======================================================================

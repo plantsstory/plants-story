@@ -210,7 +210,9 @@ test('＋投稿 is one entrance in the new look, the old sheet stays for everyon
   assert.ok(m[0].includes("if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted() || !window.aoOpenPhotoPick) return false;"));
   assert.ok(m[0].includes('if (!(window.aoPlantsOn && window.aoPlantsOn())) return false;'));
   assert.ok(m[0].includes('if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;'));
-  assert.ok(AR.includes('    if (oneEntrance()) return;\n    _sheetOnEntry ='));
+  assert.ok(AR.includes('    if (oneEntrance()) return;\n    var lz = window.aoPlantsLazy;'));
+  // 12-20: the first tap before the plant files are here waits for them, so the same form opens every time
+  assert.ok(AR.includes('lz.load().then(function () { openPostSheet._waiting = false; openPostSheet(); }'));
   // the admin's fold is hidden unless the account is the admin's
   assert.ok(SRC.includes("adm.hidden = !(u && u.app_metadata && u.app_metadata.role === 'admin')"));
   assert.ok(SRC.includes('<details class="preg-admin" id="preg-admin" hidden>'));

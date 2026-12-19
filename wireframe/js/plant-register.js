@@ -527,12 +527,15 @@
     var dlg = document.createElement('div');
     dlg.id = 'plant-reg'; dlg.className = 'photo-pick preg'; dlg.hidden = true;
     dlg.innerHTML = '<p class="preg-lead">' + L('名前と写真だけで、あなたの株のページができます。', 'A name and a photo are all your plant page needs.') + '</p>'
+      // owner 12-20 「実生がせんたくできなくなった」: the two ways in are a choice at the top, not a small link at the end
+      + '<div class="preg-way" role="group" aria-label="' + L('何を追加するか', 'What to add') + '">'
+      +   '<button type="button" class="preg-way__b is-on" aria-pressed="true" id="preg-way-plant">' + L('自分の株', 'My plant') + '<small>' + L('名前のある株', 'A named plant') + '</small></button>'
+      +   '<button type="button" class="preg-way__b" aria-pressed="false" id="preg-seed">' + L('実生', 'Seedling') + '<small>' + L('自分で種をまいた株', 'Grown from your own seed') + '</small></button></div>'
       + '<div id="preg-s1"><p class="preg-q" id="preg-q-l">' + L('① 名前', '1. Name') + '</p>'
       + '<input type="search" id="preg-q" aria-labelledby="preg-q-l" aria-controls="preg-list" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('名前で探す（例: crystallinum、クリスタ）', 'Search a name (e.g. crystallinum)') + '">'
       + '<p class="pl-sr" id="preg-status" role="status" aria-live="polite"></p><div id="preg-list" class="photo-pick__list"></div>'
       + '<p class="photo-pick__head preg-new-h d-none" id="preg-new-h">' + L('この中にないとき', 'Not in this list') + '</p>'
       + '<button type="button" class="preg-new preg-newrow d-none" id="preg-new"></button>'
-      + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-seed">' + L('名前のない実生（自分で種をまいた株）はこちら', 'An unnamed seedling you grew from seed') + '</button></p>'
       // the team's tools, folded (admin only; ＋投稿 opens this form in the new look, 12-19)
       + '<details class="preg-admin" id="preg-admin" hidden><summary><span class="preg-admin__lab" aria-hidden="true">' + L('運営', 'Admin') + '</span>' + L('運営だけの登録', 'Admin-only forms') + '</summary>'
       + '<p class="preg-admin__d">' + L('入れた名前を引き継いで開きます。この枠は運営にだけ見えています。', 'Opens with the name typed above. Only the admin sees this.') + '</p>'
@@ -576,6 +579,7 @@
         if (d.fix) _st.fixed[k] = d.fix.body;
         drawNew(); var pb = $('preg-photos'); if (pb) pb.focus({ preventScroll: true }); return;
       }
+      if (t.closest('#preg-way-plant')) { if (_st.step !== 's1') back(); return; }
       if (t.closest('#preg-chip-change')) { unsetTarget(); return; }
       if (t.closest('#preg-abbr-ok')) { _st.abbrOk = foldQ($('preg-q').value); draw(); var nb2 = $('preg-new'); if (nb2 && !nb2.classList.contains('d-none')) nb2.focus(); return; }
       if (t.closest('#preg-new')) { startNew(); return; }

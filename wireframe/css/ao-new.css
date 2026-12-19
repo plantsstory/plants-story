@@ -1130,3 +1130,14 @@ html[lang="en"].ao-new .pl-card--app .pl-card__img.pl-ph--none::after { content:
 html.ao-new #page-cultivar .gallery__mydel { display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0 4px; font-size: var(--fs-label); color: var(--color-mid); }
 .photo-zoom button.pl-zoom__del { left: 12px; right: auto; }
 .photo-zoom button.pl-zoom__del[hidden] { display: none; }
+
+/* 12-20 the form's two ways in (owner: 自分の株 / 実生 as a choice at the top) */
+html.ao-new .preg-way { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2, 8px); margin: 0 0 var(--s3, 16px); }
+html.ao-new .preg-way__b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 8px; border: 1.5px solid var(--color-rule-strong); border-radius: 10px; background: var(--color-paper); font: inherit; font-weight: 700; color: var(--color-ink); cursor: pointer; }
+html.ao-new .preg-way__b small { font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); }
+html.ao-new .preg-way__b.is-on { border-color: var(--color-primary); background: var(--ao-tint); color: var(--color-primary-dark); }
+html.ao-new #photo-sheet.is-named .preg-way { display: none; }
+
+/* 12-20 自分の株 tab: the people you follow (a list, not their plants) */
+html.ao-new .pl-follows .pl-follows__n { font-weight: 400; color: var(--color-mid); }
+html.ao-new .pl-follows .pl-fl-list { display: flex; flex-direction: column; max-height: none; overflow: visible; }

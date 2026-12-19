@@ -4002,29 +4002,37 @@ function aoEntryHref(name) {
   document.addEventListener('focusin', kb);
   document.addEventListener('focusout', function () { setTimeout(kb, 120); });
   // owner 12-05: the bar stays on screen while scrolling (it used to slide away on the way down, like Safari's toolbar)
-  // owner 12-20: on his iPhone (Safari) the bar still vanished all at once on the way down, and no other phone showed it.
-  // When the bar should be there but is hidden or off the screen after a scroll, what the page looked like goes to
-  // error_logs once per visit, so the cause can be read there.
+  // owner 12-20: on his iPhone the bar still vanished on the way down and came back on the way up, leaving a cream band.
+  // The first notes came from the home-screen app (html.app-h) and only while the page bounced at the top. Now, on a
+  // phone, the first time the reader scrolls down past one screen, and every time the bar is hidden, off the screen or
+  // covered there (what sits at its middle is not the bar), what the page looked like goes to error_logs (3 at most).
   (function () {
-    var noted = false, t = 0;
+    var notes = 0, t = 0, lastY = window.scrollY, sampled = false;
     function look() {
       t = 0;
-      if (noted || !window.aoNoteIssue) return;
+      if (notes >= 3 || !window.aoNoteIssue) return;
       var bar = document.querySelector('.appbar'), html = document.documentElement, b = document.body;
       if (!bar || !html.classList.contains('app-ui') || window.innerWidth > 640) return;
       if (b.classList.contains('appbar-hidden') || b.classList.contains('menu-open') || document.querySelector('dialog[open]')) return;
+      var y = window.scrollY, down = y > lastY; lastY = y;
+      var maxY = document.documentElement.scrollHeight - window.innerHeight;
+      if (y < 0 || y > maxY + 2) return;   // the page bouncing at either end
       var cs = getComputedStyle(bar), r = bar.getBoundingClientRect(), vv = window.visualViewport;
       var seenH = vv ? vv.height + vv.offsetTop : window.innerHeight;
       var hidden = cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.1;
       var off = r.height < 20 || r.top > seenH - 10 || r.bottom < 10;
-      if (!hidden && !off) return;
-      noted = true;
-      var a = document.activeElement;
-      window.aoNoteIssue('appbar gone: ' + JSON.stringify({ y: Math.round(window.scrollY), disp: cs.display, vis: cs.visibility, op: cs.opacity, tf: cs.transform, tr: cs.translate,
-        top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), inner: window.innerHeight, vvH: vv && Math.round(vv.height), vvTop: vv && Math.round(vv.offsetTop), vvScale: vv && vv.scale,
-        body: b.className, html: html.className, active: a && (a.tagName + (a.type ? ':' + a.type : '')), page: (document.querySelector('.page.active') || {}).id }));
+      var mid = r.height ? document.elementFromPoint(window.innerWidth / 2, Math.min(r.top + 20, seenH - 5)) : null;
+      var covered = !!mid && !bar.contains(mid);
+      var kind = hidden ? 'hidden' : off ? 'off' : covered ? 'covered' : '';
+      if (!kind) { if (sampled || !down || y < window.innerHeight) return; sampled = true; kind = 'sample'; }
+      notes++;
+      var a = document.activeElement, st = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      window.aoNoteIssue('appbar ' + kind + ': ' + JSON.stringify({ y: Math.round(y), down: down, disp: cs.display, tr: cs.translate, top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height),
+        inner: window.innerHeight, client: html.clientHeight, screen: screen.height, vvH: vv && Math.round(vv.height), vvTop: vv && Math.round(vv.offsetTop), appH: html.style.getPropertyValue('--app-h'), standalone: st,
+        mid: mid && (mid.tagName + (mid.id ? '#' + mid.id : '') + (mid.className && typeof mid.className === 'string' ? '.' + mid.className.split(' ').slice(0, 2).join('.') : '')),
+        body: b.className, html: html.className, active: a && a.tagName, page: (document.querySelector('.page.active') || {}).id }));
     }
-    window.addEventListener('scroll', function () { if (!t) t = setTimeout(look, 400); }, { passive: true });
+    window.addEventListener('scroll', function () { if (!t) t = setTimeout(look, 300); }, { passive: true });
   })();
 
   // ---- 「＋投稿」 sheet on a plant page ----
@@ -4051,6 +4059,12 @@ function aoEntryHref(name) {
     var dlg = $('post-sheet');
     if (!dlg || typeof dlg.showModal !== 'function') return;
     if (oneEntrance()) return;
+    var lz = window.aoPlantsLazy;
+    if (document.documentElement.classList.contains('ao-new') && lz && !lz.ready() && !openPostSheet._waiting) {
+      openPostSheet._waiting = true;
+      lz.load().then(function () { openPostSheet._waiting = false; openPostSheet(); }, function () { openPostSheet._waiting = false; openPostSheet._failed = true; openPostSheet(); });
+      return;
+    }
     _sheetOnEntry = currentPage() === 'cultivar' && !!entryName();
     var std = document.querySelector('#page-cultivar .detail-standard');
     var h1 = document.querySelector('#page-cultivar h1');
