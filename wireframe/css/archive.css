@@ -3715,3 +3715,6 @@ html.ao-new .pl-quick__vis button:disabled { cursor: default; }
 #plant-sheet-state .form-hint + .form-label { margin-top: 14px; }
 .pl-card__gone { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(30,38,34,.78); color: #fff; font-size: 11px; font-weight: 600; }
 .pl-card__pots { font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); white-space: nowrap; }
+/* デザイン役 (12-19 16:00): the sourced fact before the empty 由来 card; one 由来の記録を追加 when the empty card already offers it */
+html.ao-new #page-cultivar #record-head-notes { order: -1; }
+html.ao-new #page-cultivar:has(#record-gate:not(.d-none)) #detail-add-record-btn { display: none; }

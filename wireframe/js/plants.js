@@ -1407,7 +1407,7 @@
       a.className = 'pl-bridge';
       a.href = base() + 'plant/' + p.id + '/';
       a.setAttribute('data-pl-card', String(p.id));
-      a.textContent = p.mine ? L('自分の株のページへ →', 'My plant page →') : L((p.display_name || '') + ' の株を見る →', 'See ' + (p.display_name || '') + '\'s plant →');
+      a.textContent = p.mine ? L('自分の株のページへ →', 'My plant page →') : L((p.display_name || '') + ' さんの株を見る →', 'See ' + (p.display_name || '') + '\'s plant →');
       a.addEventListener('click', function (ev) { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); ev.stopPropagation(); openPlant(p.id); });
       var credit = item.querySelector('.gallery__credit');
       if (credit && credit.parentNode) credit.parentNode.insertBefore(a, credit.nextSibling);

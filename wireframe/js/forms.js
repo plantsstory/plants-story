@@ -385,7 +385,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219r')
+var _translationsReady = fetch('i18n/translations.json?v=20261219s')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1458,6 +1458,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     // the same plant drawn again keeps its photos until the new list is in (T164); another plant starts empty
     var samePlant = gallery.getAttribute('data-for') === cultivarName && !!gallery.querySelector('.gallery__item[data-user-upload]');
     gallery.setAttribute('data-for', cultivarName);
+    // two draws of the same page can overlap (the page drawn on arrival, then again once the full data is in): only the
+    // newest draw's answer is used, so the photos are not added twice (12-19, seen 「写真 6 枚」 for 3 photos)
+    var drawNo = gallery._aoDrawNo = (gallery._aoDrawNo || 0) + 1;
     var clearOld = function() {
       gallery.querySelectorAll('.gallery__item[data-user-upload]').forEach(function(el) { el.remove(); });
     };
@@ -1492,6 +1495,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         var detailPage = document.getElementById('page-cultivar');
         var h1 = detailPage ? detailPage.querySelector('h1') : null;
         if (!h1 || h1Key(h1) !== cultivarName) { if (standIn) standIn.remove(); return; }
+        if (drawNo !== gallery._aoDrawNo) { if (standIn) standIn.remove(); return; }
         // photos already drawn here, by their address: a new item takes the drawn <img> instead of a new one
         var reuse = {};
         var keep = function(el) { var u = el && el.getAttribute('src'); if (u && !reuse[u]) reuse[u] = el; };
