@@ -255,7 +255,7 @@
     _st.step = step;
     ['s1', 's2', 's3'].forEach(function (k) { var el = $('preg-' + k); if (el) el.hidden = k !== step; });
     var t = $('preg-title');
-    if (t) t.textContent = step === 's3' ? L('図鑑にまだない名前です', 'A name not in the archive yet') : L('自分の株を登録', 'Register my plant');
+    if (t) t.textContent = step === 's3' ? L('図鑑にまだない名前です', 'A name not in the archive yet') : L('自分の株を記録', 'Record my plant');
     var dlg = $('plant-reg'); if (dlg) dlg.scrollTop = 0;
     // the button pressed is in the step now hidden: the reader (and the keyboard) go to the new step's title
     if (moved && step !== 's1' && t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
@@ -465,7 +465,7 @@
     var dlg = document.createElement('dialog');
     dlg.id = 'plant-reg'; dlg.className = 'dialog-clean sheet-dialog sheet-dialog--full photo-pick preg';
     dlg.setAttribute('aria-labelledby', 'preg-title');
-    dlg.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="preg-title" tabindex="-1">' + L('自分の株を登録', 'Register my plant') + '</h3>'
+    dlg.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="preg-title" tabindex="-1">' + L('自分の株を記録', 'Record my plant') + '</h3>'
       + '<button type="button" class="record-sheet__close" id="preg-close" aria-label="' + L('閉じる', 'Close') + '">×</button></div>'
       + '<div id="preg-s1"><p class="preg-q">' + L('どの植物ですか？', 'Which plant is it?') + '</p>'
       + '<input type="search" id="preg-q" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('名前で探す（例: crystallinum、クリスタ）', 'Search a name (e.g. crystallinum)') + '">'

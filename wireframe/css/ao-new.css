@@ -797,3 +797,13 @@ html.ao-new .preg-actions { display: flex; gap: 10px; margin: var(--s3, 16px) 0 
 html.ao-new .preg-actions .preg-btn { flex: 1 1 0; min-height: var(--ao-tap, 44px); }
 html.ao-new .preg-actions .preg-btn:only-child { flex: 0 1 auto; }
 html.ao-new .pl-pick__newname { margin: 0 0 8px; }
+/* 通し確認 (12-19): your own card among みんなの株; taps of 44px in the edit sheet; the 写真のない名前 line on 自分の株
+   wrapped word by word (archive.css makes the button a flex row of three bits of text) */
+html.ao-new .pl-card--app .pl-card__mine {
+  position: absolute; right: 8px; top: 8px; padding: 2px 8px; border-radius: var(--radius-full);
+  background: var(--color-primary); color: #fff; font-size: var(--fs-label); font-weight: 600;
+}
+html.ao-new .pl-ym .form-select { min-height: var(--ao-tap); font-size: max(16px, 1rem); }
+html.ao-new .pl-state-switch button, html.ao-new #plant-sheet .form-input { min-height: var(--ao-tap); }
+html.ao-new .mypost-next button { display: block; }
+html.ao-new #plant-sheet-more > .form-hint:first-of-type { margin-bottom: 14px; }
