@@ -286,7 +286,12 @@
     var msg = sending && sending.querySelector && sending.querySelector('.toast__msg');
     var files = job.files.slice(), caps = job.captions.slice(), dates = job.dates.slice(), pub = job.choice.pub.slice();
     var ids = (job.imageIds || []).slice();
-    nextOrder(plantId).then(function (order) {
+    // the 図鑑 photos go in front of the name's photos in the order they were picked, as forms.js sendPhotos does
+    var nPub = pub.filter(function (x, i) { return x && !ids[i]; }).length, arcBase = null, arcDone = 0;
+    var arcOrder = nPub ? sb().from('cultivar_images').select('display_order').eq('cultivar_name', job.choice.name).order('display_order', { ascending: true }).limit(1)
+      .then(function (r) { var m = r && !r.error && r.data && r.data[0] ? Number(r.data[0].display_order) : 0; arcBase = (isFinite(m) ? m : 0) - nPub; }, function () { arcBase = -nPub; }) : Promise.resolve();
+    Promise.all([nextOrder(plantId), arcOrder]).then(function (rs) {
+      var order = rs[0];
       (function next() {
         if (!files.length) {
           if (sending && sending.remove) sending.remove();
@@ -305,7 +310,7 @@
         if (msg) msg.textContent = L('写真を送っています… ', 'Sending photos… ') + (done + 1) + ' / ' + total;
         var f = files[0], d = dates[0] || null, p;
         if (pub[0]) {
-          var up = ids[0] ? Promise.resolve({ id: ids[0] }) : window.uploadGalleryImage(f, job.choice.name, caps[0] || '', job.link, undefined, job.extra);
+          var up = ids[0] ? Promise.resolve({ id: ids[0] }) : window.uploadGalleryImage(f, job.choice.name, caps[0] || '', job.link, arcBase === null ? undefined : arcBase + (arcDone++), job.extra);
           p = up.then(function (row) {
             ids[0] = row.id;
             archived++;
