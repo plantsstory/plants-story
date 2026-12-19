@@ -802,12 +802,14 @@ var knownGenera = []; // Populated dynamically from genera table
 // admin.html) are always under the root.
 var _rootPath = _isCustomDomain ? '/' : '/plants-story/';
 // 12-19 (daily proposal 2): the English pages have addresses of their own, /en/ + the Japanese address
-// (/en/anthurium/crystallinum/), so search engines can find them. The address decides the language; a page
-// opened without /en/ uses the saved choice (only the language button saves it), and a crawler reads Japanese.
-// An English reader on a Japanese address is moved to the /en/ address (same page, no reload), so the address
-// always says which language is on screen. A return from Google's login lands on the root: the page it came
-// from (login_return_path) decides then.
-var _aoIsCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent || '');
+// (/en/anthurium/crystallinum/), so search engines can find them. The address decides the language: a Japanese
+// address is Japanese, unless the reader chose English with the language button (the saved choice); then the
+// address moves to /en/ (same page, no reload). A browser set to another language is never moved by itself
+// (Google advises against moving readers by their browser's language, and crawlers often have none): it gets a
+// small 「English version」 notice instead (aoEnHint, below). Crawlers are never moved and never see the notice.
+// A return from Google's login lands on the root: the page it came from (login_return_path) decides then.
+// (any Google fetcher, headless and automated browsers count too, so none of them is moved or shown the notice)
+var _aoIsCrawler = /bot|crawl|spider|slurp|google|headless|prerender|lighthouse|facebookexternalhit/i.test(navigator.userAgent || '') || !!navigator.webdriver;
 function aoPathLang(p) { p = String(p || ''); return (p + '/').indexOf(_rootPath + 'en/') === 0 ? 'en' : 'jp'; }
 // the same page in the other language (path only; search and hash are added by the caller)
 function aoPathIn(lang, p) {
@@ -825,13 +827,13 @@ var _aoLang = (function () {
     if (rp) return aoPathLang(rp);
   }
   if (aoPathLang(p) === 'en') return 'en';
+  if (_aoIsCrawler) return 'jp';
   var saved = null;
   try { saved = localStorage.getItem('plants-story-lang'); } catch (e) {}
-  if (saved === 'en' || saved === 'jp') return saved;
-  return (_aoIsCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0) ? 'jp' : 'en';
+  return saved === 'en' ? 'en' : 'jp';
 })();
 window._aoLang = _aoLang;
-if (_aoLang === 'en' && !window._aoAuthReturn && aoPathLang(location.pathname) !== 'en' && !/\/admin\.html$/.test(location.pathname)) {
+if (_aoLang === 'en' && !_aoIsCrawler && !window._aoAuthReturn && aoPathLang(location.pathname) !== 'en' && !/\/admin\.html$/.test(location.pathname)) {
   try { history.replaceState(history.state, '', aoPathIn('en', location.pathname) + location.search + location.hash); } catch (e) {}
 }
 // Base path of the pages (links, the address bar): the root, or root + 'en/' for the English pages
@@ -870,6 +872,32 @@ if (_aoLang === 'en') {
     }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
   } catch (e) {}
 }
+// The 「English version」 notice: a Japanese page, a browser not set to Japanese, no language chosen yet, not a
+// crawler, not closed before. Pressing it saves English as the choice and opens this page's /en/ address; × hides it
+// for good on this browser.
+(function aoEnHint() {
+  if (_aoLang !== 'jp' || _aoIsCrawler || window._aoAuthReturn) return;
+  var nav = String(navigator.language || '').toLowerCase();
+  if (!nav || nav.indexOf('ja') === 0) return;
+  try { if (localStorage.getItem('plants-story-lang') || localStorage.getItem('ao-en-hint-off') === '1') return; } catch (e) { return; }
+  var main = document.getElementById('app-main');
+  if (!main || document.getElementById('ao-en-hint')) return;
+  var bar = document.createElement('div');
+  bar.id = 'ao-en-hint'; bar.className = 'ao-en-hint'; bar.setAttribute('lang', 'en'); bar.setAttribute('role', 'note');
+  bar.innerHTML = '<span>This page is in Japanese.</span> <a href="' + aoPathIn('en', location.pathname) + '" class="ao-en-hint__go" data-ui-keep>English version →</a>'
+    + '<button type="button" class="ao-en-hint__x" aria-label="Close">×</button>';
+  bar.addEventListener('click', function (e) {
+    if (e.target.closest('.ao-en-hint__x')) {
+      try { localStorage.setItem('ao-en-hint-off', '1'); } catch (e2) {}
+      bar.remove();
+    } else if (e.target.closest('.ao-en-hint__go')) {
+      e.preventDefault();
+      try { localStorage.setItem('plants-story-lang', 'en'); } catch (e3) {}
+      location.assign(aoPathIn('en', location.pathname) + location.search + location.hash);
+    }
+  });
+  main.parentNode.insertBefore(bar, main);
+})();
 
 // Fix admin link href so it resolves correctly from any SPA route
 (function() {

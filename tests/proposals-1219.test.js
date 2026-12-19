@@ -67,6 +67,18 @@ test('2. the address decides the language, and each page has its address in the 
   assert.ok(forms.includes('var currentLang = window._aoLang ||'));
   assert.strictEqual((forms.match(/localStorage\.setItem\('plants-story-lang'/g) || []).length, 1);
   assert.ok(forms.includes('location.assign(window.aoPathIn(want, location.pathname)'));
+  // a browser's language never moves a reader to /en/ by itself (only the saved choice does), crawlers never move,
+  // and a browser not set to Japanese gets the small 「English version」 notice instead
+  const decide = src.slice(src.indexOf('var _aoLang = (function'), src.indexOf('window._aoLang = _aoLang;'));
+  assert.ok(!/navigator\.language/.test(decide), 'the language is not taken from the browser');
+  assert.ok(decide.includes("if (_aoIsCrawler) return 'jp';"));
+  assert.ok(decide.includes("return saved === 'en' ? 'en' : 'jp';"));
+  assert.ok(src.includes("if (_aoLang === 'en' && !_aoIsCrawler && !window._aoAuthReturn && aoPathLang(location.pathname) !== 'en'"));
+  const hint = src.slice(src.indexOf('(function aoEnHint()'), src.indexOf('})();', src.indexOf('(function aoEnHint()')));
+  assert.ok(hint.includes("if (_aoLang !== 'jp' || _aoIsCrawler || window._aoAuthReturn) return;"));
+  assert.ok(hint.includes("nav.indexOf('ja') === 0) return;"));
+  assert.ok(hint.includes("localStorage.getItem('ao-en-hint-off') === '1'"));
+  assert.ok(read('wireframe/css/utilities.css').includes('.ao-en-hint {'));
   // story-early.js reads the address first
   assert.ok(read('wireframe/js/story-early.js').includes("indexOf(root + 'en/') === 0) lang = 'en'"));
 });

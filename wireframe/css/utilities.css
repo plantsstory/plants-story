@@ -359,3 +359,9 @@ button:focus-visible,
   /* the name builder's epithet boxes were drawn larger than the body text on purpose */
   #name-builder.nb-tpl-on #nb-epithet-row .form-input, #name-builder.nb-tpl-on #nb-infra-row .form-input { font-size: max(17px, 1.0625rem) !important; }
 }
+
+/* 12-19: 「English version」 for a reader whose browser is not set to Japanese, on a Japanese page (app-core.js
+   aoEnHint). Small, under the header, closable; never shown to crawlers. */
+.ao-en-hint { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; padding: 6px max(16px, env(safe-area-inset-left, 0px)); background: var(--color-paper, #F4F1EA); border-bottom: 1px solid var(--color-rule, #ddd); color: var(--color-mid, #555); font-size: var(--fs-small, 0.875rem); line-height: 1.4; }
+.ao-en-hint__go { color: var(--color-ink, #1a1a1a); text-decoration: underline; text-underline-offset: 2px; }
+.ao-en-hint__x { min-width: 44px; min-height: 36px; padding: 0; background: none; border: 0; color: var(--color-mid, #555); font-size: 1.1rem; line-height: 1; cursor: pointer; }

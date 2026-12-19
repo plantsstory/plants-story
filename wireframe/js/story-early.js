@@ -28,8 +28,9 @@
   // 12-19: an /en/ address is English whatever was saved (app-core.js aoPathLang)
   var root = location.hostname !== 'plantsstory.github.io' ? '/' : '/plants-story/';
   if ((location.pathname + '/').indexOf(root + 'en/') === 0) lang = 'en';
-  if (!lang) try { lang = localStorage.getItem('plants-story-lang'); } catch (e) {}
-  if (!lang) lang = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent || '') || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en';
+  // otherwise English only when the reader chose it (app-core.js: a browser's language never decides by itself)
+  if (!lang && !(/bot|crawl|spider|slurp|google|headless|prerender|lighthouse|facebookexternalhit/i.test(navigator.userAgent || '') || navigator.webdriver)) try { if (localStorage.getItem('plants-story-lang') === 'en') lang = 'en'; } catch (e) {}
+  if (!lang) lang = 'jp';
   var day = Math.floor((Date.now() + 9 * 36e5) / 864e5);   // archive.js storyDay: turns at 0 時 in Japan
   var L = lang === 'en' ? 'en' : 'jp';
   // 12-13 (4): the phone's copies of the photo (scripts/build-story-plan.js photoSet); a PC keeps the 800 copy
