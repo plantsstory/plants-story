@@ -251,8 +251,9 @@
   function syncIndiv() {
     var show = !!(_pick && isNew() && _pick.value === 'new' && composing());
     if (show) { ensureIndiv(); ensureRoots(); }
-    var a = $('pl-indiv'), r = $('pl-roots');
-    if (a) a.classList.toggle('d-none', !show);
+    var a = $('pl-indiv'), r = $('pl-roots'), noNick = !!(_pick && _pick.namedClone);
+    if (a) a.classList.toggle('d-none', !show || noNick);
+    if (noNick) { var nk = $('pl-quick-nick'); if (nk && nk.value) nk.value = ''; }
     if (r) r.classList.toggle('d-none', !show);
     var pre = $('pl-indiv-pre'), inp = $('pl-quick-nick');
     if (show && pre && inp && a && a.contains(inp)) { var bn = bareName(inp.value); pre.innerHTML = bn ? sci(_pick.name) + ' \'' + esc(bn) + '\'' : ''; }
@@ -392,7 +393,10 @@
     if (e && e._isPrivate && e._userId !== (me() && me().id)) return;
     var b = sheetBlock();
     if (!b) return;
-    _pick = { name: shown(cultivarName), cultivarId: cid, isPrivate: !!((e && e._isPrivate) || opts.isPrivate), seedEntry: !!(e && e._type === 'seedling'), plants: [], pub: files.map(function () { return true; }),
+    _pick = { name: shown(cultivarName), cultivarId: cid, isPrivate: !!((e && e._isPrivate) || opts.isPrivate), seedEntry: !!(e && e._type === 'seedling'),
+      // owner 12-20: a Clone whose name already carries ' ' (Anthurium 'King of Spades') is one plant's name: no 個体名・番号
+      // (a second ' ' would sit beside it)
+      namedClone: !!(e && (e._type === 'clone' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) && /['‘’]/.test(shown(cultivarName))), plants: [], pub: files.map(function () { return true; }),
               value: opts.plantId ? String(opts.plantId) : 'none', ready: false, specimen: '' };
     _pick.intent = intent;
     _pick.archiveOnly = archiveOnly;
@@ -504,7 +508,7 @@
     if (!_pick || !on() || !_pick.ready || _pick.value === 'none') return null;
     var qn = $('pl-quick-nick');
     var qr = $('pl-quick-roots'), ql = $('pl-quick-link');
-    var quick = _pick.value === 'new' && isNew() && qn ? { nickname: bareName(qn.value).slice(0, 40), vis: quickVis(), prop: quickProp(), memo: qr && !qr.closest('.d-none') ? qr.value.trim().slice(0, 2000) : '', link: ql && !ql.closest('.d-none') ? (webLink(ql.value) || '') : '' } : null;
+    var quick = _pick.value === 'new' && isNew() && qn ? { nickname: _pick.namedClone ? '' : bareName(qn.value).slice(0, 40), vis: quickVis(), prop: quickProp(), memo: qr && !qr.closest('.d-none') ? qr.value.trim().slice(0, 2000) : '', link: ql && !ql.closest('.d-none') ? (webLink(ql.value) || '') : '' } : null;
     return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, seedEntry: !!_pick.seedEntry, pub: pubTicks(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick, pending: _pick.pending || null };
   }
 
