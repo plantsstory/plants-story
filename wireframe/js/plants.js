@@ -1108,7 +1108,11 @@
     if (p.source) facts.push([L('入手元', 'Source'), esc(p.source) + (p.mine && p.source_hidden ? ' <span class="pl-lock">' + L('自分だけに表示', 'Only you see this') + '</span>' : '')]);
     if (p.propagation) facts.push([L('増え方', 'Propagation'), esc(propText(p.propagation))]);
     var memo = p.memo ? String(p.memo).split(/\n{2,}/).map(function (para) { return '<p>' + esc(para).replace(/\n/g, '<br>') + '</p>'; }).join('') : '';
+    var crumb = isNew() ? '<nav class="pl-crumb" aria-label="' + L('いる場所', 'You are here') + '"><a href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + esc(name) + '</a><span aria-hidden="true">›</span>'
+        + '<a href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + L('育てている株', 'Plants') + '</a><span aria-hidden="true">›</span>'
+        + '<span aria-current="page">' + esc(shown(p.cultivar_name).replace(/^\S+\s/, '')) + (p.nickname ? '（' + esc(p.nickname) + '）' : '') + '</span></nav>' : '';
     var h = '<div class="container container--narrow pl-page">'
+      + crumb
       + '<div class="pl-owner"><a class="pl-owner__who" href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + avatarHtml(o.avatar_url, p.user_id)
       +   '<span class="pl-owner__text"><span class="pl-owner__name">' + L(esc(name) + ' の株', esc(name) + '\'s plant') + '</span><span class="pl-owner__sub">' + L('プロフィールを見る', 'View profile') + '</span></span></a>'
       + (p.mine ? '<span class="pl-owner__acts"><span class="pl-state pl-state--' + esc(p.visibility) + '">' + (p.visibility === 'private' ? L('自分だけ', 'Only me') : L('公開', 'Public')) + '</span>'
@@ -1147,6 +1151,7 @@
       if (cap) cap.textContent = [ph.taken_on ? L('撮影 ', 'Taken ') + String(ph.taken_on).replace(/-/g, '.') : '', withTl ? '' : noteOf(ph)].filter(Boolean).join(' · ');
     }
     show(cover);
+    if (p.mine) markTab('mypost'); else markTab('');
     s.querySelectorAll('.pl-tl img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
     s.querySelectorAll('.pl-kin-wrap img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 240); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
     wireAvatars(s);
@@ -1346,7 +1351,7 @@
   // Yuta 12-19 「全体は個人から引っ張る＋出典で情報をまとめる＋管理者が追加できる仕組み」: in the new look the species
   // page says which part is which: ① photos and cards from people's plants, ② information with sources, ③ the
   // admin's own additions. Small labels on each part + a three-step guide under the name.
-  function dropParts() { ['pl-part-photo', 'pl-part-src', 'pl-part-admin', 'pl-parts'].forEach(function (id) { var n = $(id); if (n) n.remove(); }); }
+  function dropParts() { ['pl-part-photo', 'pl-part-src', 'pl-part-admin', 'pl-parts', 'pl-zukan'].forEach(function (id) { var n = $(id); if (n) n.remove(); }); }
   function drawParts() {
     dropParts();
     var page = $('page-cultivar'); if (!page) return;
@@ -1355,6 +1360,10 @@
     if (gal) gal.insertAdjacentElement('afterbegin', tag('pl-part-photo', '1', L('写真は、みんなの株から', 'Photos come from people\'s plants')));
     if (spec && spec.parentNode) spec.parentNode.insertBefore(tag('pl-part-src', '2', L('名前の情報と由来の説は、出典つきの記録から（だれでも追加できます）', 'Name details and origin accounts come from sourced records (anyone can add)')), spec);
     var head = page.querySelector('.detail-head');
+    // Yuta 12-19: the species page is the 図鑑 (a settled reference); a person's plant lives in their user page
+    var kind = page.querySelector('.detail-standard');
+    if (kind) kind.insertAdjacentHTML('afterbegin', '<span class="pl-zukan" id="pl-zukan">' + L('図鑑', 'Archive') + '</span>');
+    markTab('top');
     if (head) {
       var g = document.createElement('nav');
       g.id = 'pl-parts'; g.className = 'pl-parts'; g.setAttribute('aria-label', L('このページのでき方', 'How this page is made'));
@@ -1388,6 +1397,11 @@
       if (ps && ps.parentNode) ps.parentNode.insertBefore(box, ps.nextSibling);
       else og.parentNode.parentNode.insertBefore(box, og.parentNode.nextSibling);
     }
+  }
+  // the bottom bar: the species page under 図鑑, one's own plant under 自分の株 (new look only)
+  function markTab(k) {
+    if (!isNew()) return;
+    document.querySelectorAll('.appbar [data-appbar]').forEach(function (a) { if (a.getAttribute('data-appbar') === k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   }
   function drawEntrySection(name) {
     _entryName = name;

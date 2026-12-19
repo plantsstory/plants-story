@@ -3618,3 +3618,13 @@ html.ao-new .pl-admin__acts .btn { min-height: var(--ao-tap); display: inline-fl
 html.ao-new #page-plant .pl-info > .pl-facts__h { margin: 0 0 -4px; padding: 0 4px; }
 /* ==== 3つの柱 END ==== */
 
+/* ==== 図鑑とユーザーページの見分け (Yuta 12-19 「全体は動かせなそう／個人はユーザーページの括り」) ==== */
+html.ao-new .pl-zukan { display: inline-flex; align-items: center; margin-right: 8px; padding: 1px 8px; border-radius: 4px; background: var(--color-ink); color: var(--color-paper); font-size: var(--fs-label); font-weight: 700; letter-spacing: 0.08em; vertical-align: 1px; }
+/* the user world: a green-tinted ground on a person's plant page and profile (the 図鑑 stays on paper) */
+html.ao-new:has(#page-plant.active) body, html.ao-new:has(#page-profile.active) body, html.ao-new:has(#page-mypost.active) body { background: #EDF1EC; }
+html.ao-new .pl-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 var(--s2); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .pl-crumb a { display: inline-flex; align-items: center; min-height: 32px; color: var(--color-primary-dark); font-weight: 600; text-decoration: none; }
+html.ao-new .pl-crumb [aria-current] { color: var(--color-ink); font-style: italic; }
+html.ao-new #page-plant .pl-owner { box-shadow: var(--ao-shadow-1), inset 4px 0 0 var(--color-primary); }
+/* ==== 見分け END ==== */
+

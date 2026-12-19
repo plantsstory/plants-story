@@ -4003,7 +4003,9 @@ function aoEntryHref(name) {
     _sheetOnEntry = currentPage() === 'cultivar' && !!entryName();
     var std = document.querySelector('#page-cultivar .detail-standard');
     var h1 = document.querySelector('#page-cultivar h1');
-    $('post-sheet-kind').textContent = _sheetOnEntry && std ? std.textContent.trim() : '';
+    // the kind only (the new look puts a 「図鑑」 label inside the same line)
+    var stdText = std ? Array.prototype.map.call(std.childNodes, function (n) { return n.nodeType === 1 && n.classList.contains('pl-zukan') ? '' : n.textContent; }).join('').trim() : '';
+    $('post-sheet-kind').textContent = _sheetOnEntry ? stdText : '';
     $('post-sheet-name').innerHTML = _sheetOnEntry && h1 ? h1.innerHTML : '何を記録しますか';
     // 写真を追加 is the first row everywhere (owner, 12-01); off a plant page it opens the name chooser (photo-pick.js)
     $('post-sheet-photo-t').textContent = '写真を追加';
