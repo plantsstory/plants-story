@@ -3583,3 +3583,15 @@ html.ao-new #page-plant, html.ao-new #page-cultivar, html.ao-new #page-profile, 
 html.ao-new #page-plant .pl-page { padding-top: 4px; }
 /* ==== 見直し 4 周目 END ==== */
 
+/* ==== 見直し 5 周目 (利用者役 12-19) ==== */
+.pl-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pl-share { min-height: var(--tap, 44px); padding: 0 4px; border: 0; background: none; color: var(--color-ink); font: inherit; font-size: var(--fs-small); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pl-tl__photos:has(> .pl-tl__fig:only-child) > .pl-tl__fig { flex-basis: 200px; width: 200px; }
+.pl-tl__photos:has(> .pl-tl__fig + .pl-tl__fig) > .pl-tl__fig { flex-basis: 140px; width: 140px; }
+#plant-sheet .pl-danger { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--color-rule); }
+html.ao-new .pl-card--app .pl-card__name, html.ao-new .pl-card--app .pl-card__nick { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pl-kin__kids .pl-mini { flex: 0 0 104px; width: 104px; }
+.pl-kin__kids .pl-kin__tag { white-space: nowrap; font-size: 0.6875rem; }
+.pl-kin__kids .pl-mini__img, .pl-kin__kids .pl-mini__img img { width: 100%; }
+/* ==== 見直し 5 周目 END ==== */
+

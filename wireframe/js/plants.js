@@ -335,7 +335,8 @@
           // 「自分の株を記録する」 ends on the plant page
           // only when the person is still where the upload started (it can take a while)
           var toPage = !!(job.choice.intent && !isShown(plantId) && job.choice.startPath === location.pathname);
-          var undated = (job.dates || []).filter(function (x) { return !x; }).length;
+          var undated = made ? 0 : (job.dates || []).filter(function (x) { return !x; }).length;   // a page just made: no reminder yet
+          if (made && isShown(plantId)) { toast(L('株のページができました', 'Your plant page is ready')); refreshIfShown(plantId); refreshEntry(); return; }
           toast(L('株のページに写真を ' + total + ' 枚載せました', 'Added ' + total + (total === 1 ? ' photo' : ' photos') + ' to the plant page')
             + (undated ? L('。日付のない写真が ' + undated + ' 枚あります。編集で入れられます', '. ' + undated + (undated === 1 ? ' photo has' : ' photos have') + ' no date; you can add it in Edit.') : ''), false, (isShown(plantId) || toPage) ? null : { action: go });
           if (toPage) { openPlant(plantId); return; }
@@ -1013,7 +1014,7 @@
     _zoom.showModal();
   }
   // ---------- 系統 on the plant page (phase 2): one generation up and one down ----------
-  var KIN_TAG = { from: ['Clone', 'Clone', 'この株から株分け・挿し木など', 'Divided or cut from this plant'], mother: ['母', 'Mother', 'この株の種から', 'From this plant\'s seed'], father: ['父', 'Father', 'この株の花粉から', 'From this plant\'s pollen'] };
+  var KIN_TAG = { from: ['この株から Clone', 'Clone of this plant', 'この株から株分け・挿し木など', 'Divided or cut from this plant'], mother: ['この株が母', 'This plant is the mother', 'この株の種から', 'From this plant\'s seed'], father: ['この株が父', 'This plant is the father', 'この株の花粉から', 'From this plant\'s pollen'] };
   function kinCard(x, p) {
     var c = x.card || {};
     var who = (c.user_id === p.user_id) ? '' : (x.state === 'ok' ? L(esc(c.display_name || '') + ' さんが確認ずみ', 'Confirmed by ' + esc(c.display_name || '')) : L('この株の持ち主の記録です', 'Recorded by this plant\'s owner'));
@@ -1048,7 +1049,7 @@
     }
     var conf = pend.length ? '<div class="pl-confirm"><p class="pl-kin__h">' + L('つながりの確認 ' + pend.length + '件', pend.length + ' links to confirm') + '</p>' + pend.map(function (x) {
         var c = x.card || {};
-        return '<div class="pl-confirm__row" data-link="' + x.link_id + '"><p>' + L(esc(c.display_name || '名前のない人') + ' さんが、この株から増えた株として記録しています', esc(c.display_name || 'Someone') + ' recorded their plant as grown from this one.') + ' <a href="' + base() + 'plant/' + c.id + '/" data-pl-card="' + c.id + '">' + L('その株を見る', 'See it') + '</a></p>'
+        return '<div class="pl-confirm__row" data-link="' + x.link_id + '"><p>' + L(esc(c.display_name || '名前のない人') + ' さんが、この株から増えた株として記録しています。', esc(c.display_name || 'Someone') + ' recorded their plant as grown from this one.') + '<br><a href="' + base() + 'plant/' + c.id + '/" data-pl-card="' + c.id + '">' + L('その株を見る ›', 'See it ›') + '</a></p>'
           + '<p class="pl-confirm__acts"><button type="button" class="btn btn--secondary btn--sm" data-pl-ans="' + x.link_id + '" data-ok="0">' + L('載せない', 'Don\'t show') + '</button><button type="button" class="btn btn--primary btn--sm" data-pl-ans="' + x.link_id + '" data-ok="1">' + L('認める', 'Confirm') + '</button></p></div>';
       }).join('') + '</div>' : '';
     if (!up && !down && !conf) {
@@ -1088,7 +1089,8 @@
       + (p.mine ? '<span class="pl-owner__acts"><span class="pl-state pl-state--' + esc(p.visibility) + '">' + (p.visibility === 'private' ? L('自分だけ', 'Only me') : L('公開', 'Public')) + '</span>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="edit">' + L('編集', 'Edit') + '</button></span>' : '')
       + '</div>'
-      + '<div class="pl-head"><p class="pl-kicker">' + L('株の記録', 'Plant record') + '</p>'
+      + '<div class="pl-head"><p class="pl-kicker">' + L('株の記録', 'Plant record')
+      +   (p.visibility === 'public' ? '<button type="button" class="pl-share" data-pl-go="share">' + L('共有', 'Share') + '</button>' : '') + '</p>'
       + '<h1 class="pl-title">' + sci(p.cultivar_name) + '</h1>'
       + (p.nickname ? '<p class="pl-nick">' + esc(p.nickname) + '</p>' : '') + '</div>'
       + '<div class="pl-media">'
@@ -1135,6 +1137,12 @@
       if (a === 'entry') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('cultivar', { genus: p.cultivar_name.split(' ')[0].toLowerCase(), cultivar: p.cultivar_name }); return; }
       if (a === 'owner') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('profile', o.username ? { username: o.username } : { userId: p.user_id }); return; }
       if (a === 'edit') { openPlantSheet({ mode: 'edit', plant: p }); return; }
+      if (a === 'share') {
+        var url = location.origin + base() + 'plant/' + p.id + '/';
+        var text = L(name + ' さんの ' + shown(p.cultivar_name) + '｜Aroid Origins', name + '\'s ' + shown(p.cultivar_name) + ' | Aroid Origins');
+        if (window.aoShareOrCopy) window.aoShareOrCopy({ title: text, text: text, url: url }, text + ' ' + url, null, function () { toast(L('アドレスをコピーしました', 'Link copied')); });
+        return;
+      }
       if (a === 'from-archive') { openFromArchive(p); return; }
       if (a === 'add') {
         if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) { toast(L('「運営として投稿」の間は、株のページに写真を足せません', 'You can\'t add photos to a plant page while posting as Aroid Origins.'), true); return; }
@@ -1331,7 +1339,7 @@
       if (!pg) return;
       s = section('plants-section', L('みんなの株', 'Everyone\'s plants'));
       s.classList.add('pl-many--app');
-      s.querySelector('.section-title').insertAdjacentHTML('afterend', '<p class="pl-many__sub">' + L('この名前の株を育てている人たち。1枚が1人の株です', 'People growing this name. One card, one person\'s plant') + '</p>');
+      s.querySelector('.section-title').insertAdjacentHTML('afterend', '<p class="pl-many__sub">' + L('この名前の株を育てている人たち。1枚が1株です', 'People growing this name. One card, one person\'s plant') + '</p>');
       var ind = $('individuals-section'), og = $('origins-container');
       if (ind && ind.parentNode) ind.parentNode.insertBefore(s, ind);
       else if (og && og.parentNode && og.parentNode.parentNode) og.parentNode.parentNode.insertBefore(s, og.parentNode.nextSibling);
