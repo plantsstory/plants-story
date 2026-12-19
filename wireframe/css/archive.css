@@ -3674,3 +3674,11 @@ html.ao-new #page-plant .pl-state::before { content: "● "; }
 html.ao-new .pl-confirm__row a[data-pl-card] { display: inline-flex; align-items: center; min-height: 44px; }
 html.ao-new #plant-sheet input[type="checkbox"] { width: 20px; height: 20px; }
 /* ==== 利用者役 END ==== */
+
+/* ==== 利用者役 #1 (12-19 16:05): the sheet's main button stays in reach while scrolling a long sheet ==== */
+html.ao-new #plant-sheet .dialog-actions, html.ao-new #photo-sheet .dialog-actions {
+  position: sticky; bottom: calc(-1 * var(--s4) - env(safe-area-inset-bottom)); z-index: 2;
+  margin: var(--s4) calc(-1 * var(--s4)) calc(-1 * var(--s4) - env(safe-area-inset-bottom));
+  padding: 10px var(--s4) calc(10px + env(safe-area-inset-bottom));
+  background: var(--color-paper-2); box-shadow: 0 -1px 0 var(--ao-line, rgba(0,0,0,.08));
+}
