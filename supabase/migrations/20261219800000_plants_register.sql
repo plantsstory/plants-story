@@ -19,7 +19,12 @@
 --   plants_keep_owner (20261219100000) is redefined so that 2 and 3, and only they (admin, inside these functions),
 --   may change a plant's name.
 -- Same trial gate as the other plant files: plants_open() or is_admin().
--- Rollback: drop function public.register_plant(text, text, text, text, text, text);
+--   4. (QA 12-19) register_plant takes a request key (a uuid the browser makes once per sheet): the same key from the
+--      same person within an hour answers with the plant the first call made, so a retry after a lost answer never
+--      makes a second plant. Kept in plant_register_requests (no access for the browser roles; rows older than a day
+--      go on the next call).
+-- Rollback: drop function public.register_plant(text, text, text, text, text, text, text);
+--           drop table public.plant_register_requests;
 --           drop function public.admin_relink_plant(bigint, bigint);
 --           drop function public.admin_merge_cultivar(bigint, bigint);
 --           drop function public.plant_name_key(text);
@@ -59,14 +64,31 @@ begin
 end $$;
 revoke all on function public.plants_keep_owner() from public, anon, authenticated;
 
+-- ---------- the answers already given, by request key (4) ----------
+create table if not exists public.plant_register_requests (
+  user_id uuid not null,
+  request_key text not null,
+  plant_id bigint not null references public.plants(id) on delete cascade,
+  result jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, request_key)
+);
+create index if not exists plant_register_requests_created_idx on public.plant_register_requests (created_at);
+alter table public.plant_register_requests enable row level security;
+revoke all on table public.plant_register_requests from public, anon, authenticated;
+
 -- ---------- 1. register_plant ----------
+-- (an earlier draft of this file had no request key: that signature goes, so one register_plant answers)
+drop function if exists public.register_plant(text, text, text, text, text, text);
 -- p_name: the name as the 図鑑 will show it, genus first ('Anthurium crystallinum', "Anthurium 'Dark Mama'",
 --         'Anthurium crystallinum × magnificum'). p_kind: 'species' (原種) or 'other' (それ以外), used only when the
 --         name is new. p_visibility: 'public' / 'private' (only a 実生 keeps private: 20261219700000).
+-- p_request_key: optional, 16–64 of A-Z a-z 0-9 - (a uuid). The same key again (same person, within an hour) answers
+--         with the first call's plant, plus repeat: true; nothing new is made.
 -- Answers {success, plant_id, cultivar_id, cultivar_name, created_name} or {success:false, error}.
 create or replace function public.register_plant(
   p_name text, p_kind text, p_nickname text default null, p_visibility text default 'public',
-  p_propagation text default null, p_genus text default 'Anthurium')
+  p_propagation text default null, p_genus text default 'Anthurium', p_request_key text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -86,10 +108,22 @@ declare
   v_created boolean := false;
   v_plant bigint;
   v_acc bigint;
+  v_key_in text := nullif(btrim(coalesce(p_request_key, '')), '');
+  v_prev jsonb;
+  v_res jsonb;
 begin
   if v_uid is null then return jsonb_build_object('success', false, 'error', 'login'); end if;
   if not (public.plants_open() or public.is_admin()) then return jsonb_build_object('success', false, 'error', 'closed'); end if;
   if public.is_suspended(v_uid) and not public.is_admin() then return jsonb_build_object('success', false, 'error', 'suspended'); end if;
+  if v_key_in is not null and v_key_in !~ '^[A-Za-z0-9-]{16,64}$' then return jsonb_build_object('success', false, 'error', 'request_key'); end if;
+  -- the same request again (an answer lost on the way, もう一度): the plant the first call made
+  if v_key_in is not null then
+    perform pg_advisory_xact_lock(hashtext('ao_plant_req:' || v_uid::text || ':' || v_key_in));
+    delete from public.plant_register_requests where user_id = v_uid and created_at < now() - interval '1 day';
+    select r.result into v_prev from public.plant_register_requests r
+     where r.user_id = v_uid and r.request_key = v_key_in and r.created_at > now() - interval '1 hour';
+    if v_prev is not null then return v_prev || jsonb_build_object('repeat', true); end if;
+  end if;
   if v_genus !~ '^[A-Z][a-z]+$' then return jsonb_build_object('success', false, 'error', 'genus'); end if;
   if p_kind is null or p_kind not in ('species', 'other') then return jsonb_build_object('success', false, 'error', 'kind'); end if;
   if p_visibility is null or p_visibility not in ('public', 'private') then return jsonb_build_object('success', false, 'error', 'visibility'); end if;
@@ -159,11 +193,18 @@ begin
   values (v_uid, v_id, v_cname, nullif(left(btrim(coalesce(p_nickname, '')), 40), ''), p_visibility, p_propagation, true)
   returning id into v_plant;
 
-  return jsonb_build_object('success', true, 'plant_id', v_plant, 'cultivar_id', v_id,
-                            'cultivar_name', replace(v_cname, ' [Seedling]', ''), 'created_name', v_created);
+  v_res := jsonb_build_object('success', true, 'plant_id', v_plant, 'cultivar_id', v_id,
+                             'cultivar_name', replace(v_cname, ' [Seedling]', ''), 'created_name', v_created);
+  if v_key_in is not null then
+    -- an older row under the same key (past the hour) is replaced
+    insert into public.plant_register_requests (user_id, request_key, plant_id, result)
+    values (v_uid, v_key_in, v_plant, v_res)
+    on conflict (user_id, request_key) do update set plant_id = excluded.plant_id, result = excluded.result, created_at = now();
+  end if;
+  return v_res;
 end $$;
-revoke all on function public.register_plant(text, text, text, text, text, text) from public, anon;
-grant execute on function public.register_plant(text, text, text, text, text, text) to authenticated;
+revoke all on function public.register_plant(text, text, text, text, text, text, text) from public, anon;
+grant execute on function public.register_plant(text, text, text, text, text, text, text) to authenticated;
 
 -- ---------- 2. admin_relink_plant ----------
 create or replace function public.admin_relink_plant(p_plant_id bigint, p_cultivar_id bigint)

@@ -21,7 +21,11 @@ grant all on pg_temp.r to authenticated, anon;
 
 -- ---------- 0 the file's shape ----------
 :asDb
-select pg_temp.ok('anon-cannot-register', not has_function_privilege('anon', 'public.register_plant(text, text, text, text, text, text)', 'execute'));
+select pg_temp.ok('anon-cannot-register', not has_function_privilege('anon', 'public.register_plant(text, text, text, text, text, text, text)', 'execute'));
+select pg_temp.ok('one-register-plant', (select count(*) from pg_proc where proname = 'register_plant' and pronamespace = 'public'::regnamespace) = 1);
+select pg_temp.ok('requests-closed', not has_table_privilege('authenticated', 'public.plant_register_requests', 'select')
+                                 and not has_table_privilege('anon', 'public.plant_register_requests', 'select')
+                                 and not has_table_privilege('authenticated', 'public.plant_register_requests', 'insert'));
 select pg_temp.ok('anon-cannot-relink', not has_function_privilege('anon', 'public.admin_relink_plant(bigint, bigint)', 'execute'));
 select pg_temp.ok('anon-cannot-merge', not has_function_privilege('anon', 'public.admin_merge_cultivar(bigint, bigint)', 'execute'));
 select pg_temp.ok('keep-owner-closed', not has_function_privilege('authenticated', 'public.plants_keep_owner()', 'execute'));
@@ -196,3 +200,55 @@ select pg_temp.ok('merged-spelling-finds', (public.register_plant('night sky', '
 do $$ begin perform public.admin_merge_cultivar(1, 2); raise exception 'should not pass';
 exception when others then if sqlerrm <> 'admin only' then raise; end if; end $$;
 select pg_temp.ok('merge-admin-only', true);
+
+-- ---------- 9 a retry with the same request key answers with the same plant (QA 12-19) ----------
+\set k1 '''11111111-2222-4333-8444-555555555555'''
+:asA
+insert into pg_temp.r values ('k1', public.register_plant('Anthurium ''Retry Test''', 'other', 'first', 'public', null, 'Anthurium', :k1));
+insert into pg_temp.r values ('k1b', public.register_plant('Anthurium ''Retry Test''', 'other', 'second', 'public', null, 'Anthurium', :k1));
+:asDb
+select pg_temp.ok('key-first-made', (select pg_temp.res(j) = 'ok' and (j ->> 'created_name')::boolean and not (j ? 'repeat') from pg_temp.r where k = 'k1'));
+select pg_temp.ok('key-same-plant', (select (j ->> 'plant_id') = (select j ->> 'plant_id' from pg_temp.r where k = 'k1')
+                                            and (j ->> 'cultivar_id') = (select j ->> 'cultivar_id' from pg_temp.r where k = 'k1')
+                                            and (j ->> 'repeat')::boolean and (j ->> 'created_name')::boolean from pg_temp.r where k = 'k1b'));
+select pg_temp.ok('key-one-plant', (select count(*) from public.plants where cultivar_name = 'Anthurium ''Retry Test''') = 1
+                                and (select nickname from public.plants where cultivar_name = 'Anthurium ''Retry Test''') = 'first');
+select pg_temp.ok('key-one-name', (select count(*) from public.cultivars where cultivar_name = 'Anthurium ''Retry Test''') = 1);
+-- another key (a new sheet) makes another plant of the same name
+:asA
+insert into pg_temp.r values ('k2', public.register_plant('Anthurium ''Retry Test''', 'other', null, 'public', null, 'Anthurium', '99999999-2222-4333-8444-555555555555'));
+-- no key: as before, a plant each time
+insert into pg_temp.r values ('k3', public.register_plant('Anthurium ''Retry Test''', 'other'));
+:asDb
+select pg_temp.ok('key-other-new-plant', (select count(*) from public.plants where cultivar_name = 'Anthurium ''Retry Test''') = 3
+                  and (select (j ->> 'plant_id') <> (select j ->> 'plant_id' from pg_temp.r where k = 'k1') and not (j ->> 'created_name')::boolean from pg_temp.r where k = 'k2'));
+-- the same key from another person is that person's own request
+:asDb
+create or replace function public.plants_open() returns boolean language sql stable set search_path to 'public' as $$ select true $$;
+:asC
+insert into pg_temp.r values ('kc', public.register_plant('Anthurium ''Retry Test''', 'other', null, 'public', null, 'Anthurium', :k1));
+:asDb
+select pg_temp.ok('key-per-person', (select (j ->> 'plant_id') <> (select j ->> 'plant_id' from pg_temp.r where k = 'k1') and not (j ? 'repeat')
+                                            and (pg_temp.pl((j ->> 'plant_id')::bigint)).user_id = '00000000-0000-0000-0000-00000000000c' from pg_temp.r where k = 'kc'));
+create or replace function public.plants_open() returns boolean language sql stable set search_path to 'public' as $$ select false $$;
+-- a key of the wrong shape is refused; a refused call keeps nothing, so the same key may try again
+:asA
+select pg_temp.ok('key-bad-shape', pg_temp.res(public.register_plant('crystallinum', 'species', null, 'public', null, 'Anthurium', 'short')) = 'request_key'
+                               and pg_temp.res(public.register_plant('crystallinum', 'species', null, 'public', null, 'Anthurium', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeee;drop')) = 'request_key');
+select pg_temp.ok('key-refused-not-kept', pg_temp.res(public.register_plant('<b>', 'other', null, 'public', null, 'Anthurium', '22222222-2222-4333-8444-555555555555')) = 'name'
+                  and pg_temp.res(public.register_plant('crystallinum', 'species', null, 'public', null, 'Anthurium', '22222222-2222-4333-8444-555555555555')) = 'ok');
+-- past the hour: the key makes a new plant again; rows past a day are cleared
+:asDb
+update public.plant_register_requests set created_at = now() - interval '2 hours' where request_key = '11111111-2222-4333-8444-555555555555' and user_id = '00000000-0000-0000-0000-00000000000a';
+insert into public.plant_register_requests (user_id, request_key, plant_id, result, created_at)
+  select '00000000-0000-0000-0000-00000000000a', 'old-old-old-old-old-old', (j ->> 'plant_id')::bigint, j, now() - interval '3 days' from pg_temp.r where k = 'k2';
+:asA
+insert into pg_temp.r values ('k4', public.register_plant('Anthurium ''Retry Test''', 'other', null, 'public', null, 'Anthurium', :k1));
+:asDb
+select pg_temp.ok('key-expired-new-plant', (select (j ->> 'plant_id') <> (select j ->> 'plant_id' from pg_temp.r where k = 'k1') and not (j ? 'repeat') from pg_temp.r where k = 'k4'));
+select pg_temp.ok('key-row-replaced', (select plant_id from public.plant_register_requests where request_key = '11111111-2222-4333-8444-555555555555' and user_id = '00000000-0000-0000-0000-00000000000a')
+                                      = (select (j ->> 'plant_id')::bigint from pg_temp.r where k = 'k4'));
+select pg_temp.ok('key-old-rows-cleared', not exists (select 1 from public.plant_register_requests where request_key = 'old-old-old-old-old-old'));
+-- a plant deleted: its request row goes with it
+delete from public.plants where id = (select (j ->> 'plant_id')::bigint from pg_temp.r where k = 'k4');
+select pg_temp.ok('key-row-follows-plant', not exists (select 1 from public.plant_register_requests where request_key = '11111111-2222-4333-8444-555555555555' and user_id = '00000000-0000-0000-0000-00000000000a'));

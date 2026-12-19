@@ -166,6 +166,31 @@
     var s = stripGenus(q).replace(/^['"]+|['"]+$/g, '');
     return /^[A-Za-z][a-z-]{3,}(?:\s+(?:var|subsp)\.\s+[a-z][a-z-]{2,})?$/.test(s) ? s.toLowerCase() : '';
   }
+  // 「KOS」「BVEP」: capitals only, 2–5 letters, as people shorten a name ('King of Spades'). The 図鑑 finds the ones it
+  // knows as other names (aliases); one it does not know is not made a new name straight away (QA 12-19)
+  function isAbbr(q) {
+    var s = stripGenus(q).replace(/^['"]+|['"]+$/g, '').trim();
+    return /^[A-Z]{2,5}$/.test(s);
+  }
+
+  // ---------- the last name typed, kept a few minutes (closing the sheet by mistake does not lose it) ----------
+  var DRAFT = 'ao-preg-draft', DRAFT_MS = 5 * 60 * 1000;
+  function saveDraft(q) {
+    try {
+      if (String(q || '').trim()) sessionStorage.setItem(DRAFT, JSON.stringify({ q: String(q).slice(0, 200), at: Date.now() }));
+      else sessionStorage.removeItem(DRAFT);
+    } catch (e) { /* private mode */ }
+  }
+  function readDraft(now) {
+    try {
+      var d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
+      if (d && typeof d.q === 'string' && d.q.trim() && (now || Date.now()) - d.at < DRAFT_MS) return d.q;
+      sessionStorage.removeItem(DRAFT);
+    } catch (e) { /* private mode, or not ours */ }
+    return '';
+  }
+  // plants.js clears it once the plant (or its photos) is registered
+  function clearDraft() { try { sessionStorage.removeItem(DRAFT); } catch (e) { /* private mode */ } }
 
   // ---------- the sheet ----------
   var _st = null;   // { q, rows, plants, plantsReady, plantsMissing, step, near, pend, kind, gbif }
@@ -239,6 +264,7 @@
     if (!_st) return;
     var q = $('preg-q').value, box = $('preg-list'), html = '';
     _st.q = q;
+    saveDraft(q);
     var fq = foldQ(q), latin = /[A-Za-z]/.test(stripGenusX(q));
     var plants = myPlantsFor(q);
     _st.shownPlants = plants;
@@ -250,11 +276,19 @@
     if (fq && !plants.length && !_st.rows.length) html = '<p class="photo-pick__none">' + L('「' + esc(q.trim()) + '」は図鑑にまだありません。', '"' + esc(q.trim()) + '" is not in the archive yet.') + '</p>';
     // a new name is written in the Latin alphabet: katakana finds names, but cannot become one
     if (fq && !latin && !_st.rows.some(function (x) { return x.rank === 0; })) html += '<p class="photo-pick__none preg-kana">' + L('図鑑にない名前は、ラベルにあるアルファベットの名前で入れると新しく登録できます（例: crystallinum）。', 'To add a name that is not in the archive, type it in the Latin alphabet, as on the label (e.g. crystallinum).') + '</p>';
+    // 「KOS」 and nothing here is exactly it: most likely a short form, so the full name on the label is asked for first
+    // (a name really written that way can still be added: 略していない名前です)
+    var exact = _st.rows.some(function (x) { return x.rank === 0; });
+    var abbr = !exact && isAbbr(q) && _st.abbrOk !== fq;
+    if (abbr) {
+      var ab = esc(stripGenus(q).replace(/^['"]+|['"]+$/g, '').trim());
+      html += '<div class="preg-abbr"><p class="photo-pick__none">' + L('「' + ab + '」は略した名前かもしれません。図鑑の名前は略さずに載せます。ラベルにある略さない名前で入れてください。', '"' + ab + '" may be a short form. Names in the archive are written in full. Please type the full name as on the label.') + '</p>'
+        + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-abbr-ok">' + L('略していない、この名前です', 'This is the full name') + '</button></p></div>';
+    }
     box.innerHTML = html;
     // the new-name button: whenever a name is typed and nothing is exactly it
-    var exact = _st.rows.some(function (x) { return x.rank === 0; });
     var nb = $('preg-new');
-    nb.classList.toggle('d-none', fq.length < 2 || !latin || exact);
+    nb.classList.toggle('d-none', fq.length < 2 || !latin || exact || abbr);
     nb.disabled = false; nb.removeAttribute('aria-busy');
     nb.innerHTML = L('「' + esc(stripGenus(q)) + '」を新しい名前で登録', 'Register "' + esc(stripGenus(q)) + '" as a new name');
     // own plants' covers (plant-only photos need a signed address)
@@ -473,6 +507,7 @@
         if (d.fix) _st.fixed[k] = d.fix.body;
         drawNew(); return;
       }
+      if (t.closest('#preg-abbr-ok')) { _st.abbrOk = foldQ($('preg-q').value); draw(); var nb2 = $('preg-new'); if (nb2 && !nb2.classList.contains('d-none')) nb2.focus(); return; }
       if (t.closest('#preg-new')) { startNew(); return; }
       if (t.closest('#preg-not')) { openNew(_st.q, _st.gbifRes); return; }
       if (t.closest('#preg-back2') || t.closest('#preg-back3')) { back(); return; }
@@ -513,7 +548,7 @@
     var dlg = build();
     _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: 's1', fixed: {}, seq: 0 };
     loadPlants(_st);
-    $('preg-q').value = '';
+    $('preg-q').value = readDraft();
     show('s1');
     draw();
     if (!dlg.open) dlg.showModal();
@@ -522,8 +557,10 @@
   window.aoPlantRegister = {
     wanted: isOn,
     open: open,
+    clearDraft: clearDraft,
     // for the tests
     _stripGenus: stripGenus, _foldQ: foldQ, _rankKey: rankKey, _buildIndex: buildIndex, _search: searchIndex,
-    _displayFor: displayFor, _crossOf: crossOf, _gbifWord: gbifWord
+    _displayFor: displayFor, _crossOf: crossOf, _gbifWord: gbifWord,
+    _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft
   };
 })();

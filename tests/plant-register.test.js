@@ -9,11 +9,11 @@ const path = require('path');
 const W = path.join(__dirname, '..', 'wireframe');
 const SRC = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
 
-function load(win) {
+function load(win, globals) {
   const calls = [];
   const document = { getElementById() { calls.push('dom'); return null; }, createElement() { calls.push('dom'); return {}; }, addEventListener() {}, body: { appendChild() { calls.push('dom'); } } };
   const w = Object.assign({ currentLang: 'ja' }, win || {});
-  const ctx = vm.createContext({ window: w, document, console, Promise, Date, String, Math, Object, Array, JSON, setTimeout, clearTimeout });
+  const ctx = vm.createContext(Object.assign({ window: w, document, console, Promise, Date, String, Math, Object, Array, JSON, setTimeout, clearTimeout }, globals || {}));
   vm.runInContext(SRC, ctx);
   return { r: w.aoPlantRegister, calls };
 }
@@ -124,4 +124,67 @@ test('more ways of writing a name', () => {
   assert.strictEqual(r._displayFor('Sp. "Peru"', 'species').fix.name, 'Anthurium sp. "Peru"');
   assert.strictEqual(r._displayFor('lord of the rings', 'other').fix.name, "Anthurium 'Lord of the Rings'");
   assert.strictEqual(r._displayFor('the king', 'other').fix.name, "Anthurium 'The King'");
+});
+
+// QA 12-19: 「KOS」 (for 'King of Spades') is a short form; the 図鑑 finds it through its other names, and one it does
+// not know is not offered as a new name straight away
+test('short forms in capitals are told apart', () => {
+  const { r } = load();
+  for (const q of ['KOS', 'BVEP', 'A. KOS', 'Anthurium DMR', "'KOS'"]) assert.strictEqual(r._isAbbr(q), true, q);
+  for (const q of ['kos', 'Kos', 'K', 'ABCDEF', 'KOS 2', 'crystallinum', "'King of Spades'", 'K.O.S.']) assert.strictEqual(r._isAbbr(q), false, q);
+  // an alias written as a short form is found exactly, from three letters
+  const data = {
+    "Anthurium 'King of Spades'": { _id: 1, _type: 'hybrid', _aliases: ['KOS'] },
+    'Anthurium antolakii': { _id: 2, _type: 'species', _aliases: ['BVEP'] },
+    'Anthurium kostaricense': { _id: 3, _type: 'species' }
+  };
+  const idx = r._buildIndex(data, null);
+  const hit = r._search(idx, 'kos', 5);
+  assert.strictEqual(hit[0].name, "Anthurium 'King of Spades'");
+  assert.strictEqual(hit[0].rank, 0);
+  assert.strictEqual(hit[0].alias, 'KOS');
+  assert.strictEqual(r._search(idx, 'BVEP', 5)[0].name, 'Anthurium antolakii');
+  // the sheet hides the new-name button for an unknown short form until 略していない、この名前です
+  assert.ok(SRC.includes("var abbr = !exact && isAbbr(q) && _st.abbrOk !== fq;"));
+  assert.ok(SRC.includes("nb.classList.toggle('d-none', fq.length < 2 || !latin || exact || abbr);"));
+});
+
+test('the last name typed comes back for a few minutes', () => {
+  const store = {};
+  const sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  const { r } = load({}, { sessionStorage });
+  r._saveDraft('  King of Spades ');
+  assert.strictEqual(r._readDraft(), '  King of Spades ');
+  const at = JSON.parse(store['ao-preg-draft']).at;
+  assert.strictEqual(r._readDraft(at + 4 * 60 * 1000), '  King of Spades ');
+  assert.strictEqual(r._readDraft(at + 6 * 60 * 1000), '');
+  assert.ok(!('ao-preg-draft' in store), 'an old one is dropped');
+  r._saveDraft('KOS'); r._saveDraft('');
+  assert.ok(!('ao-preg-draft' in store), 'emptied box: nothing kept');
+  r._saveDraft('KOS'); r.clearDraft();
+  assert.strictEqual(r._readDraft(), '');
+  // no sessionStorage (private mode): nothing breaks
+  const bare = load().r;
+  bare._saveDraft('x'); assert.strictEqual(bare._readDraft(), ''); bare.clearDraft();
+  // plants.js clears it once registered
+  const PL = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
+  assert.ok((PL.match(/clearRegDraft\(\);/g) || []).length >= 3);
+});
+
+test('one request key per sheet, sent again on retry', () => {
+  const PL = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
+  assert.ok(PL.includes("key: pending.key || reqKey()"));
+  assert.ok(PL.includes("if (!pd.key) pd.key = reqKey();"));
+  assert.ok(PL.includes("p_request_key: pd.key"));
+  // the key looks like a uuid with or without crypto.randomUUID
+  const m = PL.match(/  function reqKey\(\) \{[\s\S]*?\n  \}\n/);
+  assert.ok(m);
+  for (const crypto of [undefined, { getRandomValues: (a) => { for (let i = 0; i < a.length; i++) a[i] = (i * 37) & 255; return a; } }, { randomUUID: () => '0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9' }]) {
+    const ctx = vm.createContext({ window: { crypto }, Math, Array, Uint8Array });
+    vm.runInContext(m[0] + ';this.k = reqKey();', ctx);
+    assert.match(ctx.k, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  }
+  // the database takes 16–64 of A-Z a-z 0-9 -
+  const SQL = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261219800000_plants_register.sql'), 'utf8');
+  assert.ok(SQL.includes("v_key_in !~ '^[A-Za-z0-9-]{16,64}$'"));
 });

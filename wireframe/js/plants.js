@@ -337,7 +337,7 @@
     if (!isNew()) return;
     var b = sheetBlock();
     if (!b) return;
-    _pick = { name: shown(pending.name || cultivarName), cultivarId: null, pending: { name: pending.name || cultivarName, kind: pending.kind === 'species' ? 'species' : 'other' },
+    _pick = { name: shown(pending.name || cultivarName), cultivarId: null, pending: { name: pending.name || cultivarName, kind: pending.kind === 'species' ? 'species' : 'other', key: pending.key || reqKey() },
               isPrivate: false, seedEntry: false, plants: [], pub: files.map(function () { return true; }), value: 'new', ready: true, specimen: '', intent: true, archiveOnly: false, startPath: location.pathname };
     pubBoxes(_pick);
     var kb = $('photo-sheet-kind');
@@ -421,6 +421,7 @@
             document.dispatchEvent(new CustomEvent('ao:photo-sent', { detail: job.choice.name }));
           }
           try { localStorage.setItem('ao-posted', '1'); } catch (e) {}
+          clearRegDraft();
           var go = { label: L('見る', 'View'), fn: function () { openPlant(plantId); } };
           // 「自分の株を記録する」 ends on the plant page
           // only when the person is still where the upload started (it can take a while)
@@ -481,6 +482,7 @@
       if (making && making.remove) making.remove();
       if (r.error) { noteMissing(r.error); console.warn(r.error); return failQuick(job); }
       _sendingTo = r.data.id;
+      clearRegDraft();
       try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
@@ -494,6 +496,20 @@
     var q = job.choice.quick || {};
     return job.extra ? ({ original: 'clone', f_seedling: 'seed' }[job.extra.specimen_kind] || null) : (q.prop || null);
   }
+  // one key per 「自分の株を登録」 sheet: a retry after a lost answer sends the same key, and register_plant answers with
+  // the plant the first try made instead of making a second one (QA 12-19)
+  function reqKey() {
+    var c = window.crypto;
+    try { if (c && typeof c.randomUUID === 'function') return c.randomUUID(); } catch (e) { /* not a secure page */ }
+    var b = [];
+    try { if (c && c.getRandomValues) { var a = new Uint8Array(16); c.getRandomValues(a); b = Array.prototype.slice.call(a); } } catch (e) { b = []; }
+    for (var i = b.length; i < 16; i++) b.push(Math.floor(Math.random() * 256));
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = b.map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  // the name typed in 「自分の株を登録」 is kept a few minutes in case the sheet is closed; registered, it goes
+  function clearRegDraft() { if (window.aoPlantRegister && window.aoPlantRegister.clearDraft) window.aoPlantRegister.clearDraft(); }
   function nameTags(kind) { return kind === 'species' ? ['from_plant', 'quick_post', 'needs_kind'] : ['parentage:unknown', 'from_plant', 'quick_post', 'needs_kind']; }
   // the new name in this page's own list, as a quick post's is (forms-post.js aoSpeciesFor)
   function addLocalEntry(name, id, kind) {
@@ -520,6 +536,7 @@
     function done(d) {
       if (making && making.remove) making.remove();
       if (d.created_name) addLocalEntry(d.cultivar_name, d.cultivar_id, pd.kind);
+      clearRegDraft();
       job.choice = Object.assign({}, job.choice, { cultivarId: d.cultivar_id, name: d.cultivar_name, pending: null });
       _sendingTo = d.plant_id;
       try { sessionStorage.setItem('ao-pl-ask-acq', String(d.plant_id)); } catch (e) { /* ignore */ }
@@ -553,7 +570,8 @@
       }, function (err) { console.warn(err); failQuick(job); });
     }
     if (_regMissing) return legacy();
-    c.rpc('register_plant', { p_name: pd.name, p_kind: pd.kind, p_nickname: q.nickname || null, p_visibility: vis, p_propagation: prop, p_genus: 'Anthurium' }).then(function (r) {
+    if (!pd.key) pd.key = reqKey();   // kept on the job: もう一度 sends the same key
+    c.rpc('register_plant', { p_name: pd.name, p_kind: pd.kind, p_nickname: q.nickname || null, p_visibility: vis, p_propagation: prop, p_genus: 'Anthurium', p_request_key: pd.key }).then(function (r) {
       if (r.error) {
         if (isMissing(r.error)) { _regMissing = true; return legacy(); }
         console.warn(r.error); return refused('');
