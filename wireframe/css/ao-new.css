@@ -356,11 +356,16 @@ html.ao-new #page-profile #profile-edit-link .btn { min-height: var(--ao-tap); b
 html.ao-new #page-profile .profile-photos { gap: 6px; }
 html.ao-new #page-profile .profile-photos a { border-radius: 10px; }
 
-/* ---- C-7 phones: ＋投稿 in the bottom bar as a round green button ---- */
+/* ---- C-7 phones: 投稿 in the bottom bar ----
+   owner 12-20: the raised green circle looked clumsy and its top was cut off on his iPhone; 「左右のメニューと同じくらいの
+   XYの範囲で」, then chose F: the same size and layout as the other tabs (mark over word) inside a thin green frame.
+   The word drops its leading ＋ (the mark is the ＋), in English too, without touching the shared HTML. */
 @media (max-width: 640px) {
-  html.ao-new.app-ui .appbar__post { background: none; color: var(--color-ink); font-weight: 700; }
-  html.ao-new.app-ui .appbar__post .ico { display: block; width: 40px; height: 40px; padding: 9px; margin-top: -14px; border-radius: 50%;
-    background: var(--color-primary); color: #fff; box-shadow: 0 0 0 4px var(--color-paper), 0 4px 12px rgba(30, 38, 34, 0.22); stroke-width: 2; }
+  html.ao-new.app-ui .appbar__post { background: none; color: var(--color-primary-dark); font-weight: 700; position: relative; }
+  html.ao-new.app-ui .appbar__post::before { content: ""; position: absolute; inset: 5px 4px; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--color-primary); pointer-events: none; }
+  html.ao-new.app-ui .appbar__post .ico { display: block; width: 20px; height: 20px; color: var(--color-primary); stroke-width: 2.5; }
+  html.ao-new.app-ui .appbar__post .appbar__post-label { display: inline-block; font-weight: 700; }
+  html.ao-new.app-ui .appbar__post .appbar__post-label::first-letter { font-size: 0; }
 }
 /* ==== アプリっぽい見た目 END ==== */
 /* ==== アプリっぽい見た目 round 2 (デザイン役 12-19) — append after 「アプリっぽい見た目 END」 ==== */
