@@ -51,6 +51,8 @@
     labelOff = localStorage.getItem('ao-preview-label') === '0';
   } catch (e) {}
   if (!labelOff) document.documentElement.classList.add('pv-label');
+  // アプリっぽい見た目 (admin only for now): a hint for the first paint; js/plants.js syncNewUi() sets the real state after the sign-in
+  try { if (localStorage.getItem('ao-new-ui') === '1') document.documentElement.classList.add('ao-new'); } catch (e) {}
 })();
 (function () {
   'use strict';

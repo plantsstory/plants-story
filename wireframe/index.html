@@ -1882,6 +1882,7 @@
   <dialog id="post-sheet" class="dialog-clean sheet-dialog" aria-labelledby="post-sheet-name">
     <p class="sheet-dialog__kind" id="post-sheet-kind"></p>
     <h3 class="dialog-title" id="post-sheet-name"></h3>
+    <div class="ps-old">
     <ul class="sheet-rows">
       <li><button type="button" data-post-act="photo"><span><span class="sheet-rows__t" id="post-sheet-photo-t">写真を追加</span><span class="sheet-rows__d" id="post-sheet-photo-d">図鑑にある株に、自分で撮った写真を</span></span> <span aria-hidden="true">→</span></button></li>
       <li id="post-sheet-new-li"><button type="button" data-post-act="new"><span><span class="sheet-rows__t" id="post-sheet-new-t">新しい種・品種を登録する</span><span class="sheet-rows__d">まだ図鑑にない原種・Clone・Hybrid</span></span> <span aria-hidden="true">→</span></button></li>
@@ -1891,6 +1892,31 @@
       <li><button type="button" data-post-act="record">この名前に記録を追加 <span aria-hidden="true">→</span></button></li>
       <li id="post-sheet-ind"><button type="button" data-post-act="individual">この原種のClone（ネームド個体）を登録 <span aria-hidden="true">→</span></button></li>
     </ul>
+    </div>
+    <!-- アプリっぽい見た目 (html.ao-new, admin only for now): one main choice, the rest folded -->
+    <div class="ps-new">
+      <div class="ps-choices">
+        <button type="button" class="ps-choice ps-choice--main" data-post-act="plant">
+          <span class="ps-choice__ico" aria-hidden="true"><svg class="ico"><use href="#i-mine"/></svg></span>
+          <span class="ps-choice__text"><span class="ps-choice__t">自分の株を記録する</span><span class="ps-choice__d" id="ps-plant-d">写真を選んで名前を選ぶだけ。あなたの株のページができます</span><span class="ps-choice__ex">例: 育てている ○○ の今の姿を残す</span></span>
+          <span class="ps-choice__go" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="ps-choice" data-post-act="new">
+          <span class="ps-choice__ico" aria-hidden="true"><svg class="ico"><use href="#i-book"/></svg></span>
+          <span class="ps-choice__text"><span class="ps-choice__t">図鑑にない名前を登録する</span><span class="ps-choice__d">まだ図鑑にない原種・Clone・Hybrid を、由来といっしょに</span><span class="ps-choice__ex">例: ○○ × ○○ の Hybrid</span></span>
+          <span class="ps-choice__go" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <details class="ps-other">
+        <summary>ほかの記録</summary>
+        <ul class="ps-rows">
+          <li><button type="button" data-post-act="photo"><span class="ps-rows__t">図鑑に写真だけ載せる</span><span class="ps-rows__d">株のページは作らずに、品種のページへ</span></button></li>
+          <li><button type="button" data-post-act="seedling"><span class="ps-rows__t">実生を記録する</span><span class="ps-rows__d">自分で種を播いた株の交配式と播種日</span></button></li>
+          <li><button type="button" data-post-act="record"><span class="ps-rows__t">この名前に由来の記録を追加</span><span class="ps-rows__d">誰が・いつ・どこで。出典といっしょに</span></button></li>
+          <li><button type="button" data-post-act="individual"><span class="ps-rows__t">原種Clone（ネームド個体）を登録</span><span class="ps-rows__d">例: ○○ の番号つき個体</span></button></li>
+        </ul>
+      </details>
+    </div>
     <div class="dialog-actions"><button type="button" class="btn btn--secondary btn--sm" data-post-act="close">閉じる</button></div>
   </dialog>
 

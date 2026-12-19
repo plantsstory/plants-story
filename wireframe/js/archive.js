@@ -4017,6 +4017,17 @@ function aoEntryHref(name) {
     // on a plant page without a photo button (another person's seedling) there is nothing to add a photo to
     dlg.querySelector('[data-post-act="photo"]').parentNode.classList.toggle('d-none', _sheetOnEntry && (!ph || ph.style.display === 'none'));
     dlg.querySelector('[data-post-act="seedling"]').parentNode.classList.toggle('d-none', _sheetOnEntry && (!sdl || sdl.classList.contains('d-none')));
+    // the new look's rows (.ps-new; html.ao-new, admin only for now): every copy of a row, not only the first
+    function rowsOf(a) { return Array.prototype.map.call(dlg.querySelectorAll('.ps-new [data-post-act="' + a + '"]'), function (b) { return b.closest('li') || b; }); }
+    function hide(a, yes) { rowsOf(a).forEach(function (n) { n.classList.toggle('d-none', !!yes); }); }
+    var noPhoto = _sheetOnEntry && (!ph || ph.style.display === 'none');
+    hide('record', !_sheetOnEntry || !rec || rec.style.display === 'none');
+    hide('photo', noPhoto);
+    hide('plant', noPhoto || !(window.aoPlantsOn && window.aoPlantsOn()));
+    hide('seedling', _sheetOnEntry && (!sdl || sdl.classList.contains('d-none')));
+    hide('individual', !_sheetOnEntry || !ind || ind.classList.contains('d-none'));
+    var pd = $('ps-plant-d'); if (pd) pd.textContent = _sheetOnEntry ? 'このページの名前で、写真からあなたの株のページを作ります' : '写真を選んで名前を選ぶだけ。あなたの株のページができます';
+    var po = dlg.querySelector('.ps-other'); if (po) po.open = false;
     dlg.showModal();
     var psName = $('post-sheet-name'); psName.setAttribute('tabindex', '-1'); psName.focus();
   }
@@ -4036,6 +4047,14 @@ function aoEntryHref(name) {
     band.hidden = false;
     setTimeout(function () { var si = document.querySelector('#page-explore .search-bar__input'); if (si) si.focus(); }, 350);
   };
+  // 「自分の株を記録する」: the photo flow with the plant page as the goal (photos → 名前 → 株のページ)
+  window.aoStartPlantRecord = function () {
+    window._aoPlantIntent = { at: Date.now() };
+    var onEntry = currentPage() === 'cultivar' && !!entryName(), b = $('detail-add-photo-btn');
+    if (onEntry && b && b.style.display !== 'none') { b.click(); return; }   // same tap → file chooser (iPhone)
+    if (window.aoOpenPhotoPick) { window.aoOpenPhotoPick(); return; }
+    window.aoStartPick('photo');
+  };
   function endPick() { var band = $('intent-band'); if (band) band.hidden = true; }
   document.addEventListener('click', function (e) { if (e.target && e.target.id === 'intent-band-stop') { window._postIntent = null; endPick(); } });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'cultivar' || e.detail === 'top' || e.detail === 'mypost' || e.detail === 'contribute' || !window._postIntent) endPick(); });
@@ -4048,6 +4067,9 @@ function aoEntryHref(name) {
     ps.close();
     // 閉じる only closes (it fell through to the new-name form, or the login sheet when logged out: 12-01)
     if (act === 'close') return;
+    // 「自分の株を記録する」 (new look): the photo flow, ending on the plant page
+    if (act === 'plant') { if (window.aoStartPlantRecord) window.aoStartPlantRecord(); return; }
+    window._aoPlantIntent = null;
     // each row hands over to the button that already does it (same login check, same form)
     if (typeof gtag === 'function') gtag('event', 'post_sheet_choice', { choice: act, on_entry: _sheetOnEntry ? 1 : 0 });
     var map = { photo: 'detail-add-photo-btn', record: 'detail-add-record-btn', individual: 'detail-add-individual', seedling: 'detail-add-seedling' };
