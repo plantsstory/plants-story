@@ -7,7 +7,7 @@
   function defaultAvatarUrl(userId) {
     var s = String(userId || ''), h = 0;
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    var base = (typeof _basePath === 'string') ? _basePath : '/';
+    var base = (typeof _rootPath === 'string') ? _rootPath : (typeof _basePath === 'string') ? _basePath : '/';
     return base + 'icons/default-avatar-' + (h % DEFAULT_AVATAR_COUNT + 1) + '.png';
   }
   psExport('defaultAvatarUrl', defaultAvatarUrl);
@@ -1472,6 +1472,11 @@ function updateCultivarDetail(cultivarName, rowEl) {
   updateMeta({
     title: (_metaRec && window.EntryMeta) ? window.EntryMeta.title(_metaRec) : displayName + 'の由来 · Aroid Origins',
     description: metaDesc,
+    // 12-19: the English page (/en/…), same formula as its static page (entry-meta.js titleEn / descriptionEn)
+    titleEn: (_metaRec && window.EntryMeta && window.EntryMeta.titleEn) ? window.EntryMeta.titleEn(_metaRec) : displayName + ' — origin · Aroid Origins',
+    descriptionEn: (_recState === 'ok' || detectedType === 'seedling')
+      ? (_metaRec && window.EntryMeta && window.EntryMeta.descriptionEn ? window.EntryMeta.descriptionEn(_metaRec) : displayName + ' — origin · Aroid Origins')
+      : displayName + ' — no record yet · sources wanted | Aroid Origins',
     path: window.entryPathOf ? window.entryPathOf(cultivarName) : genusKey + '/' + encodeURIComponent(displayName.replace(genusName + ' ', '')),
     image: ogImageUrl,
     noindex: detectedType === 'seedling' || (typeof window.recordStateOf === 'function' && cData && window.recordStateOf(cultivarName, cData, { type: detectedType }) !== 'ok')

@@ -382,10 +382,11 @@ var translations = {};
 // crawlers read the Japanese archive (the English version is frozen and has no URL of its own)
 var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent || '');
 // a browser with site storage turned off has no localStorage (11-18: this line stopped the whole file)
-var currentLang = (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
+// 12-19: app-core.js decides it (window._aoLang): an /en/ address is English, otherwise the saved choice, then as above
+var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219zc')
+var _translationsReady = fetch('i18n/translations.json?v=20261219zd')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -413,7 +414,8 @@ function getSpeciesBadgeText(name) {
 
 function applyLanguage(lang) {
   currentLang = lang;
-  try { localStorage.setItem('plants-story-lang', lang); } catch (e) {}
+  // 12-19: only the language button saves the choice (an English page found by search does not change what a
+  // Japanese address shows later)
   document.documentElement.lang = (lang === 'en') ? 'en' : 'ja';
 
   // Static text elements
@@ -513,7 +515,15 @@ var _mastLang = document.getElementById('masthead-lang');
 // people press did nothing (site check 2026-11-26)
 function _toggleLanguage(e) {
   if (e) e.preventDefault();
-  var go = function() { applyLanguage(currentLang === 'jp' ? 'en' : 'jp'); };
+  // 12-19: each language has its own address (/en/…), so the button opens the same page at the other address;
+  // every link on that page then carries the language. The choice is saved for addresses without /en/.
+  var want = currentLang === 'jp' ? 'en' : 'jp';
+  if (typeof window.aoPathIn === 'function') {
+    try { localStorage.setItem('plants-story-lang', want); } catch (e2) {}
+    location.assign(window.aoPathIn(want, location.pathname) + location.search + location.hash);
+    return;
+  }
+  var go = function() { applyLanguage(want); };
   // before the word list arrives, wait for it so the switch shows at once
   if (_translationsReady && !Object.keys(translations).length) _translationsReady.then(go); else go();
 }

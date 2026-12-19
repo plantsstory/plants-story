@@ -130,7 +130,7 @@
         supabase.auth.signInWithOAuth({
           provider: 'google',
           options: {
-            redirectTo: window.location.origin + _basePath,
+            redirectTo: window.location.origin + (typeof _rootPath === 'string' ? _rootPath : _basePath),
             queryParams: { prompt: 'select_account' }
           }
         });

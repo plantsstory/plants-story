@@ -25,7 +25,10 @@
   }
   // the reader's language as forms.js decides it
   var lang = null;
-  try { lang = localStorage.getItem('plants-story-lang'); } catch (e) {}
+  // 12-19: an /en/ address is English whatever was saved (app-core.js aoPathLang)
+  var root = location.hostname !== 'plantsstory.github.io' ? '/' : '/plants-story/';
+  if ((location.pathname + '/').indexOf(root + 'en/') === 0) lang = 'en';
+  if (!lang) try { lang = localStorage.getItem('plants-story-lang'); } catch (e) {}
   if (!lang) lang = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent || '') || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en';
   var day = Math.floor((Date.now() + 9 * 36e5) / 864e5);   // archive.js storyDay: turns at 0 時 in Japan
   var L = lang === 'en' ? 'en' : 'jp';

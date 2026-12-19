@@ -508,6 +508,43 @@ var _isCustomDomain = location.hostname !== 'plantsstory.github.io';
 var _siteBase = _isCustomDomain ? 'https://aroidorigins.com/' : 'https://plantsstory.github.io/plants-story/';
 var _defaultTitle = 'Aroid Origins';
 var _defaultDesc = '誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑。';
+var _defaultTitleEn = 'Aroid Origins — the origins of aroids, with sources';
+var _defaultDescEn = 'Who named it, when and where — an encyclopedia that records the origins of aroids, with sources.';
+// the English pages' titles and descriptions; scripts/lib/en-pages.js reads the same words (it loads this block)
+// AO_EN_META_START
+var AO_PAGE_TITLES_EN = {
+  top: 'Aroid Origins — the origins of aroids, with sources',
+  about: 'About this encyclopedia | Aroid Origins',
+  guide: 'How to use Aroid Origins | Aroid Origins',
+  glossary: 'Glossary of origins — sp. / aff. / cf., author, type locality, cross formula, clone | Aroid Origins',
+  terms: 'Terms of use | Aroid Origins',
+  privacy: 'Privacy policy | Aroid Origins',
+  contact: 'Contact | Aroid Origins',
+  pricing: 'Prices and services | Aroid Origins',
+  search: 'Search results | Aroid Origins',
+  contribute: 'Add a plant | Aroid Origins',
+  mypost: 'My plants | Aroid Origins',
+  wanted: 'Photos wanted — Anthurium without a photo | Aroid Origins',
+  explore: 'Explore — species, crosses, people and places | Aroid Origins',
+  people: 'People | Aroid Origins',
+  locality: 'Places of origin | Aroid Origins',
+  tools: 'Tools | Aroid Origins',
+  notfound: 'Page not found | Aroid Origins'
+};
+var AO_PAGE_DESCRIPTIONS_EN = {
+  top: 'Who named it, when and where — an encyclopedia that records the origins of aroids, with sources.',
+  about: 'About Aroid Origins — an encyclopedia that records who named each aroid, when and where, with sources: how records are kept, prices and who runs it.',
+  guide: 'How to look up a plant, read its origin, add a record or a photo, and what species, hybrid, clone and seedling mean here.',
+  glossary: 'A glossary for reading the origins of aroids: sp. / aff. / cf., author, type locality, cross formula, F1, clone, TC, and the parts of an Anthurium with photos.',
+  terms: 'The terms of use of Aroid Origins.',
+  privacy: 'The privacy policy of Aroid Origins.',
+  contact: 'Contact Aroid Origins: questions, bug reports and removal requests.',
+  pricing: 'Prices and services of Aroid Origins: reading and posting are free.'
+};
+function AO_GENUS_TITLE_EN(g) { return g + ' species and cultivars — author, year and country of origin | Aroid Origins'; }
+function AO_GENUS_DESC_EN(g) { return 'Every ' + g + ' in Aroid Origins. Who named it, when and where — the origins of species, hybrids and clones, recorded with sources.'; }
+function AO_GLOSSARY_TERM_TITLE_EN(term) { return term + ' — Glossary of origins | Aroid Origins'; }
+// AO_EN_META_END
 var _defaultOgImage = 'https://aroidorigins.com/images/og-default-2026-12.png';
 // Share card of a cultivar (scripts/lib/og-slug.js and the share function carry the same rule)
 window.ogSlug = function(genus, name) {
@@ -520,12 +557,17 @@ window.ogCardUrl = function(genus, name) { return 'https://aroidorigins.com/imag
 
 function updateMeta(opts) {
   opts = opts || {};
-  var title = opts.title || _defaultTitle;
-  var desc = opts.description || _defaultDesc;
+  // 12-19: the English page (/en/…) takes the English title and description where the caller has them
+  var _en = typeof _aoLang !== 'undefined' && _aoLang === 'en';
+  var title = (_en && opts.titleEn) || opts.title || (_en ? _defaultTitleEn : _defaultTitle);
+  var desc = (_en && opts.descriptionEn) || opts.description || (_en ? _defaultDescEn : _defaultDesc);
   var path = opts.path || '';
   // one canonical form: the trailing-slash URL the static stubs and the sitemap use
   if (path && path.indexOf('?') === -1 && !/\/$/.test(path)) path += '/';
-  var url = _siteBase + (path ? path : '');
+  var jaUrl = _siteBase + (path ? path : '');
+  var enUrl = _siteBase + 'en/' + (path ? path : '');
+  // the page's own address: the English one on an English page
+  var url = _en ? enUrl : jaUrl;
   var image = opts.image || _defaultOgImage;
   document.title = title;
   var metaDesc = document.querySelector('meta[name="description"]');
@@ -544,11 +586,14 @@ function updateMeta(opts) {
   if (twImage) twImage.setAttribute('content', image);
   var canonical = document.getElementById('canonical-link');
   if (canonical) canonical.setAttribute('href', url);
-  // Update hreflang tags
-  ['ja'].forEach(function(lang) {
-    var el = document.getElementById('hreflang-' + lang);
-    if (el) el.setAttribute('href', url);
+  // Update hreflang tags. hreflang-en and hreflang-x-default are in the page only where the deploy made an English
+  // page for it (scripts/generate-static-pages.js), so a language without a page is never announced.
+  [['ja', jaUrl], ['en', enUrl], ['x-default', jaUrl]].forEach(function(p) {
+    var el = document.getElementById('hreflang-' + p[0]);
+    if (el) el.setAttribute('href', p[1]);
   });
+  var ogLocale = document.querySelector('meta[property="og:locale"]');
+  if (ogLocale) ogLocale.setAttribute('content', _en ? 'en_US' : 'ja_JP');
   // noindex for low-value pages (search, profile, mypost, seedlings)
   var robots = document.querySelector('meta[name="robots"]');
   if (!robots) {
@@ -556,7 +601,9 @@ function updateMeta(opts) {
     robots.setAttribute('name', 'robots');
     document.head.appendChild(robots);
   }
-  robots.setAttribute('content', opts.noindex ? 'noindex, follow' : 'index, follow');
+  // an English copy the deploy made without English words of its own stays out of search (en-pages.js mirrorRest)
+  var _enNoindex = _en && document.querySelector('meta[name="ao-en-noindex"]');
+  robots.setAttribute('content', opts.noindex || _enNoindex ? 'noindex, follow' : 'index, follow');
 }
 
 function updateCultivarJsonLd(name, genus, type, description, extraData) {
@@ -568,7 +615,7 @@ function updateCultivarJsonLd(name, genus, type, description, extraData) {
     document.head.appendChild(el);
   }
   extraData = extraData || {};
-  var cultivarUrl = _siteBase + entryPathOf(name) + '/';
+  var cultivarUrl = _pageSiteBase + entryPathOf(name) + '/';
   var data = {
     '@context': 'https://schema.org',
     '@type': 'Thing',
@@ -579,7 +626,7 @@ function updateCultivarJsonLd(name, genus, type, description, extraData) {
     'isPartOf': {
       '@type': 'CollectionPage',
       'name': genus + ' - 品種一覧',
-      'url': _siteBase + genus.toLowerCase()
+      'url': _pageSiteBase + genus.toLowerCase()
     }
   };
   if (extraData.alternateName && extraData.alternateName.length) data['alternateName'] = extraData.alternateName;
@@ -597,9 +644,9 @@ function updateCultivarJsonLd(name, genus, type, description, extraData) {
   el.textContent = JSON.stringify(data);
   // Breadcrumb: Home > Genus > Cultivar
   updateBreadcrumbJsonLd([
-    { name: 'Home', url: _siteBase },
-    { name: genus, url: _siteBase + genus.toLowerCase() + '/' },
-    { name: name, url: _siteBase + entryPathOf(name) + '/' }
+    { name: 'Home', url: _pageSiteBase },
+    { name: genus, url: _pageSiteBase + genus.toLowerCase() + '/' },
+    { name: name, url: _pageSiteBase + entryPathOf(name) + '/' }
   ]);
 }
 
@@ -650,15 +697,15 @@ function updateGenusJsonLd(genusName, cultivarNames) {
         '@type': 'ListItem',
         'position': i + 1,
         'name': name,
-        'url': _siteBase + entryPathOf(name) + '/'
+        'url': _pageSiteBase + entryPathOf(name) + '/'
       };
     })
   };
   el.textContent = JSON.stringify(data);
   // Breadcrumb: Home > Genus
   updateBreadcrumbJsonLd([
-    { name: 'Home', url: _siteBase },
-    { name: genusName, url: _siteBase + genusName.toLowerCase() }
+    { name: 'Home', url: _pageSiteBase },
+    { name: genusName, url: _pageSiteBase + genusName.toLowerCase() }
   ]);
 }
 
@@ -751,13 +798,83 @@ var noStubPages = ['search', 'contribute', 'mypost'];   // no static stub, so no
 var simplePages = ['search', 'contribute', 'about', 'terms', 'privacy', 'contact', 'tokushoho', 'mypost', 'guide', 'glossary', 'pricing', 'wanted', 'ig', 'reading', 'nurseries', 'explore'];
 // Known genus names for URL mapping
 var knownGenera = []; // Populated dynamically from genera table
-// Base path: '/' on custom domain, '/plants-story/' on GitHub Pages
-var _basePath = _isCustomDomain ? '/' : '/plants-story/';
+// The site's root: '/' on custom domain, '/plants-story/' on GitHub Pages. Files (images/, data/, icons/,
+// admin.html) are always under the root.
+var _rootPath = _isCustomDomain ? '/' : '/plants-story/';
+// 12-19 (daily proposal 2): the English pages have addresses of their own, /en/ + the Japanese address
+// (/en/anthurium/crystallinum/), so search engines can find them. The address decides the language; a page
+// opened without /en/ uses the saved choice (only the language button saves it), and a crawler reads Japanese.
+// An English reader on a Japanese address is moved to the /en/ address (same page, no reload), so the address
+// always says which language is on screen. A return from Google's login lands on the root: the page it came
+// from (login_return_path) decides then.
+var _aoIsCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent || '');
+function aoPathLang(p) { p = String(p || ''); return (p + '/').indexOf(_rootPath + 'en/') === 0 ? 'en' : 'jp'; }
+// the same page in the other language (path only; search and hash are added by the caller)
+function aoPathIn(lang, p) {
+  p = String(p || _rootPath);
+  var rest = aoPathLang(p) === 'en' ? p.slice((_rootPath + 'en').length) : p.slice(_rootPath.length - 1);
+  if (rest.charAt(0) !== '/') rest = '/' + rest;
+  return lang === 'en' ? _rootPath + 'en' + rest : _rootPath + rest.slice(1);
+}
+window.aoPathLang = aoPathLang; window.aoPathIn = aoPathIn;
+var _aoLang = (function () {
+  var p = location.pathname;
+  if (window._aoAuthReturn) {
+    var rp = null;
+    try { rp = localStorage.getItem('login_return_path') || sessionStorage.getItem('login_return_path'); } catch (e) {}
+    if (rp) return aoPathLang(rp);
+  }
+  if (aoPathLang(p) === 'en') return 'en';
+  var saved = null;
+  try { saved = localStorage.getItem('plants-story-lang'); } catch (e) {}
+  if (saved === 'en' || saved === 'jp') return saved;
+  return (_aoIsCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0) ? 'jp' : 'en';
+})();
+window._aoLang = _aoLang;
+if (_aoLang === 'en' && !window._aoAuthReturn && aoPathLang(location.pathname) !== 'en' && !/\/admin\.html$/.test(location.pathname)) {
+  try { history.replaceState(history.state, '', aoPathIn('en', location.pathname) + location.search + location.hash); } catch (e) {}
+}
+// Base path of the pages (links, the address bar): the root, or root + 'en/' for the English pages
+var _basePath = _aoLang === 'en' ? _rootPath + 'en/' : _rootPath;
+// the full address of the pages in the structured data (JSON-LD): the English pages' own on an English page
+var _pageSiteBase = _aoLang === 'en' ? _siteBase + 'en/' : _siteBase;
+// On the English pages, the links written into the page as /about/, /people/ … (the template, the band, lists
+// drawn as text) point at the English address too, so a link opened in a new tab or copied stays in English.
+// Files and the admin page keep their root address.
+var AO_FILE_PATH = /^(?:images|icons|data|js|css|fonts|i18n|admin\.html|manifest\.json|sw\.js|offline\.html|favicon|robots\.txt|sitemap\.xml|googlef|login-check\.html|en(?:\/|$))/;
+function aoEnHref(href) {
+  if (!href || href.indexOf(_rootPath) !== 0 || href.charAt(_rootPath.length) === '/') return href;
+  var rest = href.slice(_rootPath.length);
+  // a file written under /en/ by mistake (_basePath + 'admin.html') goes back to the root
+  if (/^en\//.test(rest) && AO_FILE_PATH.test(rest.slice(3)) && !/^en\//.test(rest.slice(3))) return _rootPath + rest.slice(3);
+  return AO_FILE_PATH.test(rest) ? href : _rootPath + 'en/' + rest;
+}
+function aoEnLinks(root) {
+  if (_aoLang !== 'en' || !root) return;
+  var list = root.tagName === 'A' ? [root] : (root.querySelectorAll ? root.querySelectorAll('a[href^="/"]') : []);
+  for (var i = 0; i < list.length; i++) {
+    var h = list[i].getAttribute('href'), e = aoEnHref(h);
+    if (e !== h) list[i].setAttribute('href', e);
+  }
+}
+window.aoEnHref = aoEnHref;
+if (_aoLang === 'en') {
+  aoEnLinks(document);
+  try {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === 'attributes') { aoEnLinks(m.target); continue; }
+        for (var j = 0; j < m.addedNodes.length; j++) if (m.addedNodes[j].nodeType === 1) aoEnLinks(m.addedNodes[j]);
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
+  } catch (e) {}
+}
 
 // Fix admin link href so it resolves correctly from any SPA route
 (function() {
   var adminLink = document.getElementById('admin-footer-link');
-  if (adminLink) adminLink.href = _basePath + 'admin.html';
+  if (adminLink) adminLink.href = _rootPath + 'admin.html';
 })();
 
 // An entry's address (site check 11-26, item 8): genus/plain-words, e.g. anthurium/ace-of-spades (EntryMeta.path).
@@ -1015,12 +1132,16 @@ function navigateTo(page, options, pushHistory) {
       glossary: 'sp. / aff. / cf.、記載者、タイプ産地、交配式、F1、クローン、TC など由来を読むための用語集。葉脈・葉柄・仏炎苞などアンスリウムの部位の名前も写真で解説',
       pricing: 'Aroid Origins の料金とサービス内容。閲覧も投稿も実生ノートもすべて無料で、有料の会員はありません。事業者向けの取扱店の掲載について'
     };
+    // 12-19: the English pages' titles (/en/…); the static English pages carry the same words
+    var pageTitlesEn = AO_PAGE_TITLES_EN, pageDescriptionsEn = AO_PAGE_DESCRIPTIONS_EN;
     if (page === 'genus' && options.genus) {
       var gName = options.genus.charAt(0).toUpperCase() + options.genus.slice(1);
       var genusOgImage = _defaultOgImage;
       updateMeta({
         title: (gName === 'Anthurium' ? 'アンスリウム' : gName) + 'の原種・品種一覧 — 記載者・発表年・原産国 | Aroid Origins',
         description: gName + ' の収録一覧。誰が、いつ、どこで名付けたか — 由来を出典つきで記録する図鑑。',
+        titleEn: AO_GENUS_TITLE_EN(gName),
+        descriptionEn: AO_GENUS_DESC_EN(gName),
         path: options.genus,
         image: genusOgImage
       });
@@ -1033,6 +1154,7 @@ function navigateTo(page, options, pushHistory) {
         updateGenusJsonLd(gName, names);
       }
     } else {
+      var _en0 = typeof _aoLang !== 'undefined' && _aoLang === 'en';
       if (page === 'glossary' && options.term) {
         var _dt = document.getElementById(options.term);
         if (_dt) {
@@ -1040,23 +1162,31 @@ function navigateTo(page, options, pushHistory) {
           // a plant part (12-04): 「葉柄（petiole）」, not the run of English, katakana and reading
           var _ja = _dt.querySelector('.parts-ja'), _en = _dt.querySelector('.parts-en');
           var _term = _ja && _en ? (_ja.firstChild ? _ja.firstChild.textContent : _ja.textContent).trim() + '（' + _en.textContent.trim() + '）' : _dt.textContent.trim();
-          updateMeta({ title: _term + 'とは — 由来の用語集 | Aroid Origins', description: _dd ? _dd.textContent.trim().slice(0, 120) : '', path: 'glossary/' + options.term + '/' });
+          // in English the term is the heading as shown (ui-en.js has swapped it) and the words under it
+          // (before the English words are in, the glossary's own English title)
+          var _JA = /[぀-ヿ㐀-鿿]/;
+          var _termEn = _en0 ? _dt.textContent.replace(/\s+/g, ' ').trim() : '';
+          var _ddEn = _en0 && _dd ? _dd.textContent.replace(/\s+/g, ' ').trim() : '';
+          updateMeta({ title: _term + 'とは — 由来の用語集 | Aroid Origins', description: _dd ? _dd.textContent.trim().slice(0, 120) : '', path: 'glossary/' + options.term + '/',
+            titleEn: _termEn && !_JA.test(_termEn) ? AO_GLOSSARY_TERM_TITLE_EN(_termEn) : AO_PAGE_TITLES_EN.glossary,
+            descriptionEn: _ddEn && !_JA.test(_ddEn) ? _ddEn.slice(0, 155) : AO_PAGE_DESCRIPTIONS_EN.glossary });
           setTimeout(function() { _dt.scrollIntoView({ block: 'start' }); _dt.classList.add('is-target'); }, 200);
           return;
         }
       }
       var noindexPages = { search: true, contribute: true, mypost: true, favorites: true, profile: true, 'profile-edit': true, notfound: true, ig: true, explore: false, nurseries: !document.documentElement.classList.contains('pv-nurseries-open'), reading: !document.documentElement.classList.contains('pv-reading-open') };
-      updateMeta({ title: pageTitles[page] || _defaultTitle, description: pageDescriptions[page] || _defaultDesc, path: page === 'top' ? '' : page, noindex: !!noindexPages[page] });
+      updateMeta({ title: pageTitles[page] || _defaultTitle, description: pageDescriptions[page] || _defaultDesc, path: page === 'top' ? '' : page, noindex: !!noindexPages[page],
+        titleEn: pageTitlesEn[page] || '', descriptionEn: pageDescriptionsEn[page] || '' });
       // Remove genus JSON-LD on non-genus pages
       var gjld = document.getElementById('genus-jsonld');
       if (gjld) gjld.remove();
       // Top page breadcrumb
       if (page === 'top') {
-        updateBreadcrumbJsonLd([{ name: 'Home', url: _siteBase }]);
+        updateBreadcrumbJsonLd([{ name: 'Home', url: _pageSiteBase }]);
       } else {
         updateBreadcrumbJsonLd([
-          { name: 'Home', url: _siteBase },
-          { name: pageTitles[page] ? pageTitles[page].split(' - ')[0] : page, url: _siteBase + page + '/' }
+          { name: 'Home', url: _pageSiteBase },
+          { name: pageTitles[page] ? pageTitles[page].split(' - ')[0] : page, url: _pageSiteBase + page + '/' }
         ]);
       }
     }
@@ -1926,7 +2056,7 @@ if (false) {
     grid.classList.toggle('grid--single', window._generaData.length === 1);
     var html = '';
     window._generaData.forEach(function(g) {
-      var imgSrc = g.card_image_path ? _basePath + 'images/' + g.card_image_path : '';
+      var imgSrc = g.card_image_path ? _rootPath + 'images/' + g.card_image_path : '';
       html += '<a class="card genus-card card--clickable" href="' + escHtml(_basePath + g.slug) + '/" data-nav="genus" data-genus="' + escHtml(g.slug) + '">';
       html += '<div class="genus-card__img">';
       if (imgSrc) html += '<img src="' + escHtml(imgSrc) + '" alt="' + escHtml(g.name) + '" class="genus-card__photo">';
@@ -2262,7 +2392,7 @@ if (false) {
       supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin + _basePath,
+          redirectTo: window.location.origin + _rootPath,
           queryParams: { prompt: 'select_account' }
         }
       });
@@ -2445,7 +2575,7 @@ if (false) {
     supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin + _basePath,
+        redirectTo: window.location.origin + _rootPath,
         queryParams: { prompt: 'select_account' }
       }
     });

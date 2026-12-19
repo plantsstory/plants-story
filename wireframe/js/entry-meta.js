@@ -142,6 +142,51 @@
     return g.toLowerCase() + '/' + encodeURIComponent(n.slice(g.length + 1));
   }
 
+  /* 12-19 (daily proposal 2): the English page of an entry (/en/…) has a title and description of its own, in the
+     form English searches take: 「Anthurium crystallinum — name and origin, Linden & André 1873 · Aroid Origins」.
+     englishText(rec) is the top record's words in English, or '' while it has none (no English page is made then). */
+  var JA = /[぀-ヿ㐀-鿿ｦ-ﾟ]/;
+  var EN_DESC_LEN = 155;
+  function recordTextApi() {
+    if (typeof module === 'object' && module.exports) { try { return require('./record-text'); } catch (e) { return null; } }
+    return (typeof self !== 'undefined' && self.RecordText) || null;
+  }
+  function englishText(rec) {
+    var o = records(rec)[0], RT = recordTextApi();
+    if (!o || !RT) return '';
+    var r = RT.recordText(o, 'en');
+    var text = r && r.state === 'ok' ? clean(r.text) : '';
+    return text && !JA.test(text) ? text : '';
+  }
+  function whoAndYearEn(rec) {
+    var o = records(rec)[0] || {}, s = o.structured || {};
+    var type = (rec && rec.type) || s.origin_type || 'species';
+    var namer = clean(s.namer);
+    var who = type === 'species' ? clean(s.author_name) : (breederOf(rec) || (namer ? 'named by ' + namer : ''));
+    if (JA.test(who)) who = '';
+    var year = yearOf(s.publication_year) || yearOf(o.discovery_year) || yearOf(s.naming_year);
+    return [who, year].filter(Boolean).join(' ');
+  }
+  function titleEn(rec) {
+    var tail = whoAndYearEn(rec), name = displayName(rec);
+    var o = records(rec)[0] || {}, s = o.structured || {};
+    var type = (rec && rec.type) || s.origin_type || 'species';
+    var what = type === 'species' ? 'name and origin' : (type === 'seedling' || !breederOf(rec)) ? 'origin' : 'origin and breeder';
+    return name + ' — ' + what + (tail ? ', ' + tail : '') + ' · Aroid Origins';
+  }
+  function descriptionEn(rec) {
+    var name = displayName(rec);
+    var text = englishText(rec);
+    if (text.length > EN_DESC_LEN) text = cutText(text, EN_DESC_LEN);
+    if (!text) {
+      var k = kind(rec, true);
+      text = 'The origin of ' + name + (k ? ' (' + k + ')' : '') + ': who named it, when and where, recorded with sources.';
+    }
+    var aliases = ((rec && rec.aliases) || []).map(clean).filter(function (a, i, arr) { return a && a !== name && !JA.test(a) && arr.indexOf(a) === i; }).slice(0, 3);
+    return text + (aliases.length ? ' Also known as: ' + aliases.join(', ') : '');
+  }
+
   return { title: title, description: description, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
-    slug: slug, segment: segment, path: path, legacyPath: legacyPath };
+    slug: slug, segment: segment, path: path, legacyPath: legacyPath,
+    titleEn: titleEn, descriptionEn: descriptionEn, englishText: englishText };
 });

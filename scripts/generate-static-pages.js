@@ -23,6 +23,8 @@ const EntryDates = require('./lib/entry-dates');
 const photoManifest = Photos.loadManifest();   // written by scripts/build-photos.js earlier in the deploy
 const AUTHORITY = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'people-authority.json'), 'utf8')); } catch (e) { return {}; } })();
 const { ogSlug } = require('./lib/og-slug');
+// 12-19 (daily proposal 2): English pages at /en/ (scripts/lib/en-pages.js)
+const En = require('./lib/en-pages');
 
 const SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwZ2JlaHNyZ2xzaXdpamdsaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzQwNzAsImV4cCI6MjA4ODkxMDA3MH0.Up-z0b60_81GoLBpzoXZI01mPBSbvUS7t5MbrEWXkXA';
@@ -144,6 +146,74 @@ function staticEntryHtml(c, ctx) {
   if (ctx.prev || ctx.next) lines.push([ctx.prev ? '← ' + lk(ctx.prev, true) : '', ctx.next ? lk(ctx.next, true) + ' →' : ''].filter(Boolean).join(' · '));
   if (ctx.genusList) lines.push(lk(ctx.genusList) + ' →');
   if (lines.length) h += '<nav class="static-entry__links" aria-label="関連">' + lines.map(x => '<p>' + x + '</p>').join('') + '</nav>';
+  return h + '</article>';
+}
+
+// the first screen of an entry's English page (/en/…): the same layout as staticEntryHtml, in English, with the top
+// record's English words (EntryMeta.englishText). Links go to the English page where there is one.
+function staticEntryHtmlEn(c, ctx) {
+  const os = (c.origins || []).filter(o => o && !o._type).sort((a, b) => (parseInt(b.trust, 10) || 0) - (parseInt(a.trust, 10) || 0));
+  const o = os[0] || {}, s = o.structured || {};
+  const type = c.type || s.origin_type || 'species';
+  const genus = c.genus || 'Anthurium';
+  const q = String(c.species_qualifier || '').toLowerCase().replace(/\./g, '');
+  const undescribed = type === 'species' && (q === 'sp' || q === 'aff' || q === 'cf' || (s.species_status && s.species_status !== 'described'));
+  const individual = (c.tags || []).indexOf('individual') !== -1;
+  const kind = individual ? EntryMeta.kind({ type: 'clone', tags: ['individual'] }, true) : undescribed ? 'Undescribed' : type === 'species' ? 'Species' : (EntryMeta.kind(c, true) || '');
+  const name = EntryMeta.name(c);
+  const yearOf = v => (String(v || '').match(/\b(1[6-9]\d{2}|20\d{2})\b/) || [''])[0];
+  const absent = s.absent || {};
+  const none = '<span class="absent absent--none">Not recorded</span>';
+  const ok = v => v && !En.JA.test(String(v));
+  const cell = (k, v) => v ? '<div class="specimen__cell"><span class="specimen__k">' + escAttr(k) + '</span><span class="specimen__v">' + v + '</span></div>' : '';
+  let cells = '';
+  if (type === 'species' && !undescribed && !individual) {
+    cells += cell('Author', ok(s.author_name) ? escAttr(s.author_name) : none);
+    const y = yearOf(s.publication_year || o.discovery_year);
+    cells += cell('Published', y ? '<span class="year">' + y + '</span>' : none);
+    const tl = s.type_locality, kh = s.known_habitats || o.native_region;
+    if (tl && kh && tl === kh && ok(tl)) cells += cell('Type locality and range', escAttr(tl));
+    else {
+      cells += cell('Type locality', ok(tl) ? escAttr(tl) : (absent.type_locality === 'sine_loc' ? '<span class="absent">Not given in the protologue (sine loc.)</span>' : none));
+      cells += cell('Distribution', ok(kh) ? escAttr(kh) : none);
+    }
+  } else if (undescribed) {
+    cells += cell('Status', 'Undescribed species');
+    const r = s.origin_region || s.known_habitats || '';
+    if (ok(r)) cells += cell('Reported from', escAttr(r));
+    if (ok(s.closest_species)) cells += cell('Said to be close to', escAttr(s.closest_species));
+  } else {
+    const who = s.breeder || s.namer || o.discoverer_or_breeder || '';
+    const namedOnly = type === 'clone' && !s.breeder && !o.discoverer_or_breeder && s.namer;
+    if (ok(who)) cells += cell(namedOnly ? 'Named by' : 'Breeder', escAttr(who));
+    const y = type === 'seedling' ? '' : yearOf(s.naming_year || o.discovery_year);
+    if (y) cells += cell('Named', y);
+    if ((c.parent_a_text || c.parent_b_text) && ok(c.parent_a_text || '') && ok(c.parent_b_text || '')) cells += cell('Cross', sciHtml((c.parent_a_text || 'unknown') + ' × ' + (c.parent_b_text || 'unknown')));
+  }
+  if (type !== 'seedling') cells += '<div class="specimen__cell specimen__cell--wide specimen__cell--verify"><span class="specimen__k">Checked</span><span class="specimen__v">' + (c.verified_at ? '<span class="verified-mark">✓</span> Verified <span class="num">' + new Date(c.verified_at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).replace(/-/g, '.') + '</span>' : 'Not yet verified') + '</span></div>';
+  const aliases = (c.aliases || []).filter(a => /[A-Za-z]/.test(a) && !En.JA.test(a)).slice(0, 3);
+  const rest = name.startsWith(genus + ' ') ? name.slice(genus.length + 1) : name;
+  let text = String(EntryMeta.englishText(c) || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  if (text.length > 260) text = text.slice(0, 259) + '…';
+  let h = '<article id="static-entry" class="container static-entry">';
+  h += '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="' + SITE + '/en/">Home</a><span class="breadcrumb__sep">/</span><a href="' + SITE + '/en/' + genus.toLowerCase() + '/">' + escAttr(genus) + '</a><span class="breadcrumb__sep">/</span><span>' + escAttr(rest) + '</span></nav>';
+  h += '<p class="detail-standard">' + escAttr(kind) + '</p>';
+  h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
+  if (aliases.length) h += '<p class="detail-aliases">Also known as: ' + escAttr(aliases.join(' / ')) + '</p>';
+  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
+  if (cells) h += '<div class="specimen">' + cells + '</div>';
+  h += '<div class="static-entry__actions" aria-hidden="true"></div>';
+  if (text) h += '<h2 class="section-title">The record of its origin</h2><div class="record__body"><p>' + escAttr(text) + '</p></div>';
+  const lk = (x, sci) => '<a href="' + escAttr(x.url) + '">' + (sci ? sciHtml(x.name) : escAttr(x.name)) + '</a>';
+  const lines = [];
+  if (ctx.parents && ctx.parents.length) lines.push('Parents: ' + ctx.parents.map(x => lk(x, true)).join(' × '));
+  if (ctx.selectedFrom) lines.push('Selected from: ' + lk(ctx.selectedFrom, true));
+  if (ctx.children && ctx.children.length) lines.push('Crosses with this ' + (type === 'species' ? 'species' : 'plant') + ' as a parent: ' + ctx.children.map(x => lk(x, true)).join(', '));
+  if (ctx.selections && ctx.selections.length) lines.push('Selected plants: ' + ctx.selections.map(x => lk(x, true)).join(', '));
+  if (ctx.prev || ctx.next) lines.push([ctx.prev ? '← ' + lk(ctx.prev, true) : '', ctx.next ? lk(ctx.next, true) + ' →' : ''].filter(Boolean).join(' · '));
+  lines.push('<a href="' + SITE + '/en/' + genus.toLowerCase() + '/">All ' + escAttr(genus) + '</a> →');
+  if (ctx.jaUrl) lines.push('<a href="' + escAttr(ctx.jaUrl) + '" hreflang="ja" lang="ja">日本語</a>');
+  h += '<nav class="static-entry__links" aria-label="Related">' + lines.map(x => '<p>' + x + '</p>').join('') + '</nav>';
   return h + '</article>';
 }
 
@@ -269,10 +339,25 @@ function withBand(html) {
 
 async function main() {
   let template = fs.readFileSync(path.join(WIREFRAME, 'index.html'), 'utf8');
+  // the English pair is named per page (12-19); a template left by an earlier run carries none
+  template = template.replace(/\s*<link rel="alternate" hreflang="(?:en|x-default)"[^>]*>/g, '');
   let generaBoot = await fetchJSON('/rest/v1/genera?select=*&is_visible=eq.true&order=display_order');
   if (!Array.isArray(generaBoot)) generaBoot = await fetchJSON('/rest/v1/genera?select=*&order=display_order');
   if (Array.isArray(generaBoot) && generaBoot.length) template = withGeneraBoot(template, generaBoot);
-  fs.writeFileSync(path.join(WIREFRAME, 'index.html'), withBand(withStoryPlan(template)));
+  // 12-19: the English pages (/en/…) are made from the same pages; the folder is made fresh every deploy
+  const EN_META = En.appMeta(), EN_WORDS = En.loadWords();
+  fs.rmSync(path.join(WIREFRAME, 'en'), { recursive: true, force: true });
+  const enUrls = [];   // [Japanese address, English address] for the sitemap
+  // writes the English copy of a Japanese page and returns the Japanese page with the pair named in it
+  const withEnglish = (jpHtml, rel, meta) => {
+    const ja = SITE + '/' + rel;
+    const html = En.toEnglish(jpHtml, Object.assign({ url: ja }, meta), EN_WORDS);
+    En.writePage(rel, html);
+    if (!meta.noindex) enUrls.push([ja, En.enUrl(ja)]);
+    return En.withAlternates(jpHtml, ja, En.enUrl(ja));
+  };
+  const topHtml = withBand(withStoryPlan(template));
+  fs.writeFileSync(path.join(WIREFRAME, 'index.html'), withEnglish(topHtml, '', { title: EN_META.titles.top, description: EN_META.descriptions.top }));
 
   let genera = await fetchJSON('/rest/v1/genera?select=slug,name&is_visible=eq.true&order=display_order');
   if (!Array.isArray(genera)) {
@@ -310,6 +395,13 @@ async function main() {
   }
 
   let written = 0, skipped = 0;
+
+  // 12-19: the entries that get an English page: recorded, public, not a numbered plant, with English words in the
+  // top record (an entry without them would be a Japanese page under an English address)
+  const EN_STATIC = ['about', 'guide', 'glossary'];
+  const enEntry = new Set(publicCultivars.filter(c => RecordGate.state(c) === 'ok' && !(c.tags || []).includes('individual') && EntryMeta.englishText(c)).map(c => c.cultivar_name));
+  const enHref = (name, genus) => enEntry.has(name) ? En.enUrl(entryHref(name, genus)) : entryHref(name, genus);
+
 
   // ---- Static SPA routes (previously HTTP 404 despite being in the sitemap) ----
   const staticRoutes = [
@@ -358,7 +450,13 @@ async function main() {
     });
     const dir = path.join(WIREFRAME, r.dir);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), r.dir === 'ig' ? igStatic(html) : html, 'utf8');
+    let out = r.dir === 'ig' ? igStatic(html) : html;
+    // English copies: only the pages whose English is complete (about, guide, the glossary)
+    if (EN_STATIC.includes(r.dir)) {
+      out = withEnglish(out, r.dir + '/', { title: EN_META.titles[r.dir], description: EN_META.descriptions[r.dir],
+        jsonLd: r.dir === 'glossary' ? [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', 'name': 'Glossary of origins', 'url': SITE + '/en/glossary/', 'inLanguage': 'en' }] : undefined });
+    }
+    fs.writeFileSync(path.join(dir, 'index.html'), out, 'utf8');
     written++;
   }
 
@@ -398,9 +496,20 @@ async function main() {
       }]
     });
     // Inject the crawlable cultivar link list right after <main> opens
-    const htmlWithLinks = genusLinks
+    let htmlWithLinks = genusLinks
       ? html.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="' + escAttr(g.name) + ' cultivars"><ul>' + genusLinks + '</ul></nav>')
       : html;
+    // the English list links to the entries that have an English page
+    const enLinks = (entryOrder[g.name] || []).filter(c => enEntry.has(c.cultivar_name))
+      .map(c => '<li><a href="' + escAttr(enHref(c.cultivar_name, g.name)) + '">' + escAttr(c.cultivar_name) + '</a></li>').join('');
+    const enGenusUrl = SITE + '/en/' + slug + '/';
+    htmlWithLinks = withEnglish(htmlWithLinks, slug + '/', {
+      title: EN_META.genusTitle(g.name), description: EN_META.genusDesc(g.name),
+      jsonLd: [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        { '@type': 'ListItem', 'position': 1, 'name': 'Aroid Origins', 'item': SITE + '/en/' },
+        { '@type': 'ListItem', 'position': 2, 'name': g.name, 'item': enGenusUrl }] }],
+      seoLinks: enLinks ? '<nav id="static-seo-links" aria-label="' + escAttr(g.name) + ' cultivars"><ul>' + enLinks + '</ul></nav>' : ''
+    });
     const dir = path.join(WIREFRAME, slug);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), htmlWithLinks, 'utf8');
@@ -502,7 +611,7 @@ async function main() {
       if (cc) ctx.place = { name: geo.countryJa(cc) + 'の原種', url: SITE + '/locality/' + encodeURIComponent(geo.countrySlug(cc)) + '/' };
     }
     {
-      const ref = x => ({ name: EntryMeta.name(x), url: relUrl(x) });
+      const ref = x => ({ name: EntryMeta.name(x), url: relUrl(x), key: x.cultivar_name });
       ctx.parents = [parentOf(c.parent_a_id, c.parent_a_text), parentOf(c.parent_b_id, c.parent_b_text)].filter(p => p && p.id !== c.id).map(ref);
       ctx.children = (childrenOf.get(c.id) || []).slice(0, 8).map(ref);
       const sf = c.selected_from_id && linkable.get(c.selected_from_id);
@@ -514,13 +623,36 @@ async function main() {
     const order = entryOrder[c.genus || 'Anthurium'] || [];
     const at = order.indexOf(c);
     const entryUrl = x => entryHref(x.cultivar_name, x.genus || 'Anthurium');
-    if (at > 0) ctx.prev = { name: EntryMeta.name(order[at - 1]), url: entryUrl(order[at - 1]) };
-    if (at >= 0 && at < order.length - 1) ctx.next = { name: EntryMeta.name(order[at + 1]), url: entryUrl(order[at + 1]) };
+    if (at > 0) ctx.prev = { name: EntryMeta.name(order[at - 1]), url: entryUrl(order[at - 1]), key: order[at - 1].cultivar_name };
+    if (at >= 0 && at < order.length - 1) ctx.next = { name: EntryMeta.name(order[at + 1]), url: entryUrl(order[at + 1]), key: order[at + 1].cultivar_name };
     // the entry's photo is asked for first; the front page's plate (hidden here) is not fetched at all (T156)
     const htmlFast = photo
       ? html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n  <link rel="preload" as="image" href="' + escAttr(photo) + '" imagesrcset="' + escAttr(photoSet) + '" imagesizes="' + PHOTO_SIZES + '" fetchpriority="high">').replace('<img src="images/anthurium.png"', '<img loading="lazy" src="images/anthurium.png"')
       : html.replace('<img src="images/anthurium.png"', '<img loading="lazy" src="images/anthurium.png"');
-    const htmlWithEntry = RecordGate.state(c) === 'ok' ? htmlFast.replace(/(<main[^>]*>)/, '$1\n' + staticEntryHtml(c, ctx)).replace(/<body([^>]*)>/, (m, at) => /class="/.test(at) ? m.replace('class="', 'class="stub-entry-page ') : '<body' + at + ' class="stub-entry-page">') : htmlFast;
+    let htmlWithEntry = RecordGate.state(c) === 'ok' ? htmlFast.replace(/(<main[^>]*>)/, '$1\n' + staticEntryHtml(c, ctx)).replace(/<body([^>]*)>/, (m, at) => /class="/.test(at) ? m.replace('class="', 'class="stub-entry-page ') : '<body' + at + ' class="stub-entry-page">') : htmlFast;
+    // 12-19: the English page of the entry, when its record has English words
+    if (enEntry.has(c.cultivar_name) && restDir) {
+      const enEntryUrl = En.enUrl(url);
+      // a related entry's English page where it has one, else its Japanese page
+      const toEn = x => x && { name: x.name, url: x.key && enEntry.has(x.key) ? En.enUrl(x.url) : x.url };
+      const ctxEn = Object.assign({}, ctx, {
+        jaUrl: url,
+        parents: (ctx.parents || []).map(toEn), children: (ctx.children || []).map(toEn), selections: (ctx.selections || []).map(toEn),
+        selectedFrom: toEn(ctx.selectedFrom), prev: toEn(ctx.prev), next: toEn(ctx.next)
+      });
+      const descEn = EntryMeta.descriptionEn(c);
+      htmlWithEntry = withEnglish(htmlWithEntry, slug + '/' + seg + '/', {
+        title: EntryMeta.titleEn(c), description: descEn,
+        jsonLd: [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+          { '@type': 'ListItem', 'position': 1, 'name': 'Aroid Origins', 'item': SITE + '/en/' },
+          { '@type': 'ListItem', 'position': 2, 'name': genus, 'item': SITE + '/en/' + slug + '/' },
+          { '@type': 'ListItem', 'position': 3, 'name': EntryMeta.name(c), 'item': enEntryUrl }] },
+        { '@context': 'https://schema.org', '@type': 'ItemPage', 'name': EntryMeta.titleEn(c).replace(/ · Aroid Origins$/, ''), 'url': enEntryUrl, 'inLanguage': 'en',
+          'dateModified': EntryDates.modified(c).iso || undefined,
+          'about': { '@type': 'Thing', 'name': c.cultivar_name, 'description': descEn, 'image': img || undefined } }],
+        staticHtml: staticEntryHtmlEn(c, ctxEn)
+      });
+    }
 
     const dir = path.join(WIREFRAME, slug, restDir);
     try {
@@ -618,6 +750,7 @@ async function main() {
 
   // ---- Glossary terms (/glossary/<id>/): one page per term for 「〜とは」 searches (T100) ----
   {
+    const enTerms = En.glossaryTerms(EN_WORDS);
     const gStart = template.indexOf('<dl class="glossary">', template.indexOf('id="page-glossary"'));
     const gEnd = template.indexOf('</section>', gStart);
     const part = gStart >= 0 ? template.slice(gStart, gEnd) : '';
@@ -637,6 +770,17 @@ async function main() {
           'inDefinedTermSet': { '@type': 'DefinedTermSet', 'name': '由来の用語集', 'url': SITE + '/glossary/' } }]
       });
       gh = gh.replace(/(<main[^>]*>)/, '$1\n<article id="static-entry" class="container static-entry"><p class="detail-standard">由来の用語集</p><h1 class="detail-title">' + escAttr(term) + '</h1><p class="static-entry__text">' + escAttr(def) + '</p><nav class="static-entry__links"><p><a href="' + SITE + '/glossary/">用語集をすべて見る →</a></p></nav></article>');
+      // 12-19: the English page of the term, when the glossary has it in English (i18n/ui-en.json)
+      const te = enTerms[id];
+      if (te) {
+        const enTermUrl = SITE + '/en/glossary/' + id + '/';
+        gh = withEnglish(gh, 'glossary/' + id + '/', {
+          title: EN_META.termTitle(te.term), description: te.def.slice(0, 155),
+          jsonLd: [{ '@context': 'https://schema.org', '@type': 'DefinedTerm', 'name': te.term, 'description': te.def, 'url': enTermUrl, 'inLanguage': 'en',
+            'inDefinedTermSet': { '@type': 'DefinedTermSet', 'name': 'Glossary of origins', 'url': SITE + '/en/glossary/' } }],
+          staticHtml: '<article id="static-entry" class="container static-entry"><p class="detail-standard">Glossary of origins</p><h1 class="detail-title">' + escAttr(te.term) + '</h1><p class="static-entry__text">' + escAttr(te.def) + '</p><nav class="static-entry__links"><p><a href="' + SITE + '/en/glossary/">The whole glossary →</a></p><p><a href="' + escAttr(url) + '" hreflang="ja" lang="ja">日本語</a></p></nav></article>'
+        });
+      }
       fs.mkdirSync(path.join(WIREFRAME, 'glossary', id), { recursive: true });
       fs.writeFileSync(path.join(WIREFRAME, 'glossary', id, 'index.html'), gh, 'utf8');
       written++;
@@ -740,6 +884,10 @@ async function main() {
   console.log('Tools: ' + tools.length + ' stubs, catalogue ' + (catalogueOpen ? 'open' : 'closed (noindex)'));
 
   console.log('Generated ' + written + ' static stub pages (' + skipped + ' skipped)');
+  // 12-19: the rest of the pages in English too (noindex), then the English addresses into the sitemap
+  console.log('English copies of the other pages (noindex): ' + En.mirrorRest(EN_WORDS));
+  // 12-19: the English addresses into the sitemap (written by generate-sitemap.js a step earlier)
+  console.log('English pages: ' + enUrls.length + ' in the sitemap (' + enEntry.size + ' entries with English words), added ' + En.addToSitemap(enUrls));
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

@@ -15,6 +15,8 @@ function aoEntryHref(name) {
   'use strict';
 
   var base = (typeof _basePath === 'string') ? _basePath : '/';
+  // files (images, data, scripts) are under the site's root; base is the pages' (root + 'en/' on the English pages)
+  var root = (typeof _rootPath === 'string') ? _rootPath : base;
 
   function lang() { return (window.currentLang === 'en') ? 'en' : 'jp'; }
   function T(key) { return (typeof t === 'function') ? t(key) : key; }
@@ -1354,7 +1356,7 @@ function aoEntryHref(name) {
       if (!/\b(sp|aff|cf)\./.test(d.fullName) && d.genus && d.epithet) tags.push('#' + (d.genus + d.epithet).toLowerCase().replace(/[^a-z0-9]/g, ''));
       else tags.push(g === 'Anthurium' ? '#アンスリウム' : '#aroid');
       _storyPost = ['今日の一葉。', d.shownName + (citeHtml(d) ? ' — ' + citeHtml(d).replace(/<[^>]+>/g, '') : ''), excerpt(text, 120), plate ? 'プロフィールのリンク → 図版 ' + plate : (window.getShareUrl ? window.getShareUrl(d.fullName) : ''), tags.join(' ')].filter(Boolean).join('\n\n');
-      window._storyIg = { name: d.shownName, img: base + 'images/ig/' + window.ogSlug(d.genus, d.fullName) + '.png' };
+      window._storyIg = { name: d.shownName, img: root + 'images/ig/' + window.ogSlug(d.genus, d.fullName) + '.png' };
     }
     // the same leaf drawn again (the full list after the early drawing, the photo list arriving) leaves the page alone:
     // a new <img> would load and paint once more
@@ -1899,7 +1901,7 @@ function aoEntryHref(name) {
   function loadNames(cb) {
     if (_names) { cb(_names); return; }
     var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    fetch(base + 'data/names.json?v=' + av).then(function (r) { return r.ok ? r.json() : { pages: [] }; })
+    fetch(root + 'data/names.json?v=' + av).then(function (r) { return r.ok ? r.json() : { pages: [] }; })
       .then(function (j) { _names = j || { pages: [] }; cb(_names); }, function () { _names = { pages: [] }; cb(_names); });
   }
   function nameItemHtml(it, store) {
@@ -1994,7 +1996,7 @@ function aoEntryHref(name) {
   function loadQr(cb) {
     if (window.qrcode) { cb(); return; }
     var sc = document.createElement('script');
-    sc.src = base + 'js/vendor/qrcode.js';
+    sc.src = root + 'js/vendor/qrcode.js';
     sc.onload = function () { cb(); };
     sc.onerror = function () { showToast(T('label_qr_error'), true); };
     document.head.appendChild(sc);
@@ -2382,7 +2384,7 @@ function aoEntryHref(name) {
     if (_authority) { cb(_authority); return; }
     // same version as the scripts (the ?v= of archive.js), so an updated table is never hidden by a cache
     var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    fetch(base + 'data/people-authority.json?v=' + av).then(function (r) { return r.ok ? r.json() : {}; })
+    fetch(root + 'data/people-authority.json?v=' + av).then(function (r) { return r.ok ? r.json() : {}; })
       .then(function (j) { _authority = j || {}; cb(_authority); })
       .catch(function () { _authority = {}; cb(_authority); });
   }
