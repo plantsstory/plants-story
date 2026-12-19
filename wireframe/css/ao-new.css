@@ -819,3 +819,43 @@ html.ao-new #plant-sheet-more > .form-hint:first-of-type { margin-bottom: 14px; 
 /* 12-19: the profile's 「記録した株 N」 (plants.js profileStat) jumps to the plant cards */
 html.ao-new .pl-prof-stat { color: inherit; text-decoration: none; }
 html.ao-new .pl-prof-stat strong { color: var(--color-primary); }
+/* 12-19 フォロー (plants.js, SQL 20261219900000): a quiet pill. Filled = 「フォローする」, outlined = 「フォロー中」.
+   No counts beside it; one's own two numbers only on one's own profile. */
+.pl-follow[hidden] { display: none; }
+html.ao-new .pl-follow {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--ao-tap); min-width: 112px; padding: 0 18px;
+  border: 1.5px solid var(--color-primary); border-radius: var(--radius-full); background: var(--color-primary); color: #fff;
+  font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer;
+}
+html.ao-new .pl-follow.is-on { background: var(--ao-surface); color: var(--color-primary-dark); border-color: var(--color-rule-strong); }
+html.ao-new .pl-follow:disabled { opacity: .7; cursor: default; }
+html.ao-new .pl-follow:focus-visible, html.ao-new .pl-follow-stat:focus-visible, html.ao-new .pl-feed__people:focus-visible, html.ao-new .pl-fl-who:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .pl-follow-box { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: var(--s3); }
+html.ao-new .pl-follow-stat {
+  display: inline-flex; align-items: center; gap: 4px; min-height: var(--ao-tap); padding: 0; border: 0; background: none;
+  font: inherit; font-size: var(--fs-small); color: var(--color-ink); cursor: pointer;
+}
+html.ao-new .pl-follow-stat strong { color: var(--color-primary); }
+html.ao-new .pl-follow-stat:disabled, html.ao-new .pl-follow-stat--quiet { cursor: default; }
+html.ao-new .pl-follow-note { flex-basis: 100%; font-size: var(--fs-label); color: var(--color-mid); line-height: 1.5; }
+html.ao-new #page-plant .pl-owner__acts .pl-follow { min-width: 0; padding: 0 16px; }
+/* 「フォロー中の人の株」 on 自分の株 */
+html.ao-new .pl-feed__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+html.ao-new .pl-feed__head .section-title { margin: 0; }
+html.ao-new .pl-feed__people {
+  display: inline-flex; align-items: center; gap: 4px; min-height: var(--ao-tap); padding: 0 12px; border: 0; border-radius: var(--radius-full);
+  background: var(--ao-tint); color: var(--color-primary-dark); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer;
+}
+html.ao-new .pl-feed__people.d-none { display: none; }
+html.ao-new .pl-feed .pl-many__sub { margin-top: 6px; line-height: 1.6; }
+html.ao-new .pl-card--app .pl-card__new {
+  position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: var(--radius-full);
+  background: var(--color-primary); color: #fff; font-size: var(--fs-label); font-weight: 700;
+}
+html.ao-new .pl-card--feed .pl-card__act { font-size: var(--fs-label); color: var(--color-mid); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the people I follow */
+html.ao-new .pl-fl-list { max-height: 60vh; overflow-y: auto; margin-top: var(--s2); }
+html.ao-new .pl-fl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new .pl-fl-who { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: var(--ao-tap); color: var(--color-ink); text-decoration: none; font-weight: 600; }
+html.ao-new .pl-fl-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.ao-new .pl-fl-row .pl-follow { min-width: 0; padding: 0 14px; font-size: var(--fs-label); }
