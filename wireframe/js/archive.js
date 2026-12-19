@@ -1890,6 +1890,9 @@ function aoEntryHref(name) {
     // a dispute is said once, in the note under the label
     var note = d.nameStatus === 'disputed' ? T('name_status_disputed') : d.formulaStatus === 'disputed' ? T('formula_disputed') : d.nameStatus === 'trade' ? T('name_status_trade') : d.nameStatus === 'informal' ? T('name_status_informal') : '';
     el.innerHTML = (cells ? '<div class="specimen">' + cells + '</div>' : '') + (note ? '<p class="specimen__note">' + esc(note) + '</p>' : '');
+    // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
+    window._aoSpecD = d; window._aoSpecPath = location.pathname;
+    try { document.dispatchEvent(new CustomEvent('ao:specimen')); } catch (e) { /* ignore */ }
   }
   /* ---------- name-confusion pages (BOARD 10-07b T99): /names/<slug>/ from data/names.json ---------- */
   var _names = null;

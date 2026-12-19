@@ -3682,3 +3682,36 @@ html.ao-new #plant-sheet .dialog-actions, html.ao-new #photo-sheet .dialog-actio
   padding: 10px var(--s4) calc(10px + env(safe-area-inset-bottom));
   background: var(--color-paper-2); box-shadow: 0 -1px 0 var(--ao-line, rgba(0,0,0,.08));
 }
+
+/* ==== 16時の回 (12-19): 由来の1行、写真シートの中で新しい株、新しい株のページの「入手の記録を書く」 ==== */
+html.ao-new .pl-origin-line { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-top: 4px; color: var(--color-mid); font-size: var(--fs-small); text-decoration: none; }
+html.ao-new .pl-origin-line i, html.ao-new .pl-origin-line em { font-style: italic; }
+html.ao-new .pl-origin-line:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .pl-quick { margin: 10px 0 4px; padding: 12px; background: var(--color-lighter); border-radius: var(--ao-r-md); }
+html.ao-new .pl-quick .form-input { width: 100%; }
+html.ao-new .pl-quick__l { margin-top: 12px; }
+html.ao-new .pl-quick__vis { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+html.ao-new .pl-quick__vis button { justify-content: center; min-height: var(--ao-tap); }
+html.ao-new .pl-quick .form-hint { margin: 6px 0 0; }
+html.ao-new #photo-sheet-plant-hint { margin-top: 10px; }
+html.ao-new .pl-ask { position: relative; display: grid; gap: 10px; margin: 0 0 var(--s3); padding: 14px 44px 14px 14px; background: var(--ao-tint); border-radius: var(--ao-r-md); }
+html.ao-new .pl-ask p { margin: 0; display: grid; gap: 4px; }
+html.ao-new .pl-ask p span { font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .pl-ask .btn { justify-self: start; min-height: var(--ao-tap); }
+html.ao-new .pl-ask__x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--color-mid); font-size: 16px; cursor: pointer; }
+.pl-ask { display: none; }
+html.ao-new .pl-ask { display: grid; }
+html.ao-new .pl-quick__vis button[data-pl-qvis="public"][aria-pressed="true"] { background: var(--color-primary); }
+html.ao-new .pl-quick__vis button[data-pl-qvis="private"][aria-pressed="true"] { background: var(--color-accent-warm); }
+html.ao-new .pl-quick__vis button[data-pl-qvis="public"][aria-pressed="false"] .pv-switch__dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+html.ao-new .pl-quick__vis button:disabled { cursor: default; }
+/* phase 3 (shows only after its SQL): 育てている / 手放した, pots */
+.pl-state-switch { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.pl-state-switch button[data-pl-st="growing"][aria-pressed="true"] { background: var(--color-primary); }
+.pl-state-switch button[data-pl-st="gone"][aria-pressed="true"] { background: var(--color-mid); }
+.pl-state-switch button[aria-pressed="true"] { cursor: pointer; }
+.pl-count-input { max-width: 120px; }
+#plant-sheet-state .form-label + .form-input { margin-top: 4px; }
+#plant-sheet-state .form-hint + .form-label { margin-top: 14px; }
+.pl-card__gone { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(30,38,34,.78); color: #fff; font-size: 11px; font-weight: 600; }
+.pl-card__pots { font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); white-space: nowrap; }

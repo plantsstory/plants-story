@@ -168,7 +168,39 @@
     b.innerHTML = '<legend class="form-label">' + L('どの株の写真ですか', 'Which plant is this?') + '</legend><div class="pl-pick__rows" id="photo-sheet-plant-rows"></div><p class="form-hint" id="photo-sheet-plant-hint"></p>';
     plates.parentNode.insertBefore(b, plates.nextSibling);
     b.addEventListener('change', function (ev) { if (ev.target && ev.target.name === 'photo-sheet-plant' && _pick) { _pick.value = ev.target.value; syncSheet(); } });
+    b.addEventListener('click', function (ev) {
+      var v = ev.target.closest('[data-pl-qvis]'); if (!v || !_pick || v.disabled) return;
+      _pick.qvis = v.getAttribute('data-pl-qvis'); drawQuick();
+    });
     return b;
+  }
+  // 12-19 (roles' talk, admin-only new look): 「新しい株のページを作る」 asks the nickname and 公開/自分だけ right here, and
+  // 株のページを作る makes the page at once; the rest of 入手の記録 is asked on the new page (the second sheet is gone)
+  function drawQuick() {
+    var box = $('pl-quick');
+    if (!_pick || !isNew() || _pick.value !== 'new') { if (box) box.classList.add('d-none'); return; }
+    var rows = $('photo-sheet-plant-rows');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'pl-quick'; box.className = 'pl-quick';
+      box.innerHTML = '<label class="form-label" for="pl-quick-nick">' + L('呼び名（任意）', 'Nickname (optional)') + '</label>'
+        + '<input type="text" class="form-input" id="pl-quick-nick" maxlength="40" autocomplete="off" placeholder="' + L('例: ○○の子、1号', 'e.g. ○○\'s offset, No. 1') + '">'
+        + '<p class="form-label pl-quick__l">' + L('見られる人', 'Who can see it') + '</p>'
+        + '<div class="pv-switch pl-quick__vis" role="group" aria-label="' + L('公開の設定', 'Who can see it') + '">'
+        + '<button type="button" data-pl-qvis="public" aria-pressed="true"><span class="pv-switch__dot" aria-hidden="true"></span><span>' + L('公開', 'Public') + '</span></button>'
+        + '<button type="button" data-pl-qvis="private" aria-pressed="false">' + LOCK + '<span>' + L('自分だけ', 'Only me') + '</span></button></div>'
+        + '<p class="form-hint" id="pl-quick-vis-note"></p>';
+      if (rows && rows.parentNode) rows.parentNode.insertBefore(box, rows.nextSibling);
+    }
+    if (!$('pl-quick-nick')) return;
+    if (_pick.draft && !_pick.qdrawn) { $('pl-quick-nick').value = _pick.draft.nickname || ''; if (_pick.draft.vis) _pick.qvis = _pick.draft.vis; }
+    _pick.qdrawn = true;
+    var vis = _pick.isPrivate ? 'private' : (_pick.qvis || 'public');
+    box.querySelectorAll('[data-pl-qvis]').forEach(function (n) { n.setAttribute('aria-pressed', String(n.getAttribute('data-pl-qvis') === vis)); n.disabled = !!_pick.isPrivate; });
+    $('pl-quick-vis-note').textContent = _pick.isPrivate ? L('非公開の記録の株なので、自分だけになります', 'This plant belongs to a private record, so only you can see it.')
+      : vis === 'public' ? L('だれでも見られます。プロフィールと図鑑の「みんなの株」に並びます', 'Anyone can see it. It is listed on your profile and under "Everyone\'s plants".')
+      : L('あなただけが見られます', 'Only you can see it.');
+    box.classList.remove('d-none');
   }
   function sendBtn(disabled) {
     var send = $('photo-sheet-send');
@@ -178,6 +210,7 @@
     var b = $('photo-sheet-plant');
     if (b) { b.classList.add('d-none'); $('photo-sheet-plant-rows').innerHTML = ''; }
     document.querySelectorAll('#photo-sheet-plates .pl-pub').forEach(function (n) { n.remove(); });
+    var qb = $('pl-quick'); if (qb) qb.remove();
     var send = $('photo-sheet-send');
     if (send && send.dataset.plLabel) { send.textContent = send.dataset.plLabel; delete send.dataset.plLabel; }
     if (_pick && !_pick.ready) sendBtn(false);
@@ -185,6 +218,7 @@
   }
   function syncSheet() {
     if (!_pick) return;
+    drawQuick();
     var toPlant = _pick.value !== 'none';
     document.querySelectorAll('#photo-sheet-plates .pl-pub').forEach(function (n) { n.classList.toggle('d-none', !toPlant); });
     var hint = $('photo-sheet-plant-hint');
@@ -192,7 +226,7 @@
     var send = $('photo-sheet-send');
     if (send) {
       if (!send.dataset.plLabel) send.dataset.plLabel = send.textContent;
-      send.textContent = _pick.value === 'new' ? L('次へ', 'Next') : send.dataset.plLabel;
+      send.textContent = _pick.value === 'new' ? (isNew() ? L('株のページを作る', 'Create plant page') : L('次へ', 'Next')) : send.dataset.plLabel;
     }
   }
   function plantRowTitle(p) { return p.nickname ? esc(p.nickname) : L('呼び名のない株', 'Unnamed plant'); }
@@ -280,7 +314,9 @@
   // forms.js asks this as 追加する / 次へ is pressed: null = the usual way (図鑑 only)
   function sheetChoice() {
     if (!_pick || !on() || !_pick.ready || _pick.value === 'none') return null;
-    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, pub: _pick.pub.slice(), intent: !!_pick.intent, startPath: _pick.startPath };
+    var qn = $('pl-quick-nick');
+    var quick = _pick.value === 'new' && isNew() && qn ? { nickname: qn.value.trim().slice(0, 40), vis: _pick.isPrivate ? 'private' : (_pick.qvis || 'public') } : null;
+    return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, pub: _pick.pub.slice(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick };
   }
 
   // ---------- sending photos into a plant ----------
@@ -386,8 +422,28 @@
   function takeSheet(job) {
     // back from the form and 次へ again: what was typed comes back (forms.js makes a new job each time)
     if (_pick && _pick.draft && _pick.cultivarId === job.choice.cultivarId) job.draft = _pick.draft;
+    if (job.choice.value === 'new' && job.choice.quick) { quickCreate(job); return; }
     if (job.choice.value === 'new') { openPlantSheet({ mode: 'new', cultivarId: job.choice.cultivarId, name: job.choice.name, isPrivate: job.choice.isPrivate, job: job }); return; }
     sendToPlant(job.choice.plantId, job, false);
+  }
+  function quickCreate(job) {
+    var c = sb(), q = job.choice.quick;
+    if (!c) return failQuick(job);
+    var prop = job.extra ? ({ original: 'clone', f_seedling: 'seed' }[job.extra.specimen_kind] || null) : null;
+    var v = { cultivar_id: job.choice.cultivarId, cultivar_name: job.choice.name, nickname: q.nickname || null, visibility: job.choice.isPrivate ? 'private' : q.vis, source_hidden: true, propagation: prop };
+    var making = toast(L('株のページを作っています…', 'Creating the plant page…'), false, { sticky: true });
+    c.from('plants').insert(v).select('id').single().then(function (r) {
+      if (making && making.remove) making.remove();
+      if (r.error) { noteMissing(r.error); console.warn(r.error); return failQuick(job); }
+      _sendingTo = r.data.id;
+      try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
+      openPlant(r.data.id);
+      sendToPlant(r.data.id, job, true);
+    }, function () { if (making && making.remove) making.remove(); failQuick(job); });
+  }
+  // the sheet closed when 株のページを作る was pressed: nothing typed or chosen is lost, and one tap tries again
+  function failQuick(job) {
+    toast(L('株のページを作れませんでした', 'Couldn\'t create the plant page'), true, { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { quickCreate(job); } } });
   }
 
   // ======================================================================
@@ -441,6 +497,11 @@
       + '<div class="form-group"><label class="form-label" for="plant-sheet-memo">' + L('メモ（任意）', 'Notes (optional)') + '</label>'
       +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('例: 植え替えた日、用土、気づいたこと', 'e.g. repotting day, mix, things you noticed') + '"></textarea></div>'
       + '</details>'
+      + '<div class="form-group d-none" id="plant-sheet-state"><span class="form-label" id="plant-sheet-state-l">' + L('いまの株', 'This plant now') + '</span>'
+      +   '<div class="pv-switch pl-state-switch" role="group" aria-labelledby="plant-sheet-state-l"><button type="button" data-pl-st="growing" aria-pressed="true">' + L('育てている', 'Growing') + '</button><button type="button" data-pl-st="gone" aria-pressed="false">' + L('手放した', 'No longer have it') + '</button></div>'
+      +   '<p class="form-hint">' + L('売った・譲った・枯れた株も「手放した」で残せます。理由は書きません', 'Sold, given away or lost: keep the page as 「手放した」. No reason is asked.') + '</p>'
+      +   '<label class="form-label" for="plant-sheet-count">' + L('鉢の数', 'Pots') + '</label><input type="number" class="form-input pl-count-input" id="plant-sheet-count" min="1" max="999" step="1" inputmode="numeric">'
+      +   '<p class="form-hint">' + L('株分けして同じページで育てているときに', 'When you keep divisions under this one page') + '</p></div>'
       + '<div class="pl-edit-only d-none" id="plant-sheet-photos-wrap"><p class="form-label">' + L('写真', 'Photos') + '</p>'
       +   '<p class="form-hint">' + L('撮影日と一言は「保存する」で保存されます。写真を押すと、表紙にしたり外したりできます（こちらはすぐに反映されます）。', 'The date and note are saved with "Save". Tap a photo to make it the cover or remove it (that applies at once).') + '</p>'
       +   '<p class="form-hint d-none" id="plant-sheet-arc-hint">' + L('「図鑑」の印の写真は図鑑にも載っています。ここで撮影日や一言を変えても、図鑑の表示は変わりません。', 'Photos marked "Archive" are also in the archive. Changing their date or note here does not change the archive.') + '</p>'
@@ -453,6 +514,8 @@
       if (lp) { openLinkPicker(lp.getAttribute('data-lin-pick')); return; }
       var lx = ev.target.closest('[data-lin-x]');
       if (lx) { if (_form && _form.lin) { _form.lin[lx.getAttribute('data-lin-x')] = null; drawLinSlots(); } return; }
+      var st = ev.target.closest('[data-pl-st]');
+      if (st) { if (_form) { _form.st = st.getAttribute('data-pl-st'); drawState(); } return; }
       var t = ev.target.closest('[data-pl],[data-pl-vis],[data-pl-prop],[data-pl-ph]');
       if (!t) return;
       if (t.hasAttribute('data-pl-vis')) { if (!t.disabled) setVis(t.getAttribute('data-pl-vis')); return; }
@@ -465,6 +528,14 @@
       if (a === 'delete') { deletePlant(); return; }
     });
     return d;
+  }
+  // 12-19 phase 3 (SQL prepared, not applied): 育てている/手放した and the pot count, only when the plant carries status
+  function drawState() {
+    var w = $('plant-sheet-state'); if (!w) return;
+    var on3 = !!(_form && _form.mode === 'edit' && _form.plant && 'status' in _form.plant);
+    w.classList.toggle('d-none', !on3);
+    if (!on3) return;
+    w.querySelectorAll('[data-pl-st]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pl-st') === _form.st)); });
   }
   function draftOf() {
     return { nickname: $('plant-sheet-nick').value, y: $('plant-sheet-year').value, m: $('plant-sheet-month').value, source: $('plant-sheet-source').value,
@@ -539,6 +610,9 @@
     d.querySelector('[data-pl="back"]').textContent = opts.mode === 'new' ? L('写真に戻る', 'Back to photos') : L('やめる', 'Cancel');
     saveLabel(false);
     if (opts.mode === 'edit') drawEditPhotos(p);
+    _form.st = p.status === 'gone' ? 'gone' : 'growing';
+    var cn = $('plant-sheet-count'); if (cn) cn.value = String(Number(p.count) || 1);
+    drawState();
     if (!d.open) d.showModal();
     $('plant-sheet-title').focus();
   }
@@ -558,10 +632,17 @@
     if (memo.length > 2000) { return bad($('plant-sheet-memo'), L('メモは 2000 文字までです', 'Notes: up to 2000 characters')); }
     if (m && !y) { return bad($('plant-sheet-year'), L('月を選ぶときは年も選んでください', 'Choose a year with the month.')); }
     if (y && m && (+y > CUR_YEAR || (+y === CUR_YEAR && +m > CUR_MONTH))) { return bad($('plant-sheet-month'), L('入手した時期が先の日付になっています', 'The date is in the future.')); }
-    return {
+    var out = {
       nickname: nick || null, source: src || null, source_hidden: $('plant-sheet-source-hidden').checked, memo: memo || null,
       acquired_ym: y ? (m ? y + '-' + m : y) : null, propagation: _form.prop || null, visibility: _form.isPrivate ? 'private' : _form.vis
     };
+    var sw = $('plant-sheet-state');
+    if (sw && !sw.classList.contains('d-none')) {
+      var cnt = parseInt($('plant-sheet-count').value, 10);
+      if (!(cnt >= 1 && cnt <= 999)) return bad($('plant-sheet-count'), L('鉢の数は 1〜999 で入れてください', 'Pots: 1 to 999'));
+      out.status = _form.st === 'gone' ? 'gone' : 'growing'; out.count = cnt;
+    }
+    return out;
   }
   function saveForm() {
     if (!_form || _form.busy) return;
@@ -888,6 +969,12 @@
     (main || document.body).appendChild(s);
     return s;
   }
+  // a page made from the photo sheet asks once for 入手の記録 (when, where from), until it is written or closed
+  function askAcq(p) {
+    if (!isNew() || !p || !p.mine || p.acquired_ym || p.source) return false;
+    try { return sessionStorage.getItem('ao-pl-ask-acq') === String(p.id); } catch (e) { return false; }
+  }
+  function askOff(id) { try { if (sessionStorage.getItem('ao-pl-ask-acq') === String(id)) sessionStorage.removeItem('ao-pl-ask-acq'); } catch (e) { /* ignore */ } }
   function openPlant(id) { if (typeof navigateTo === 'function') navigateTo('plant', { plantId: id }); }
   // the plant page is the one on screen (a redraw never touches another page's title or address)
   function isShown(id) { var s = $('page-plant'); return _current === id && !!s && s.classList.contains('active'); }
@@ -1108,6 +1195,8 @@
     if (p.acquired_ym) facts.push([L('入手した時期', 'Acquired'), esc(ymText(p.acquired_ym))]);
     if (p.source) facts.push([L('入手元', 'Source'), esc(p.source) + (p.mine && p.source_hidden ? ' <span class="pl-lock">' + L('自分だけに表示', 'Only you see this') + '</span>' : '')]);
     if (p.propagation) facts.push([L('増え方', 'Propagation'), esc(propText(p.propagation))]);
+    if (p.status === 'gone') facts.push([L('いまの株', 'Now'), L('手放した', 'No longer kept') + (p.status_changed_on ? L('（', ' (') + esc(String(p.status_changed_on).slice(0, 10).replace(/-/g, '.')) + L('）', ')') : '')]);
+    if (Number(p.count) > 1) facts.push([L('鉢の数', 'Pots'), esc(String(p.count)) + L(' 鉢', '')]);
     var memo = p.memo ? String(p.memo).split(/\n{2,}/).map(function (para) { return '<p>' + esc(para).replace(/\n/g, '<br>') + '</p>'; }).join('') : '';
     var crumb = isNew() ? '<nav class="pl-crumb" aria-label="' + L('いる場所', 'You are here') + '"><a href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + esc(name) + '</a><span aria-hidden="true">›</span>'
         + '<a href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + L('記録した株', 'Plants') + '</a><span aria-hidden="true">›</span>'
@@ -1134,7 +1223,10 @@
       + '<h2 class="section-title pl-facts__h">' + L('入手の記録', 'How you got it') + (p.mine ? '' : ' <small class="pl-facts__who">' + L('持ち主が書いた内容です', 'Written by the owner') + '</small>') + '</h2>'
       + '<dl class="pl-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>'
       + kinHtml(p)
-      + (memo ? '<div class="seedling-memo pl-memo">' + memo + '</div>' : (p.mine && facts.length < 3 && _sendingTo !== p.id ? '<p class="text-muted pl-empty-note">' + L('「編集」から、入手した時期や入手元、メモを書いておけます', 'Use "Edit" to note when and where you got it, and more.') + '</p>' : ''))
+      + (askAcq(p) ? '<div class="pl-ask" id="pl-ask-acq"><p><b>' + L('入手の記録を書きますか', 'Note how you got it?') + '</b><span>' + L('いつ・どこから来た株かは、覚えているうちに書くのがおすすめです', 'When and where it came from is easiest to note while you remember.') + '</span></p>'
+          + '<button type="button" class="btn btn--primary btn--sm" data-pl-go="edit-acq">' + L('入手の記録を書く', 'Note it') + '</button>'
+          + '<button type="button" class="pl-ask__x" data-pl-go="ask-off" aria-label="' + L('閉じる', 'Close') + '">✕</button></div>' : '')
+      + (memo ? '<div class="seedling-memo pl-memo">' + memo + '</div>' : (p.mine && !askAcq(p) && facts.length < 3 && _sendingTo !== p.id ? '<p class="text-muted pl-empty-note">' + L('「編集」から、入手した時期や入手元、メモを書いておけます', 'Use "Edit" to note when and where you got it, and more.') + '</p>' : ''))
       + (withTl ? timelineHtml(p, photos, cover) : (p.mine && photos.length === 1 ? '<p class="text-muted pl-empty-note pl-tl-hint">' + L('写真を足していくと、日付の順に並んで成長記録になります', 'Add more photos and they line up by date as a growth record.') + '</p>' : ''))
       + (p.mine && p.cultivar_id ? '<p class="pl-acts"><button type="button" class="btn btn--primary btn--sm" data-pl-go="add">' + L('写真を追加', 'Add photos') + '</button>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="from-archive">' + L('図鑑の自分の写真から選ぶ', 'Choose from your archive photos') + '</button></p>' : '')
@@ -1173,6 +1265,7 @@
       if (a === 'entry') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('cultivar', { genus: p.cultivar_name.split(' ')[0].toLowerCase(), cultivar: p.cultivar_name }); return; }
       if (a === 'owner') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('profile', o.username ? { username: o.username } : { userId: p.user_id }); return; }
       if (a === 'edit') { openPlantSheet({ mode: 'edit', plant: p }); return; }
+      if (a === 'edit-acq' || a === 'ask-off') { askOff(p.id); var ak = $('pl-ask-acq'); if (ak) ak.remove(); if (a === 'edit-acq') openPlantSheet({ mode: 'edit', plant: p }); return; }
       if (a === 'share') {
         var url = location.origin + base() + 'plant/' + p.id + '/';
         var text = L(name + ' さんの ' + shown(p.cultivar_name) + '｜Aroid Origins', name + '\'s ' + shown(p.cultivar_name) + ' | Aroid Origins');
@@ -1219,9 +1312,10 @@
         + '<a class="pl-card__hit" href="' + base() + 'plant/' + p.id + '/" data-pl-card="' + p.id + '">'
         +   '<span class="pl-card__img pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '">'
         +     (p.visibility === 'private' ? '<span class="pl-card__lock">' + L('自分だけ', 'Only me') + '</span>' : '')
+        +     (p.status === 'gone' ? '<span class="pl-card__gone">' + L('手放した', 'Not kept') + '</span>' : '')
         +     (n > 1 ? '<span class="pl-card__count">' + n + L(' 枚', (n === 1 ? ' photo' : ' photos')) + '</span>' : '')
         +   '</span>'
-        +   '<span class="pl-card__body"><span class="pl-card__name">' + title + '</span>' + (sub ? '<span class="pl-card__nick">' + sub + '</span>' : '') + '</span>'
+        +   '<span class="pl-card__body"><span class="pl-card__name">' + title + (Number(p.count) > 1 ? ' <span class="pl-card__pots">' + esc(String(p.count)) + L(' 鉢', ' pots') + '</span>' : '') + '</span>' + (sub ? '<span class="pl-card__nick">' + sub + '</span>' : '') + '</span>'
         + '</a>'
         + (withOwner ? '<a class="pl-card__who" href="' + esc(profileHref({ username: p.username }, p.user_id)) + '" data-pl-owner="' + esc(p.user_id) + '" data-pl-un="' + esc(p.username || '') + '"' + (p.display_name ? '' : ' aria-label="' + L('プロフィール', 'Profile') + '"') + '>'
                      + avatarHtml(p.avatar_url, p.user_id, 'pl-av pl-av--sm') + '<span>' + esc(p.display_name || '') + '</span></a>' : '')
@@ -1356,7 +1450,47 @@
   // Yuta 12-19 「全体は個人から引っ張る＋出典で情報をまとめる＋管理者が追加できる仕組み」: in the new look the species
   // page says which part is which. After the roles' talk (12-19 15:40) the ①②③ numbers are hidden in CSS and the parts are
   // told apart by words: 図鑑 badge, 「名前の情報（出典つき）」, the owners' band, and the admin box.
+  // 12-19 (Yuta: 名前の下に由来を1行; roles' talk): only from the sourced label fields on the page, never the AI draft;
+  // nothing known, a seedling, or an unconfirmed parentage: no line. A tap goes to the label (the sources).
+  function originLine() {
+    var old = $('pl-origin-line'); if (old) old.remove();
+    if (!isNew() || !$('pl-zukan')) return;
+    var d = window._aoSpecD, h1 = document.querySelector('#page-cultivar .detail-title');
+    if (!d || !h1 || d.type === 'seedling' || window._aoSpecPath !== location.pathname) return;   // a label from the page before
+    var s = function (v) { return String(v || '').trim(); };
+    var yr = function (v) { var m = /^(\d{4})/.exec(s(v)); return m ? m[1] : ''; };
+    var t = '';
+    if (d.type === 'species' && !d.isIndividual) {
+      var au = s(d.author), y = yr(d.pubYear);
+      if (au && y) t = L(au + ' が ' + y + ' 年に新種として発表した原種', 'A species described by ' + au + ' in ' + y);
+      else if (au) t = L(au + ' が新種として発表した原種', 'A species described by ' + au);
+      else if (y) t = L(y + ' 年に新種として発表された原種', 'A species described in ' + y);
+    } else if (d.isIndividual) {
+      if (s(d.namer)) t = L(s(d.namer) + ' が名付けた個体（Clone）', 'A plant named by ' + s(d.namer) + ' (clone)');
+    } else {
+      var unsure = (d.tags || []).indexOf('parentage_unconfirmed') !== -1;
+      var br = d.breederSaid ? '' : s(d.breeder), ny = yr(d.namingYear || d.year);
+      var by = [br ? L('作出: ' + br, 'by ' + br) : '', ny ? L(ny + ' 年', ny) : ''].filter(Boolean).join(L('、', ', '));
+      if (!unsure && s(d.parentA) && s(d.parentB)) t = s(d.parentA) + ' × ' + s(d.parentB) + L(' の交配', ' cross') + (by ? L('（' + by + '）', ' (' + by + ')') : '');
+      else if (d.type === 'clone' && !br && s(d.namer)) t = L(s(d.namer) + ' が名付けた個体（Clone）', 'A plant named by ' + s(d.namer) + ' (clone)');
+      else if (br) t = L(br + ' が作出した交配種', 'A hybrid made by ' + br) + (ny ? L('（' + ny + ' 年）', ' (' + ny + ')') : '');
+    }
+    if (!t) return;
+    var a = document.createElement('a');
+    a.id = 'pl-origin-line'; a.className = 'pl-origin-line'; a.href = '#specimen-label';
+    a.innerHTML = sci(t) + ' <span aria-hidden="true">›</span>';
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var tg = $('specimen-label'); if (!tg) return;
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      tg.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+    });
+    var al = $('detail-aliases');
+    (al && !al.classList.contains('d-none') ? al : h1).insertAdjacentElement('afterend', a);
+  }
+  document.addEventListener('ao:specimen', function () { if ($('pl-zukan')) originLine(); });
   function dropParts() {
+    var ol = $('pl-origin-line'); if (ol) ol.remove();
     ['pl-part-photo', 'pl-part-src', 'pl-part-admin', 'pl-parts', 'pl-zukan'].forEach(function (id) { var n = $(id); if (n) n.remove(); });
     var pb = $('detail-add-photo-btn');
     if (pb && pb.hasAttribute('data-old-text')) { if (pb.textContent === L('自分の株を記録', 'Record my plant')) pb.textContent = pb.getAttribute('data-old-text'); pb.removeAttribute('data-old-text'); }
@@ -1376,6 +1510,7 @@
     var kind = page.querySelector('.detail-standard');
     if (kind) kind.insertAdjacentHTML('afterbegin', '<span class="pl-zukan" id="pl-zukan">' + L('図鑑', 'Archive') + '</span>');
     markTab('top');
+    originLine();
     // the photo button on a species page starts 自分の株を記録 (every photo goes to someone's plant)
     var pb = $('detail-add-photo-btn');
     if (pb && pb.getAttribute('data-i18n') !== 'seedling_add_growth') { if (!pb.hasAttribute('data-old-text')) pb.setAttribute('data-old-text', pb.textContent); pb.textContent = L('自分の株を記録', 'Record my plant'); }
@@ -1474,6 +1609,13 @@
         if (!s.querySelector('.pl-part')) s.insertAdjacentHTML('afterbegin', '<p class="pl-part"><span class="pl-part__n">1</span>' + L('みんなの株から', 'From people\'s plants') + '</p>');
         var sub = s.querySelector('.pl-many__sub');
         if (sub) sub.classList.toggle('d-none', !list.length);
+        if (sub && list.length && 'status' in list[0]) {
+          var grow = list.filter(function (p) { return p.status !== 'gone'; }), ppl = {}, gone = list.length - grow.length;
+          grow.forEach(function (p) { ppl[p.user_id] = 1; });
+          var np = Object.keys(ppl).length;
+          sub.textContent = (np ? L(np + ' 人が育てています', np + (np === 1 ? ' person grows it' : ' people grow it')) : L('いま育てている人はいません', 'Nobody grows it now'))
+            + (gone ? L('（手放した株 ' + gone + '）', ' (' + gone + ' no longer kept)') : '');
+        }
         fillSection(s, list, true, '', true);
         drawJump(list);
         list.forEach(function (p) { (p.image_ids || []).forEach(function (id) { _bridge[id] = p; }); });
