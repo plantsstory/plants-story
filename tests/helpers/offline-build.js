@@ -22,10 +22,20 @@ function walk(dir, base, out) {
   return out;
 }
 
+// a plain recursive copy: fs.cpSync kills the process on Windows (Node 24, 0xC0000409) when the source path has
+// non-ASCII letters, as the owner's PC folder does (デスクトップ)
+function copyDir(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, e.name), d = path.join(dst, e.name);
+    if (e.isDirectory()) copyDir(s, d); else if (e.isFile()) fs.copyFileSync(s, d);
+  }
+}
+
 function build(opts) {
   const root = opts.root || REPO;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-build-'));
-  for (const d of ['scripts', 'wireframe']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+  for (const d of ['scripts', 'wireframe']) copyDir(path.join(root, d), path.join(dir, d));
   fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   const fixture = path.join(dir, 'fixture.json');
   fs.writeFileSync(fixture, JSON.stringify({
