@@ -155,7 +155,7 @@
       if (!cp && /^'[^']+'$/.test(body) && /[a-z]/.test(inner) && !/[A-Z]/.test(inner)) {
         // each word, but not of / the / and … inside the name ('Lord of the Rings')
         var cap = inner.replace(/(^|[\s-])([a-z]+)/g, function (m, a, w, at) { return a + (at > 0 && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)); });
-        fix = { body: "'" + cap + "'", label: L('頭文字を大文字にする', 'Capitalise the words') };
+        fix = { body: "'" + cap + "'", label: L('頭文字を大文字にする', 'Capitalize the words') };
       }
     }
     if (fix) fix.name = GENUS + ' ' + fix.body;
@@ -260,6 +260,15 @@
     // the button pressed is in the step now hidden: the reader (and the keyboard) go to the new step's title
     if (moved && step !== 's1' && t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
   }
+  // a screen reader hears how many rows the typed name found (once typing pauses), not each redraw
+  var _sayT = 0;
+  function sayCount(n) {
+    clearTimeout(_sayT);
+    _sayT = setTimeout(function () {
+      var st = $('preg-status'); if (!st) return;
+      st.textContent = n < 0 ? '' : n ? L(n + ' 件見つかりました', n + (n === 1 ? ' match' : ' matches')) : L('図鑑にまだない名前です', 'Not in the archive yet');
+    }, 700);
+  }
   function draw() {
     if (!_st) return;
     var q = $('preg-q').value, box = $('preg-list'), html = '';
@@ -288,6 +297,7 @@
         + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-abbr-ok">' + L('略していない、この名前です', 'This is the full name') + '</button></p></div>';
     }
     box.innerHTML = html;
+    sayCount(fq ? plants.length + _st.rows.length : -1);
     // the new-name button: whenever a name is typed and nothing is exactly it
     var nb = $('preg-new');
     nb.classList.toggle('d-none', fq.length < 2 || !latin || exact || abbr);
@@ -433,8 +443,8 @@
       return;
     }
     html += '<div class="preg-opts" role="group" aria-label="' + L('名前の区分', 'Kind of name') + '">'
-      + opt('species', L('原種（野生の種の学名）', 'Species (a wild species\' scientific name)'), L('例: Anthurium ○○ の ○○（小文字の1語）', 'e.g. the ○○ in Anthurium ○○ (one lower-case word)'))
-      + opt('other', L('それ以外（交配・名前の付いた株・わからない）', 'Other (a cross, a named plant, or not sure)'), L('例: \'○○\'、○○ × ○○', 'e.g. \'○○\', ○○ × ○○'))
+      + opt('species', L('原種（野生の種の学名）', 'Species (a wild species\' scientific name)'), L('例: Anthurium ○○ の ○○（小文字の1語）', 'One lower-case word after Anthurium'))
+      + opt('other', L('それ以外（交配・名前の付いた株・わからない）', 'Other (a cross, a named plant, or not sure)'), L('例: \'○○\'、○○ × ○○', 'e.g. a name in quotes, or A × B'))
       + '</div>'
       + '<p class="form-hint preg-note">' + L('細かい区分（Hybrid・Clone など）と由来は、運営があとで確かめて整えます。あなたは株の記録だけで大丈夫です。', 'The finer kind (Hybrid, Clone …) and the origin are checked and filled in later by the team. You only record your plant.') + '</p>'
       + '<div class="preg-actions"><button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('戻る', 'Back') + '</button>'
@@ -466,17 +476,17 @@
     if ($('plant-reg')) return $('plant-reg');
     var dlg = document.createElement('dialog');
     dlg.id = 'plant-reg'; dlg.className = 'dialog-clean sheet-dialog sheet-dialog--full photo-pick preg';
-    dlg.setAttribute('aria-labelledby', 'preg-title');
+    dlg.setAttribute('aria-labelledby', 'preg-title'); dlg.setAttribute('aria-modal', 'true');
     dlg.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="preg-title" tabindex="-1">' + L('自分の株を記録', 'Record my plant') + '</h3>'
       + '<button type="button" class="record-sheet__close" id="preg-close" aria-label="' + L('閉じる', 'Close') + '">×</button></div>'
-      + '<div id="preg-s1"><p class="preg-q">' + L('どの植物ですか？', 'Which plant is it?') + '</p>'
-      + '<input type="search" id="preg-q" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('名前で探す（例: crystallinum、クリスタ）', 'Search a name (e.g. crystallinum)') + '">'
-      + '<div id="preg-list" class="photo-pick__list"></div>'
+      + '<div id="preg-s1"><p class="preg-q" id="preg-q-l">' + L('どの植物ですか？', 'Which plant is it?') + '</p>'
+      + '<input type="search" id="preg-q" aria-labelledby="preg-q-l" aria-controls="preg-list" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('名前で探す（例: crystallinum、クリスタ）', 'Search a name (e.g. crystallinum)') + '">'
+      + '<p class="pl-sr" id="preg-status" role="status" aria-live="polite"></p><div id="preg-list" class="photo-pick__list"></div>'
       + '<button type="button" class="preg-new d-none" id="preg-new"></button>'
       + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-seed">' + L('名前のない実生（自分で種をまいた株）はこちら', 'An unnamed seedling you grew from seed') + '</button></p></div>'
       + '<div id="preg-s2" hidden></div><div id="preg-s3" hidden></div>'
       // the team's tools, folded at the bottom (admin only; ＋投稿 opens this sheet in the new look, 12-19)
-      + '<details class="preg-admin" id="preg-admin" hidden><summary><span class="preg-admin__lab">' + L('運営', 'Admin') + '</span>' + L('運営だけの登録', 'Admin-only forms') + '</summary>'
+      + '<details class="preg-admin" id="preg-admin" hidden><summary><span class="preg-admin__lab" aria-hidden="true">' + L('運営', 'Admin') + '</span>' + L('運営だけの登録', 'Admin-only forms') + '</summary>'
       + '<p class="preg-admin__d">' + L('入れた名前を引き継いで開きます。この枠は運営にだけ見えています。', 'Opens with the name typed above. Only the admin sees this.') + '</p>'
       + '<button type="button" class="preg-link" id="preg-adm-new">' + L('図鑑に名前を登録（由来つきの入力）', 'Register a name with its origin') + '</button>'
       + '<button type="button" class="preg-link" id="preg-adm-ind">' + L('原種Clone（ネームド個体）を登録', 'Register a named species clone') + '</button></details>'
