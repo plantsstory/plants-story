@@ -205,7 +205,7 @@
     $('photo-sheet-plant-rows').innerHTML = '<p class="text-muted pl-pick__loading">' + L('読み込み中…', 'Loading…') + '</p>';
     b.classList.remove('d-none');
     sendBtn(true);
-    var safety = setTimeout(function () { if (_pick === mine && !mine.ready) { mine.ready = true; sendBtn(false); } }, 6000);
+    var safety = setTimeout(function () { if (_pick === mine && !mine.ready) { mine.ready = true; mine.late = true; sendBtn(false); } }, 6000);
     myPlantsOf(cid).then(function (plants) {
       if (_pick !== mine) return;   // the sheet moved on
       clearTimeout(safety);
@@ -223,7 +223,8 @@
       $('photo-sheet-plant-rows').innerHTML = rows.join('');
       // the first choice: the plant asked for, else the newest plant of this name, else a new one
       var asked = opts.plantId && plants.some(function (p) { return p.id === opts.plantId; });
-      var want = asked ? String(opts.plantId) : plants.length ? String(plants[0].id) : 'new';
+      // a list that came after the wait keeps what the button would send now (nothing changes under a finger)
+      var want = mine.late ? mine.value : asked ? String(opts.plantId) : plants.length ? String(plants[0].id) : 'new';
       mine.value = want;
       var inp = b.querySelector('input[value="' + want + '"]');
       if (inp) inp.checked = true;
@@ -270,7 +271,8 @@
   function linkArchivePhoto(plantId, imageId, takenOn, order) {
     var rowIn = { plant_id: plantId, image_id: imageId, sort_order: order };
     if (takenOn) rowIn.taken_on = takenOn;
-    return sb().from('plant_photos').insert(rowIn).select('id').single().then(function (r) { if (r.error) throw r.error; return r.data; });
+    // already linked (an earlier try did arrive): that is done, not a failure
+    return sb().from('plant_photos').insert(rowIn).select('id').single().then(function (r) { if (r.error && r.error.code !== '23505') throw r.error; return r.data; });
   }
   function nextOrder(plantId) {
     return sb().from('plant_photos').select('sort_order').eq('plant_id', plantId).order('sort_order', { ascending: false }).limit(1)
@@ -327,6 +329,8 @@
   }
   // forms.js hands the sheet's photos here when a plant (or a new one) is chosen
   function takeSheet(job) {
+    // back from the form and 次へ again: what was typed comes back (forms.js makes a new job each time)
+    if (_pick && _pick.draft && _pick.cultivarId === job.choice.cultivarId) job.draft = _pick.draft;
     if (job.choice.value === 'new') { openPlantSheet({ mode: 'new', cultivarId: job.choice.cultivarId, name: job.choice.name, isPrivate: job.choice.isPrivate, job: job }); return; }
     sendToPlant(job.choice.plantId, job, false);
   }
@@ -403,11 +407,12 @@
   }
   function backFromSheet() {
     var f = _form, d = $('plant-sheet');
-    if (f && f.mode === 'new' && f.job) f.job.draft = draftOf();
+    if (f && f.mode === 'new' && f.job) { f.job.draft = draftOf(); if (_pick) _pick.draft = f.job.draft; }
     d.close();
     if (f && f.mode === 'new' && window.aoReopenPhotoSheet) window.aoReopenPhotoSheet();
   }
   // Back (the phone's) closed the new-plant form: 「続ける」 opens it again as it was
+  window.aoPlantSheetClosedText = function () { return _form && _form.mode === 'edit' ? L('編集を閉じました', 'Closed the edit') : L('写真の追加を閉じました', 'Closed adding photos'); };
   window.aoReopenPlantSheet = function () {
     var f = _form, d = $('plant-sheet');
     if (!f || !d || d.open) return;
@@ -618,7 +623,7 @@
     var cover = photos.filter(function (x) { return x.id === p.cover_photo_id; })[0] || photos[0] || null;
     var facts = [];
     var entryHref = typeof entryPathOf === 'function' ? base() + entryPathOf(p.cultivar_name) + '/' : '#';
-    facts.push([L('品種', 'Name'), '<a href="' + esc(entryHref) + '" data-pl-go="entry">' + sci(p.cultivar_name) + '</a>']);
+    facts.push([L('品種', 'Name'), p.cultivar_id ? '<a href="' + esc(entryHref) + '" data-pl-go="entry">' + sci(p.cultivar_name) + '</a>' : sci(p.cultivar_name)]);
     if (p.acquired_ym) facts.push([L('入手した時期', 'Acquired'), esc(ymText(p.acquired_ym))]);
     if (p.source) facts.push([L('入手元', 'Source'), esc(p.source) + (p.mine && p.source_hidden ? ' <span class="pl-lock">' + L('自分だけに表示', 'Only you see this') + '</span>' : '')]);
     if (p.propagation) facts.push([L('増え方', 'Propagation'), esc(propText(p.propagation))]);
@@ -639,9 +644,9 @@
         }).join('') + '</div>' : '')
       + '<dl class="pl-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>'
       + (memo ? '<div class="seedling-memo pl-memo">' + memo + '</div>' : (p.mine && facts.length < 3 ? '<p class="text-muted pl-empty-note">' + L('入手した時期や入手元、メモを書いておけます', 'You can note when and where you got it, and more.') + '</p>' : ''))
-      + (p.mine ? '<p class="pl-acts"><button type="button" class="btn btn--primary btn--sm" data-pl-go="add">' + L('写真を追加', 'Add photos') + '</button>'
+      + (p.mine && p.cultivar_id ? '<p class="pl-acts"><button type="button" class="btn btn--primary btn--sm" data-pl-go="add">' + L('写真を追加', 'Add photos') + '</button>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="from-archive">' + L('図鑑に載せた自分の写真から選ぶ', 'Choose from your own archive photos') + '</button></p>' : '')
-      + '<a class="pl-to-entry" href="' + esc(entryHref) + '" data-pl-go="entry">' + L(sci(p.cultivar_name) + ' の図鑑へ →', sci(p.cultivar_name) + ' in the archive →') + '</a>'
+      + (!p.cultivar_id ? '' : '<a class="pl-to-entry" href="' + esc(entryHref) + '" data-pl-go="entry">' + L(sci(p.cultivar_name) + ' の図鑑へ →', sci(p.cultivar_name) + ' in the archive →') + '</a>')
       + '<input type="file" class="d-none" id="pl-add-input" accept="image/jpeg,image/png,image/webp" multiple>'
       + '</div>';
     s.innerHTML = h;
@@ -668,7 +673,10 @@
       if (a === 'owner') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('profile', o.username ? { username: o.username } : { userId: p.user_id }); return; }
       if (a === 'edit') { openPlantSheet({ mode: 'edit', plant: p }); return; }
       if (a === 'from-archive') { openFromArchive(p); return; }
-      if (a === 'add') { var inp = $('pl-add-input'); inp.value = ''; inp.click(); return; }
+      if (a === 'add') {
+        if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) { toast(L('「運営として投稿」の間は、株のページに写真を足せません', 'Plant pages take no photos while posting as the site'), true); return; }
+        var inp = $('pl-add-input'); inp.value = ''; inp.click(); return;
+      }
     };
     var inp = $('pl-add-input');
     inp.onchange = function () {

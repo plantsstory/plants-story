@@ -1113,7 +1113,8 @@ function aoCloseSheetOnBack() {
   // the new-plant form (plants.js) goes back to its photos the same way
   var again = open.id === 'photo-sheet' ? window.aoReopenPhotoSheet : open.id === 'record-sheet' ? window.aoReopenRecordSheet : open.id === 'plant-sheet' ? window.aoReopenPlantSheet : null;
   if (typeof again === 'function' && typeof showToast === 'function') {
-    showToast(open.id === 'photo-sheet' || open.id === 'plant-sheet' ? '写真の追加を閉じました' : '記録の追加を閉じました', false, { action: { label: '続ける', fn: again } });
+    var closedText = open.id === 'plant-sheet' && window.aoPlantSheetClosedText ? window.aoPlantSheetClosedText() : open.id === 'photo-sheet' ? '写真の追加を閉じました' : '記録の追加を閉じました';
+    showToast(closedText, false, { action: { label: '続ける', fn: again } });
   }
   if (typeof gtag === 'function') gtag('event', 'sheet_closed_by_back', { sheet: open.id });
   return true;
