@@ -26,7 +26,7 @@ function build(opts) {
   const root = opts.root || REPO;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-build-'));
   for (const d of ['scripts', 'wireframe']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
-  fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
+  fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   const fixture = path.join(dir, 'fixture.json');
   fs.writeFileSync(fixture, JSON.stringify({
     rows: opts.rows || [], images: opts.images || [],
