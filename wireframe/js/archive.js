@@ -4565,7 +4565,7 @@ function aoEntryHref(name) {
               + '<button type="button" data-my="pick" data-key="' + esc(r.cultivar_name) + '">' + (seedling ? esc(T('seedling_add_growth')) : '写真を追加') + '</button>'
                 + (r.type === 'seedling' ? '' : (LABEL ? ' ' : ' · ') + '<button type="button" data-my="record" data-key="' + esc(r.cultivar_name) + '">記録を追加</button>')
                 // 個人の株ページ (12-19, admin-only new look): a name already posted becomes a plant page in one tap
-                + (window.aoNewUi && window.aoNewUi() && r.id ? (LABEL ? ' ' : ' · ') + '<button type="button" data-pl-mk="' + esc(r.id) + '" data-key="' + esc(r.cultivar_name) + '">株のページへ</button>' : '');
+                + (window.aoNewUi && window.aoNewUi() && r.id ? (LABEL ? ' ' : ' · ') + '<button type="button" data-pl-mk="' + esc(r.id) + '" data-key="' + esc(r.cultivar_name) + '">' + (window.currentLang === 'en' ? 'Plant page' : '株のページへ') + '</button>' : '');
             // the last photo's day (撮影 when the photo carries it), else the day the plant was added
             var last = lastAt[r.cultivar_name];
             var sep = LABEL ? '、' : ' · ';

@@ -284,7 +284,7 @@
       mine.plants = plants;
       var rows = [];
       plants.forEach(function (p) {
-        var desc = [p.acquired_ym ? L('入手 ', 'Acquired ') + ymText(p.acquired_ym) : '', p.created_at ? L('作成 ', 'Made ') + dateShort(p.created_at) : ''].filter(Boolean).join('・');
+        var desc = [p.acquired_ym ? L('入手 ', 'Acquired ') + ymText(p.acquired_ym) : '', p.created_at ? L('作成 ', 'Made ') + dateShort(p.created_at) : ''].filter(Boolean).join(L('・', ' · '));
         rows.push(row(String(p.id), '<span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + p.id + '"></span>', plantRowTitle(p), esc(desc)));
       });
       rows.push(row('new', '', L('新しい株のページを作る', 'Make a new plant page'), L('この写真から、あなたの株のページを作ります', 'Starts a page for your plant with these photos')));
@@ -501,8 +501,8 @@
       +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('例: 植え替えた日、用土、気づいたこと', 'e.g. repotting day, mix, things you noticed') + '"></textarea></div>'
       + '</details>'
       + '<div class="form-group d-none" id="plant-sheet-state"><span class="form-label" id="plant-sheet-state-l">' + L('いまの株', 'This plant now') + '</span>'
-      +   '<div class="pv-switch pl-state-switch" role="group" aria-labelledby="plant-sheet-state-l"><button type="button" data-pl-st="growing" aria-pressed="true">' + L('育てている', 'Growing') + '</button><button type="button" data-pl-st="gone" aria-pressed="false">' + L('手放した', 'No longer have it') + '</button></div>'
-      +   '<p class="form-hint">' + L('売った・譲った・枯れた株も「手放した」で残せます。理由は書きません', 'Sold, given away or lost: keep the page as 「手放した」. No reason is asked.') + '</p>'
+      +   '<div class="pv-switch pl-state-switch" role="group" aria-labelledby="plant-sheet-state-l"><button type="button" data-pl-st="growing" aria-pressed="true">' + L('育てている', 'Growing') + '</button><button type="button" data-pl-st="gone" aria-pressed="false">' + L('手放した', 'No longer kept') + '</button></div>'
+      +   '<p class="form-hint">' + L('売った・譲った・枯れた株も「手放した」で残せます。理由は書きません', 'Sold, given away or lost: keep the page as "No longer kept". No reason is asked.') + '</p>'
       +   '<label class="form-label" for="plant-sheet-count">' + L('鉢の数', 'Pots') + '</label><input type="number" class="form-input pl-count-input" id="plant-sheet-count" min="1" max="999" step="1" inputmode="numeric">'
       +   '<p class="form-hint">' + L('株分けして同じページで育てているときに', 'When you keep divisions under this one page') + '</p></div>'
       + '<div class="pl-edit-only d-none" id="plant-sheet-photos-wrap"><p class="form-label">' + L('写真', 'Photos') + '</p>'
@@ -772,7 +772,7 @@
     var c = x.card || {}, other = me() && c.user_id && c.user_id !== me().id;
     return '<div class="pl-lin__cell"><span class="pl-lin__lab">' + linLabel(role) + '</span><div class="pl-lin__slot" data-lin-slot="' + role + '">'
       + '<span class="pl-lin__img pl-ph"><img alt="" data-src-path="' + esc(c.cover_path || '') + '"></span>'
-      + '<span class="pl-lin__t"><b>' + sci(c.cultivar_name || '') + '</b><small>' + ownerLine(c) + (c.nickname ? '・' + esc(c.nickname) : '') + '</small>'
+      + '<span class="pl-lin__t"><b>' + sci(c.cultivar_name || '') + '</b><small>' + ownerLine(c) + (c.nickname ? L('・', ' · ') + esc(c.nickname) : '') + '</small>'
       + (other && x.state === 'pending' ? '<small class="pl-lin__wait">' + L('相手の確認待ち', 'Waiting for the owner\'s OK') + '</small>' : '') + '</span>'
       + '<button type="button" class="pl-lin__x" data-lin-x="' + role + '" aria-label="' + L('外す', 'Remove') + '">✕</button></div>'
       + (other ? '<p class="pl-lin__warn">' + L('この株のページを見た人には、つないだ株の持ち主がわかります。入手元を隠していても、ここからわかります', 'Visitors will see who owns the linked plant, even if you hide where you got it.') + '</p>' : '') + '</div>';
@@ -870,7 +870,7 @@
         if (role === 'from' && pp.cultivar_id !== f.plant.cultivar_id) { err(L('Clone の元の株は、同じ品種の株だけ選べます（この株: ' + shown(f.name) + '）', 'A clone\'s source must be the same name (this plant: ' + shown(f.name) + ').')); return; }
         var card = cardOf(pp);
         $('plant-lk-prev').innerHTML = '<div class="pl-lk__prev"><span class="pl-lin__img pl-ph"><img alt="" data-src-path="' + esc(card.cover_path || '') + '"></span>'
-          + '<span class="pl-lin__t"><b>' + sci(card.cultivar_name) + '</b><small>' + ownerLine(card) + (card.nickname ? '・' + esc(card.nickname) : '') + '</small></span></div>'
+          + '<span class="pl-lin__t"><b>' + sci(card.cultivar_name) + '</b><small>' + ownerLine(card) + (card.nickname ? L('・', ' · ') + esc(card.nickname) : '') + '</small></span></div>'
           + '<p class="pl-lk__acts"><button type="button" class="btn btn--secondary btn--sm" data-lk="clear">' + L('やめる', 'Cancel') + '</button><button type="button" class="btn btn--primary btn--sm" data-lk="use">' + L('この株にする', 'Use this plant') + '</button></p>';
         $('plant-lk-prev').querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); });
         d._card = card;
@@ -896,7 +896,7 @@
         d._own = own;
         var self = role === 'father' && f.lin.mother && f.lin.mother.id && !f.lin.mother.hidden ? '<button type="button" class="pl-pick__row pl-lk__self" data-lk="self"><span class="pl-pick__t"><b>' + L('母と同じ株（自家受粉）', 'Same plant as the mother (selfed)') + '</b><small>' + L('例: 同じ株の花粉をつけた（× self）', 'e.g. pollinated with its own pollen (× self)') + '</small></span></button>' : '';
         $('plant-lk-own').innerHTML = self + (own.length ? own.map(function (q) {
-          return '<button type="button" class="pl-pick__row" data-lk-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-src-path="' + esc(q.cover_path || '') + '"></span><span class="pl-pick__t"><b>' + sci(q.cultivar_name) + '</b><small>' + [q.nickname ? esc(q.nickname) : '', q.acquired_ym ? L('入手 ', 'Acquired ') + esc(ymText(q.acquired_ym)) : ''].filter(Boolean).join('・') + '</small></span></button>';
+          return '<button type="button" class="pl-pick__row" data-lk-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-src-path="' + esc(q.cover_path || '') + '"></span><span class="pl-pick__t"><b>' + sci(q.cultivar_name) + '</b><small>' + [q.nickname ? esc(q.nickname) : '', q.acquired_ym ? L('入手 ', 'Acquired ') + esc(ymText(q.acquired_ym)) : ''].filter(Boolean).join(L('・', ' · ')) + '</small></span></button>';
         }).join('') : '<p class="text-muted">' + (role === 'from' ? L('同じ品種のあなたの株がありません', 'You have no other plants of this name') : L('選べる株がありません', 'No plants to choose')) + '</p>');
         $('plant-lk-own').querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
       });
@@ -1094,7 +1094,7 @@
     if (!a || !d) return '';
     var n = (+d[1] - +a[1]) * 12 + (+d[2] - +a[2]);
     if (n < 0) return L('入手前', 'Before you got it');
-    if (n === 0) return L('入手', 'Got it');
+    if (n === 0) return L('入手', 'Acquired');
     if (n < 12) return L('入手から' + n + 'か月', n + (n === 1 ? ' month' : ' months') + ' after getting it');
     var y = Math.floor(n / 12), m = n % 12;
     return L('入手から' + y + '年' + (m ? m + 'か月' : ''), y + (y === 1 ? ' year' : ' years') + (m ? ' ' + m + (m === 1 ? ' month' : ' months') : '') + ' after getting it');
@@ -1149,7 +1149,7 @@
     var span = '';
     if (rows.length > 1) {
       var a = rows[0].day, b = rows[rows.length - 1].day;
-      span = '<p class="pl-tl__span text-muted">' + esc(ymText(a.slice(0, 7))) + ' 〜 ' + esc(ymText(b.slice(0, 7))) + '</p>';
+      span = '<p class="pl-tl__span text-muted">' + esc(ymText(a.slice(0, 7))) + L(' 〜 ', ' – ') + esc(ymText(b.slice(0, 7))) + '</p>';
     }
     var first = rows.slice(0, TL_FIRST), rest = rows.length - first.length;
     return '<section class="pl-tl" aria-labelledby="pl-tl-h">'
@@ -1225,7 +1225,7 @@
           + '<span class="pl-kin__tag" title="' + L(t[2], t[3]) + '">' + L(t[0], t[1]) + '</span></a>';
       }).join('') + '</div>' + (kids.length > 12 ? '<p class="text-muted pl-kin__more">' + L('ほかに ' + (kids.length - 12) + ' 株', (kids.length - 12) + ' more') + '</p>' : '');
     }
-    var conf = pend.length ? '<div class="pl-confirm"><p class="pl-kin__h">' + L('つながりの確認 ' + pend.length + '件', pend.length + ' links to confirm') + '</p>' + pend.map(function (x) {
+    var conf = pend.length ? '<div class="pl-confirm"><p class="pl-kin__h">' + L('つながりの確認 ' + pend.length + '件', pend.length + (pend.length === 1 ? ' link to confirm' : ' links to confirm')) + '</p>' + pend.map(function (x) {
         var c = x.card || {};
         return '<div class="pl-confirm__row" data-link="' + x.link_id + '"><p>' + L(esc(c.display_name || '名前のない人') + ' さんが、この株から増えた株として記録しています。', esc(c.display_name || 'Someone') + ' recorded their plant as grown from this one.') + '<br><a href="' + base() + 'plant/' + c.id + '/" data-pl-card="' + c.id + '">' + L('その株を見る ›', 'See it ›') + '</a></p>'
           + '<p class="pl-confirm__acts"><button type="button" class="btn btn--secondary btn--sm" data-pl-ans="' + x.link_id + '" data-ok="0">' + L('載せない', 'Don\'t show') + '</button><button type="button" class="btn btn--primary btn--sm" data-pl-ans="' + x.link_id + '" data-ok="1">' + L('認める', 'Confirm') + '</button></p></div>';
@@ -1269,7 +1269,7 @@
     var h = '<div class="container container--narrow pl-page">'
       + crumb
       + '<div class="pl-owner"><a class="pl-owner__who" href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + avatarHtml(o.avatar_url, p.user_id)
-      +   '<span class="pl-owner__text"><span class="pl-owner__name">' + (isNew() ? (p.mine ? L('自分の株', 'My plant') : L(esc(name) + ' さんの株', esc(name) + '\'s plant')) : L(esc(name) + ' の株', esc(name) + '\'s plant')) + '</span><span class="pl-owner__sub">' + (isNew() ? L('記録した株を見る ›', 'See their plants ›') : L('プロフィールを見る', 'View profile')) + '</span></span></a>'
+      +   '<span class="pl-owner__text"><span class="pl-owner__name">' + (isNew() ? (p.mine ? L('自分の株', 'My plant') : L(esc(name) + ' さんの株', esc(name) + '\'s plant')) : L(esc(name) + ' の株', esc(name) + '\'s plant')) + '</span><span class="pl-owner__sub">' + (isNew() ? L('記録した株を見る ›', p.mine ? 'See my plants ›' : 'See their plants ›') : L('プロフィールを見る', 'View profile')) + '</span></span></a>'
       + (p.mine ? '<span class="pl-owner__acts"><span class="pl-state pl-state--' + esc(p.visibility) + '">' + (p.visibility === 'private' ? L('自分だけ', 'Only me') : (isNew() ? L('公開中', 'Public') : L('公開', 'Public'))) + '</span>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="edit">' + L('編集', 'Edit') + '</button></span>' : '')
       + '</div>'
@@ -1383,7 +1383,7 @@
         + '<a class="pl-card__hit" href="' + base() + 'plant/' + p.id + '/" data-pl-card="' + p.id + '">'
         +   '<span class="pl-card__img pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '">'
         +     (p.visibility === 'private' ? '<span class="pl-card__lock">' + L('自分だけ', 'Only me') + '</span>' : '')
-        +     (p.status === 'gone' ? '<span class="pl-card__gone">' + L('手放した', 'Not kept') + '</span>' : '')
+        +     (p.status === 'gone' ? '<span class="pl-card__gone">' + L('手放した', 'No longer kept') + '</span>' : '')
         +     (n > 1 ? '<span class="pl-card__count">' + n + L(' 枚', (n === 1 ? ' photo' : ' photos')) + '</span>' : '')
         +   '</span>'
         +   '<span class="pl-card__body"><span class="pl-card__name">' + title + (Number(p.count) > 1 ? ' <span class="pl-card__pots">' + esc(String(p.count)) + L(' 鉢', ' pots') + '</span>' : '') + '</span>' + (sub ? '<span class="pl-card__nick">' + sub + '</span>' : '') + '</span>'
@@ -1850,7 +1850,7 @@
     w.id = 'pl-seedpick'; w.className = 'pl-seedpick';
     var slot = function (role, lab) {
       var s = _seed[role];
-      return s ? '<span class="pl-seedpick__on"><span>' + lab + ': ' + sci(s.cultivar_name) + (s.nickname ? '・' + esc(s.nickname) : '') + '</span><small>' + L('株のページとつながります', 'Linked to the plant page') + '</small><button type="button" data-seed-x="' + role + '" aria-label="' + L('つながりを外す', 'Remove the link') + '">✕</button></span>'
+      return s ? '<span class="pl-seedpick__on"><span>' + lab + ': ' + sci(s.cultivar_name) + (s.nickname ? L('・', ' · ') + esc(s.nickname) : '') + '</span><small>' + L('株のページとつながります', 'Linked to the plant page') + '</small><button type="button" data-seed-x="' + role + '" aria-label="' + L('つながりを外す', 'Remove the link') + '">✕</button></span>'
         : '<button type="button" class="btn btn--secondary btn--sm" data-seed-pick="' + role + '">' + L(lab + 'を自分の株から選ぶ', 'Choose the ' + (role === 'mother' ? 'mother' : 'father') + ' from your plants') + '</button>';
     };
     w.innerHTML = '<div class="pl-seedpick__row">' + slot('mother', L('母', 'Mother')) + slot('father', L('父', 'Father')) + '</div>'

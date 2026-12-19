@@ -3741,3 +3741,12 @@ html.ao-new .pl-others.d-none { display: none; }
 html.ao-new .pl-others .pl-grid { display: grid; }
 html.ao-new .pl-grow-too { display: grid; gap: 6px; margin-top: var(--s4); padding: 14px; border: 1px dashed var(--ao-line); border-radius: var(--ao-r-md); font-size: var(--fs-small); }
 html.ao-new .pl-grow-too a { display: inline-flex; align-items: center; min-height: var(--ao-tap); font-weight: 600; color: var(--color-primary-dark); }
+/* 確認役 (PC幅・英語, 12-19): the lineage pair stacks in the plant page's side column; long names wrap there */
+html.ao-new #page-plant .pl-kin-pair { grid-template-columns: minmax(0, 1fr); }
+html.ao-new #page-plant .pl-kin-pair .pl-kin__x { justify-self: center; line-height: 1; }
+html.ao-new #page-plant .pl-kin__t b { white-space: normal; overflow-wrap: anywhere; }
+/* 実生を記録 (new look): the mother and father names get a full line each on a phone */
+@media (max-width: 600px) {
+  html.ao-new #seedling-formula-inputs { flex-direction: column; align-items: stretch; }
+  html.ao-new #seedling-formula-inputs .formula-operator { align-self: center; }
+}
