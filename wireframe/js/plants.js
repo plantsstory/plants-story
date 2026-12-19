@@ -231,7 +231,13 @@
     $('photo-sheet-plant-rows').innerHTML = '<p class="text-muted pl-pick__loading">' + L('読み込み中…', 'Loading…') + '</p>';
     b.classList.remove('d-none');
     sendBtn(true);
-    var safety = setTimeout(function () { if (_pick === mine && !mine.ready) { mine.ready = true; mine.late = true; sendBtn(false); } }, 6000);
+    var safety = setTimeout(function () {
+      if (_pick !== mine || mine.ready) return;
+      mine.ready = true; mine.late = true;
+      // the new look has no 「入れない」: a slow list still ends on a plant page (a new one), never on no plant
+      if (isNew() && mine.value === 'none') { mine.value = 'new'; syncSheet(); }
+      sendBtn(false);
+    }, 6000);
     myPlantsOf(cid).then(function (plants) {
       if (_pick !== mine) return;   // the sheet moved on
       clearTimeout(safety);
@@ -309,6 +315,9 @@
   }
   // job: { files, captions, dates, note, link, extra, choice, imageIds? }; plantId known.
   // imageIds[i]: a 図鑑 photo already uploaded on an earlier try (a retry only links it, never uploads it twice)
+  // the plant pages are open to the admin only during the trial: a shared /plant/ link would show others 「見つかりません」,
+  // so 共有 waits for the opening (set true together with plants_open() and aoPlantsOn)
+  var PLANTS_PUBLIC = false;
   var _sendingTo = null;   // the plant whose photos are on their way (its empty cover says so)
   function sendToPlant(plantId, job, made) {
     var total = job.files.length, done = 0, archived = 0;
@@ -525,7 +534,8 @@
     setProp(dr ? dr.prop : (p.propagation || fromKind));
     d.querySelectorAll('.pl-edit-only').forEach(function (n) { n.classList.toggle('d-none', opts.mode !== 'edit'); });
     var more = $('plant-sheet-more');
-    if (more) more.open = opts.mode === 'edit' || !!(dr && (dr.y || dr.source || dr.memo));
+    // open when something is already filled in, so nothing is saved unseen
+    if (more) more.open = opts.mode === 'edit' || !!fromKind || !!(dr && (dr.y || dr.m || dr.source || dr.memo || dr.prop));
     d.querySelector('[data-pl="back"]').textContent = opts.mode === 'new' ? L('写真に戻る', 'Back to photos') : L('やめる', 'Cancel');
     saveLabel(false);
     if (opts.mode === 'edit') drawEditPhotos(p);
@@ -590,7 +600,7 @@
             saveLabel(false);
             toast(linError(res, f), true);
             var bad = res.role && document.querySelector('#plant-sheet [data-lin-slot="' + res.role + '"]');
-            if (bad) { bad.classList.add('is-bad'); bad.scrollIntoView({ block: 'center' }); }
+            if (bad) { var mo = $('plant-sheet-more'); if (mo) mo.open = true; bad.classList.add('is-bad'); bad.scrollIntoView({ block: 'center' }); }
             return;
           }
           d.close();
@@ -1105,7 +1115,7 @@
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="edit">' + L('編集', 'Edit') + '</button></span>' : '')
       + '</div>'
       + '<div class="pl-head"><p class="pl-kicker">' + L('株の記録', 'Plant record')
-      +   (p.visibility === 'public' ? '<button type="button" class="pl-share" data-pl-go="share">' + L('共有', 'Share') + '</button>' : '') + '</p>'
+      +   (PLANTS_PUBLIC && p.visibility === 'public' ? '<button type="button" class="pl-share" data-pl-go="share">' + L('共有', 'Share') + '</button>' : '') + '</p>'
       + '<h1 class="pl-title">' + sci(p.cultivar_name) + '</h1>'
       + (p.nickname ? '<p class="pl-nick">' + esc(p.nickname) + '</p>' : '') + '</div>'
       + '<div class="pl-media">'
@@ -1321,7 +1331,7 @@
     var n = list ? list.length : 0;
     a.innerHTML = (n ? '<span class="pl-jump__thumbs">' + list.slice(0, 3).map(function (p) {
         return '<span class="pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '"></span>'; }).join('') + '</span>' : '<span class="pl-jump__plus" aria-hidden="true">＋</span>')
-      + '<span class="pl-jump__t">' + L('みんなの株', 'Everyone\'s plants') + '</span>'
+      + '<span class="pl-part__n pl-jump__num" aria-hidden="true">1</span><span class="pl-jump__t">' + L('みんなの株', 'Everyone\'s plants') + '</span>'
       + (n ? '<span class="pl-jump__n">' + n + '</span>' : '<span class="pl-jump__first">' + L('最初に記録する', 'Be the first') + '</span>')
       + '<span class="pl-jump__go" aria-hidden="true">›</span>';
     head.insertAdjacentElement('afterend', a);
@@ -1342,13 +1352,14 @@
     var page = $('page-cultivar'); if (!page) return;
     var gal = page.querySelector('.detail-photo'), spec = $('specimen-label'), og = $('origins-container');
     var tag = function (id, n, t) { var p = document.createElement('p'); p.id = id; p.className = 'pl-part'; p.innerHTML = '<span class="pl-part__n">' + n + '</span>' + t; return p; };
-    if (gal && gal.parentNode) gal.parentNode.insertBefore(tag('pl-part-photo', '1', L('写真は、みんなの株から', 'Photos come from people\'s plants')), gal);
+    if (gal) gal.insertAdjacentElement('afterbegin', tag('pl-part-photo', '1', L('写真は、みんなの株から', 'Photos come from people\'s plants')));
     if (spec && spec.parentNode) spec.parentNode.insertBefore(tag('pl-part-src', '2', L('名前の情報と由来の説は、出典つきの記録から（だれでも追加できます）', 'Name details and origin accounts come from sourced records (anyone can add)')), spec);
     var head = page.querySelector('.detail-head');
     if (head) {
       var g = document.createElement('nav');
       g.id = 'pl-parts'; g.className = 'pl-parts'; g.setAttribute('aria-label', L('このページのでき方', 'How this page is made'));
-      g.innerHTML = '<a href="#plants-section" data-part="plants"><span class="pl-part__n">1</span>' + L('みんなの株', 'People\'s plants') + '</a>'
+      var jumpNow = $('plants-jump');
+      g.innerHTML = (jumpNow ? '' : '<a href="#plants-section" data-part="plants"><span class="pl-part__n">1</span>' + L('みんなの株', 'People\'s plants') + '</a>')
         + '<a href="#specimen-label" data-part="src"><span class="pl-part__n">2</span>' + L('由来の説（出典つき）', 'Origin (sourced)') + '</a>'
         + (isAdmin(me()) ? '<a href="#pl-part-admin" data-part="admin"><span class="pl-part__n">3</span>' + L('運営の追加', 'Admin') + '</a>' : '');
       g.addEventListener('click', function (ev) {
@@ -1373,7 +1384,9 @@
         var b = ev.target.closest('[data-admin-act="record"]'); if (!b) return;
         var r = $('detail-add-record-btn') || $('btn-add-origin'); if (r) r.click();
       });
-      og.parentNode.parentNode.insertBefore(box, og.parentNode.nextSibling);
+      var ps = $('plants-section');
+      if (ps && ps.parentNode) ps.parentNode.insertBefore(box, ps.nextSibling);
+      else og.parentNode.parentNode.insertBefore(box, og.parentNode.nextSibling);
     }
   }
   function drawEntrySection(name) {
