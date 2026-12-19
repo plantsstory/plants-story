@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219zq')
+var _translationsReady = fetch('i18n/translations.json?v=20261219zr')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1122,6 +1122,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       var x = document.createElement('button');
       x.type = 'button'; x.className = 'photo-sheet__x'; x.setAttribute('aria-label', 'この写真を外す'); x.textContent = '×';
       fig.appendChild(x);
+      // Fable 12-19: photos rest as small tiles (the sheet scrolls past them); 「位置を直す」 opens one to move and size it
+      var tune = document.createElement('button');
+      tune.type = 'button'; tune.className = 'photo-sheet__tune'; tune.textContent = '位置を直す'; tune.setAttribute('aria-expanded', 'false');
+      fig.appendChild(tune);
     }
     plates.appendChild(fig);
     return fig;
@@ -1164,7 +1168,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var sendB = document.getElementById('photo-sheet-send'); if (sendB) sendB.disabled = false;
     dlg.classList.toggle('photo-sheet--reg', on);
     dlg.classList.toggle('sheet-dialog--full', on);
-    dlg.classList.remove('is-named', 'is-asking');
+    dlg.classList.remove('is-named', 'is-asking', 'is-tuning-any');
     var reg = document.getElementById('plant-reg'); if (reg) reg.hidden = !on;
     var add = document.getElementById('photo-sheet-add');
     if (on && !add) {
@@ -1178,6 +1182,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       document.getElementById('photo-sheet-addbtn').addEventListener('click', function() { var inp = document.getElementById('photo-sheet-addin'); inp.value = ''; inp.click(); });
       document.getElementById('photo-sheet-addin').addEventListener('change', function() { var fs = Array.prototype.slice.call(this.files || []); this.value = ''; composeAdd(fs); });
       plates.addEventListener('click', function(ev) {
+        var tb = ev.target.closest && ev.target.closest('.photo-sheet__tune');
+        if (tb && _compose) { tuneFig(tb.closest('figure')); return; }
         var x = ev.target.closest && ev.target.closest('.photo-sheet__x');
         if (!x || !_compose) return;
         var fig = x.closest('figure');
@@ -1185,13 +1191,20 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       });
       // both live in the footer that stays on screen: why the button waits, and the question before closing
       var acts = dlg.querySelector('.dialog-actions');
+      // 一言 and 関連リンク fold behind one line (they are rarely used); open when either has words
+      var more = document.createElement('button');
+      more.type = 'button'; more.id = 'photo-sheet-more'; more.className = 'preg-link photo-sheet__more';
+      more.textContent = '＋ 写真にひとこと・関連リンクを足す（任意）'; more.setAttribute('aria-expanded', 'false');
+      var capGrp = document.getElementById('photo-sheet-caption').closest('.form-group');
+      capGrp.parentNode.insertBefore(more, capGrp);
+      more.addEventListener('click', function() { var on2 = !dlg.classList.contains('is-more'); dlg.classList.toggle('is-more', on2); more.setAttribute('aria-expanded', String(on2)); if (on2) document.getElementById('photo-sheet-caption').focus(); });
       var why = document.createElement('p'); why.id = 'photo-sheet-why'; why.className = 'photo-sheet__why'; why.setAttribute('aria-live', 'polite');
       acts.insertBefore(why, acts.firstChild);
       var ask = document.createElement('div'); ask.id = 'photo-sheet-ask'; ask.className = 'photo-sheet__ask'; ask.hidden = true; ask.setAttribute('role', 'group'); ask.setAttribute('aria-labelledby', 'photo-sheet-ask-t');
       ask.innerHTML = '<p id="photo-sheet-ask-t">入力した内容と写真を消して閉じますか？</p><div class="photo-sheet__askrow"><button type="button" class="btn btn--secondary btn--sm" id="photo-sheet-ask-no">続ける</button><button type="button" class="btn btn--primary btn--sm" id="photo-sheet-ask-yes">閉じる</button></div>';
       acts.appendChild(ask);
       // the photos' own heading (the one form has the name above them)
-      var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.textContent = '写真（3 枚まで）';
+      var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.textContent = '② 写真（3 枚まで）';
       var first = dlg.querySelector('.photo-sheet__hint-short') || plates;
       first.parentNode.insertBefore(sec, first);
       document.getElementById('photo-sheet-ask-no').addEventListener('click', function() { showAsk(false); });
@@ -1200,6 +1213,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (add) add.hidden = !on;
     var why2 = document.getElementById('photo-sheet-why'); if (why2) why2.hidden = !on;
     var sec2 = document.getElementById('photo-sheet-sec'); if (sec2) sec2.hidden = !on;
+    var more2 = document.getElementById('photo-sheet-more'); if (more2) { more2.hidden = !on; more2.setAttribute('aria-expanded', 'false'); }
+    dlg.classList.remove('is-more');
     showAsk(false);
     var ttl = document.getElementById('photo-sheet-title');
     if (ttl) {
@@ -1208,7 +1223,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     }
     // the button before a name is chosen (plants.js then says 株のページを作る or 追加する)
     if (sendB) {
-      if (on) { if (!sendB.dataset.regLabel) sendB.dataset.regLabel = sendB.textContent; sendB.textContent = '記録する'; }
+      if (on) { if (!sendB.dataset.regLabel) sendB.dataset.regLabel = sendB.textContent; sendB.textContent = '株のページを作る'; }
       else if (sendB.dataset.regLabel) { sendB.textContent = sendB.dataset.regLabel; delete sendB.dataset.regLabel; }
     }
   }
@@ -1242,6 +1257,20 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     syncCompose();
     if (typeof gtag === 'function') gtag('event', 'plant_register_photos', { count: _sheetFiles.length });
   }
+  // one photo open at a time to move and size it; the rest stay tiles
+  function tuneFig(fig) {
+    if (!fig) return;
+    var open = !fig.classList.contains('is-tuning');
+    document.querySelectorAll('#photo-sheet-plates figure.is-tuning').forEach(function(f) {
+      f.classList.remove('is-tuning');
+      var b = f.querySelector('.photo-sheet__tune'); if (b) { b.textContent = '位置を直す'; b.setAttribute('aria-expanded', 'false'); }
+    });
+    document.getElementById('photo-sheet').classList.toggle('is-tuning-any', open);
+    if (!open) return;
+    fig.classList.add('is-tuning');
+    var t = fig.querySelector('.photo-sheet__tune'); if (t) { t.textContent = 'これでよい'; t.setAttribute('aria-expanded', 'true'); }
+    try { fig.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browsers */ }
+  }
   function composeRemove(i) {
     if (i < 0 || i >= _sheetFiles.length) return;
     var plates = document.getElementById('photo-sheet-plates');
@@ -1249,6 +1278,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     _sheetFiles.splice(i, 1); _sheetDates.splice(i, 1); _sheetFrames.splice(i, 1);
     if (fig) fig.remove();
     syncDates();
+    if (window.aoPlants && window.aoPlants.sheetPhotos) window.aoPlants.sheetPhotos();
     syncCompose();
     var add = document.getElementById('photo-sheet-addbtn'); if (add) add.focus();
   }
@@ -1260,11 +1290,11 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     dlg.classList.toggle('is-named', !!_sheetName);
     dlg.classList.toggle('no-photos', !_sheetFiles.length);
     var add = document.getElementById('photo-sheet-addbtn'); if (add) add.hidden = _sheetFiles.length >= 3;
-    var why = [];
-    if (!_sheetName) why.push('名前を選んでください');
-    if (!_sheetFiles.length) why.push('写真を追加してください');
-    var w = document.getElementById('photo-sheet-why'); if (w) w.textContent = why.join('・');
-    if (send) send.disabled = held || why.length > 0;
+    // what is still missing, said once and kindly (Fable 12-19)
+    var noName = !_sheetName, noPhoto = !_sheetFiles.length;
+    var w = document.getElementById('photo-sheet-why');
+    if (w) w.textContent = noName && noPhoto ? '名前と写真を入れると作れます' : noPhoto ? 'あとは写真を 1 枚' : noName ? 'あとは名前' : '';
+    if (send) send.disabled = held || noName || noPhoto;
   }
   window.aoPhotoSheet = {
     composing: function() { return _compose; },

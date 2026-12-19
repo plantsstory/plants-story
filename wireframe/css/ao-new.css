@@ -952,3 +952,78 @@ html.ao-new .photo-sheet__ask p { margin: 0 0 8px; font-size: var(--fs-body); fo
 html.ao-new .photo-sheet__askrow { display: flex; gap: 10px; justify-content: flex-end; }
 html.ao-new #photo-sheet.is-asking .dialog-actions > .btn, html.ao-new #photo-sheet.is-asking .photo-sheet__why { display: none; }
 html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-send:disabled { opacity: .4; cursor: default; }
+
+/* ==== Fable 12-19 夜: two marks (black 図鑑 / green 株), the page after 株のページを作る, the one form tidied ==== */
+html.ao-new .pl-kabu { display: inline-flex; align-items: center; margin-right: 8px; padding: 1px 8px; border-radius: 4px; background: var(--color-primary); color: #fff; font-size: var(--fs-label); font-weight: 700; letter-spacing: .08em; vertical-align: 1px; }
+html.ao-new .pl-kicker__who { margin-right: auto; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-plant .pl-kicker { justify-content: flex-start; }
+html.ao-new #page-plant .pl-kicker__acts { margin-left: auto; }
+html.ao-new .pl-wait, html.ao-new .pl-wait-k { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px solid var(--color-rule-strong); border-radius: 4px; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-plant .pl-wait { margin-top: 6px; }
+html.ao-new .preg-newnote { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--ao-r-md); background: var(--ao-tint); font-size: var(--fs-small); color: var(--color-ink); line-height: 1.6; }
+html.ao-new #page-cultivar #pl-wait-note { margin: 8px 0 var(--s2); }
+html.ao-new #page-cultivar.pl-waiting #specimen-label, html.ao-new #page-cultivar.pl-waiting #pl-part-src { display: none; }
+/* the page just made: the arrival panel comes first */
+html.ao-new #page-plant .pl-ask--made { order: -2; border-left: 4px solid var(--color-primary); background: var(--ao-surface); }
+html.ao-new .pl-ask--made p span + span { color: var(--color-ink); }
+html.ao-new .pl-ask__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+html.ao-new .pl-ask__acts .pl-linkbtn { min-height: var(--ao-tap); padding: 0 6px; }
+html.ao-new #page-plant .pl-cover img { max-height: 62svh; object-fit: cover; }
+/* plants' headings in sans, as on the plant page */
+html.ao-new #page-mypost .pl-many .section-title, html.ao-new #profile-plants-section .section-title,
+html.ao-new #mine-plants-section .section-title, html.ao-new #page-mypost h2.section-title {
+  font-family: var(--font-heading); font-weight: 700; font-size: var(--ao-fs-title); line-height: 1.35; letter-spacing: 0;
+}
+/* the 図鑑 page: 「みんなの株」 and 「＋ 自分の株を記録」 side by side under the name */
+html.ao-new .pl-jumprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 var(--s3); }
+html.ao-new .pl-jumprow .pl-jump { margin: 0; }
+html.ao-new #page-cultivar .pl-jumprow { justify-self: start; align-self: start; }
+html.ao-new .pl-jump-add { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
+html.ao-new .pl-jump-add:hover { background: var(--color-primary-dark); }
+html.ao-new .pl-bridge .pl-kabu { margin-right: 6px; }
+/* the one form */
+html.ao-new .preg-lead { margin: 0 0 var(--s2); font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new #photo-sheet.is-named .preg-lead, html.ao-new #photo-sheet.photo-sheet--reg:not(.no-photos) .preg-lead { display: none; }
+html.ao-new .preg-newrow { justify-content: flex-start; gap: var(--s2); padding: 10px 0 0; border: 0; border-top: 1px solid var(--color-rule); border-radius: 0; text-align: left; }
+html.ao-new .preg-newrow .photo-pick__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html.ao-new .preg-newtile > span { font-size: var(--fs-body); font-weight: 700; color: var(--color-primary-dark); }
+html.ao-new .preg-new-h { margin-top: var(--s3); }
+html.ao-new .preg-new-h:not(.d-none) + .preg-newrow { margin-top: 6px; }
+html.ao-new .preg-opt-no { margin: 0; padding: 0 4px; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-opt__err { color: var(--color-mid); }
+html.ao-new .photo-sheet__why { text-align: left; }
+#photo-sheet:not(.photo-sheet--reg) #preg-admin { display: none; }
+html.ao-new #photo-sheet #preg-admin { margin: var(--s3) 0 0; }
+/* photos as tiles; one opens to move and size it */
+html.ao-new .photo-sheet--reg .photo-sheet__plates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig { width: auto; min-width: 0; }
+html.ao-new .photo-sheet--reg .framer-fig:not(.is-tuning) .framer { pointer-events: none; touch-action: auto; }
+html.ao-new .photo-sheet--reg .framer-fig:not(.is-tuning) .framer__tools { display: none; }
+html.ao-new .photo-sheet--reg .framer-fig.is-tuning { grid-column: 1 / -1; }
+html.ao-new .photo-sheet--reg:not(.is-tuning-any) .photo-sheet__hint-short { display: none; }
+html.ao-new .photo-sheet__tune { display: block; width: 100%; min-height: var(--ao-tap, 44px); padding: 0 6px; border: 0; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html.ao-new .photo-sheet--reg .pl-pub { min-height: var(--ao-tap, 44px); }
+html.ao-new .photo-sheet--reg.no-photos .photo-sheet__addbtn { min-height: 120px; }
+html.ao-new .pl-pub-hint { margin: 0 0 var(--s3); }
+html.ao-new .pl-pub-hint.d-none { display: none; }
+/* ③ この株について: one card */
+html.ao-new .photo-sheet--reg #photo-sheet-plant > legend { font-size: var(--fs-body); }
+html.ao-new .pl-pick__q { margin: 0 0 6px; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .pl-quick__kind:empty { display: none; }
+html.ao-new .pl-quick__kind { margin: 12px 0 0; }
+html.ao-new .pl-quick__kind .photo-sheet__kind { margin: 0; padding: 0; border: 0; }
+html.ao-new .pl-quick__kind .photo-sheet__kind.d-none { display: none; }
+html.ao-new .pl-quick__pub { display: block; font-weight: 600; color: var(--color-ink); }
+html.ao-new #pl-quick-vis-note small { display: block; margin-top: 2px; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .photo-sheet__more { display: block; margin: 0 0 var(--s3); padding: 0; text-align: left; }
+html.ao-new .photo-sheet__more[hidden] { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg:not(.is-more) > .form-group:has(#photo-sheet-caption),
+html.ao-new #photo-sheet.photo-sheet--reg:not(.is-more) > .form-group:has(#photo-sheet-link) { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg.is-more .photo-sheet__more { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg:not(.is-named) .photo-sheet__more { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-caption + .form-hint { display: none; }
+@media (min-width: 641px) {
+  html.ao-new #photo-sheet.photo-sheet--reg { width: min(640px, 92vw); max-width: 640px; }
+  html.ao-new .photo-sheet--reg .photo-sheet__plates { grid-template-columns: repeat(3, 1fr); }
+  html.ao-new .photo-sheet--reg .framer-fig.is-tuning .framer, html.ao-new .photo-sheet--reg .framer-fig.is-tuning .framer__tools { max-width: 420px; margin-left: auto; margin-right: auto; }
+}

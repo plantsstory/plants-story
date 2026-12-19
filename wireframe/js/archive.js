@@ -4958,7 +4958,7 @@ function aoEntryHref(name) {
       var n = (r[0] && r[0].count) || 0, last = r[1] && r[1].data && r[1].data[0];
       // the new look: 「記録した株」 counts plant pages; before the plant table exists, the names say what they are
       var lab = '自分の株';
-      if (newLook) { if (r[2] && !r[2].error) { n = r[2].count || 0; lab = '記録した株'; } else lab = '載せた名前'; }
+      if (newLook) { if (r[2] && !r[2].error) { n = r[2].count || 0; lab = '株'; } else lab = '載せた名前'; }
       peekUpdates(function (lines) {
         markMineDot(lines.length);
         var el = document.getElementById('mine-line');

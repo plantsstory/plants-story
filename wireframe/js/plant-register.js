@@ -261,6 +261,7 @@
     var moved = _st.step !== step;
     _st.step = step;
     ['s1', 's2', 's3', 'chip'].forEach(function (k) { var el = $('preg-' + k); if (el) el.hidden = k !== step; });
+    var admF = $('preg-admin'); if (admF) admF.classList.toggle('d-none', step !== 's1');
     var h = host(), part = $('plant-reg');
     if (h && part && moved && step !== 'chip') { var top = part.offsetTop - 8; if (h.scrollTop > top) h.scrollTop = top; }
     // the button pressed is in the step now hidden: the reader (and the keyboard) go to the new step's question
@@ -290,7 +291,7 @@
     if (!fq && plants.length) html += '<p class="photo-pick__none preg-start">' + L('新しく記録する株は、上の欄で名前を探してください。', 'For a new plant, search its name above.') + '</p>';
     if (_st.rows.length) html += '<p class="photo-pick__head">' + L('図鑑の名前', 'Names in the archive') + '</p><ul class="sheet-rows photo-pick__rows">' + _st.rows.map(function (x, i) { return nameRow(x, i); }).join('') + '</ul>';
     // 「Anthurium」 alone (or 「A.」 on the way to a name) is not a name yet
-    if (!fq && !plants.length) html = '<p class="photo-pick__none">' + L('名前を入れると、図鑑の名前が出ます。ラベルの名前をそのまま入れて大丈夫です。', 'Type the name, as on the label, to find it in the archive.') + '</p>';
+    if (!fq && !plants.length) html = '<p class="photo-pick__none">' + L('ラベルの名前をそのまま入れてください。図鑑にあればつながり、なければ新しい名前として記録できます。', 'Type the name, as on the label, to find it in the archive.') + '</p>';
     if (fq && !plants.length && !_st.rows.length) html = '<p class="photo-pick__none">' + L('「' + esc(q.trim()) + '」は図鑑にまだありません。', '"' + esc(q.trim()) + '" is not in the archive yet.') + '</p>';
     // a new name is written in the Latin alphabet: katakana finds names, but cannot become one
     if (fq && !latin && !_st.rows.some(function (x) { return x.rank === 0; })) html += '<p class="photo-pick__none preg-kana">' + L('図鑑にない名前は、ラベルにあるアルファベットの名前で入れると新しく登録できます（例: crystallinum）。', 'To add a name that is not in the archive, type it in the Latin alphabet, as on the label (e.g. crystallinum).') + '</p>';
@@ -309,7 +310,8 @@
     var nb = $('preg-new');
     nb.classList.toggle('d-none', fq.length < 2 || !latin || exact || abbr);
     nb.disabled = false; nb.removeAttribute('aria-busy');
-    nb.innerHTML = L('「' + esc(stripGenus(q)) + '」を新しい名前で登録', 'Register "' + esc(stripGenus(q)) + '" as a new name');
+    nb.innerHTML = newRowHtml(L('「' + esc(stripGenus(q)) + '」を新しい名前で記録', 'Record "' + esc(stripGenus(q)) + '" as a new name'), L('図鑑にまだない名前のとき', 'When the name is not in the archive yet'));
+    var nh = $('preg-new-h'); if (nh) nh.classList.toggle('d-none', nb.classList.contains('d-none') || !(_st.rows.length || plants.length));
     // own plants' covers (plant-only photos need a signed address)
     plants.forEach(function (p, i) {
       var img = box.querySelector('img[data-preg-cover="' + i + '"]');
@@ -392,7 +394,7 @@
           + '</span></span><span class="photo-pick__go">' + L('これです', 'This one') + '</span></button></li></ul>';
       }).join('')
       // linking is what keeps the 図鑑 in one place, so the new name is the quieter button
-      + '<button type="button" class="preg-new" id="preg-not">' + L('ちがう・新しい名前で登録', 'No, register a new name') + '</button>'
+      + '<button type="button" class="preg-new preg-newrow" id="preg-not">' + newRowHtml(L('ちがう・新しい名前で記録', 'No, record a new name'), L('図鑑にまだない名前のとき', 'When the name is not in the archive yet')) + '</button>'
       + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-back2">' + L('名前を入れ直す', 'Change the name') + '</button></p>';
     $('preg-s2').innerHTML = html;
   }
@@ -417,6 +419,10 @@
     if (_st.plantsMissing) { leave(goContribute); return; }
     _st.newRaw = stripGenus(q);
     _st.kind = kind || '';
+    if (!_st.kind && /[A-Za-z]/.test(_st.newRaw)) {
+      var ok = ['species', 'other'].filter(function (k) { return !shownAs(_st.newRaw, k).error; });
+      if (ok.length === 1) _st.kind = ok[0];
+    }
     _st.fixed = {};
     _st.gbifRes = g || _st.gbifRes || null;
     drawNew();
@@ -428,6 +434,9 @@
     var opt = function (k, title, ex) {
       var d = shownAs(_st.fixed[k] || raw, k);
       var on = _st.kind === k;
+      // the kind this name cannot be: one quiet line, not a choice with an error (Fable 12-19)
+      if (d.error) return '<p class="preg-opt-no">' + esc(d.error === 'species_marks' ? L('原種にはできません（\' \' や × の付いた名前のため）', 'Not a species (the name has quotes or ×)')
+        : d.error === 'species_form' ? L('原種の学名は小文字の1語です（例: crystallinum）', 'A species name is one lower-case word (e.g. crystallinum)') : L('この形では登録できません', 'This can\'t be registered as it is')) + '</p>';
       var prev = d.error ? '<span class="preg-opt__err">' + esc(d.error === 'species_marks' ? L('\' \' や × の付いた名前は「それ以外」です', 'A name with quotes or × is "Other"')
         : d.error === 'species_form' ? L('原種の学名は小文字の1語です（例: crystallinum）', 'A species name is one lower-case word (e.g. crystallinum)') : L('この形では登録できません', 'This can\'t be registered as it is')) + '</span>'
         : '<span class="preg-opt__as">' + L('図鑑では ', 'Shown as ') + '<b class="preg-opt__name">' + sci(d.name) + '</b></span>';
@@ -436,7 +445,8 @@
         + '<span class="preg-opt__dot" aria-hidden="true"></span><span class="preg-opt__txt"><b>' + title + '</b><small>' + ex + '</small>' + prev + hint + '</span></button>'
         + (on && d.fix ? '<p class="preg-fix">' + L('もしかして ', 'Maybe ') + '<b>' + sci(d.fix.name) + '</b> <button type="button" class="preg-link" data-preg-fix="' + k + '">' + esc(d.fix.label) + '</button></p>' : '');
     };
-    var html = '<p class="preg-q">' + L('「' + esc(raw) + '」を新しい名前として図鑑に載せます。どちらの名前ですか？', 'The archive will add "' + esc(raw) + '" as a new name. Which kind of name is it?') + '</p>';
+    var html = '<p class="preg-q">' + L('「' + esc(raw) + '」は図鑑にまだありません', '"' + esc(raw) + '" is not in the archive yet') + '</p>'
+      + '<p class="photo-pick__lead">' + L('新しい名前として記録します。どちらの名前ですか？', 'It will be recorded as a new name. Which kind of name is it?') + '</p>';
     if (!latin) {
       html += '<p class="preg-warn">' + L('図鑑の名前はアルファベットで載せます。ラベルにある名前をアルファベットで入れてください（例: crystallinum）。', 'Names in the archive are written in the Latin alphabet. Please type the name as on the label (e.g. crystallinum).') + '</p>'
         + '<div class="preg-actions"><button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('名前を直す', 'Fix the name') + '</button></div>';
@@ -447,7 +457,7 @@
       + opt('species', L('原種（野生の種の学名）', 'Species (a wild species\' scientific name)'), L('例: Anthurium ○○ の ○○（小文字の1語）', 'One lower-case word after Anthurium'))
       + opt('other', L('それ以外（交配・名前の付いた株・わからない）', 'Other (a cross, a named plant, or not sure)'), L('例: \'○○\'、○○ × ○○', 'e.g. a name in quotes, or A × B'))
       + '</div>'
-      + '<p class="form-hint preg-note">' + L('細かい区分（Hybrid・Clone など）と由来は、運営があとで確かめて整えます。あなたは株の記録だけで大丈夫です。', 'The finer kind (Hybrid, Clone …) and the origin are checked and filled in later by the team. You only record your plant.') + '</p>'
+      + '<p class="form-hint preg-note">' + L('わからないときは「それ以外」で大丈夫です。細かい区分と由来は運営が確かめます。', 'Not sure? Choose "Other". The team checks the finer kind and the origin.') + '</p>'
       + '<div class="preg-actions"><button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('戻る', 'Back') + '</button>'
       + '<button type="button" class="btn btn--primary preg-btn" id="preg-photos"' + (_st.kind && !shownAs(_st.fixed[_st.kind] || raw, _st.kind).error ? '' : ' disabled') + '>' + L('この名前にする', 'Use this name') + '</button></div>';
     $('preg-s3').innerHTML = html;
@@ -467,14 +477,19 @@
     if (window.aoPhotoSheet) window.aoPhotoSheet.setName(name, opts);
     var ch = $('preg-chip-change'); if (ch) { try { ch.focus({ preventScroll: true }); } catch (e) { ch.focus(); } }
   }
+  function newRowHtml(t, d) {
+    return '<span class="photo-pick__thumb preg-newtile" aria-hidden="true"><span>' + L('新', 'New') + '</span></span><span class="photo-pick__txt"><span class="sheet-rows__t">' + t + '</span><span class="sheet-rows__d">' + d + '</span></span>';
+  }
   function drawChip(t) {
     var name = t.pending ? t.pending.name : t.name, e = t.pending ? null : (data()[name] || data()[name + ' [Seedling]']);
-    var sub = t.pending ? L('図鑑にまだない名前・株のページを作ると図鑑に載ります', 'Not in the archive yet · added when the plant page is made')
+    var sub = t.pending ? L('図鑑にまだない名前', 'Not in the archive yet')
       : t.plantId ? (t.nickname ? t.nickname + L('・', ' · ') : '') + L('自分の株に写真を足す', 'Add photos to my plant') : kindText(e);
-    var thumb = t.plantId ? '<span class="photo-pick__thumb pl-ph"><img alt="" id="preg-chip-cover"></span>' : t.pending ? '<span class="photo-pick__thumb"><span>' + L('新しい名前', 'New name') + '</span></span>' : thumbHtml(name);
-    $('preg-chip').innerHTML = '<p class="preg-q">' + L('名前', 'Name') + '</p><div class="preg-chip">' + thumb
+    var thumb = t.plantId ? '<span class="photo-pick__thumb pl-ph"><img alt="" id="preg-chip-cover"></span>' : t.pending ? '<span class="photo-pick__thumb preg-newtile"><span>' + L('新', 'New') + '</span></span>' : thumbHtml(name);
+    $('preg-chip').innerHTML = '<p class="preg-q">' + L('① 名前', '1. Name') + '</p><div class="preg-chip">' + thumb
       + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(shown(name)) + '</span><span class="sheet-rows__d">' + esc(sub) + '</span></span>'
-      + '<button type="button" class="preg-link preg-chip__change" id="preg-chip-change" aria-label="' + L('名前を変える（いまは ', 'Change the name (now ') + esc(shown(name)) + L('）', ')') + '">' + L('変える', 'Change') + '</button></div>';
+      + '<button type="button" class="preg-link preg-chip__change" id="preg-chip-change" aria-label="' + L('名前を変える（いまは ', 'Change the name (now ') + esc(shown(name)) + L('）', ')') + '">' + L('変える', 'Change') + '</button></div>'
+      // a new name is explained once, here (Fable 12-19)
+      + (t.pending ? '<p class="preg-newnote">' + L('株のページを作ると、この名前が図鑑にも載ります。区分と由来は運営が確かめ、それまで図鑑では「区分の確認待ち」と出ます。', 'When the plant page is made, this name is added to the archive too. The team checks its kind and origin; until then the archive shows "Kind not checked yet".') + '</p>' : '');
     var img = $('preg-chip-cover');
     if (img && t.cover && window.aoPlants && window.aoPlants.photoSrc) window.aoPlants.photoSrc(t.cover, 160).then(function (u) { if (u && img.isConnected) img.src = u; });
     else if (img) img.closest('.pl-ph').classList.add('pl-ph--none');
@@ -503,10 +518,12 @@
     if (!h) return null;
     var dlg = document.createElement('div');
     dlg.id = 'plant-reg'; dlg.className = 'photo-pick preg'; dlg.hidden = true;
-    dlg.innerHTML = '<div id="preg-s1"><p class="preg-q" id="preg-q-l">' + L('どの植物ですか？', 'Which plant is it?') + '</p>'
+    dlg.innerHTML = '<p class="preg-lead">' + L('名前と写真だけで、あなたの株のページができます。', 'A name and a photo are all your plant page needs.') + '</p>'
+      + '<div id="preg-s1"><p class="preg-q" id="preg-q-l">' + L('① 名前', '1. Name') + '</p>'
       + '<input type="search" id="preg-q" aria-labelledby="preg-q-l" aria-controls="preg-list" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('名前で探す（例: crystallinum、クリスタ）', 'Search a name (e.g. crystallinum)') + '">'
       + '<p class="pl-sr" id="preg-status" role="status" aria-live="polite"></p><div id="preg-list" class="photo-pick__list"></div>'
-      + '<button type="button" class="preg-new d-none" id="preg-new"></button>'
+      + '<p class="photo-pick__head preg-new-h d-none" id="preg-new-h">' + L('この中にないとき', 'Not in this list') + '</p>'
+      + '<button type="button" class="preg-new preg-newrow d-none" id="preg-new"></button>'
       + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-seed">' + L('名前のない実生（自分で種をまいた株）はこちら', 'An unnamed seedling you grew from seed') + '</button></p>'
       // the team's tools, folded (admin only; ＋投稿 opens this form in the new look, 12-19)
       + '<details class="preg-admin" id="preg-admin" hidden><summary><span class="preg-admin__lab" aria-hidden="true">' + L('運営', 'Admin') + '</span>' + L('運営だけの登録', 'Admin-only forms') + '</summary>'
@@ -517,6 +534,14 @@
     // under the form's title, above the photos
     var after = $('photo-sheet-name') || h.firstElementChild;
     after.parentNode.insertBefore(dlg, after.nextSibling);
+    // the team's fold sits at the end of the form, above the buttons (Fable 12-19: not between 名前 and 写真)
+    var adm = $('preg-admin'), acts = h.querySelector('.dialog-actions');
+    if (adm && acts) acts.parentNode.insertBefore(adm, acts);
+    if (adm) adm.addEventListener('click', function (e) {
+      var q0 = _st ? _st.q : '';
+      if (e.target.closest('#preg-adm-new')) leave(function () { adminNew(q0); });
+      else if (e.target.closest('#preg-adm-ind')) leave(function () { adminIndividual(q0); });
+    });
     $('preg-q').addEventListener('input', draw);
     $('preg-q').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.isComposing) return;
