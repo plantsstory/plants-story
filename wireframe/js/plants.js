@@ -3422,9 +3422,26 @@
   // ======================================================================
   var _seed = { mother: null, father: null };
   function seedInputs() { var b = $('seedling-formula-inputs'); return b ? b.querySelectorAll('input[type="text"]') : []; }
-  // what a chosen parent says (inside .pl-seedpick__on): its name, 株のページとつながります and ✕
+  // what a chosen parent says (inside .pl-seedpick__on). Owner 12-20: 「もう少し紐づけたように感じるように。紐づけた名前と
+  // 左に小さい画像も」, and the ✕ sat on the words: its photo, 「母・自分の株とつながっています」 over its name, ✕ apart
   function seedOnHtml(role, lab, s) {
-    return '<span>' + lab + ': ' + sci(s.cultivar_name) + (s.nickname ? L('・', ' · ') + nickQ(s.nickname) : '') + '</span><small>' + L('株のページとつながります', 'Linked to the plant page') + '</small><button type="button" data-seed-x="' + role + '" aria-label="' + L('つながりを外す', 'Remove the link') + '">✕</button>';
+    return '<span class="pl-seedpick__img pl-ph"><img alt="" data-seed-cover="' + s.id + '"></span>'
+      + '<span class="pl-seedpick__txt"><small>' + L(lab + '・自分の株とつながっています', (role === 'mother' ? 'Mother' : 'Father') + ' · linked to your plant') + '</small>'
+      + '<b>' + sci(s.cultivar_name) + (s.nickname ? ' ' + nickQ(s.nickname) : '') + '</b></span>'
+      + '<button type="button" class="pl-seedpick__x" data-seed-x="' + role + '" aria-label="' + L(lab + 'のつながりを外す', 'Remove the link to the ' + (role === 'mother' ? 'mother' : 'father')) + '">✕</button>';
+  }
+  // the chosen parents' photos (the picker keeps the path it found; else it is read once here)
+  function seedCovers() {
+    ['mother', 'father'].forEach(function (role) {
+      var s = _seed[role]; if (!s) return;
+      var img = document.querySelector('#page-contribute img[data-seed-cover="' + s.id + '"]'); if (!img) return;
+      var put = function (p) { if (p) fillImg(img, p, 160); else { var ph = img.closest('.pl-ph'); if (ph) ph.classList.add('pl-ph--none'); } };
+      if (s._cover !== undefined) { put(s._cover); return; }
+      coversOf([s.id]).then(function (cv) {
+        var l = cv[s.id] || [], pk = l.filter(function (z) { return z.id === s.cover_photo_id; })[0] || l[l.length - 1];
+        s._cover = pk ? pk.path : ''; put(s._cover);
+      }, function () { s._cover = ''; put(''); });
+    });
   }
   function seedPickHint() { return '<p class="form-hint">' + L('自分の株から選ぶと、実生の株のページと親株のページがつながります。名前を手で入れたときは、つながりません', 'Choose from your plants to link the seedling\'s plant page to the parent\'s. A name typed by hand is not linked.') + '</p>'; }
   function drawSeedPick() {
@@ -3462,6 +3479,7 @@
       w.innerHTML = seedPickHint();
       var unk = $('seedling-formula-unknown'), ul = unk && unk.closest('label');
       (ul && ul.parentNode === box.parentNode ? ul : box).insertAdjacentElement('afterend', w);
+      seedCovers();
       return;
     }
     var slot = function (role, lab) {
@@ -3472,6 +3490,7 @@
     w.innerHTML = '<div class="pl-seedpick__row">' + slot('mother', L('母', 'Mother')) + slot('father', L('父', 'Father')) + '</div>'
       + seedPickHint();
     box.insertAdjacentElement('afterend', w);
+    seedCovers();
     w.addEventListener('click', function (ev) {
       var p = ev.target.closest('[data-seed-pick]'); if (p) { seedPicker(p.getAttribute('data-seed-pick')); return; }
       var x = ev.target.closest('[data-seed-x]'); if (x) { _seed[x.getAttribute('data-seed-x')] = null; drawSeedPick(); }
@@ -3502,7 +3521,7 @@
         return '<button type="button" class="pl-pick__row" data-sp-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + q.id + '"></span><span class="pl-pick__text"><b>' + sci(q.cultivar_name) + '</b>' + (q.nickname ? '<small>' + esc(q.nickname) + '</small>' : '') + '</span></button>';
       }).join('');
       coversOf(own.map(function (q) { return q.id; })).then(function (cv) {
-        own.forEach(function (q) { var l = cv[q.id] || [], pk = l.filter(function (z) { return z.id === q.cover_photo_id; })[0] || l[l.length - 1]; var img = box.querySelector('img[data-plant-cover="' + q.id + '"]'); if (img && pk) fillImg(img, pk.path, 160); });
+        own.forEach(function (q) { var l = cv[q.id] || [], pk = l.filter(function (z) { return z.id === q.cover_photo_id; })[0] || l[l.length - 1]; q._cover = pk ? pk.path : ''; var img = box.querySelector('img[data-plant-cover="' + q.id + '"]'); if (img && pk) fillImg(img, pk.path, 160); });
       });
     });
   }
