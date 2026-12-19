@@ -473,7 +473,7 @@
       return;
     }
     html += '<div class="preg-opts" role="group" aria-label="' + L('名前の区分', 'Kind of name') + '">'
-      + opt('species', L('原種（野生の種の学名）', 'Species (a wild species\' scientific name)'), L('例: Anthurium ○○ の ○○（小文字の1語）', 'One lower-case word after Anthurium'))
+      + opt('species', L('原種（野生の種の学名）', 'Species (a wild species\' scientific name)'), L('例: Anthurium ○○ の ○○（小文字の1語）。aff.・cf.・sp. の付いた名前も原種です', 'One lower-case word after Anthurium. Names with aff., cf. or sp. are species too'))
       + opt('other', L('それ以外（交配・名前の付いた株・わからない）', 'Other (a cross, a named plant, or not sure)'), L('例: \'○○\'、○○ × ○○', 'e.g. a name in quotes, or A × B'))
       + '</div>'
       + '<p class="form-hint preg-note">' + L('わからないときは「それ以外」で大丈夫です。細かい区分と由来は運営が確かめます。', 'Not sure? Choose "Other". The team checks the finer kind and the origin.') + '</p>'

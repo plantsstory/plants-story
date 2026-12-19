@@ -2,8 +2,23 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { budgetGate } from "../_shared/ai-budget.ts";
 import {
-  freeChecks, gbifFlag, gbifQuery, hasMarks, parseAiReply, recordText, similarNames, SYSTEM, tidy, userPrompt,
+  arrivalMail, arrivalPush, freeChecks, gbifFlag, gbifQuery, hasMarks, parseAiReply, recordText, similarNames, SYSTEM, tidy, userPrompt,
 } from "../_shared/post-check.mjs";
+import { speciesCheckOnCreate } from "../_shared/species-db.ts";
+import { pushToAdmins } from "../_shared/web-push.mjs";
+
+// --- Mail sender (12-16): the site's mail comes from aroidorigins.com (Resend verified it on 12-13). The fallback to
+// the old plantsstory.com address is gone, so nothing is sent from a domain that is being given up. The same block is
+// in every function that sends mail (tests/mail-sender.test.js keeps them alike).
+const MAIL_FROM = Deno.env.get("MAIL_FROM") || "Aroid Origins <noreply@aroidorigins.com>";
+async function sendMail(resendKey: string, mail: Record<string, unknown>): Promise<Response> {
+  return await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...mail, from: MAIL_FROM }),
+  });
+}
+// --- end mail sender
 
 /**
  * post-check (owner 2026-11-27)
@@ -16,10 +31,25 @@ import {
  * what the free checks found. The AI runs only when the secret POSTCHECK_AI is "on" and the shared monthly AI budget
  * (AI_MONTHLY_BUDGET_YEN, same as the origin research and the translations) is not reached; otherwise the row is
  * stored with the free checks only. A row is never sent to the AI a second time.
- * Nothing in the entry is changed: the flags wait in the admin (投稿の点検) for the owner.
+ * Nothing in the entry is changed by the checks: the flags wait in the admin (投稿の点検) for the owner. (The one
+ * write is the species database record below, 12-20.)
  * Called with x-cron-token = CRON_TOKEN (trigger and sweep), or by the owner from the admin (admin JWT).
  * Secrets: ANTHROPIC_API_KEY; optional POSTCHECK_MODEL (default claude-sonnet-5-5), POSTCHECK_BATCH (default 5).
+ *
+ * 12-20 (owner): 「作成時の区分で原種であれば原種として調べてほしい…新着が来たら必ず最速で通知」
+ * - A new species entry that no research has touched is looked up in the free databases right here (GBIF accepted
+ *   name → IPNI / WCVP; species-db.ts speciesCheckOnCreate). A match adds the database record, as research-origin
+ *   does; sp. / aff. / cf., a misspelling or a doubtful name adds nothing. Never the AI, never the budget. The kind
+ *   is never confirmed: needs_kind stays until the owner decides it in the admin.
+ * - When the row is finished (checked, or failed for good), an entry someone other than the owner added is mailed to
+ *   ALERT_EMAIL (one mail per run). The finishing update is the claim: it only succeeds for the run that holds the
+ *   row ("checking" with this run's attempt number), so an entry is mailed at most once. RESEND_API_KEY as the digest.
+ * - The same arrivals also go as one Web Push notification to the admin's devices (admin_push_subscriptions, owner
+ *   12-20 「通知を作って。管理人専用です」), after the mail and independent of it. Secrets VAPID_PUBLIC_KEY,
+ *   VAPID_PRIVATE_KEY, VAPID_SUBJECT; without them nothing is pushed. A push never holds up or breaks the check.
  */
+
+const OWNER_ID = "629508da-9fdd-4d3a-9ec6-22fd3bdb7346";
 
 const MODEL = Deno.env.get("POSTCHECK_MODEL") || "claude-sonnet-5-5";
 
@@ -92,14 +122,30 @@ const handle = async (req: Request): Promise<Response> => {
   const aiOn = (Deno.env.get("POSTCHECK_AI") || "") === "on";
 
   const done: unknown[] = [];
+  // deno-lint-ignore no-explicit-any
+  const arrivals: any[] = [];   // finished rows of entries other people added: mailed after the loop
+  // deno-lint-ignore no-explicit-any
+  const finish = async (pc: any, fields: Record<string, unknown>) => {
+    // the claim: only the run that holds the row (still "checking", this run's attempt) finishes it
+    const { data, error } = await db.from("post_checks").update(fields)
+      .eq("id", pc.id).eq("status", "checking").eq("attempts", pc.attempts).select("id");
+    return !error && Array.isArray(data) && data.length === 1;
+  };
+  // deno-lint-ignore no-explicit-any
+  const byOthers = (r: any) => !!r && !!r.user_id && r.user_id !== OWNER_ID;
   for (const pc of rows) {
     let aiAsked = false;
+    // deno-lint-ignore no-explicit-any
+    let row: any = null;
+    // deno-lint-ignore no-explicit-any
+    let dbc: any = null;
     try {
       if (list.error) throw new Error(list.error.message);
-      const { data: row, error: e1 } = await db.from("cultivars")
-        .select("id, cultivar_name, genus, type, tags, aliases, origins, parent_a_text, parent_b_text, formula_status")
+      const { data: got, error: e1 } = await db.from("cultivars")
+        .select("id, cultivar_name, genus, type, tags, aliases, origins, parent_a_text, parent_b_text, formula_status, user_id, is_private, ai_status, ai_research_data")
         .eq("id", pc.cultivar_id).maybeSingle();
       if (e1) throw new Error(e1.message);
+      row = got;
       if (!row) {
         await db.from("post_checks").update({ status: "failed", error: "entry deleted", checked_at: new Date().toISOString() }).eq("id", pc.id);
         continue;
@@ -110,6 +156,18 @@ const handle = async (req: Request): Promise<Response> => {
       const g = q ? await gbif(q) : null;
       const gf = q ? gbifFlag(q, g) : null;
       if (gf) flags.push(gf);
+      // a new species name: the free databases, once (no AI; it never throws for a missing name)
+      try {
+        // at most 25 seconds (IPNI can be slow): the mail and the push must not wait on it. A late answer is still saved.
+        dbc = await Promise.race([
+          speciesCheckOnCreate(db, row),
+          new Promise((r) => setTimeout(() => r(row.type === "species" ? { result: "error", reason: "timeout", checked_at: new Date().toISOString() } : null), 25000)),
+        ]);
+      } catch (e) {
+        console.log("[post-check] species check failed:", String((e as Error)?.message || e));
+      }
+      // a retried row: the check ran on an earlier try and its answer is already on the entry
+      if (!dbc && row.ai_research_data?.db_check) dbc = row.ai_research_data.db_check;
 
       let model: string | null = null;
       let note: string | null = null;
@@ -134,21 +192,90 @@ const handle = async (req: Request): Promise<Response> => {
         }
       }
       const shown = tidy(flags);
-      await db.from("post_checks").update({
+      const mine = await finish(pc, {
         status: "checked", flags: shown, marked: hasMarks(shown), ai_used: !!model, model, error: note,
         checked_at: new Date().toISOString(),
-      }).eq("id", pc.id);
+      });
+      if (mine && byOthers(row)) arrivals.push({ row, dbc, flags: shown, failed: false });
       done.push({ id: pc.id, ok: true, ai: !!model });
     } catch (e) {
       // before the AI was asked: try again on the next call (3 times at most). After: never again.
       const msg = String((e as Error)?.message || e).slice(0, 300);
       const again = !aiAsked && (pc.attempts || 0) < 3;
-      await db.from("post_checks").update({ status: again ? "queued" : "failed", error: msg, ...(again ? {} : { checked_at: new Date().toISOString() }) }).eq("id", pc.id);
+      const mine = await finish(pc, { status: again ? "queued" : "failed", error: msg, ...(again ? {} : { checked_at: new Date().toISOString() }) });
+      // given up for good: the operator still hears of the entry (once, as above)
+      if (mine && !again && byOthers(row)) arrivals.push({ row, dbc, flags: [], failed: true });
       done.push({ id: pc.id, ok: false });
     }
   }
-  return json({ ok: true, checked: done.filter((d: any) => d.ok).length, tried: done.length, ai: aiOn });
+  let mailed = 0;
+  // deno-lint-ignore no-explicit-any
+  let pushed: any = null;
+  if (arrivals.length) {
+    let named = arrivals;
+    try {
+      named = await withNames(db, arrivals);
+    } catch (e) {
+      console.log("[post-check] could not read the posters' names:", String((e as Error)?.message || e));
+    }
+    try {
+      mailed = await mailArrivals(named);
+    } catch (e) {
+      console.log("[post-check] the arrival mail failed:", String((e as Error)?.message || e));
+    }
+    try {
+      const note = arrivalPush(named);
+      // at most 15 seconds in all (each push service has 8)
+      if (note) {
+        pushed = await Promise.race([
+          pushToAdmins(db, note, vapidKeys()),
+          new Promise((r) => setTimeout(() => r({ skipped: "time limit" }), 15000)),
+        ]);
+      }
+    } catch (e) {
+      console.log("[post-check] the arrival push failed:", String((e as Error)?.message || e));
+    }
+  }
+  return json({ ok: true, checked: done.filter((d: any) => d.ok).length, tried: done.length, ai: aiOn, mailed, pushed });
 };
+
+function vapidKeys() {
+  return {
+    publicKey: Deno.env.get("VAPID_PUBLIC_KEY") || "",
+    privateKey: Deno.env.get("VAPID_PRIVATE_KEY") || "",
+    subject: Deno.env.get("VAPID_SUBJECT") || "",
+  };
+}
+
+// the posters' display names (profiles), added to each arrival as who
+// deno-lint-ignore no-explicit-any
+async function withNames(db: any, arrivals: any[]): Promise<any[]> {
+  const ids = [...new Set(arrivals.map((a) => a.row.user_id))];
+  const { data: people } = await db.from("profiles").select("id, display_name, username").in("id", ids);
+  // deno-lint-ignore no-explicit-any
+  const nameOf = (id: string) => { const p = (people || []).find((x: any) => x.id === id); return p ? (p.display_name || p.username || "") : ""; };
+  return arrivals.map((a) => ({ ...a, who: nameOf(a.row.user_id) }));
+}
+
+// One mail to the operator for the entries other people added (never to anyone else). Returns how many it named.
+// deno-lint-ignore no-explicit-any
+async function mailArrivals(arrivals: any[]): Promise<number> {
+  if (!arrivals.length) return 0;
+  const resendKey = Deno.env.get("RESEND_API_KEY");
+  if (!resendKey) return 0;
+  const mail = arrivalMail(arrivals);
+  if (!mail) return 0;
+  const r = await sendMail(resendKey, {
+    to: [Deno.env.get("ALERT_EMAIL") || "plantsstory2026@gmail.com"],
+    subject: mail.subject,
+    text: mail.text,
+  });
+  if (!r.ok) {
+    console.log("[post-check] Resend refused the arrival mail:", r.status);
+    return 0;
+  }
+  return arrivals.length;
+}
 
 serve(async (req: Request) => {
   const cors = corsFor(req);

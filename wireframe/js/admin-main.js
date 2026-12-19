@@ -291,6 +291,8 @@ function enterAdmin(user) {
   // the records first (the inbox and the lists read them), then what waits for the owner
   loadAllCultivars().then(function() { if (window.refreshInbox) window.refreshInbox(); });
   showSection('inbox');
+  // a notification's link (?open=quick&entry=ID, js/admin-push.js) opens that list instead (12-20)
+  if (window.aoAdminLanding) window.aoAdminLanding();
 }
 
 // ========================================

@@ -23,11 +23,19 @@
     var root = document.getElementById('verify-root');
     if (!root) return;
     root.innerHTML = '<p style="color:var(--color-gray);">読み込み中…</p>';
-    var r = await sb.from('cultivars').select('id, cultivar_name, type, origins, verified_at, verification_note, user_id, is_private, tags, aliases, created_at').eq('is_private', false).order('type').order('cultivar_name');
+    var r = await sb.from('cultivars').select('id, cultivar_name, type, origins, verified_at, verification_note, user_id, is_private, tags, aliases, created_at, ai_research_data').eq('is_private', false).order('type').order('cultivar_name');
     if (r.error) { root.innerHTML = '<p style="color:#a8712e;">読み込みエラー: ' + esc(r.error.message) + '</p>'; return; }
     rows = (r.data || []).filter(function (c) { return c.type !== 'seedling'; });
     await loadNeeds();
+    // opened from a notification (js/admin-push.js): the 写真と名前だけ list, at that name (12-20)
+    var go = window._verifyOpen;
+    window._verifyOpen = null;
+    if (go && go.tab) tab = go.tab;
     render();
+    if (go && go.focus) {
+      var el = root.querySelector('[data-need="' + go.focus + '"]') || root.querySelector('tr[data-vid="' + go.focus + '"]');
+      if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '2px solid #a8712e'; el.style.outlineOffset = '4px'; }
+    }
   };
 
   // ---------- 図鑑にまだない名前 (12-19, 自分の株を登録: js/plant-register.js) ----------
@@ -78,6 +86,21 @@
       needsInfo.mergeOk = !mr.error;
     } catch (e) { /* the list still shows */ }
   }
+  // what the database check found when a species name was made (12-20, post-check → ai_research_data.db_check).
+  // Only a pointer for the owner: the kind is never decided by it.
+  function dbCheckHtml(c) {
+    if (!c || c.type !== 'species') return '';
+    var d = c.ai_research_data && c.ai_research_data.db_check;
+    var ok = 'color:#2e6b3a;', warn = 'color:#a8712e;', grey = 'color:var(--color-gray);';
+    var line = function (style, text) { return '<div style="margin-top:4px;font-size:var(--font-size-sm);' + style + '">' + esc(text) + '</div>'; };
+    if (d && d.result === 'matched') return line(ok, 'GBIF で一致: ' + [d.name || d.asked, d.authors, d.year].filter(Boolean).join(' ') + '（記載者・発表年などの記録を足しました）');
+    if (d && d.result === 'not_found') return line(warn, d.reason === 'qualifier' || d.reason === 'no_epithet'
+      ? 'GBIF に見つからない（sp.・aff.・cf. の名前は照合しません）'
+      : 'GBIF に見つからない（' + (d.asked || c.cultivar_name) + ': 綴りの違い・未記載・疑わしい名前など）');
+    if (d && d.result === 'error') return line(warn, 'GBIF に問い合わせできませんでした（記録は足していません）');
+    if ((c.origins || []).some(function (o) { return o && !o._type && o.source_type === 'ipni_powo'; })) return line(ok, 'GBIF・IPNI の記録があります');
+    return line(grey, 'GBIF の照合はまだです');
+  }
   var KINDS = [['species', '原種'], ['hybrid', 'Hybrid'], ['unknown', '不明（Clone）'], ['hybrid_clone', 'Hybrid・Clone'], ['named', '原種Clone（ネームド個体）']];
   function kindNow(c) {
     var t = c.tags || [];
@@ -93,7 +116,7 @@
       .map(function (c) { return c.cultivar_name; }).sort();
     var h = '<div class="stat-card" id="v-needs" style="margin:var(--space-sm) 0;">'
       + '<h3 style="font-size:1rem;margin:0 0 4px;">図鑑にまだなかった名前（株の登録から）' + list.length + ' 件</h3>'
-      + '<p style="color:var(--color-gray);font-size:var(--font-size-sm);margin:0 0 var(--space-sm);">登録した人は「原種 / それ以外」だけを選んでいます（それ以外は 不明・Clone で入っています）。区分を決めると、この一覧から外れます。同じ植物の名前が既にあれば「まとめる」で 1 つにします（株と写真が移り、この綴りは別名として残ります）。由来は名前のページで記録してください。</p>';
+      + '<p style="color:var(--color-gray);font-size:var(--font-size-sm);margin:0 0 var(--space-sm);">登録した人は「原種 / それ以外」だけを選んでいます（それ以外は 不明・Clone で入っています）。原種は登録のときに GBIF で名前を照合しています（AI は使っていません。一致しても区分は自動では決まりません）。区分を決めると、この一覧から外れます。同じ植物の名前が既にあれば「まとめる」で 1 つにします（株と写真が移り、この綴りは別名として残ります）。由来は名前のページで記録してください。</p>';
     if (!list.length) return h + '<p style="font-size:var(--font-size-sm);margin:0;">いまはありません。</p></div>';
     h += '<datalist id="v-species-list">' + species.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
     list.forEach(function (c) {
@@ -101,6 +124,7 @@
       h += '<div class="v-need" data-need="' + c.id + '" style="border-top:1px solid var(--color-light,#ddd);padding:var(--space-sm) 0;">'
         + '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;"><strong>' + esc(c.cultivar_name) + '</strong>'
         + '<span style="font-size:var(--font-size-xs);color:var(--color-gray);">いまの区分: ' + esc(kindNow(c)) + (needsInfo.plantsOk ? ' · 株 ' + n + ' 件' : '') + ' · ' + esc(String(c.created_at || '').slice(0, 10)) + '</span></div>'
+        + dbCheckHtml(c)
         + (near.length ? '<div style="margin-top:6px;font-size:var(--font-size-sm);">似た名前: ' + near.map(function (o) {
             return '<span style="display:inline-flex;gap:4px;align-items:center;margin:2px 8px 2px 0;">' + esc(o.cultivar_name) + (isNeeds(o) ? '（確認待ち）' : '')
               + (needsInfo.mergeOk && !isNeeds(o) ? ' <button class="btn btn-outline btn-sm" data-vmerge="' + o.id + '" style="min-height:36px;">この名前にまとめる</button>' : '') + '</span>';
@@ -177,7 +201,7 @@
     html += '<div style="overflow-x:auto;"><table class="data-table" style="min-width:760px;"><thead><tr><th>品種</th><th>区分</th><th>最上位の記録</th><th>出典</th><th>状態</th><th></th></tr></thead><tbody>';
     list.forEach(function (c) {
       var o = top(c.origins), src = sourcesOf(o);
-      html += '<tr data-vid="' + c.id + '"><td>' + esc(c.cultivar_name) + '</td><td>' + esc(c.type) + '</td>'
+      html += '<tr data-vid="' + c.id + '"><td>' + esc(c.cultivar_name) + (tab === 'quick' ? dbCheckHtml(c) : '') + '</td><td>' + esc(c.type) + '</td>'
         + '<td style="font-size:var(--font-size-xs);">' + (o ? esc((o.source_type || '') + (o.source_tier ? ' · Tier ' + o.source_tier : '') + ' · ' + (o.trust || 0) + '%') : '記録なし') + '</td>'
         + '<td style="font-size:var(--font-size-xs);">' + (src.length ? src.slice(0, 3).map(function (s) { return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(String(s.label).slice(0, 28)) + '</a>'; }).join('<br>') : '<span style="color:#a8712e;">出典URLなし</span>') + '</td>'
         + '<td style="font-size:var(--font-size-xs);">' + (c.verified_at ? '✓ ' + esc(c.verified_at.slice(0, 10)) + '<br>' + esc(c.verification_note || '') : '未検証') + '</td>'

@@ -27,6 +27,8 @@ async function sendMail(resendKey: string, mail: Record<string, unknown>): Promi
  * AI spend (11-27): a warning line once this period's spend passes AI_WARN_YEN (default 10,000 yen), and another
  * once it reaches the cap AI_MONTHLY_BUDGET_YEN; either alone is enough to send the mail.
  * New posts the post check marked (投稿の点検, 11-27).
+ * Names waiting for their kind (12-20): entries tagged needs_kind (made from a plant page) until the owner decides the
+ * kind in the admin, split by what the database check at creation found for a species (post-check, db_check).
  */
 
 const OWNER_ID = "629508da-9fdd-4d3a-9ec6-22fd3bdb7346";
@@ -62,6 +64,18 @@ serve(async (req: Request) => {
   // posts the once-per-post check marked and the owner has not looked at (0 before the post_checks migration)
   const pcs = await db.from("post_checks").select("id", head).or("marked.eq.true,status.eq.failed").is("reviewed_at", null);
   if (pcs.error) (pcs as { count: number | null }).count = 0;
+  // names waiting for the owner to decide their kind (12-20); read failures count as none, not as a failed digest
+  const nk = await db.from("cultivars").select("type, ai_research_data").contains("tags", ["needs_kind"]).limit(2000);
+  const waits = { matched: 0, notFound: 0, unchecked: 0, other: 0 };
+  // deno-lint-ignore no-explicit-any
+  for (const c of (nk.error ? [] : (nk.data || [])) as any[]) {
+    const r = c.type === "species" ? c.ai_research_data?.db_check?.result : null;
+    if (c.type !== "species") waits.other++;
+    else if (r === "matched") waits.matched++;
+    else if (r === "not_found") waits.notFound++;
+    else waits.unchecked++;
+  }
+  const waitTotal = waits.matched + waits.notFound + waits.unchecked + waits.other;
   const failed = [reports, contact, ais, rr, genus, verify, entries, photos].find((r) => r.error);
   if (failed) return json({ ok: false, error: "db", detail: failed.error?.message }, 500);
 
@@ -80,6 +94,15 @@ serve(async (req: Request) => {
   if (n(contact)) lines.push(`お問い合わせ: 未対応 ${n(contact)} 件`);
   if (n(ais)) lines.push(`AI の提案: 確認待ち ${n(ais)} 件`);
   if (n(trs)) lines.push(`翻訳の確認: 反映待ち ${n(trs)} 件（英訳・和訳の下書き）`);
+  if (waitTotal) {
+    const parts = [
+      waits.matched ? `原種・GBIF で一致 ${waits.matched}` : "",
+      waits.notFound ? `原種・GBIF に見つからない ${waits.notFound}` : "",
+      waits.unchecked ? `原種・GBIF 未照合 ${waits.unchecked}` : "",
+      waits.other ? `それ以外 ${waits.other}` : "",
+    ].filter(Boolean);
+    lines.push(`区分の確認待ち: ${waitTotal} 件（${parts.join("・")}）— 検証 → 写真と名前だけの投稿`);
+  }
   if (n(pcs)) lines.push(`投稿の点検: 区分・綴りに印のついた投稿 ${n(pcs)} 件`);
   if (n(rr)) lines.push(`再調査の依頼: ${n(rr)} 件`);
   if (n(genus)) lines.push(`収録の依頼: この1日で ${n(genus)} 件`);

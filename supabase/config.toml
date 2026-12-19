@@ -33,6 +33,10 @@ verify_jwt = false
 [functions.post-check]
 verify_jwt = false
 
+# Admin push (12-20): the admin page asks for the VAPID public key and a test notification with the admin's own JWT
+[functions.admin-push]
+verify_jwt = true
+
 [api]
 enabled = true
 # Port to use for the API URL.

@@ -291,3 +291,91 @@ export function tidy(flags) {
 export function hasMarks(flags) {
   return (flags || []).some((f) => f && f.level === 'warn');
 }
+
+// ---- the mail to the operator when someone else adds a name (owner 12-20: 新着が来たら必ず最速で通知、管理人だけ) ----
+
+export const ADMIN_URL = 'https://aroidorigins.com/admin.html';
+const oneLine = (s, n) => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, n || 120);
+
+// what the database check found (species-db.ts DbCheck, kept in cultivars.ai_research_data.db_check)
+// → { short: for the subject, long: for the body }; null when the entry was not looked up
+export function dbCheckText(dbc) {
+  if (!dbc || !dbc.result) return null;
+  if (dbc.result === 'matched') {
+    const who = [dbc.authors, dbc.year].filter(Boolean).join(' ');
+    return { short: 'GBIF 一致', long: `GBIF で一致: ${oneLine(dbc.name || dbc.asked, 100)}${who ? ' ' + oneLine(who, 80) : ''}（記載者・発表年などの記録を足しました）` };
+  }
+  if (dbc.result === 'not_found') {
+    return dbc.reason === 'qualifier' || dbc.reason === 'no_epithet'
+      ? { short: 'GBIF になし', long: 'GBIF に見つからない（sp.・aff.・cf. の名前は照合しません）。記録は足していません' }
+      : { short: 'GBIF になし', long: `GBIF に見つからない（${oneLine(dbc.asked, 80)}: 綴りの違い・未記載・疑わしい名前など）。記録は足していません` };
+  }
+  return { short: 'GBIF 未照合', long: 'GBIF に問い合わせできませんでした。記録は足していません' };
+}
+
+// the kind as the mail says it: a name made from a plant page (needs_kind) is what the person chose, waiting for the owner
+export function arrivalKind(row) {
+  const tags = (row && row.tags) || [];
+  const needs = tags.includes('needs_kind');
+  if (needs) return { label: row.type === 'species' ? '原種' : 'それ以外', needs: true };
+  const kind = KIND_JA[row && row.type] || String((row && row.type) || '');
+  return { label: tags.includes('individual') ? '原種Clone（ネームド個体）' : kind, needs: false };
+}
+
+// where the admin page opens for these entries (admin-push.js reads ?open=…&entry=…): a name waiting for its kind or a
+// 写真と名前だけ post → the 写真と名前だけの投稿 list at that name; anything else → the entry's page in the admin
+export function arrivalUrl(items) {
+  const list = (items || []).filter((x) => x && x.row);
+  const quick = (x) => { const t = x.row.tags || []; return t.includes('needs_kind') || t.includes('quick_post'); };
+  if (list.length === 1 && /^[0-9]+$/.test(String(list[0].row.id))) {
+    return ADMIN_URL + '?open=' + (quick(list[0]) ? 'quick' : 'entry') + '&entry=' + list[0].row.id;
+  }
+  return ADMIN_URL + (list.some(quick) ? '?open=quick' : '');
+}
+const nameOf = (x) => oneLine(String(x.row.cultivar_name || '').replace(/\s*\[Seedling\]\s*$/i, ''), 100);
+function headOf(x) {
+  const k = arrivalKind(x.row), g = dbCheckText(x.dbc);
+  return k.label + (g ? '・' + g.short : '') + (k.needs ? '／確認待ち' : '');
+}
+
+// the same arrivals as one notification for the admin's devices (web-push.mjs) → { title, body, url, tag }
+export function arrivalPush(items) {
+  const list = (items || []).filter((x) => x && x.row);
+  if (!list.length) return null;
+  const who = (x) => (x.who ? oneLine(x.who, 40) + ' さん' : '名前のない人');
+  const body = list.length === 1
+    ? `${nameOf(list[0])}（${headOf(list[0])}）・${who(list[0])}`
+    : `${list.length} 件: ${list.slice(0, 3).map((x) => nameOf(x) + '（' + headOf(x) + '）').join('、')}${list.length > 3 ? ' ほか' : ''}`;
+  return { title: '新しい投稿', body: oneLine(body, 240), url: arrivalUrl(list), tag: 'arrival-' + list.map((x) => x.row.id).join('-').slice(0, 50) };
+}
+
+// items: [{ row, who, dbc, flags, failed }] → { subject, text } (one mail for everything that came in one run)
+export function arrivalMail(items) {
+  const list = (items || []).filter((x) => x && x.row);
+  if (!list.length) return null;
+  const head = headOf, name = nameOf;
+  const subject = list.length === 1
+    ? `[Aroid Origins] 新しい投稿: ${name(list[0])}（${head(list[0])}）`
+    : `[Aroid Origins] 新しい投稿 ${list.length} 件: ${list.slice(0, 3).map(name).join('、')}${list.length > 3 ? ' ほか' : ''}`;
+  const blocks = list.map((x) => {
+    const k = arrivalKind(x.row), g = dbCheckText(x.dbc);
+    const marks = (x.flags || []).filter((f) => f && f.level === 'warn').slice(0, 3).map((f) => '  - ' + oneLine(f.msg, 200));
+    return [
+      `■ ${name(x)}`,
+      `区分: ${k.label}${k.needs ? '（投稿した人の選択。管理画面で区分を決めるまで確認待ち）' : ''}${x.row.is_private ? '・非公開' : ''}`,
+      ...(g ? [`照合: ${g.long}`] : []),
+      `投稿した人: ${oneLine(x.who || '（名前なし）', 60)}`,
+      ...(x.failed ? ['投稿の点検: できませんでした（管理画面の「投稿の点検」に残っています）'] : marks.length ? ['投稿の点検で印がついたこと:', ...marks] : []),
+    ].join('\n');
+  });
+  const text = [
+    list.length === 1 ? 'ほかの人が図鑑に新しい名前を足しました。' : `ほかの人が図鑑に新しい名前を ${list.length} 件足しました。`,
+    '',
+    blocks.join('\n\n'),
+    '',
+    `管理画面: ${arrivalUrl(list)}`,
+    '',
+    '— ほかの人が名前を足したときだけ届きます（オーナー自身の投稿では届きません）。区分は自動では確定しません。',
+  ].join('\n');
+  return { subject, text };
+}

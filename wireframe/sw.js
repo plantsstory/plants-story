@@ -1,8 +1,8 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v341';
+var CACHE_VERSION = 'aroid-origins-v342';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261220h';
+var ASSET_VERSION = '20261220i';
 var OFFLINE_PAGE = './offline.html';
 // 12-14: pages seen are kept for offline use in a cache of their own, the newest PAGE_LIMIT only (each is ~190KB;
 // with no cap, a reader who opened many pages between two updates kept them all on the phone)
@@ -199,4 +199,38 @@ self.addEventListener('fetch', function(event) {
       return cached || fetchPromise;
     })
   );
+});
+
+// 12-20 (owner 「通知を作って。管理人専用です」): Web Push for the admin's devices. Only the admin can subscribe
+// (admin.html, js/admin-push.js; table admin_push_subscriptions); post-check sends one when someone else adds a name.
+// Every push shows a notification (iOS revokes a subscription whose pushes show nothing). Tapping it opens the
+// admin page it names (same site only), reusing an open window when there is one.
+self.addEventListener('push', function(event) {
+  var d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  var title = String(d.title || 'Aroid Origins').slice(0, 80);
+  event.waitUntil(self.registration.showNotification(title, {
+    body: String(d.body || '').slice(0, 300),
+    tag: d.tag ? String(d.tag).slice(0, 64) : undefined,
+    icon: './icons/icon-192.png',
+    data: { url: typeof d.url === 'string' ? d.url : '' }
+  }));
+});
+self.addEventListener('notificationclick', function(event) {
+  event.notification.close();
+  var fallback = new URL('./admin.html', self.registration.scope).href;
+  var target = fallback;
+  try {
+    var u = new URL((event.notification.data && event.notification.data.url) || fallback, self.registration.scope);
+    if (u.origin === self.location.origin) target = u.href;
+  } catch (e) { target = fallback; }
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(list) {
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (new URL(c.url).pathname === new URL(target).pathname && 'navigate' in c) {
+        return c.navigate(target).then(function(w) { return (w || c).focus(); }).catch(function() { return self.clients.openWindow(target); });
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
 });
