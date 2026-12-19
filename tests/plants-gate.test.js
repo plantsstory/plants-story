@@ -52,7 +52,10 @@ test('route, script and offline list know the plant page', () => {
   assert.ok(/plantId: state\.plantId/.test(core));
   const html = fs.readFileSync(path.join(W, 'index.html'), 'utf8');
   assert.ok(html.includes('<section id="page-plant" class="page"></section>'));
-  assert.ok(/<script src="js\/plants\.js\?v=/.test(html));
-  assert.ok(fs.readFileSync(path.join(W, 'sw.js'), 'utf8').includes("'./js/plants.js?v=' + ASSET_VERSION"));
+  // 12-19: plants.js comes through js/plants-lazy.js for the admin account only (not on the page, not kept ahead)
+  assert.ok(!/<script src="js\/plants\.js/.test(html));
+  assert.ok(/<script src="js\/plants-lazy\.js\?v=/.test(html));
+  const sw = fs.readFileSync(path.join(W, 'sw.js'), 'utf8');
+  assert.ok(!sw.includes("'./js/plants.js?v=' + ASSET_VERSION") && sw.includes("'./js/plants-lazy.js?v=' + ASSET_VERSION"));
   assert.ok(!/\son[a-z]+="/i.test(SRC), 'no inline handlers (the page rules forbid them)');
 });

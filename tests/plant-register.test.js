@@ -95,8 +95,12 @@ test('how a new name will be shown', () => {
 
 test('script, offline list and page rules', () => {
   const html = fs.readFileSync(path.join(W, 'index.html'), 'utf8');
-  assert.ok(/<script src="js\/plants\.js\?v=[^"]+"><\/script>\n  <script src="js\/plant-register\.js\?v=[^"]+"><\/script>/.test(html));
-  assert.ok(fs.readFileSync(path.join(W, 'sw.js'), 'utf8').includes("'./js/plant-register.js?v=' + ASSET_VERSION"));
+  // 12-19: loaded for the admin account only, after plants.js (js/plants-lazy.js), and not kept ahead offline
+  assert.ok(!/<script src="js\/plant-register\.js/.test(html));
+  const lazy = fs.readFileSync(path.join(W, 'js', 'plants-lazy.js'), 'utf8');
+  assert.ok(lazy.includes("addScript(url('plants.js')), addScript(url('plant-register.js'))"));
+  assert.ok(lazy.includes('s.async = false;'));
+  assert.ok(!fs.readFileSync(path.join(W, 'sw.js'), 'utf8').includes("'./js/plant-register.js?v=' + ASSET_VERSION"));
   assert.ok(!/\son[a-z]+="/i.test(SRC), 'no inline handlers (the page rules forbid them)');
   // a new name never starts the AI research (no addUserCultivar): register_plant, else the plain insert
   const plants = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');

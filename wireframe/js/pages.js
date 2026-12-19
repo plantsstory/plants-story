@@ -154,6 +154,7 @@
     var sb = window._supabaseClient;
     if (!sb) return;
     _currentProfileUserId = userId;
+    window._aoProfileUid = userId;   // plants-lazy.js draws 「株」 with it when plants.js comes in later
     // 個人の株ページ (12-19, plants.js): 「株」, admin only during the trial
     if (window.aoPlants) { try { window.aoPlants.drawProfileSection(userId); } catch (e) { console.warn(e); } }
 
