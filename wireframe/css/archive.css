@@ -3666,3 +3666,11 @@ html.ao-new #page-cultivar .pl-empty-row { display: none !important; }
 html.ao-new .pl-tl__ph .pl-tag--zukan { left: auto; right: 4px; background: var(--color-ink); }
 .pl-facts__who { margin-left: 6px; font-family: var(--font-primary); font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
 /* ==== 話し合い END ==== */
+
+/* ==== 利用者役の見直し (12-19 15:50): 公開中 is a state, not a button; small links get a finger-sized area ==== */
+html.ao-new #page-plant .pl-state { padding: 0; background: none; font-weight: 600; }
+html.ao-new #page-plant .pl-state--private { background: none; }
+html.ao-new #page-plant .pl-state::before { content: "● "; }
+html.ao-new .pl-confirm__row a[data-pl-card] { display: inline-flex; align-items: center; min-height: 44px; }
+html.ao-new #plant-sheet input[type="checkbox"] { width: 20px; height: 20px; }
+/* ==== 利用者役 END ==== */

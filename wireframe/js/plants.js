@@ -845,7 +845,7 @@
       if (!m) return;
       menu.remove();
       var c = sb(), done = function () { var keep = readPhotoInputs(); getPlant(f.plant.id).then(function (np) { if (np) { f.plant = np; drawEditPhotos(np, keep); } refreshIfShown(f.plant.id); }).catch(function () {}); };
-      if (m === 'cover') { c.from('plants').update({ cover_photo_id: id }).eq('id', f.plant.id).then(function (r) { if (r.error) toast(L('変えられませんでした', 'Could not change it'), true); else done(); }); return; }
+      if (m === 'cover') { c.from('plants').update({ cover_photo_id: id }).eq('id', f.plant.id).then(function (r) { if (r.error) toast(L('変えられませんでした', 'Could not change it'), true); else { toast(L('表紙にしました', 'Set as the cover')); done(); } }); return; }
       var go = function () {
         c.from('plant_photos').delete().eq('id', id).then(function (r) {
           if (r.error) { toast(L('できませんでした。もう一度お試しください', 'That did not work. Please try again.'), true); return; }
@@ -1047,7 +1047,7 @@
     return '<a class="pl-kin" href="' + base() + 'plant/' + c.id + '/" data-pl-card="' + c.id + '">'
       + '<span class="pl-kin__img pl-ph"><img alt="" data-src-path="' + esc(c.cover_path || '') + '"></span>'
       + '<span class="pl-kin__t"><span class="pl-kin__lab">' + linLabel(x.role) + '</span><b>' + sci(c.cultivar_name || '') + '</b>'
-      + '<span class="pl-kin__who">' + avatarHtml(c.avatar_url, c.user_id, 'pl-av pl-av--xs') + '<span>' + L(esc(c.display_name || '名前のない人') + ' の株', esc(c.display_name || 'Someone') + '\'s plant') + '</span></span>'
+      + '<span class="pl-kin__who">' + avatarHtml(c.avatar_url, c.user_id, 'pl-av pl-av--xs') + '<span>' + L(esc(c.display_name || '名前のない人') + (isNew() ? ' さんの株' : ' の株'), esc(c.display_name || 'Someone') + '\'s plant') + '</span></span>'
       + (c.nickname ? '<span class="pl-kin__nick">' + esc(c.nickname) + '</span>' : '') + (who ? '<span class="pl-kin__note">' + who + '</span>' : '') + '</span></a>';
   }
   function kinHidden(x) { return '<div class="pl-kin pl-kin--none"><span class="pl-kin__t"><span class="pl-kin__lab">' + linLabel(x.role) + '</span><small>' + L('今は見られない株です（非公開になったか、消えました）', 'This plant can\'t be seen now (made private or deleted).') + '</small></span></div>'; }
@@ -1115,8 +1115,8 @@
     var h = '<div class="container container--narrow pl-page">'
       + crumb
       + '<div class="pl-owner"><a class="pl-owner__who" href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + avatarHtml(o.avatar_url, p.user_id)
-      +   '<span class="pl-owner__text"><span class="pl-owner__name">' + L(esc(name) + ' の株', esc(name) + '\'s plant') + '</span><span class="pl-owner__sub">' + (isNew() ? L('記録した株を見る ›', 'See their plants ›') : L('プロフィールを見る', 'View profile')) + '</span></span></a>'
-      + (p.mine ? '<span class="pl-owner__acts"><span class="pl-state pl-state--' + esc(p.visibility) + '">' + (p.visibility === 'private' ? L('自分だけ', 'Only me') : L('公開', 'Public')) + '</span>'
+      +   '<span class="pl-owner__text"><span class="pl-owner__name">' + (isNew() ? (p.mine ? L('自分の株', 'My plant') : L(esc(name) + ' さんの株', esc(name) + '\'s plant')) : L(esc(name) + ' の株', esc(name) + '\'s plant')) + '</span><span class="pl-owner__sub">' + (isNew() ? L('記録した株を見る ›', 'See their plants ›') : L('プロフィールを見る', 'View profile')) + '</span></span></a>'
+      + (p.mine ? '<span class="pl-owner__acts"><span class="pl-state pl-state--' + esc(p.visibility) + '">' + (p.visibility === 'private' ? L('自分だけ', 'Only me') : (isNew() ? L('公開中', 'Public') : L('公開', 'Public'))) + '</span>'
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="edit">' + L('編集', 'Edit') + '</button></span>' : '')
       + '</div>'
       + '<div class="pl-head"><p class="pl-kicker">' + L('株の記録', 'Plant record')
@@ -1360,6 +1360,8 @@
     ['pl-part-photo', 'pl-part-src', 'pl-part-admin', 'pl-parts', 'pl-zukan'].forEach(function (id) { var n = $(id); if (n) n.remove(); });
     var pb = $('detail-add-photo-btn');
     if (pb && pb.hasAttribute('data-old-text')) { if (pb.textContent === L('自分の株を記録', 'Record my plant')) pb.textContent = pb.getAttribute('data-old-text'); pb.removeAttribute('data-old-text'); }
+    var rb = $('detail-add-record-btn');
+    if (rb && rb.hasAttribute('data-old-text')) { if (rb.textContent === L('由来の記録を追加', 'Add an origin record')) rb.textContent = rb.getAttribute('data-old-text'); rb.removeAttribute('data-old-text'); }
     document.querySelectorAll('#page-cultivar .pl-empty-row').forEach(function (r) { r.classList.remove('pl-empty-row'); });
   }
   function drawParts() {
@@ -1377,6 +1379,9 @@
     // the photo button on a species page starts 自分の株を記録 (every photo goes to someone's plant)
     var pb = $('detail-add-photo-btn');
     if (pb && pb.getAttribute('data-i18n') !== 'seedling_add_growth') { if (!pb.hasAttribute('data-old-text')) pb.setAttribute('data-old-text', pb.textContent); pb.textContent = L('自分の株を記録', 'Record my plant'); }
+    // 記録 meant three things in one box: the origin button says what it adds
+    var rb = $('detail-add-record-btn');
+    if (rb && rb.getAttribute('data-i18n') === 'detail_add_record') { if (!rb.hasAttribute('data-old-text')) rb.setAttribute('data-old-text', rb.textContent); rb.textContent = L('由来の記録を追加', 'Add an origin record'); }
     // the 図鑑's empty rows (記録なし) say nothing: hidden in the new look
     if (spec) spec.querySelectorAll('.specimen__row, .specimen__cell, tr, dl > div').forEach(function (r) { if (/^(記録なし|Not recorded)$/.test((r.lastElementChild ? r.lastElementChild.textContent : '').trim())) r.classList.add('pl-empty-row'); });
     if (head) {
