@@ -41,7 +41,9 @@
     s = s.replace(/anthurium/g, '');
     return s.replace(/[\s・･\-‐–—'"‘’“”`.,、。()（）]/g, '');
   }
-  function foldQ(q) { return fold(stripGenus(q)); }
+  // 「A. crystallinum × A. magnificum」: the genus after the cross sign goes too
+  function stripGenusX(q) { return stripGenus(q).replace(/(\s*[×✕✖]\s*|\s+[xX]\s+)(?:anthurium|anth\.|a\.)\s+/gi, '$1'); }
+  function foldQ(q) { return fold(stripGenusX(q)); }
   function lev(a, b) {
     if (Math.abs(a.length - b.length) > 2) return 99;
     var prev = [], cur, i, j;
@@ -64,7 +66,7 @@
   }
   // 「A × B」 in either way of writing (crossParts in archive.js when it is there)
   function crossOf(s) {
-    s = stripGenus(s);
+    s = stripGenusX(s);
     if (typeof window.aoCrossParts === 'function') { try { var p = window.aoCrossParts(s); if (p) return p.map(stripGenus); } catch (e) { /* fall through */ } }
     var parts = s.split(/\s*[×✕✖]\s*|\s+[xX]\s+/);
     if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) return null;
@@ -124,8 +126,11 @@
   // How the 図鑑 will show a new name. kind 'species' (原種) or 'other' (それ以外).
   // { name, body, fix: { name, label } | null, error: '' | 'empty' | 'latin' | 'chars' | 'species_marks' }
   // Full-width letters and curly quotes are put right without asking; capitals are only suggested (board 17 T218).
-  function displayFor(raw, kind) {
-    var s = stripGenus(raw);
+  // isSpecies (optional): the 図鑑's own epithet for a word that is a 原種 there, so 「Crystallinum × Magnificum」 shows
+  // as crystallinum × magnificum, not as two cultivar names
+  var SMALL = /^(?:of|the|and|de|del|la|le|von|van|du|da)$/;
+  function displayFor(raw, kind, isSpecies) {
+    var s = stripGenusX(raw);
     if (!s || s.replace(/['"\s]/g, '').length < 2) return { error: 'empty' };
     if (!/[A-Za-z]/.test(s)) return { error: 'latin' };
     if (/[<>\[\]{}\\]/.test(s) || /\[Seedling\]/i.test(s)) return { error: 'chars' };
@@ -136,16 +141,21 @@
       if (/×/.test(body) || crossOf(body) || (!q && /['"]/.test(body))) return { error: 'species_marks' };
       // one epithet, with var. / subsp. / f. and its name at most
       if (!q && !/^[A-Za-z][A-Za-z-]+(?:\s+(?:var|subsp|ssp|f)\.\s+[A-Za-z][A-Za-z-]+)?$/.test(body)) return { error: 'species_form' };
-      if (/[A-Z]/.test(body)) fix = { body: body.toLowerCase(), label: L('小文字にする', 'Make it lower case') };
+      // capitals inside quotes (sp. "Peru") are a place's name and stay
+      var low = body.replace(/("[^"]*"|'[^']*')|[^"']+/g, function (m, qd) { return qd || m.toLowerCase(); });
+      if (low !== body) fix = { body: low, label: L('小文字にする', 'Make it lower case') };
     } else {
       var cp = crossOf(s);
+      if (cp && isSpecies) cp = cp.map(function (x) { var ep = /^'[^']+'$/.test(x) && isSpecies(x.slice(1, -1)); return ep || x; });
       if (cp) body = cp[0] + ' × ' + cp[1];
       // as written: crystallinum 'X', sp. "Peru"; a whole name in "…" is a cultivar name, so it takes '…'
       else if (/'[^']+'/.test(s) || (/"[^"]+"/.test(s) && !/^"[^"]+"$/.test(s)) || /^(?:[a-z][a-z-]*\s+)?(?:sp|aff|cf)\.(?:\s|$)/.test(s)) body = s;
       else body = "'" + s.replace(/^['"]+|['"]+$/g, '') + "'";
       var inner = body.replace(/^'|'$/g, '');
       if (!cp && /^'[^']+'$/.test(body) && /[a-z]/.test(inner) && !/[A-Z]/.test(inner)) {
-        fix = { body: "'" + inner.replace(/(^|[\s-])([a-z])/g, function (m, a, c) { return a + c.toUpperCase(); }) + "'", label: L('頭文字を大文字にする', 'Capitalise the words') };
+        // each word, but not of / the / and … inside the name ('Lord of the Rings')
+        var cap = inner.replace(/(^|[\s-])([a-z]+)/g, function (m, a, w, at) { return a + (at > 0 && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)); });
+        fix = { body: "'" + cap + "'", label: L('頭文字を大文字にする', 'Capitalise the words') };
       }
     }
     if (fix) fix.name = GENUS + ' ' + fix.body;
@@ -168,6 +178,15 @@
     if (!_idx || n !== _idxN) { _idx = buildIndex(d, me() && me().id); _idxN = n; }
     return _idx;
   }
+  // a word that is a 原種 in the 図鑑 → its epithet as the 図鑑 writes it (for a cross typed with capitals)
+  function speciesEp(word) {
+    var f = fold(word);
+    if (!f) return '';
+    var hit = index().filter(function (x) { return x.e._type === 'species' && !x.accepted && x.keys[0].k === f; })[0];
+    var ep = hit ? hit.name.replace(/^Anthurium\s+/, '') : '';
+    return /^[a-z][a-z-]*$/.test(ep) ? ep : '';
+  }
+  function shownAs(raw, k) { return displayFor(raw, k, speciesEp); }
   function kindText(e) {
     if (!e) return '';
     var tags = e._tags || [];
@@ -207,29 +226,37 @@
     }).slice(0, 5);
   }
   function show(step) {
+    var moved = _st.step !== step;
     _st.step = step;
     ['s1', 's2', 's3'].forEach(function (k) { var el = $('preg-' + k); if (el) el.hidden = k !== step; });
     var t = $('preg-title');
     if (t) t.textContent = step === 's3' ? L('図鑑にまだない名前です', 'A name not in the archive yet') : L('自分の株を登録', 'Register my plant');
     var dlg = $('plant-reg'); if (dlg) dlg.scrollTop = 0;
+    // the button pressed is in the step now hidden: the reader (and the keyboard) go to the new step's title
+    if (moved && step !== 's1' && t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
   }
   function draw() {
     if (!_st) return;
     var q = $('preg-q').value, box = $('preg-list'), html = '';
     _st.q = q;
+    var fq = foldQ(q), latin = /[A-Za-z]/.test(stripGenusX(q));
     var plants = myPlantsFor(q);
     _st.shownPlants = plants;
-    _st.rows = q.trim() ? searchIndex(index(), q, 20) : [];
+    _st.rows = fq ? searchIndex(index(), q, 20) : [];
     if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株', 'My plants') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';
     if (_st.rows.length) html += '<p class="photo-pick__head">' + L('図鑑の名前', 'Names in the archive') + '</p><ul class="sheet-rows photo-pick__rows">' + _st.rows.map(function (x, i) { return nameRow(x, i); }).join('') + '</ul>';
-    if (!q.trim() && !plants.length) html = '<p class="photo-pick__none">' + L('名前を入れると、図鑑の名前が出ます。ラベルの名前をそのまま入れて大丈夫です。', 'Type the name, as on the label, to find it in the archive.') + '</p>';
-    if (q.trim() && !plants.length && !_st.rows.length) html = '<p class="photo-pick__none">' + L('「' + esc(q.trim()) + '」は図鑑にまだありません。', '"' + esc(q.trim()) + '" is not in the archive yet.') + '</p>';
+    // 「Anthurium」 alone (or 「A.」 on the way to a name) is not a name yet
+    if (!fq && !plants.length) html = '<p class="photo-pick__none">' + L('名前を入れると、図鑑の名前が出ます。ラベルの名前をそのまま入れて大丈夫です。', 'Type the name, as on the label, to find it in the archive.') + '</p>';
+    if (fq && !plants.length && !_st.rows.length) html = '<p class="photo-pick__none">' + L('「' + esc(q.trim()) + '」は図鑑にまだありません。', '"' + esc(q.trim()) + '" is not in the archive yet.') + '</p>';
+    // a new name is written in the Latin alphabet: katakana finds names, but cannot become one
+    if (fq && !latin && !_st.rows.some(function (x) { return x.rank === 0; })) html += '<p class="photo-pick__none preg-kana">' + L('図鑑にない名前は、ラベルにあるアルファベットの名前で入れると新しく登録できます（例: crystallinum）。', 'To add a name that is not in the archive, type it in the Latin alphabet, as on the label (e.g. crystallinum).') + '</p>';
     box.innerHTML = html;
     // the new-name button: whenever a name is typed and nothing is exactly it
     var exact = _st.rows.some(function (x) { return x.rank === 0; });
     var nb = $('preg-new');
-    nb.classList.toggle('d-none', !q.trim() || exact);
-    nb.innerHTML = L('「' + esc(stripGenus(q) || q.trim()) + '」を新しい名前で登録', 'Register "' + esc(stripGenus(q) || q.trim()) + '" as a new name');
+    nb.classList.toggle('d-none', fq.length < 2 || !latin || exact);
+    nb.disabled = false; nb.removeAttribute('aria-busy');
+    nb.innerHTML = L('「' + esc(stripGenus(q)) + '」を新しい名前で登録', 'Register "' + esc(stripGenus(q)) + '" as a new name');
     // own plants' covers (plant-only photos need a signed address)
     plants.forEach(function (p, i) {
       var img = box.querySelector('img[data-preg-cover="' + i + '"]');
@@ -252,7 +279,7 @@
     var ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, 5000);
     _gbif[word] = fetch('https://api.gbif.org/v1/species/match?kingdom=Plantae&genus=' + GENUS + '&name=' + encodeURIComponent(GENUS + ' ' + word), ctl ? { signal: ctl.signal } : {})
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) { if (!r.ok) throw new Error('gbif ' + r.status); return r.json(); })   // a busy GBIF is asked again next time
       .then(function (d) {
         clearTimeout(to);
         if (!d || d.genus !== GENUS || !d.canonicalName || !/^(SPECIES|SUBSPECIES|VARIETY)$/.test(d.rank || '')) return { status: 'none' };
@@ -273,13 +300,15 @@
     return rows.slice(0, 3);
   }
   function startNew() {
-    var q = $('preg-q').value;
+    var q = $('preg-q').value, st = _st, my = ++st.seq;
     var near = nearFor(q);
     var w = gbifWord(q);
     var nb = $('preg-new');
     var go = function (g) {
+      // only the last press counts, and only while the sheet is still on this name (not closed, retyped or a row
+      // chosen meanwhile)
+      if (_st !== st || st.seq !== my || st.q !== q || st.step !== 's1' || !$('plant-reg').open) return;
       nb.disabled = false; nb.removeAttribute('aria-busy');
-      if (!_st || _st.q !== q) return;
       _st.gbifRes = g || null;
       var extra = [];
       if (g && (g.status === 'fuzzy' || g.status === 'synonym')) {
@@ -295,6 +324,7 @@
     };
     if (!w) { go(null); return; }
     nb.disabled = true; nb.setAttribute('aria-busy', 'true');
+    nb.textContent = L('名前を確かめています…', 'Checking the name…');
     // GBIF answers in time, or the question goes on without it (2.5 s)
     var late = setTimeout(function () { late = null; go(null); }, 2500);
     gbif(w).then(function (g) { if (late) { clearTimeout(late); late = null; go(g); } });
@@ -316,6 +346,19 @@
 
   // ---------- 3. a new name: 原種 or それ以外 ----------
   function openNew(q, g, kind) {
+    // whether the plant tables are there is known from the first read of your plants: wait for it (a few seconds at
+    // most) so that a quick tap does not make a name with no plant page
+    var st = _st;
+    if (!st.plantsKnown && st.plantsRead) {
+      var nb = $('preg-new');
+      if (st.step === 's1' && nb) { nb.disabled = true; nb.setAttribute('aria-busy', 'true'); nb.textContent = L('名前を確かめています…', 'Checking the name…'); }
+      // still the same name and step when the answer comes (not retyped, closed or another row chosen)
+      var at = st.q + '\n' + st.step + '\n' + st.seq;
+      var still = function () { return _st === st && $('plant-reg').open && st.q + '\n' + st.step + '\n' + st.seq === at; };
+      var wait = setTimeout(function () { wait = null; st.plantsKnown = true; if (still()) openNew(q, g, kind); }, 4000);
+      st.plantsRead.then(function () { if (wait) { clearTimeout(wait); wait = null; if (still()) openNew(q, g, kind); } });
+      return;
+    }
     // the plant tables are not there yet (before tonight's SQL): a new name cannot become a plant page, so it goes to
     // the posting form, as 写真を追加 did
     if (_st.plantsMissing) {
@@ -336,7 +379,7 @@
     var raw = _st.newRaw, g = _st.gbifRes;
     var latin = /[A-Za-z]/.test(raw);
     var opt = function (k, title, ex) {
-      var d = displayFor(_st.fixed[k] || raw, k);
+      var d = shownAs(_st.fixed[k] || raw, k);
       var on = _st.kind === k;
       var prev = d.error ? '<span class="preg-opt__err">' + esc(d.error === 'species_marks' ? L('\' \' や × の付いた名前は「それ以外」です', 'A name with quotes or × is "Other"')
         : d.error === 'species_form' ? L('原種の学名は小文字の1語です（例: crystallinum）', 'A species name is one lower-case word (e.g. crystallinum)') : L('この形では登録できません', 'This can\'t be registered as it is')) + '</span>'
@@ -346,7 +389,7 @@
         + '<span class="preg-opt__dot" aria-hidden="true"></span><span class="preg-opt__txt"><b>' + title + '</b><small>' + ex + '</small>' + prev + hint + '</span></button>'
         + (on && d.fix ? '<p class="preg-fix">' + L('もしかして ', 'Maybe ') + '<b>' + sci(d.fix.name) + '</b> <button type="button" class="preg-link" data-preg-fix="' + k + '">' + esc(d.fix.label) + '</button></p>' : '');
     };
-    var html = '<p class="preg-q">' + L('「' + esc(raw) + '」を新しい名前として図鑑に載せます。どちらですか？', 'The archive will add "' + esc(raw) + '" as a new name. Which is it?') + '</p>';
+    var html = '<p class="preg-q">' + L('「' + esc(raw) + '」を新しい名前として図鑑に載せます。どちらの名前ですか？', 'The archive will add "' + esc(raw) + '" as a new name. Which kind of name is it?') + '</p>';
     if (!latin) {
       html += '<p class="preg-warn">' + L('図鑑の名前はアルファベットで載せます。ラベルにある名前をアルファベットで入れてください（例: crystallinum）。', 'Names in the archive are written in the Latin alphabet. Please type the name as on the label (e.g. crystallinum).') + '</p>'
         + '<div class="preg-actions"><button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('名前を直す', 'Fix the name') + '</button></div>';
@@ -354,17 +397,18 @@
       return;
     }
     html += '<div class="preg-opts" role="group" aria-label="' + L('名前の区分', 'Kind of name') + '">'
-      + opt('species', L('原種（野生の種の学名）', 'Species (a wild species\' scientific name)'), L('例: 学名の種小名（小文字の1語）', 'e.g. the species epithet (one lower-case word)'))
+      + opt('species', L('原種（野生の種の学名）', 'Species (a wild species\' scientific name)'), L('例: Anthurium ○○ の ○○（小文字の1語）', 'e.g. the ○○ in Anthurium ○○ (one lower-case word)'))
       + opt('other', L('それ以外（交配・名前の付いた株・わからない）', 'Other (a cross, a named plant, or not sure)'), L('例: \'○○\'、○○ × ○○', 'e.g. \'○○\', ○○ × ○○'))
       + '</div>'
       + '<p class="form-hint preg-note">' + L('細かい区分（Hybrid・Clone など）と由来は、運営があとで確かめて整えます。あなたは株の記録だけで大丈夫です。', 'The finer kind (Hybrid, Clone …) and the origin are checked and filled in later by the team. You only record your plant.') + '</p>'
       + '<div class="preg-actions"><button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('戻る', 'Back') + '</button>'
-      + '<button type="button" class="btn btn--primary preg-btn" id="preg-photos"' + (_st.kind && !displayFor(_st.fixed[_st.kind] || raw, _st.kind).error ? '' : ' disabled') + '>' + L('写真を選ぶ', 'Choose photos') + '</button></div>';
+      + '<button type="button" class="btn btn--primary preg-btn" id="preg-photos"' + (_st.kind && !shownAs(_st.fixed[_st.kind] || raw, _st.kind).error ? '' : ' disabled') + '>' + L('写真を選ぶ', 'Choose photos') + '</button></div>';
     $('preg-s3').innerHTML = html;
   }
 
   // ---------- the photos (same tap: iPhone opens the chooser only from a tap) ----------
   function choose(target) {
+    _st.seq++;   // a 「これですか？」 still on its way is not wanted any more
     _st.target = target;
     $('preg-file').click();
   }
@@ -398,6 +442,9 @@
       + '<input type="file" id="preg-file" accept="image/jpeg,image/png,image/webp" multiple class="d-none">';
     document.body.appendChild(dlg);
     $('preg-close').addEventListener('click', function () { dlg.close(); });
+    // Esc (and Android's back gesture) on これですか？ or 原種/それ以外 goes back to the name, not out of the sheet
+    function back() { show('s1'); draw(); setTimeout(function () { $('preg-q').focus(); }, 0); }
+    dlg.addEventListener('cancel', function (e) { if (_st && _st.step !== 's1') { e.preventDefault(); back(); } });
     $('preg-q').addEventListener('input', draw);
     $('preg-q').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.isComposing) return;
@@ -422,15 +469,15 @@
       if ((b = t.closest('[data-preg-gbif]'))) { var gx = _st.extra[+b.getAttribute('data-preg-gbif')]; if (gx) openNew(gx.gbif, { status: 'exact', name: gx.gbif }, 'species'); return; }
       if ((b = t.closest('[data-preg-kind]'))) { _st.kind = b.getAttribute('data-preg-kind'); drawNew(); return; }
       if ((b = t.closest('[data-preg-fix]'))) {
-        var k = b.getAttribute('data-preg-fix'), d = displayFor(_st.fixed[k] || _st.newRaw, k);
+        var k = b.getAttribute('data-preg-fix'), d = shownAs(_st.fixed[k] || _st.newRaw, k);
         if (d.fix) _st.fixed[k] = d.fix.body;
         drawNew(); return;
       }
       if (t.closest('#preg-new')) { startNew(); return; }
       if (t.closest('#preg-not')) { openNew(_st.q, _st.gbifRes); return; }
-      if (t.closest('#preg-back2') || t.closest('#preg-back3')) { show('s1'); draw(); setTimeout(function () { $('preg-q').focus(); }, 0); return; }
+      if (t.closest('#preg-back2') || t.closest('#preg-back3')) { back(); return; }
       if (t.closest('#preg-photos')) {
-        var dn = displayFor(_st.fixed[_st.kind] || _st.newRaw, _st.kind);
+        var dn = shownAs(_st.fixed[_st.kind] || _st.newRaw, _st.kind);
         if (!_st.kind || dn.error) return;
         // the name this page shows already (typed again in another way): that one, not a second row
         var same = searchIndex(index(), dn.name, 3).filter(function (r) { return r.rank === 0; })[0];
@@ -452,18 +499,19 @@
   // posting form (openNew)
   function loadPlants(st) {
     var c = sb(), u = me();
-    if (!c || !u) { st.plantsMissing = true; return; }
-    c.rpc('list_plants', { p_cultivar_id: null, p_user_id: u.id, p_limit: 60 }).then(function (r) {
+    if (!c || !u) { st.plantsMissing = true; st.plantsKnown = true; return; }
+    st.plantsRead = Promise.resolve(c.rpc('list_plants', { p_cultivar_id: null, p_user_id: u.id, p_limit: 60 })).then(function (r) {
+      st.plantsKnown = true;
       if (_st !== st) return;
       if (r.error) { if (window.aoPlants && window.aoPlants.isMissing && window.aoPlants.isMissing(r.error)) st.plantsMissing = true; return; }
       st.plants = Array.isArray(r.data) ? r.data.filter(function (p) { return p.mine !== false && (!p.user_id || p.user_id === u.id); }) : [];
       redraw();
-    }, function () {});
+    }, function () { st.plantsKnown = true; });
   }
   function open() {
     if (window.requireLogin && !window.requireLogin({ a: 'photo-pick', path: location.pathname })) return;
     var dlg = build();
-    _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: 's1', fixed: {} };
+    _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: 's1', fixed: {}, seq: 0 };
     loadPlants(_st);
     $('preg-q').value = '';
     show('s1');

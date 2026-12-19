@@ -536,7 +536,9 @@
       if (making && making.remove) making.remove();
       var genus = 'Anthurium', type = pd.kind === 'species' ? 'species' : 'clone';
       c.from('cultivars').select('id, cultivar_name').eq('genus', genus).ilike('cultivar_name', pd.name.replace(/[\\%_]/g, '\\$&')).limit(1).then(function (r) {
-        var row = r && !r.error && (r.data || []).filter(function (x) { return String(x.cultivar_name).toLowerCase() === pd.name.toLowerCase(); })[0];
+        // a failed look-up is not "no such name": making it again could make it twice, so this try ends (もう一度 asks again)
+        if (!r || r.error) throw (r && r.error) || new Error('look-up failed');
+        var row = (r.data || []).filter(function (x) { return String(x.cultivar_name).toLowerCase() === pd.name.toLowerCase(); })[0];
         if (row) return { id: row.id, name: row.cultivar_name, created: false };
         return c.rpc('insert_with_edit_key_hash', { p_genus: genus, p_cultivar_name: pd.name, p_type: type, p_origins: [], p_ai_status: type === 'species' ? 'completed' : null,
           p_created_ip: null, p_is_private: false, p_meta: { tags: nameTags(pd.kind) } }).then(function (res) {

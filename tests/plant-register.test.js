@@ -107,3 +107,21 @@ test('script, offline list and page rules', () => {
   assert.ok(plants.includes("c.rpc('register_plant'"));
   assert.ok(!/addUserCultivar/.test(plants));
 });
+
+// 28 見直し (確認役): the genus after ×, a cross typed with capitals, capitals inside quotes, small words
+test('more ways of writing a name', () => {
+  const { r } = load();
+  let h = find(r, 'A. crystallinum × A. magnificum');
+  assert.strictEqual(h[0].name, 'Anthurium crystallinum × magnificum'); assert.strictEqual(h[0].rank, 0);
+  h = find(r, 'Anthurium crystallinum x Anthurium magnificum');
+  assert.strictEqual(h[0].rank, 0);
+  assert.strictEqual(r._foldQ('Anthurium '), '', 'the genus alone is not a name yet');
+  const sp = w => ({ crystallinum: 'crystallinum', magnificum: 'magnificum' })[w.toLowerCase()] || '';
+  assert.strictEqual(r._displayFor('Crystallinum × Magnificum', 'other', sp).name, 'Anthurium crystallinum × magnificum');
+  assert.strictEqual(r._displayFor('Crystallinum × Dark Mama', 'other', sp).name, "Anthurium crystallinum × 'Dark Mama'");
+  assert.strictEqual(r._displayFor('Crystallinum × Magnificum', 'other').name, "Anthurium 'Crystallinum' × 'Magnificum'", 'without the 図鑑, as the posting form does');
+  assert.strictEqual(r._displayFor('sp. "Peru"', 'species').fix, null, 'a place in quotes keeps its capital');
+  assert.strictEqual(r._displayFor('Sp. "Peru"', 'species').fix.name, 'Anthurium sp. "Peru"');
+  assert.strictEqual(r._displayFor('lord of the rings', 'other').fix.name, "Anthurium 'Lord of the Rings'");
+  assert.strictEqual(r._displayFor('the king', 'other').fix.name, "Anthurium 'The King'");
+});
