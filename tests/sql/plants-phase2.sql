@@ -184,8 +184,11 @@ select pg_temp.ok('answer-ok-again', public.answer_plant_link((select id from (s
 :asDb
 update public.plants set visibility = 'private' where nickname = 'A1';
 :asB
-select pg_temp.ok('private-parent-owner-hidden', (select g -> 'parents' = jsonb_build_array(jsonb_build_object('link_id', (g -> 'parents' -> 0 ->> 'link_id')::bigint, 'role', 'from', 'state', 'ok', 'hidden', true))
+select pg_temp.ok('private-parent-owner-hidden', (select g -> 'parents' = jsonb_build_array(jsonb_build_object('link_id', (g -> 'parents' -> 0 ->> 'link_id')::bigint, 'role', 'from', 'state', 'ok', 'hidden', true, 'parent_id', pg_temp.pid('A1')))
                                                    from (select public.get_plant(pg_temp.pid('B1')) g) x));
+-- the same id sent back unchanged keeps the hidden link (the edit sheet saves another slot)
+select pg_temp.ok('private-parent-kept-on-resave', (public.set_plant_links(pg_temp.pid('B1'), pg_temp.pid('A1'), null, null) ->> 'success')::boolean
+                                                   and jsonb_array_length(public.get_plant(pg_temp.pid('B1')) -> 'parents') = 1);
 :asC
 select pg_temp.ok('private-parent-visitor-none', public.get_plant(pg_temp.pid('B1')) -> 'parents' = '[]'::jsonb);
 :asA

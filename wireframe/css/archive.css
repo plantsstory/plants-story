@@ -3571,5 +3571,6 @@ html.ao-new #page-plant .pl-kin { background: var(--color-paper); border: 0; box
 .pl-kin__tag { align-self: flex-start; }
 .pl-lk__row .btn { flex: 0 0 auto; white-space: nowrap; min-height: var(--tap, 44px); }
 .pl-lin:not(.pl-lin--pair) .pl-lin__lab { display: none; }
+.pl-lin__slot--hidden { grid-template-columns: minmax(0, 1fr) 44px; padding-left: 12px; }
 /* ==== 系統 END ==== */
 

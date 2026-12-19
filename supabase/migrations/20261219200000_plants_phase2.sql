@@ -315,7 +315,8 @@ begin
     'parents', case when not v_show then '[]'::jsonb else coalesce((
         select jsonb_agg(case when p.visibility = 'public' or p.user_id = v_me
                               then jsonb_build_object('link_id', l.id, 'role', l.role, 'state', l.parent_state, 'card', public.plant_card(p.id))
-                              else jsonb_build_object('link_id', l.id, 'role', l.role, 'state', l.parent_state, 'hidden', true) end
+                              -- the child's owner only: the id lets the edit sheet keep this link when another slot changes
+                              else jsonb_build_object('link_id', l.id, 'role', l.role, 'state', l.parent_state, 'hidden', true, 'parent_id', l.parent_id) end
                          order by array_position(array['mother', 'father', 'from'], l.role))
           from public.plant_links l join public.plants p on p.id = l.parent_id
          where l.child_id = v.id
