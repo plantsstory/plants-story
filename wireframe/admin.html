@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css">
-  <link rel="stylesheet" href="css/admin.css?v=20261213a">
+  <link rel="stylesheet" href="css/admin.css?v=20261219a">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="js/vendor/supabase-js-2.99.1.js"></script>
@@ -72,33 +72,35 @@
   </header>
   <div class="admin-body">
     <nav class="admin-nav">
-      <div class="nav-group">要対応</div>
+      <div class="nav-group">毎日見る</div>
       <a href="#" data-section="inbox" class="active">まとめ <span class="nav-badge d-none" id="inbox-badge"></span></a>
       <a href="#" data-section="delete-requests" data-group="incoming">報告とお問い合わせ <span class="nav-badge d-none" id="grp-badge-incoming"></span></a>
       <a href="#" data-section="new-posts" data-group="posts">新しい投稿と点検 <span class="nav-badge d-none" id="grp-badge-posts"></span></a>
       <a href="#" data-section="ai-suggest" data-group="ai">AI の提案と翻訳 <span class="nav-badge d-none" id="grp-badge-ai"></span></a>
       <a href="#" data-section="research-requests" data-group="requests">再調査と収録の依頼 <span class="nav-badge d-none" id="grp-badge-requests"></span></a>
-      <div class="nav-group">権利と安全</div>
-      <a href="#" data-section="cases" data-group="cases">受付簿 <span class="nav-badge d-none" id="grp-badge-cases"></span></a>
-      <a href="#" data-section="users" data-group="people">ユーザーと投稿者</a>
-      <a href="#" data-section="actions">操作記録</a>
+      <a href="#" data-section="cases" data-group="cases">受付簿と利用停止 <span class="nav-badge d-none" id="grp-badge-cases"></span></a>
       <div class="nav-group">記録と写真</div>
       <a href="#" data-section="cultivars">記録の一覧</a>
       <a href="#" data-section="images" data-group="photos">写真と持ち主</a>
+      <a href="#" data-section="verify" data-group="checks">検証とデータ点検 <span class="nav-badge d-none" id="grp-badge-checks"></span></a>
       <a href="#" data-section="official-post" data-group="official">運営として載せる</a>
       <a href="#" data-section="gate">未収録</a>
-      <a href="#" data-section="verify" data-group="checks">検証とデータ点検 <span class="nav-badge d-none" id="grp-badge-checks"></span></a>
-      <div class="nav-group">掲載</div>
+      <div class="nav-group">株</div>
+      <a href="#" data-section="plants">株ページ</a>
+      <div class="nav-group">人</div>
+      <a href="#" data-section="users" data-group="people">ユーザーと投稿者</a>
+      <a href="#" data-section="actions">操作記録</a>
+      <div class="nav-group">お店・記事など</div>
       <a href="#" data-section="genera">属</a>
       <a href="#" data-section="articles">読みもの</a>
       <a href="#" data-section="nurseries" data-group="stores">ナーセリーと取扱店</a>
       <a href="#" data-section="affiliates">道具</a>
-      <a href="#" data-section="keyword-research">キーワードリサーチ</a>
-      <div class="nav-group">運営</div>
+      <div class="nav-group">数字・設定（まれに使う）</div>
       <a href="#" data-section="dashboard">サイトの状況</a>
       <a href="#" data-section="visits">アクセス数</a>
       <a href="#" data-section="ai-usage">AI の利用と費用</a>
       <a href="#" data-section="error-logs">エラー</a>
+      <a href="#" data-section="keyword-research">キーワードリサーチ</a>
       <a href="#" data-section="bulk">書き出し</a>
       <a href="#" data-section="external">リンク集</a>
       <div class="nav-account">
@@ -457,6 +459,13 @@
         </div>
       </section>
 
+      <!-- ---- 株 (12-19 個人の株ページ): every plant page, hide / delete ---- -->
+      <section id="sec-plants" class="hidden">
+        <h2 class="section-title">株ページ</h2>
+        <p class="desc-text">みんなの株ページの一覧です。「自分だけ」の株も出ます。困った株ページは「非表示にする」（持ち主だけに見える状態にして、持ち主は公開に戻せなくなります）か「削除」ができます。削除しても、図鑑にも載せた写真は図鑑に残ります。どちらも操作記録に残ります。</p>
+        <div id="plants-admin-root"></div>
+      </section>
+
       <section id="sec-official-post" class="hidden">
         <h2 class="section-title">運営として載せる</h2>
         <p class="desc-text">ほかの人の植物・写真・知っていることを、その人の許可をもらって運営として載せます。サイトには提供者（撮影した人・話してくれた人）の名前と「許可を得て掲載 運営」が出て、はれのプロフィールには出ません。許可は「許可の記録」に残り、外してほしいと言われたらそこから外せます。</p>
@@ -693,7 +702,7 @@
 
       <section id="sec-suspensions" class="hidden">
         <h2 class="section-title">利用停止</h2>
-        <p class="desc-text">停止中のアカウントです。停止中は投稿・編集・写真の追加・プロフィールの変更ができません。読むこと、自分の投稿の削除、お問い合わせはできます。</p>
+        <p class="desc-text">停止中のアカウントです。停止中は投稿・編集・写真の追加・株ページ・プロフィールの変更ができません。読むこと、自分の投稿の削除、お問い合わせはできます。</p>
         <div id="suspensions-root"></div>
       </section>
 
@@ -962,17 +971,18 @@
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast"></div>
 
-<script src="js/admin-main.js?v=20261213a"></script>
+<script src="js/admin-main.js?v=20261219a"></script>
 <script src="js/admin-entry.js?v=20261213a"></script>
-<script src="js/admin-reports.js?v=20261213a"></script>
+<script src="js/admin-reports.js?v=20261219a"></script>
 <script src="js/admin-inbox.js?v=20261213a"></script>
 <script src="js/admin-mobile.js?v=20261213a"></script>
-<script src="js/admin-poster.js?v=20261213a"></script>
-<script src="js/admin-cases.js?v=20261213a"></script>
-<script src="js/admin-photo-owners.js?v=20261213a"></script>
+<script src="js/admin-poster.js?v=20261219a"></script>
+<script src="js/admin-cases.js?v=20261219a"></script>
+<script src="js/admin-photo-owners.js?v=20261219a"></script>
 <script src="js/admin-permissions.js?v=20261213a"></script>
 <script src="js/admin-official.js?v=20261213a"></script>
 <script src="js/admin-groups.js?v=20261213a"></script>
 <script src="js/admin-record-edit.js?v=20261213a"></script>
+<script src="js/admin-plants.js?v=20261219a"></script>
 </body>
 </html>

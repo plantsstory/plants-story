@@ -15,7 +15,8 @@
     case_reply: '投稿者の返事を記録', case_export: '回答書を書き出した', suspend: '利用を停止', unsuspend: '停止を解いた',
     hold_on: '保全した', hold_off: '保全をやめた', 'delete': '削除した', report_fixed: '報告を「直した」にした',
     report_approved: '報告から削除した', report_rejected: '報告を却下した', report_pending: '報告を未対応に戻した',
-    comment_hide: 'コメントを隠した', comment_show: 'コメントを戻した', contact_done: 'お問い合わせを対応済みにした', contact_new: 'お問い合わせを未対応に戻した', lookup: '投稿者を調べた'
+    comment_hide: 'コメントを隠した', comment_show: 'コメントを戻した', contact_done: 'お問い合わせを対応済みにした', contact_new: 'お問い合わせを未対応に戻した', lookup: '投稿者を調べた',
+    plant_hide: '株ページを非表示にした', plant_unhide: '株ページの非表示を解いた', plant_delete: '株ページを削除した'
   };
   var FIELD = { kind: '種類', status: '状態', received_at: '受け付けた日', due_at: '期限', requester: '申出た人', requester_contact: '連絡先',
     summary: '申出の内容', decision: '判断と理由', item_type: '対象', item_id: '対象', item_label: '対象', poster_id: '投稿者', source_type: 'もと', source_id: 'もと' };
@@ -204,7 +205,7 @@
     }
     if (e.action === 'case_ask') t += '（返事の期限 ' + (d.days || '') + ' 日）';
     if ((e.action === 'case_note' || e.action === 'case_reply') && d.body) t += ': ' + d.body;
-    if ((e.action === 'suspend' || e.action === 'hold_on') && d.reason) t += ': ' + d.reason;
+    if ((e.action === 'suspend' || e.action === 'hold_on' || e.action === 'plant_hide' || e.action === 'plant_delete') && d.reason) t += ': ' + d.reason;
     if (e.action === 'suspend' && d.until) t += '（' + jstDate(d.until) + ' まで）';
     if (e.action === 'case_export' && d.what) t += '（' + d.what + '）';
     return t;
@@ -471,6 +472,7 @@
     if (a.target_type === 'image') return '写真 · ' + (d.label || a.target_id);
     if (a.target_type === 'profile') return 'プロフィール · ' + ((window.personName ? personName(a.target_id) : '') || a.target_id);
     if (a.target_type === 'comment') return 'コメント · #' + a.target_id;
+    if (a.target_type === 'plant') return '株ページ · ' + (d.name || '#' + a.target_id) + (d.nickname ? '（' + d.nickname + '）' : '');
     if (a.target_type === 'report') return '報告 · ' + (d.label || '#' + a.target_id);
     if (a.target_type === 'contact') return 'お問い合わせ';
     if (a.target_type === 'search') return '検索「' + a.target_id + '」';
@@ -485,7 +487,7 @@
     actRows = actRows.concat(r.data.rows || []);
     actTotal = r.data.total || 0;
     if (window.loadPeopleNames) await loadPeopleNames(actRows.map(function (a) { return a.target_type === 'user' || a.target_type === 'profile' ? a.target_id : null; }).filter(Boolean));
-    var F = { '': 'すべて', case_: '受付簿', suspend: '利用停止', unsuspend: '停止の解除', hold_: '保全', report_: '報告の処理', contact_: 'お問い合わせ', 'delete': '削除', lookup: '投稿者を調べた' };
+    var F = { '': 'すべて', case_: '受付簿', suspend: '利用停止', unsuspend: '停止の解除', hold_: '保全', report_: '報告の処理', contact_: 'お問い合わせ', plant_: '株ページ', 'delete': '削除', lookup: '投稿者を調べた' };
     var h = '<div class="toolbar"><select class="form-input" id="act-filter" style="max-width:200px;">' + Object.keys(F).map(function (k) { return '<option value="' + k + '"' + (k === actFilter ? ' selected' : '') + '>' + F[k] + '</option>'; }).join('') + '</select>'
       + '<span class="item-meta">' + actTotal + ' 件</span></div>';
     h += actRows.length ? '<table class="data-table"><thead><tr><th>日時</th><th>操作</th><th>対象</th><th>管理者</th></tr></thead><tbody>' + actRows.map(function (a) {

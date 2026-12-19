@@ -1,0 +1,173 @@
+/* Admin: 株 (12-19 個人の株ページ). Every plant page, private ones too, read through the admin-only function
+   admin_list_plants (20261219400000_plants_admin.sql). A page can be hidden (it becomes 自分だけ and stays so
+   until the hide is lifted) or deleted (the page, its own photos and its lineage links; the 図鑑 photos stay).
+   Before that SQL is in, the section says so plainly instead of showing an error.
+   Also plantUsesOfImages(ids): which plant pages show these 図鑑 photos, for the delete / give-away dialogs
+   elsewhere on the admin screen.
+   Uses admin.html globals: sb, toast, escapeHtml, fmtDate, personName, imgTag, fillPrivateImages, removePhotoFiles. */
+(function () {
+  'use strict';
+  function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
+  function $(id) { return document.getElementById(id); }
+  // the table or the function is not there yet (SQL not applied)
+  function missing(err) {
+    if (!err) return false;
+    var c = String(err.code || ''), m = String(err.message || '');
+    return c === '42P01' || c === 'PGRST202' || c === 'PGRST205' || c === '42703' || /does not exist|Could not find the (function|table)/i.test(m);
+  }
+  var NO_SQL = '<p class="desc-text pl-adm-note">株の表を入れる前は出ません。</p>';
+  var rows = [], byId = {}, q = '', timer = null;
+
+  function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : ''); }
+  function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
+  function shown(p) {
+    if (p.hidden_by_admin) return '<span class="pl-adm-tag pl-adm-tag--hidden">運営が非表示</span>';
+    return p.visibility === 'public' ? '<span class="pl-adm-tag">公開</span>' : '<span class="pl-adm-tag pl-adm-tag--private">自分だけ</span>';
+  }
+
+  window.loadPlantsAdmin = async function () {
+    var root = $('plants-admin-root');
+    if (!root) return;
+    if (!$('pl-adm-q')) {
+      root.innerHTML = '<div class="toolbar"><input type="text" class="form-input" id="pl-adm-q" inputmode="search" autocomplete="off" placeholder="品種名・呼び名・持ち主で探す" style="flex:1;max-width:340px;">'
+        + ' <button class="btn btn-outline btn-sm" id="pl-adm-refresh">更新</button> <span class="desc-text" id="pl-adm-count"></span></div>'
+        + '<div id="pl-adm-list" class="mt-md"></div>';
+      $('pl-adm-q').addEventListener('input', function () {
+        clearTimeout(timer);
+        var v = this.value;
+        timer = setTimeout(function () { q = v.trim(); window.loadPlantsAdmin(); }, 300);
+      });
+      $('pl-adm-refresh').addEventListener('click', function () { window.loadPlantsAdmin(); });
+    }
+    var list = $('pl-adm-list');
+    list.innerHTML = '<p class="desc-text">読み込み中…</p>';
+    var r = await sb.rpc('admin_list_plants', { p_search: q || null, p_limit: 300, p_offset: 0 });
+    if (r.error) {
+      $('pl-adm-count').textContent = '';
+      list.innerHTML = missing(r.error) ? NO_SQL : '<p class="pl-adm-err">読み込みエラー: ' + esc(r.error.message) + '</p>';
+      return;
+    }
+    rows = Array.isArray(r.data) ? r.data : [];
+    byId = {};
+    rows.forEach(function (p) { byId[String(p.id)] = p; });
+    $('pl-adm-count').textContent = rows.length + ' 件' + (rows.length >= 300 ? '（新しい 300 件まで。探すと絞れます）' : '');
+    render();
+  };
+
+  function render() {
+    var list = $('pl-adm-list');
+    if (!rows.length) { list.innerHTML = '<p class="desc-text" style="text-align:center;padding:var(--space-lg);">' + (q ? '見つかりませんでした。' : 'まだ株ページはありません。') + '</p>'; return; }
+    list.innerHTML = '<table class="data-table pl-adm-table"><thead><tr><th>株</th><th>持ち主</th><th>公開</th><th>写真</th><th>作った日</th><th></th></tr></thead><tbody>'
+      + rows.map(function (p) {
+        var id = esc(p.id);
+        return '<tr data-pl-row="' + id + '"' + (p.hidden_by_admin ? ' class="pl-adm-row--hidden"' : '') + '>'
+          + '<td><a href="/plant/' + id + '/" target="_blank" rel="noopener">' + esc(label(p)) + '</a>'
+          + (p.status === 'gone' ? ' <span class="pl-adm-sub">手放した</span>' : '')
+          + (p.entry_gone ? '<div class="pl-adm-sub">図鑑の記録は削除済み</div>' : '')
+          + (p.link_count ? '<div class="pl-adm-sub">親株などのつながり ' + esc(p.link_count) + '</div>' : '') + '</td>'
+          + '<td>' + esc(owner(p)) + '</td>'
+          + '<td>' + shown(p) + '</td>'
+          + '<td>' + esc(p.photo_count || 0) + ' 枚' + (p.archive_photo_count ? '<div class="pl-adm-sub">うち図鑑にも ' + esc(p.archive_photo_count) + '</div>' : '')
+          + (p.photo_count ? '<div><button type="button" class="pl-adm-link" data-pl-act="photos" data-pl-id="' + id + '">写真を見る</button></div>' : '') + '</td>'
+          + '<td style="white-space:nowrap;">' + esc(fmtDate(p.created_at)) + '</td>'
+          + '<td class="actions">'
+          + (p.hidden_by_admin
+            ? '<button type="button" class="btn btn-outline btn-sm" data-pl-act="unhide" data-pl-id="' + id + '">非表示を解く</button>'
+            : '<button type="button" class="btn btn-outline btn-sm" data-pl-act="hide" data-pl-id="' + id + '">非表示にする</button>')
+          + ' <button type="button" class="btn btn-danger btn-sm" data-pl-act="delete" data-pl-id="' + id + '">削除</button></td></tr>'
+          + '<tr class="d-none" data-pl-photos="' + id + '"><td colspan="6"></td></tr>';
+      }).join('') + '</tbody></table>'
+      + '<p class="desc-text mt-md">「自分だけ」の株は、株ページを開いても持ち主にしか見えません。中身は「写真を見る」で確かめられます。</p>';
+  }
+
+  // the photos of one plant, private ones too (the admin may read plant_photos and the private-images files)
+  async function showPhotos(id, btn) {
+    var tr = document.querySelector('[data-pl-photos="' + id + '"]');
+    if (!tr) return;
+    if (!tr.classList.contains('d-none')) { tr.classList.add('d-none'); btn.textContent = '写真を見る'; return; }
+    var cell = tr.firstChild;
+    cell.innerHTML = '<span class="desc-text">読み込み中…</span>';
+    tr.classList.remove('d-none');
+    btn.textContent = '写真を閉じる';
+    var r = await sb.from('plant_photos').select('id, storage_path, image_id, cultivar_images(storage_path)').eq('plant_id', Number(id)).order('sort_order').order('id');
+    if (r.error) { cell.innerHTML = missing(r.error) ? NO_SQL : '<span class="pl-adm-err">読み込みエラー: ' + esc(r.error.message) + '</span>'; return; }
+    var phs = r.data || [];
+    cell.innerHTML = phs.length ? '<div class="pl-adm-photos">' + phs.map(function (ph) {
+      var path = ph.storage_path || (ph.cultivar_images && ph.cultivar_images.storage_path) || '';
+      return '<figure>' + imgTag(path, 'adm-img-thumb') + '<figcaption>' + (ph.image_id ? '図鑑にも' : '株だけ') + '</figcaption></figure>';
+    }).join('') + '</div>' : '<span class="desc-text">写真はありません。</span>';
+    fillPrivateImages(cell);
+  }
+
+  async function hide(p, on, btn) {
+    var msg = on
+      ? '「' + label(p) + '」（' + owner(p) + ' さん）の株ページを非表示にしますか？\n\n持ち主だけに見える「自分だけ」になり、持ち主は公開に戻せなくなります。ページも写真も消えません。あとで「非表示を解く」で戻せます。\n\n理由を書いておけます（操作記録に残ります。空でもかまいません）。'
+      : '「' + label(p) + '」の非表示を解きますか？\n\n「自分だけ」のまま残り、持ち主が公開に戻せるようになります。\n\n理由を書いておけます（空でもかまいません）。';
+    var reason = prompt(msg, '');
+    if (reason === null) return;
+    btn.disabled = true;
+    var r = await sb.rpc('admin_hide_plant', { p_id: Number(p.id), p_on: on, p_reason: reason.trim() || null });
+    var d = r.data || {};
+    if (r.error || d.success === false) { btn.disabled = false; toast('できませんでした: ' + ((r.error && r.error.message) || d.error || '')); return; }
+    toast(on ? '非表示にしました' : '非表示を解きました');
+    window.loadPlantsAdmin();
+  }
+
+  async function remove(p, btn) {
+    var own = (p.photo_count || 0) - (p.archive_photo_count || 0);
+    var msg = '「' + label(p) + '」（' + owner(p) + ' さん）の株ページを削除しますか？\n\n'
+      + '・株ページ、株だけの写真 ' + own + ' 枚（ファイルも）、親株などのつながりが消えます。取り消せません。\n'
+      + (p.archive_photo_count ? '・図鑑にも載せた写真 ' + p.archive_photo_count + ' 枚は図鑑に残ります（この株ページから外れるだけです）。\n' : '')
+      + '\n迷うときは、先に「非表示にする」を使ってください。';
+    if (!confirm(msg)) return;
+    var reason = prompt('削除の理由を書いておけます（操作記録に残ります。空でもかまいません）。', '');
+    if (reason === null) return;
+    btn.disabled = true;
+    var r = await sb.rpc('admin_delete_plant', { p_id: Number(p.id), p_reason: reason.trim() || null });
+    var d = r.data || {};
+    if (r.error || d.success === false) { btn.disabled = false; toast('削除できませんでした: ' + ((r.error && r.error.message) || d.error || '')); return; }
+    var files = (d.files || []).map(function (f) { return 'pv:' + f; });
+    var errs = files.length && window.removePhotoFiles ? await window.removePhotoFiles(files) : [];
+    toast('株ページを削除しました' + (errs.length ? '（写真のファイルは消せませんでした: ' + errs.join(' / ') + '）' : ''));
+    window.loadPlantsAdmin();
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-pl-act]');
+    if (!b) return;
+    var id = b.getAttribute('data-pl-id'), p = byId[id];
+    if (!p) return;
+    var act = b.getAttribute('data-pl-act');
+    if (act === 'photos') showPhotos(id, b);
+    else if (act === 'hide') hide(p, true, b);
+    else if (act === 'unhide') hide(p, false, b);
+    else if (act === 'delete') remove(p, b);
+  });
+
+  // which plant pages show these 図鑑 photos: { image id: plant id }. Empty when the plant tables are not in yet.
+  window.plantUsesOfImages = async function (ids) {
+    ids = (ids || []).filter(Boolean).map(String);
+    if (!ids.length) return {};
+    try {
+      var r = await sb.from('plant_photos').select('image_id, plant_id').in('image_id', ids);
+      if (r.error) return {};
+      var out = {};
+      (r.data || []).forEach(function (x) { out[String(x.image_id)] = x.plant_id; });
+      return out;
+    } catch (er) { return {}; }
+  };
+  // a line for a delete dialog: the photo is also on someone's plant page (empty when not, or tables not in yet)
+  window.plantNoteForImages = async function (ids) {
+    var uses = await window.plantUsesOfImages(ids);
+    var n = Object.keys(uses).length;
+    if (!n) return '';
+    return '\n\n' + (ids.length > 1 ? 'このうち ' + n + ' 枚は' : 'この写真は') + '株ページにも載っています。削除すると株ページからも消えます。';
+  };
+  // how many plant pages carry this entry's name (0 when the plant tables are not in yet)
+  window.plantCountOfEntry = async function (cultivarId) {
+    try {
+      var r = await sb.from('plants').select('id', { count: 'exact', head: true }).eq('cultivar_id', cultivarId);
+      return r.error ? 0 : (r.count || 0);
+    } catch (er) { return 0; }
+  };
+})();

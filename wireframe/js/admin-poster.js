@@ -315,7 +315,8 @@
           var de = (dc.error && dc.error.message) || (dc.data && dc.data.success === false && dc.data.error) || '';
           ok = !de; if (de) toast('削除エラー: ' + de);
         } else {
-          if (!confirm('この写真をサイトから削除しますか？')) return;
+          var onPlant = window.plantNoteForImages ? await window.plantNoteForImages([item.row.id]) : '';
+          if (!confirm('この写真をサイトから削除しますか？' + onPlant)) return;
           var res = await deletePhotoFully(item.row);
           ok = res.ok; if (!ok) toast('削除エラー: ' + res.error);
           await loadAllCultivars();

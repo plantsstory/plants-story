@@ -338,7 +338,8 @@ var SECTION_LOADERS = {
   'error-logs': function() { loadErrorLogs(); },
   'cases': function() { if (window.loadCases) window.loadCases(); },
   'suspensions': function() { if (window.loadSuspensions) window.loadSuspensions(); },
-  'actions': function() { if (window.loadActions) window.loadActions(); }
+  'actions': function() { if (window.loadActions) window.loadActions(); },
+  'plants': function() { if (window.loadPlantsAdmin) window.loadPlantsAdmin(); }
 };
 
 // open one page; navKey is the menu item to mark (an entry's page keeps 記録の一覧 marked)
@@ -852,7 +853,10 @@ async function deleteCultivar(id, name) {
   var c = allCultivars.find(function(x) { return x.id === id; });
   if (!c) return false;
   var n = photosOf(c).length;
-  if (!confirm('「' + name + '」を記録ごと削除しますか？\n由来・写真 ' + n + ' 枚・親株の写真もすべて消え、取り消せません。')) return false;
+  // 12-19: plant pages of this name stay (with their own photos); their 図鑑 photos go with the entry
+  var plantN = window.plantCountOfEntry ? await window.plantCountOfEntry(id) : 0;
+  var plantLine = plantN ? '\n\nこの名前の株ページが ' + plantN + ' 件あります。株ページと株だけの写真は残りますが、図鑑の記録へのつながりと、図鑑にも載せた写真は株ページから消えます。' : '';
+  if (!confirm('「' + name + '」を記録ごと削除しますか？\n由来・写真 ' + n + ' 枚・親株の写真もすべて消え、取り消せません。' + plantLine)) return false;
   var res = await window.deleteCultivarFully(c);
   if (!res.ok) { toast('削除エラー: ' + res.error); return false; }
   toast('「' + name + '」を削除しました' + (res.fileErrors ? '（ファイル ' + res.fileErrors + ' 件は消せませんでした）' : ''));
@@ -1520,7 +1524,9 @@ document.addEventListener('click', async function(e) {
   var btn = e.target.closest && e.target.closest('[data-delete-image]');
   if (!btn) return;
   var imageId = btn.getAttribute('data-delete-image');
-  if (!confirm('この写真を削除しますか？ファイルも消え、取り消せません。')) return;
+  // 12-19: a photo can also be on its owner's plant page (株ページ); say so before it goes from there too
+  var onPlant = window.plantNoteForImages ? await window.plantNoteForImages([imageId]) : '';
+  if (!confirm('この写真を削除しますか？ファイルも消え、取り消せません。' + onPlant)) return;
   btn.disabled = true;
   btn.textContent = '削除中...';
   var res = await deletePhotoById(imageId);

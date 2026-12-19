@@ -227,6 +227,15 @@
     return true;
   }
 
+  // 12-19: a photo on someone's plant page (株ページ) leaves that page when it goes to another person (the database
+  // unlinks it; 20261219400000_plants_admin.sql). Undo gives the photo back but does not put it on the page again.
+  async function plantLine(ids, to) {
+    if (!window.plantUsesOfImages) return '';
+    var uses = await window.plantUsesOfImages(ids);
+    var n = rows.filter(function (r) { return picked[String(r.id)] && uses[String(r.id)] && (r.user_id || null) !== (to || null); }).length;
+    return n ? '\n\nこのうち ' + n + '枚は、今の持ち主の株ページにも載っています。振り分けると株ページからは外れます（図鑑の写真はそのまま。「元に戻す」でも株ページには戻りません）。' : '';
+  }
+
   async function giveToAccount() {
     var ids = pickedIds();
     if (!ids.length || !account) return;
@@ -235,6 +244,7 @@
       + 'サイトの写真の下に「写真: ' + account.name + '」と、その人のプロフィールと Instagram へのリンクが出ます。'
       + 'その人のプロフィールにもこの写真が並び、本人が削除依頼を出せるようになります。'
       + (hadName ? '\n\n名前だけ入れていた ' + hadName + '枚は、名前を消してアカウントの表示名に変わります。' : '')
+      + await plantLine(ids, account.id)
       + '\n\nよろしいですか？';
     if (!confirm(msg)) return;
     $('po-give').disabled = true;
@@ -249,6 +259,7 @@
     var msg = ids.length + '枚の写真に名前「' + name + '」を入れます。\n\n'
       + 'サイトの写真の下に「写真: ' + name + '」と出ます（リンクはつきません）。あとでその人がアカウントを作ったら、ここでアカウントに振り分け直せます。'
       + (withAcct ? '\n\nアカウントに振り分け済みの ' + withAcct + '枚は、アカウントから外れて名前だけになります。' : '')
+      + await plantLine(ids, null)
       + '\n\nよろしいですか？';
     if (!confirm(msg)) return;
     $('po-name-btn').disabled = true;

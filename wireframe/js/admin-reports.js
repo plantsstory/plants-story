@@ -232,7 +232,8 @@
       var ok = await deleteCultivar(r._entry.id, r._entry.cultivar_name);   // asks first; closes this report too
       if (!ok) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }
     } else if (act === 'delete-photo' && r._img) {
-      if (!confirm('この写真を削除しますか？ファイルも消え、取り消せません。')) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }
+      var onPlant = window.plantNoteForImages ? await window.plantNoteForImages([r._img.id]) : '';
+      if (!confirm('この写真を削除しますか？ファイルも消え、取り消せません。' + onPlant)) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }
       var res = await window.deletePhotoFully(r._img);
       if (!res.ok) err = res.error;
       else toast('写真を削除しました' + (res.fileError ? '（ファイルは消せませんでした）' : ''));

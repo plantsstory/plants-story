@@ -924,3 +924,14 @@ body {
 .pp-post__phs { display: flex; gap: 4px; }
 .pp-post__ph { width: 56px; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 3px; background: #ddd; display: grid; place-items: center; font-size: 11px; }
 .pp-post__ph img { width: 100%; height: 100%; object-fit: cover; }
+/* 株ページ (12-19): every plant page for the admin */
+.pl-adm-note { padding: var(--space-lg); border: 1px dashed var(--color-light); border-radius: var(--radius-sm); background: #fff; text-align: center; }
+.pl-adm-err { color: var(--color-danger, #c0392b); }
+.pl-adm-sub { font-size: var(--font-size-xs); color: var(--color-gray); }
+.pl-adm-tag { display: inline-block; padding: 1px 8px; border: 1px solid var(--color-primary-dark); border-radius: 3px; font-size: 0.72rem; color: var(--color-primary-dark); white-space: nowrap; }
+.pl-adm-tag--private { border-color: var(--color-gray); color: var(--color-gray); }
+.pl-adm-tag--hidden { border-color: var(--color-danger, #c0392b); color: var(--color-danger, #c0392b); }
+.pl-adm-row--hidden td { background: #fbf3f1; }
+.pl-adm-link { padding: 0; border: 0; background: none; color: var(--color-primary-dark); font-size: var(--font-size-xs); text-decoration: underline; cursor: pointer; min-height: 32px; }
+.pl-adm-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-adm-photos figure { margin: 0; text-align: center; font-size: var(--font-size-xs); color: var(--color-gray); }
