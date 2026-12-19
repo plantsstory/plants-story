@@ -3091,6 +3091,11 @@ html:has(#page-plant.active) body { background: var(--color-paper-2); }
 .pl-vis .pv-switch button[aria-pressed="true"] { background: var(--color-primary); }
 .pl-vis[data-pv-state="private"] .pv-switch button[aria-pressed="true"] { background: var(--color-accent-warm); }
 .pl-vis .pv-switch button:disabled { cursor: default; opacity: .7; }
+/* 12-19 Yuta: only a 実生 can be 自分だけ — any other plant has no switch, just the line that says it is public */
+.pl-vis.is-seedonly .pv-switch, html.ao-new #plant-sheet .pl-vis.is-seedonly .pv-switch,
+.pl-vis.is-seedonly .seedling-bar__note--public, .pl-vis.is-seedonly .seedling-bar__note--private { display: none; }
+.pl-vis__opened { color: var(--color-accent-warm); font-weight: 500; }
+html.ao-new .pl-quick__vis.d-none { display: none; }
 .pl-edit-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pl-edit-ph { position: relative; padding: 0; border: 0; background: var(--color-lighter); cursor: pointer; }
 .pl-edit-ph img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
@@ -3760,3 +3765,35 @@ html.ao-new .pl-report__btn:hover, html.ao-new .pl-report__btn:focus-visible { c
 .pl-report-dlg .pl-report__opt { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 0.9rem; cursor: pointer; }
 .pl-report-dlg .pl-report__opt input { flex: none; width: 18px; height: 18px; margin: 0; }
 .pl-report-dlg .dialog-detail-note { margin: -8px 0 16px; }
+
+/* ==== 成長記録の出来事 (12-19, plant_events): dated lines between the photos, lighter than a photo row ==== */
+.pl-tl__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.pl-tl__head > .section-title { margin-bottom: 0; }
+html.ao-new #page-plant .pl-tl__head { margin: 12px 0 8px; }
+.pl-ev-add { display: inline-flex; align-items: center; gap: 4px; min-height: var(--ao-tap, 44px); padding: 0 14px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: transparent; color: var(--color-primary-dark, var(--color-ink)); font: inherit; font-size: var(--fs-small, 0.82rem); font-weight: 700; cursor: pointer; }
+.pl-ev-add:hover, .pl-ev-add:focus-visible { border-color: var(--color-primary, var(--color-ink)); }
+.pl-tl__evs { display: flex; flex-direction: column; }
+.pl-tl__evs + .pl-tl__photos { margin-top: 6px; }
+.pl-tl__row--ev { padding: 4px 0; }
+.pl-tl__row--ev .pl-tl__when b { font-weight: 500; color: var(--color-mid); }
+.pl-ev { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 6px 0; border: 0; background: none; text-align: left; font: inherit; font-size: var(--fs-small, 0.82rem); line-height: 1.5; color: var(--color-ink); }
+button.pl-ev { min-height: var(--ao-tap, 44px); cursor: pointer; border-radius: 8px; }
+button.pl-ev:hover .pl-ev__edit, button.pl-ev:focus-visible .pl-ev__edit { color: var(--color-ink); text-decoration: underline; }
+.pl-ev__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--color-mid); }
+.pl-ev__dot--repot { background: #8A6A43; }
+.pl-ev__dot--leaf { background: #4C7A4F; }
+.pl-ev__dot--flower { background: #B0485E; }
+.pl-ev__dot--division { background: #4F7590; }
+.pl-ev__t { flex: 1 1 auto; min-width: 0; }
+.pl-ev__t b { font-weight: 600; margin-right: 8px; }
+.pl-ev__note { color: var(--color-mid); overflow-wrap: anywhere; }
+.pl-ev__edit { flex: none; font-size: var(--fs-label); color: var(--color-mid); }
+/* the add / fix sheet */
+.pl-ev-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-ev-kind { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ao-tap, 44px); padding: 0 14px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: transparent; color: var(--color-ink); font: inherit; font-size: var(--fs-small, 0.9rem); cursor: pointer; }
+.pl-ev-kind[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper, #fff); font-weight: 600; }
+.pl-ev-kind[aria-pressed="true"] .pl-ev__dot { box-shadow: 0 0 0 2px var(--color-paper, #fff); }
+.pl-ev-sheet .form-input { font-size: 16px; }   /* no zoom on iPhone */
+.pl-ev-sheet .pl-ev-date { max-width: 12em; }
+.pl-ev-sheet .pl-ev-err { color: var(--color-danger, #a33); }
+.pl-ev-sheet .pl-ev-del { margin-top: var(--s3, 16px); }

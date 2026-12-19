@@ -1809,8 +1809,8 @@
     "en": "Recorded"
   },
   "draft_label": {
-    "jp": "AI 下書き（未検証・信頼度 {n}%）— 開く",
-    "en": "AI draft (unverified, trust {n}%) — open"
+    "jp": "AI がまとめた下書き（出典が確かめられていないため、記録には入れていません）— 開く",
+    "en": "AI draft (its sources aren't confirmed, so it isn't counted as a record) — open"
   },
   "gate_title_unrecorded": {
     "jp": "記録不足",
