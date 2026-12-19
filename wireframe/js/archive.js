@@ -4913,7 +4913,7 @@ function aoEntryHref(name) {
     Promise.all([
       sbc.from('cultivars').select('id', { count: 'exact', head: true }).eq('user_id', me),
       sbc.from('cultivar_images').select('created_at, taken_on').eq('user_id', me).order('created_at', { ascending: false }).limit(1),
-      newLook ? sbc.from('plants').select('id', { count: 'exact', head: true }).eq('user_id', me) : Promise.resolve(null)
+      newLook ? sbc.from('plants').select('id', { count: 'exact', head: true }).eq('user_id', me).then(function (x) { return x; }, function () { return null; }) : Promise.resolve(null)
     ]).then(function (r) {
       var n = (r[0] && r[0].count) || 0, last = r[1] && r[1].data && r[1].data[0];
       // the new look: 「記録した株」 counts plant pages; before the plant table exists, the names say what they are

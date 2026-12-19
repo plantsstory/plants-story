@@ -974,8 +974,9 @@
   }
   // someone else's plant page goes on to their other plants, not only to the 図鑑 (12-19 設計役・利用者役)
   function othersOf(p) {
+    var sec = $('pl-others'); if (!sec) return;
     listPlants({ userId: p.user_id, limit: 12 }).then(function (list) {
-      var sec = $('pl-others'); if (!sec || !list || !list.length) return;
+      if (!document.body.contains(sec) || !list || !list.length) return;   // the page moved on
       var rest = list.filter(function (q) { return q.id !== p.id; }).slice(0, 6);
       if (!rest.length) return;
       var grid = sec.querySelector('.pl-grid');
@@ -987,12 +988,14 @@
   // a plant whose newest dated photo is two months old or more: one line asking for today's look (owner only)
   function nudgeHtml(p, photos) {
     if (!p.mine || !isNew() || p.status === 'gone' || !p.cultivar_id || _sendingTo === p.id) return '';
+    // a photo with no date may be today's: no nudge then (get_plant gives no upload day)
+    if (photos.some(function (x) { return !/^\d{4}-\d{2}-\d{2}/.test(String(x.taken_on || '')); })) return '';
     var last = photos.map(function (x) { return String(x.taken_on || '').slice(0, 10); }).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort().pop();
     if (!last) return '';
     var now = new Date(), d = last.split('-');
     var months = (now.getFullYear() - +d[0]) * 12 + (now.getMonth() + 1 - +d[1]) - (now.getDate() < +d[2] ? 1 : 0);
     if (months < 2) return '';
-    var span = months < 12 ? L(months + 'か月', months + ' months') : L(Math.floor(months / 12) + '年' + (months % 12 ? (months % 12) + 'か月' : ''), Math.floor(months / 12) + (months < 24 ? ' year' : ' years'));
+    var span = months < 12 ? L(months + 'か月', months + ' months') : L(Math.floor(months / 12) + '年' + (months % 12 ? (months % 12) + 'か月' : ''), Math.floor(months / 12) + (months < 24 ? ' year' : ' years') + (months % 12 ? ' ' + (months % 12) + ' months' : ''));
     return '<p class="pl-nudge"><span>' + L('最後の写真から' + span + 'たちました。いまの姿を足すと、成長記録が続きます', span + ' since the last photo. Add how it looks now to keep the growth record going.') + '</span>'
       + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="add">' + L('いまの写真を追加', 'Add a photo now') + '</button></p>';
   }
@@ -1009,14 +1012,14 @@
       if (r.data && r.data[0]) { b.disabled = false; openPlant(r.data[0].id); return; }
       var e = entryOf(key);
       var priv = !!(e && e._isPrivate);
-      return c.from('plants').insert({ cultivar_id: cid, cultivar_name: shown(key), visibility: priv ? 'private' : 'public', source_hidden: true }).select('id').single().then(function (r2) {
+      return c.from('plants').insert({ cultivar_id: cid, cultivar_name: shown(key), visibility: priv ? 'private' : 'public', source_hidden: true, propagation: e && e._type === 'seedling' ? 'seed' : null }).select('id').single().then(function (r2) {
         b.disabled = false;
         if (r2.error) { noteMissing(r2.error); toast(L('株のページを作れませんでした', 'Couldn\'t create the plant page'), true); return; }
         try { sessionStorage.setItem('ao-pl-fa', String(r2.data.id)); sessionStorage.setItem('ao-pl-ask-acq', String(r2.data.id)); } catch (er) { /* ignore */ }
         toast(L('株のページを作りました', 'Plant page created'));
         openPlant(r2.data.id);
       });
-    }, function () { b.disabled = false; });
+    }, function () { b.disabled = false; }).then(null, function () { b.disabled = false; });
   });
   // the admin hid this page (SQL 20261219400000: plants.hidden_by_admin): its owner is told, and why 公開 won't stay on.
   // Before that SQL the column is not there and nothing is shown.
