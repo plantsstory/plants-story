@@ -245,13 +245,15 @@
         rows.push(row(String(p.id), '<span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + p.id + '"></span>', plantRowTitle(p), esc(desc)));
       });
       rows.push(row('new', '', L('新しい株のページを作る', 'Make a new plant page'), L('この写真から、あなたの株のページを作ります', 'Starts a page for your plant with these photos')));
-      rows.push(row('none', '', L('株のページには入れない', 'Don\'t add to a plant page'), L('図鑑にだけ載せます', 'Archive only')));
+      // Yuta 12-19 「全て自分の株として登録」: in the new look every photo goes to one of the person's plants
+      // (the old look keeps 「株のページには入れない」 until the trial ends)
+      if (!isNew()) rows.push(row('none', '', L('株のページには入れない', 'Don\'t add to a plant page'), L('図鑑にだけ載せます', 'Archive only')));
       $('photo-sheet-plant-rows').innerHTML = rows.join('');
       // the first choice: the plant asked for, else the newest plant of this name, else a new one
       var asked = opts.plantId && plants.some(function (p) { return p.id === opts.plantId; });
       // a list that came after the wait keeps what the button would send now (nothing changes under a finger)
       // 「自分の株を記録する」 starts a new plant page (the person's own plants are still listed to pick)
-      var want = mine.late ? mine.value : asked ? String(opts.plantId) : mine.archiveOnly ? 'none' : mine.intent ? 'new' : plants.length ? String(plants[0].id) : 'new';
+      var want = (mine.late && !(isNew() && mine.value === 'none')) ? mine.value : asked ? String(opts.plantId) : (mine.archiveOnly && !isNew()) ? 'none' : mine.intent ? 'new' : plants.length ? String(plants[0].id) : 'new';
       mine.value = want;
       var inp = b.querySelector('input[value="' + want + '"]');
       if (inp) inp.checked = true;
@@ -411,6 +413,9 @@
       + '<div class="form-group"><label class="form-label" for="plant-sheet-nick">' + L('呼び名（任意）', 'Nickname (optional)') + '</label>'
       +   '<input type="text" class="form-input" id="plant-sheet-nick" maxlength="40" autocomplete="off" placeholder="' + L('例: ○○の子、1号', 'e.g. ○○\'s offset, No. 1') + '">'
       +   '<p class="form-hint">' + L('品種名の下に出ます。同じ品種が何株かあるときの見分けにも使えます', 'Shown under the name; handy when you have more than one.') + '</p></div>'
+      // the rest is optional: folded on a new plant so that making one is 呼び名 + 作る (利用者役 12-19)
+      + '<details class="pl-more-fields" id="plant-sheet-more"><summary><b>' + L('この株の来歴（任意）', 'This plant\'s history (optional)') + '</b><small>' + L('入手した時期・入手元・増え方・元の株や親株・メモ', 'When and where you got it, propagation, parent plants, notes') + '</small></summary>'
+      + '<p class="form-hint">' + L('この株を手に入れた経緯です。品種そのものの由来（由来の説）は、品種のページに書きます', 'How you got this plant. The name\'s own origin goes on the species page.') + '</p>'
       + '<div class="form-group"><span class="form-label" id="plant-sheet-when-l">' + L('入手した時期（任意）', 'When you got it (optional)') + '</span>'
       +   '<div class="pl-ym" role="group" aria-labelledby="plant-sheet-when-l"><select class="form-select" id="plant-sheet-year" aria-label="' + L('年', 'Year') + '">' + years + '</select><span>' + L('年', '') + '</span>'
       +   '<select class="form-select" id="plant-sheet-month" aria-label="' + L('月', 'Month') + '">' + months + '</select></div>'
@@ -426,6 +431,7 @@
       + '<div class="form-group d-none" id="plant-sheet-lineage"></div>'
       + '<div class="form-group"><label class="form-label" for="plant-sheet-memo">' + L('メモ（任意）', 'Notes (optional)') + '</label>'
       +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('例: 植え替えた日、用土、気づいたこと', 'e.g. repotting day, mix, things you noticed') + '"></textarea></div>'
+      + '</details>'
       + '<div class="pl-edit-only d-none" id="plant-sheet-photos-wrap"><p class="form-label">' + L('写真', 'Photos') + '</p>'
       +   '<p class="form-hint">' + L('撮影日と一言は「保存する」で保存されます。写真を押すと、表紙にしたり外したりできます（こちらはすぐに反映されます）。', 'The date and note are saved with "Save". Tap a photo to make it the cover or remove it (that applies at once).') + '</p>'
       +   '<p class="form-hint d-none" id="plant-sheet-arc-hint">' + L('「図鑑」の印の写真は図鑑にも載っています。ここで撮影日や一言を変えても、図鑑の表示は変わりません。', 'Photos marked "Archive" are also in the archive. Changing their date or note here does not change the archive.') + '</p>'
@@ -518,6 +524,8 @@
     var fromKind = opts.mode === 'new' && opts.job && opts.job.extra ? ({ original: 'clone', f_seedling: 'seed' })[opts.job.extra.specimen_kind] || null : null;
     setProp(dr ? dr.prop : (p.propagation || fromKind));
     d.querySelectorAll('.pl-edit-only').forEach(function (n) { n.classList.toggle('d-none', opts.mode !== 'edit'); });
+    var more = $('plant-sheet-more');
+    if (more) more.open = opts.mode === 'edit' || !!(dr && (dr.y || dr.source || dr.memo));
     d.querySelector('[data-pl="back"]').textContent = opts.mode === 'new' ? L('写真に戻る', 'Back to photos') : L('やめる', 'Cancel');
     saveLabel(false);
     if (opts.mode === 'edit') drawEditPhotos(p);
@@ -525,14 +533,21 @@
     $('plant-sheet-title').focus();
   }
   // the form's values, checked; null (with a toast) when something is off
+  function bad(el, msg) {
+    var more = $('plant-sheet-more');
+    if (more && el && more.contains(el)) more.open = true;
+    toast(msg, true);
+    if (el) el.focus();
+    return null;
+  }
   function readForm() {
     var nick = $('plant-sheet-nick').value.trim(), src = $('plant-sheet-source').value.trim(), memo = $('plant-sheet-memo').value.trim();
     var y = $('plant-sheet-year').value, m = $('plant-sheet-month').value;
-    if (nick.length > 40) { toast(L('呼び名は 40 文字までです', 'Nickname: up to 40 characters'), true); $('plant-sheet-nick').focus(); return null; }
-    if (src.length > 80) { toast(L('入手元は 80 文字までです', 'Source: up to 80 characters'), true); $('plant-sheet-source').focus(); return null; }
-    if (memo.length > 2000) { toast(L('メモは 2000 文字までです', 'Notes: up to 2000 characters'), true); $('plant-sheet-memo').focus(); return null; }
-    if (m && !y) { toast(L('月を選ぶときは年も選んでください', 'Choose a year with the month.'), true); $('plant-sheet-year').focus(); return null; }
-    if (y && m && (+y > CUR_YEAR || (+y === CUR_YEAR && +m > CUR_MONTH))) { toast(L('入手した時期が先の日付になっています', 'The date is in the future.'), true); $('plant-sheet-month').focus(); return null; }
+    if (nick.length > 40) { return bad($('plant-sheet-nick'), L('呼び名は 40 文字までです', 'Nickname: up to 40 characters')); }
+    if (src.length > 80) { return bad($('plant-sheet-source'), L('入手元は 80 文字までです', 'Source: up to 80 characters')); }
+    if (memo.length > 2000) { return bad($('plant-sheet-memo'), L('メモは 2000 文字までです', 'Notes: up to 2000 characters')); }
+    if (m && !y) { return bad($('plant-sheet-year'), L('月を選ぶときは年も選んでください', 'Choose a year with the month.')); }
+    if (y && m && (+y > CUR_YEAR || (+y === CUR_YEAR && +m > CUR_MONTH))) { return bad($('plant-sheet-month'), L('入手した時期が先の日付になっています', 'The date is in the future.')); }
     return {
       nickname: nick || null, source: src || null, source_hidden: $('plant-sheet-source-hidden').checked, memo: memo || null,
       acquired_ym: y ? (m ? y + '-' + m : y) : null, propagation: _form.prop || null, visibility: _form.isPrivate ? 'private' : _form.vis
@@ -1097,6 +1112,7 @@
       + (cover ? '<figure class="pl-cover pl-ph"><button type="button" class="pl-cover__btn" data-pl-zoom="' + cover.id + '" aria-label="' + L('写真を大きく見る', 'View the photo larger') + '"><img alt="" id="pl-cover-img"></button><figcaption id="pl-cover-cap"></figcaption></figure>'
                : '<div class="pl-cover pl-cover--empty"><p>' + (_sendingTo === p.id ? L('写真を送っています…', 'Sending photos…') : L('写真はまだありません', 'No photos yet')) + '</p></div>')
       + '</div><div class="pl-info">'
+      + '<h2 class="section-title pl-facts__h">' + L('この株の来歴', 'This plant\'s history') + '</h2>'
       + '<dl class="pl-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>'
       + kinHtml(p)
       + (memo ? '<div class="seedling-memo pl-memo">' + memo + '</div>' : (p.mine && facts.length < 3 && _sendingTo !== p.id ? '<p class="text-muted pl-empty-note">' + L('「編集」から、入手した時期や入手元、メモを書いておけます', 'Use "Edit" to note when and where you got it, and more.') + '</p>' : ''))
@@ -1317,6 +1333,49 @@
       t.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
     });
   }
+  // Yuta 12-19 「全体は個人から引っ張る＋出典で情報をまとめる＋管理者が追加できる仕組み」: in the new look the species
+  // page says which part is which: ① photos and cards from people's plants, ② information with sources, ③ the
+  // admin's own additions. Small labels on each part + a three-step guide under the name.
+  function dropParts() { ['pl-part-photo', 'pl-part-src', 'pl-part-admin', 'pl-parts'].forEach(function (id) { var n = $(id); if (n) n.remove(); }); }
+  function drawParts() {
+    dropParts();
+    var page = $('page-cultivar'); if (!page) return;
+    var gal = page.querySelector('.detail-photo'), spec = $('specimen-label'), og = $('origins-container');
+    var tag = function (id, n, t) { var p = document.createElement('p'); p.id = id; p.className = 'pl-part'; p.innerHTML = '<span class="pl-part__n">' + n + '</span>' + t; return p; };
+    if (gal && gal.parentNode) gal.parentNode.insertBefore(tag('pl-part-photo', '1', L('写真は、みんなの株から', 'Photos come from people\'s plants')), gal);
+    if (spec && spec.parentNode) spec.parentNode.insertBefore(tag('pl-part-src', '2', L('名前の情報と由来の説は、出典つきの記録から（だれでも追加できます）', 'Name details and origin accounts come from sourced records (anyone can add)')), spec);
+    var head = page.querySelector('.detail-head');
+    if (head) {
+      var g = document.createElement('nav');
+      g.id = 'pl-parts'; g.className = 'pl-parts'; g.setAttribute('aria-label', L('このページのでき方', 'How this page is made'));
+      g.innerHTML = '<a href="#plants-section" data-part="plants"><span class="pl-part__n">1</span>' + L('みんなの株', 'People\'s plants') + '</a>'
+        + '<a href="#specimen-label" data-part="src"><span class="pl-part__n">2</span>' + L('由来の説（出典つき）', 'Origin (sourced)') + '</a>'
+        + (isAdmin(me()) ? '<a href="#pl-part-admin" data-part="admin"><span class="pl-part__n">3</span>' + L('運営の追加', 'Admin') + '</a>' : '');
+      g.addEventListener('click', function (ev) {
+        var a = ev.target.closest('a[href^="#"]'); if (!a) return;
+        ev.preventDefault();
+        var t = document.querySelector(a.getAttribute('href')); if (!t) return;
+        var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        t.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+      });
+      var jump = $('plants-jump');
+      (jump || head).insertAdjacentElement('afterend', g);
+    }
+    // ③ the admin's own additions: the buttons that already exist, gathered in one place (admin only)
+    if (isAdmin(me()) && og && og.parentNode && og.parentNode.parentNode) {
+      var box = document.createElement('section');
+      box.id = 'pl-part-admin'; box.className = 'pl-admin';
+      box.innerHTML = '<p class="pl-part"><span class="pl-part__n">3</span>' + L('運営が追加・直す', 'Added and fixed by the admin') + '</p>'
+        + '<p class="pl-admin__d">' + L('出典つきの記録を足したり、名前の情報を直したりできます。この枠は運営にだけ見えています。', 'Add sourced records or fix the name\'s details. Only the admin sees this box.') + '</p>'
+        + '<p class="pl-admin__acts"><button type="button" class="btn btn--secondary btn--sm" data-admin-act="record">' + L('由来の記録を追加', 'Add an origin record') + '</button>'
+        + '<a class="btn btn--secondary btn--sm" href="' + base() + 'admin.html" target="_blank" rel="noopener">' + L('管理画面で直す', 'Fix in the admin page') + '</a></p>';
+      box.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-admin-act="record"]'); if (!b) return;
+        var r = $('detail-add-record-btn') || $('btn-add-origin'); if (r) r.click();
+      });
+      og.parentNode.parentNode.insertBefore(box, og.parentNode.nextSibling);
+    }
+  }
   function drawEntrySection(name) {
     _entryName = name;
     var old = $('plants-section');
@@ -1324,6 +1383,7 @@
     if (_bridgeObs) { _bridgeObs.disconnect(); _bridgeObs = null; }
     document.querySelectorAll('#gallery-carousel .pl-bridge').forEach(function (n) { n.remove(); });
     var jump0 = $('plants-jump');
+    dropParts();
     if (!on()) { if (old) old.remove(); if (jump0) jump0.remove(); return; }
     var e = entryOf(name);
     if (!e || !e._id) { if (old) old.remove(); if (jump0) jump0.remove(); return; }
@@ -1363,6 +1423,8 @@
       if (list === null || list === false) { s.remove(); var j = $('plants-jump'); if (j) j.remove(); return; }   // no table yet / not loaded
       if (NEW) {
         s.classList.remove('d-none');
+        drawParts();
+        if (!s.querySelector('.pl-part')) s.insertAdjacentHTML('afterbegin', '<p class="pl-part"><span class="pl-part__n">1</span>' + L('みんなの株から', 'From people\'s plants') + '</p>');
         var sub = s.querySelector('.pl-many__sub');
         if (sub) sub.classList.toggle('d-none', !list.length);
         fillSection(s, list, true, '', true);

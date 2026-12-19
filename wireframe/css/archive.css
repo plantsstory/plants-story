@@ -3593,5 +3593,28 @@ html.ao-new .pl-card--app .pl-card__name, html.ao-new .pl-card--app .pl-card__ni
 .pl-kin__kids .pl-mini { flex: 0 0 104px; width: 104px; }
 .pl-kin__kids .pl-kin__tag { white-space: nowrap; font-size: 0.6875rem; }
 .pl-kin__kids .pl-mini__img, .pl-kin__kids .pl-mini__img img { width: 100%; }
+.pl-more-fields { margin: var(--s3) 0; border-top: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-rule); }
+.pl-more-fields > summary { display: flex; flex-direction: column; gap: 2px; min-height: 56px; justify-content: center; padding: 8px 28px 8px 0; position: relative; list-style: none; cursor: pointer; }
+.pl-more-fields > summary::-webkit-details-marker { display: none; }
+.pl-more-fields > summary::after { content: "›"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%) rotate(90deg); font-size: 1.25rem; color: var(--color-mid); }
+.pl-more-fields[open] > summary::after { transform: translateY(-50%) rotate(-90deg); }
+.pl-more-fields > summary small { font-size: var(--fs-label); color: var(--color-mid); }
+.pl-more-fields[open] { padding-bottom: var(--s2); }
 /* ==== 見直し 5 周目 END ==== */
+
+/* ==== 品種ページの3つの柱 (Yuta 12-19: 個人から引っ張る＋出典でまとめる＋管理者が追加) ==== */
+html.ao-new .pl-part { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: var(--fs-label); font-weight: 600; color: var(--color-mid); letter-spacing: 0.02em; }
+html.ao-new .pl-part__n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 0.6875rem; font-weight: 700; }
+html.ao-new .pl-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s3); }
+html.ao-new .pl-parts a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--ao-surface); box-shadow: 0 0 0 1px var(--ao-line); color: var(--color-ink); font-size: var(--fs-label); font-weight: 600; text-decoration: none; }
+html.ao-new #page-cultivar .pl-parts { justify-self: start; align-self: start; }
+html.ao-new #pl-part-src { margin-top: var(--s2); }
+html.ao-new .pl-admin { margin: var(--s4) 0; padding: 12px var(--ao-pad); border: 1.5px dashed var(--color-rule-strong); border-radius: var(--ao-r-md); }
+html.ao-new .pl-admin__d { margin: 0 0 8px; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .pl-admin__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+html.ao-new .pl-admin__acts .btn { min-height: var(--ao-tap); display: inline-flex; align-items: center; }
+/* the plant page: 「この株の来歴」 names the facts card (not the species' 由来の説) */
+.pl-facts__h { margin: var(--s4) 0 var(--s2); }
+html.ao-new #page-plant .pl-info > .pl-facts__h { margin: 0 0 -4px; padding: 0 4px; }
+/* ==== 3つの柱 END ==== */
 
