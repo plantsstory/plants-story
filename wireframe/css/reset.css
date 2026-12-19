@@ -9,7 +9,8 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
+  /* no scroll-behavior: smooth here (owner 12-19): every page move put the page at its top with a slide, so the new
+     page first showed from the middle of the old position. Moves within a page ask for smooth themselves. */
 }
 
 body {

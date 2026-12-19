@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219zt')
+var _translationsReady = fetch('i18n/translations.json?v=20261219zu')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1122,6 +1122,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   var _sheetDates = [], _sheetFrames = [];
   // the one form: ids for each photo's fields
   var _plateSeq = 0;
+  // 自分の株を記録: photos per plant page at once (owner 12-19: 3 was too few). The usual 写真を追加 stays at 3
+  var REG_MAX = 10;
   var _compose = false, _holds = {};
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   // one photo in the sheet: its frame (and, with two or more, its date under it). The one form also gives it ×.
@@ -1219,7 +1221,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (on && !add) {
       // ＋ 写真を追加 under the photos, and the reason the button waits, above the buttons
       add = document.createElement('div'); add.id = 'photo-sheet-add'; add.className = 'photo-sheet__add';
-      add.innerHTML = '<button type="button" class="photo-sheet__addbtn" id="photo-sheet-addbtn">＋ 写真を追加</button><p class="form-hint photo-sheet__addhint" id="photo-sheet-addhint">写真は 3 枚まで。1 枚以上が必要です</p>'
+      add.innerHTML = '<button type="button" class="photo-sheet__addbtn" id="photo-sheet-addbtn">＋ 写真を追加</button><p class="form-hint photo-sheet__addhint" id="photo-sheet-addhint">写真は ' + REG_MAX + ' 枚まで。1 枚以上が必要です</p>'
         + '<input type="file" id="photo-sheet-addin" accept="image/jpeg,image/png,image/webp" multiple class="d-none" aria-label="写真を選ぶ">';
       var plates = document.getElementById('photo-sheet-plates');
       plates.parentNode.insertBefore(add, plates.nextSibling);
@@ -1252,7 +1254,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       ask.innerHTML = '<p id="photo-sheet-ask-t">入力した内容と写真を消して閉じますか？</p><div class="photo-sheet__askrow"><button type="button" class="btn btn--secondary btn--sm" id="photo-sheet-ask-no">続ける</button><button type="button" class="btn btn--primary btn--sm" id="photo-sheet-ask-yes">閉じる</button></div>';
       acts.appendChild(ask);
       // the photos' own heading (the one form has the name above them)
-      var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.textContent = '② 写真（3 枚まで）';
+      var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.textContent = '② 写真（' + REG_MAX + ' 枚まで）';
       var first = dlg.querySelector('.photo-sheet__hint-short') || plates;
       first.parentNode.insertBefore(sec, first);
       document.getElementById('photo-sheet-ask-no').addEventListener('click', function() { showAsk(false); });
@@ -1297,8 +1299,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   function composeAdd(list) {
     list = (list || []).filter(function(f) { return validateFile(f); });
     if (!list.length) return;
-    var room = 3 - _sheetFiles.length;
-    if (list.length > room) { showToast('一度に載せられるのは 3 枚までです'); list = list.slice(0, Math.max(0, room)); }
+    var room = REG_MAX - _sheetFiles.length;
+    if (list.length > room) { showToast('一度に載せられるのは ' + REG_MAX + ' 枚までです'); list = list.slice(0, Math.max(0, room)); }
     list.forEach(function(f) { _sheetFiles.push(f); _sheetDates.push(''); addPlate(f, true); readDate(f); });
     syncDates();
     if (window.aoPlants && window.aoPlants.sheetPhotos) window.aoPlants.sheetPhotos();
@@ -1337,7 +1339,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (!_compose) { if (send) send.disabled = held; return; }
     dlg.classList.toggle('is-named', !!_sheetName);
     dlg.classList.toggle('no-photos', !_sheetFiles.length);
-    var add = document.getElementById('photo-sheet-addbtn'); if (add) add.hidden = _sheetFiles.length >= 3;
+    var add = document.getElementById('photo-sheet-addbtn'); if (add) add.hidden = _sheetFiles.length >= REG_MAX;
     // what is still missing, said once and kindly (Fable 12-19)
     var noName = !_sheetName, noPhoto = !_sheetFiles.length;
     var w = document.getElementById('photo-sheet-why');

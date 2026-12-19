@@ -1070,3 +1070,13 @@ html.ao-new #photo-sheet.photo-sheet--reg .photo-sheet__more { display: none; }
   html.ao-new .photo-sheet--reg .framer-fig.is-tuning > .photo-sheet__x { left: auto; }
 }
 html.ao-new .pl-indiv__q > span { font-family: var(--font-display); font-size: var(--fs-h1); color: var(--color-ink); padding-top: 10px; }
+/* 12-19 夜 (owner: 写真の表示枠の編集が小さすぎる): the photo open to move and size spans the whole row. The rule above lost
+   to the tile rule (fewer classes), so the photo stayed 104px wide with its buttons squeezed under it */
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning { grid-template-columns: minmax(0, 1fr); }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning > * { grid-column: 1; grid-row: auto; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning > .framer,
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning > .framer__tools { width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning > .photo-sheet__tune { justify-self: center; }
+@media (min-width: 641px) {
+  html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning { grid-template-columns: minmax(0, 1fr); }
+}

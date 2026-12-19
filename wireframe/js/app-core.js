@@ -1055,7 +1055,8 @@ function loadGlossaryFont() {
 function navigateTo(page, options, pushHistory) {
   options = options || {};
   // where the reader was, taken before the new page scrolls to the top (board 9 T121: it used to save 0)
-  var _leaveY = window.scrollY, _leaveKey = window._lastNavKey || null;
+  var _leaveY = window.scrollY, _leaveKey = window._lastNavKey || null, _leaveAnchor = aoScrollAnchor();
+  if (!_isPopstate) _aoRestoreSeq++;
   window._lastNavKey = null;
   showPage(page);
   // Reset edit mode when navigating to contribute page via hash (not from detail page edit flow)
@@ -1228,6 +1229,7 @@ function navigateTo(page, options, pushHistory) {
     var currentState = history.state || {};
     currentState._scrollY = _leaveY;
     if (_leaveKey) currentState._navKey = _leaveKey;
+    currentState._anchor = _leaveAnchor;
     history.replaceState(currentState, '');
 
     var routePath = buildPath(page, options);
@@ -1295,25 +1297,75 @@ window.addEventListener('popstate', function(e) {
   }
   if (window.aoCountView) window.aoCountView();
   // Restore scroll position if saved
-  if (state._scrollY !== undefined) restoreScroll(state._scrollY, state._navKey);
+  if (state._scrollY !== undefined) restoreScroll(state._scrollY, state._navKey, state._anchor);
   _isPopstate = false;
 });
 
 // back to where the reader was: wait (up to 2.5 s) until the page is tall enough, then make sure the row they
 // tapped is on screen (board 9 T121)
-function restoreScroll(y, key) {
-  var t0 = Date.now();
-  (function tryIt() {
-    var tall = document.documentElement.scrollHeight >= y + window.innerHeight - 4;
-    if (!tall && Date.now() - t0 < 2500) { requestAnimationFrame(tryIt); return; }
-    window.scrollTo(0, y);
-    if (key) {
-      var el = null;
-      document.querySelectorAll('.page.active [data-key]').forEach(function(x) { if (!el && x.getAttribute('data-key') === key) el = x; });
-      if (el) { var r = el.getBoundingClientRect(); if (r.top < 60 || r.bottom > window.innerHeight - 60) el.scrollIntoView({ block: 'center' }); }
+// what the reader was looking at when they left: the nearest named part (an id, a card, a row) under the top of the
+// screen, and how far down the screen it was (owner 12-19)
+var AO_ANCHOR_ATTRS = ['data-pl-card', 'data-key', 'data-name', 'id'];
+function aoScrollAnchor() {
+  try {
+    if (window.scrollY < 40) return null;
+    var page = document.querySelector('.page.active');
+    if (!page) return null;
+    var head = document.querySelector('.site-header, header');
+    var top = Math.min(window.innerHeight * 0.4, Math.max(90, head ? head.getBoundingClientRect().bottom + 24 : 90));
+    var el = document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(top));
+    for (; el && el !== page && page.contains(el); el = el.parentElement) {
+      for (var i = 0; i < AO_ANCHOR_ATTRS.length; i++) {
+        var a = AO_ANCHOR_ATTRS[i], v = el.getAttribute(a);
+        if (!v || (a === 'id' && /^(page-|static-entry$)/.test(v))) continue;
+        var sel = '[' + a + '="' + (window.CSS && CSS.escape ? CSS.escape(v) : v.replace(/"/g, '\\"')) + '"]';
+        if (page.querySelectorAll(sel).length !== 1) continue;
+        return { sel: sel, off: Math.round(el.getBoundingClientRect().top) };
+      }
     }
+  } catch (e) { /* fall back to the number */ }
+  return null;
+}
+function aoJumpTo(y) { window.scrollTo(0, Math.max(0, Math.round(y))); }
+function restoreScroll(y, key, anchor) {
+  var t0 = Date.now(), seq = ++_aoRestoreSeq;
+  var find = function() { return anchor ? document.querySelector('.page.active ' + anchor.sel) : null; };
+  // the place is put back while the page is still filling in (parts arriving, a page drawn again and short for a
+  // moment), for 2.5 s or until the reader scrolls themselves or goes on to another page
+  var touched = false;
+  var EVS = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+  var stop = function() { touched = true; };
+  EVS.forEach(function(ev) { window.addEventListener(ev, stop, { once: true, passive: true }); });
+  setTimeout(function() { EVS.forEach(function(ev) { window.removeEventListener(ev, stop); }); }, 6000);
+  var want = function() {
+    var el = find();
+    if (el) return window.scrollY + el.getBoundingClientRect().top - anchor.off;
+    return y;
+  };
+  var until = 0;
+  (function again() {
+    if (touched || seq !== _aoRestoreSeq) return;
+    var now = Date.now(), el = find();
+    var tall = document.documentElement.scrollHeight >= want() + window.innerHeight - 4;
+    if (!until) {
+      // first: wait (up to 2.5 s) for the part, or for the page to be tall enough
+      if (!(el || (!anchor && tall)) && now - t0 < 2500) { requestAnimationFrame(again); return; }
+      until = now + 2500;
+      aoJumpTo(want());
+      if (key && !el) {
+        var row = null;
+        document.querySelectorAll('.page.active [data-key]').forEach(function(x) { if (!row && x.getAttribute('data-key') === key) row = x; });
+        if (row) { var r = row.getBoundingClientRect(); if (r.top < 60 || r.bottom > window.innerHeight - 60) { row.scrollIntoView({ block: 'center' }); return; } }
+      }
+    } else if (now > until) return;
+    else {
+      var d = want() - window.scrollY;
+      if (Math.abs(d) > 3 && (tall || el)) aoJumpTo(want());
+    }
+    requestAnimationFrame(again);
   })();
 }
+var _aoRestoreSeq = 0;
 
 // Handle initial route on page load (deferred until genera are loaded)
 function handleInitialRoute() {

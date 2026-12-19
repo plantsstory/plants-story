@@ -2230,7 +2230,7 @@ document.addEventListener('click', function(e) {
       var genusEl = pageLink.closest('.genus-content');
       if (genusEl) {
         paginateGenus(genusEl, pageNum);
-        genusEl.scrollIntoView({behavior: 'smooth'});
+        genusEl.scrollIntoView();   // the next page of the list starts at its top at once (owner 12-19)
       }
     }
     return;
