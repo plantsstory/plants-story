@@ -1609,8 +1609,8 @@
     "en": "There is already an open request for this entry"
   },
   "private_note_detail": {
-    "jp": "非公開の記録です。ほかの人には表示されません。",
-    "en": "Private record — nobody else can see this."
+    "jp": "自分だけの記録です。ほかの人には表示されません。",
+    "en": "Only-me record — nobody else can see this."
   },
   "search_no_results_hint": {
     "jp": "学名・品種名で探せます。収録されていなければ、依頼するか自分で登録できます。",
@@ -2841,8 +2841,8 @@
     "en": "Other"
   },
   "sp_ask_help": {
-    "jp": "トップに載り、株のページにコメント欄が出ます。あとから編集で変えられます。",
-    "en": "It is listed on the top page and the plant's page gets a comment box. You can change this later with Edit."
+    "jp": "トップに載り、この名前のページにコメント欄が出ます。あとから編集で変えられます。",
+    "en": "It is listed on the top page and this name's page gets a comment box. You can change this later with Edit."
   },
   "clone_ai_hint": {
     "jp": "由来を書かずに投稿すると、AIが調べて「AIの記録」を1件付けます。書いた由来はそのまま載ります",
@@ -2857,16 +2857,16 @@
     "en": "Public"
   },
   "pv_private": {
-    "jp": "非公開",
-    "en": "Private"
+    "jp": "自分だけ",
+    "en": "Only me"
   },
   "pv_state_public": {
-    "jp": "公開中",
+    "jp": "公開",
     "en": "Public"
   },
   "pv_state_private": {
-    "jp": "非公開",
-    "en": "Private"
+    "jp": "自分だけ",
+    "en": "Only me"
   },
   "pv_note_public": {
     "jp": "だれでも見られます。実生ノートとプロフィールにも並びます。",
@@ -2881,8 +2881,8 @@
     "en": "Now public: anyone can see it"
   },
   "pv_now_private": {
-    "jp": "非公開にしました。あなただけが見られます",
-    "en": "Now private: only you can see it"
+    "jp": "自分だけにしました。あなただけが見られます",
+    "en": "Now only me: only you can see it"
   },
   "pv_failed": {
     "jp": "切り替えられませんでした。もう一度お試しください",
@@ -2933,12 +2933,12 @@
     "en": "Public record"
   },
   "pv_form_private": {
-    "jp": "非公開で記録",
-    "en": "Private record"
+    "jp": "自分だけで記録",
+    "en": "Only-me record"
   },
   "pv_form_note_public": {
-    "jp": "だれでも見られます。実生ノートとプロフィールにも並びます。あとから非公開にもできます。",
-    "en": "Anyone can see it. It appears in the seedling notes and on your profile. You can make it private later."
+    "jp": "だれでも見られます。実生ノートとプロフィールにも並びます。あとから自分だけにもできます。",
+    "en": "Anyone can see it. It appears in the seedling notes and on your profile. You can set it to Only me later."
   },
   "pv_form_note_private": {
     "jp": "あなただけが見られます。一覧・検索・共有リンクにも出ず、写真もほかの人には出ません。あとから公開にもできます。",

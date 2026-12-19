@@ -34,7 +34,7 @@ for (const [label, user] of [['logged out', null], ['a member', { id: 'u1', app_
 
 test('the feed says what happened, in both languages', () => {
   const ja = load(null).p, en = load(null, 'en').p;
-  assert.strictEqual(ja._feedActText({ kind: 'new' }), '株を記録');
+  assert.strictEqual(ja._feedActText({ kind: 'new' }), '株を追加');
   assert.strictEqual(ja._feedActText({ kind: 'photo', new_photos: 3 }), '写真を 3 枚追加');
   assert.strictEqual(ja._feedActText({ kind: 'photo', new_photos: null }), '写真を 1 枚追加');
   assert.strictEqual(ja._feedActText({ kind: 'event', event_kind: 'flower' }), '開花を記録');

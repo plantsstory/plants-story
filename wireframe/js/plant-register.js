@@ -249,7 +249,7 @@
     var sub = [p.nickname ? sci(shown(p.cultivar_name)) : '', p.acquired_ym ? esc(L('入手 ', 'Got ') + ymShort(p.acquired_ym)) : '', esc(L('自分の株', 'My plant'))].filter(Boolean).join(L('・', ' · '));
     return '<li><button type="button" data-preg-plant="' + i + '">' + markHtml('kabu')
       + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + title + '</span><span class="sheet-rows__d">' + sub + '</span></span>'
-      + '<span class="photo-pick__go">' + L('写真を足す', 'Add photos') + '</span></button></li>';
+      + '<span class="photo-pick__go">' + L('写真を追加', 'Add photos') + '</span></button></li>';
   }
   function ownCount(name) {
     var n = shown(name);
@@ -304,9 +304,9 @@
     var plants = [];
     _st.shownPlants = plants;
     _st.rows = fq ? searchIndex(index(), q, 20) : [];
-    if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株（写真を足す）', 'My plants (add photos)') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';
+    if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株（写真を追加）', 'My plants (add photos)') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';
     // ＋投稿 opens here (12-19): with nothing typed, say how a new plant starts as well as how photos are added
-    if (!fq && plants.length) html += '<p class="photo-pick__none preg-start">' + L('新しく記録する株は、上の欄で名前を探してください。', 'For a new plant, search its name above.') + '</p>';
+    if (!fq && plants.length) html += '<p class="photo-pick__none preg-start">' + L('新しく追加する株は、上の欄で名前を探してください。', 'For a new plant, search its name above.') + '</p>';
     if (_st.rows.length) html += '<p class="photo-pick__head">' + L('図鑑の名前', 'Names in the archive') + '</p><ul class="sheet-rows photo-pick__rows">' + _st.rows.map(function (x, i) { return nameRow(x, i); }).join('') + '</ul>';
     // 「Anthurium」 alone (or 「A.」 on the way to a name) is not a name yet
     if (!fq && !plants.length) html = '<p class="photo-pick__none">' + L('ラベルの名前をそのまま入れてください。図鑑にあればつながり、なければ新しい名前として記録できます。', 'Type the name, as on the label, to find it in the archive.') + '</p>';
@@ -494,13 +494,13 @@
   function drawChip(t) {
     var name = t.pending ? t.pending.name : t.name, e = t.pending ? null : (data()[name] || data()[name + ' [Seedling]']);
     var sub = t.pending ? L('図鑑にまだない名前', 'Not in the archive yet')
-      : t.plantId ? (t.nickname ? t.nickname + L('・', ' · ') : '') + L('自分の株に写真を足す', 'Add photos to my plant') : kindText(e);
+      : t.plantId ? (t.nickname ? t.nickname + L('・', ' · ') : '') + L('自分の株に写真を追加', 'Add photos to my plant') : kindText(e);
     var thumb = markHtml(t.plantId ? 'kabu' : t.pending ? 'new' : 'zukan');
     $('preg-chip').innerHTML = '<p class="preg-q">' + L('① 名前', '1. Name') + '</p><div class="preg-chip">' + thumb
       + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(shown(name)) + '</span><span class="sheet-rows__d">' + esc(sub) + '</span></span>'
       + '<button type="button" class="preg-link preg-chip__change" id="preg-chip-change" aria-label="' + L('名前を変える（いまは ', 'Change the name (now ') + esc(shown(name)) + L('）', ')') + '">' + L('変える', 'Change') + '</button></div>'
       // a new name is explained once, here (Fable 12-19)
-      + (t.pending ? '<p class="preg-newnote">' + L('株のページを作ると、この名前が図鑑にも載ります。区分と由来は運営が確かめ、それまで図鑑では「区分の確認待ち」と出ます。', 'When the plant page is made, this name is added to the archive too. The team checks its kind and origin; until then the archive shows "Kind not checked yet".') + '</p>' : '');
+      + (t.pending ? '<p class="preg-newnote">' + L('株を追加すると、この名前が図鑑にも載ります。区分と由来は運営が確かめ、それまで図鑑では「区分の確認待ち」と出ます。', 'When you add the plant, this name is added to the archive too. The team checks its kind and origin; until then the archive shows "Kind not checked yet".') + '</p>' : '');
   }
   // 「変える」: back to the name search with what was typed; the photos and what was written below stay
   function unsetTarget() {

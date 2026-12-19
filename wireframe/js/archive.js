@@ -4033,7 +4033,8 @@ function aoEntryHref(name) {
     // the kind only (the new look puts a 「図鑑」 label inside the same line)
     var stdText = std ? Array.prototype.map.call(std.childNodes, function (n) { return n.nodeType === 1 && n.classList.contains('pl-zukan') ? '' : n.textContent; }).join('').trim() : '';
     $('post-sheet-kind').textContent = _sheetOnEntry ? stdText : '';
-    $('post-sheet-name').innerHTML = _sheetOnEntry && h1 ? h1.innerHTML : '何を記録しますか';
+    // the new look (admin trial) adds plants: 何を追加しますか; everyone else's sheet keeps its title for now
+    $('post-sheet-name').innerHTML = _sheetOnEntry && h1 ? h1.innerHTML : (window.aoNewUi && window.aoNewUi() ? '何を追加しますか' : '何を記録しますか');
     // 写真を追加 is the first row everywhere (owner, 12-01); off a plant page it opens the name chooser (photo-pick.js)
     $('post-sheet-photo-t').textContent = '写真を追加';
     $('post-sheet-photo-d').textContent = _sheetOnEntry ? 'このページの名前に、自分で撮った写真を' : '図鑑にある株に、自分で撮った写真を';
@@ -4382,7 +4383,7 @@ function aoEntryHref(name) {
     try { gate = typeof window.recordStateOf === 'function' ? window.recordStateOf(full, draft, { type: type }) : ''; } catch (e) { gate = ''; }
     var priv = $('seedling-private') && $('seedling-private').checked && type === 'seedling';
     var short = type === 'species' ? '記載者と発表年、または出典' : '作出者か交配式、または出典';
-    var scope = priv ? 'あなただけが見られます（非公開の実生）'
+    var scope = priv ? 'あなただけが見られます（自分だけの実生）'
       : gate && gate !== 'ok' ? '載ります。ただ、このままだと一覧の終わりの「記録が足りない名前」にまとめられます。' + short + 'を足すと、ふつうに並びます'
       : '一覧・検索に出て、共有もできます';
     // 原種 + Clone is recorded as a numbered individual of its species (owner, 12-01): which species page, and
@@ -4621,12 +4622,12 @@ function aoEntryHref(name) {
           var many = items.length >= 8;
           var noPhoto = items.filter(function (x) { return !x.n; }).length;
           // the new look (admin trial): these are names, the plants themselves are the cards above (利用者役 12-19)
-          var head = '<p class="mypost-counts">' + (window.aoNewUi && window.aoNewUi() ? '載せた名前' : '株') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 非公開 <span class="num">' + priv + '</span></span></p>'
+          var head = '<p class="mypost-counts">' + (window.aoNewUi && window.aoNewUi() ? '載せた名前' : '株') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 自分だけ <span class="num">' + priv + '</span></span></p>'
             + '<div id="mypost-updates"></div>'
             + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto"><span class="mypost-next__t">写真のない' + (window.aoNewUi && window.aoNewUi() ? '名前' : '株') + 'が<span class="num">' + noPhoto + '</span>件あります <span class="mypost-next__go">→ 写真を足す</span></span></button></p>' : '');
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
-            head += '<div class="mypost-tools"><div class="chips">' + chip('all', 'すべて') + (noPhoto ? chip('nophoto', '写真なし') : '') + (seeds ? chip('seedling', '実生') : '') + (priv ? chip('private', '非公開') : '') + '</div>'
+            head += '<div class="mypost-tools"><div class="chips">' + chip('all', 'すべて') + (noPhoto ? chip('nophoto', '写真なし') : '') + (seeds ? chip('seedling', '実生') : '') + (priv ? chip('private', '自分だけ') : '') + '</div>'
               + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="名前で絞り込む" aria-label="名前で絞り込む" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
               + '<select class="form-input" id="mypost-sort" aria-label="並べ替え"><option value="new">新しい順</option><option value="name">名前順</option><option value="old-photo">写真が古い順</option></select></div></div>';
           }
@@ -4659,7 +4660,7 @@ function aoEntryHref(name) {
             if (state.sort === 'old-photo') list.sort(function (a, b) { return (a.at || '0').localeCompare(b.at || '0'); });
             $('mypost-entries').innerHTML = list.map(function (x) { return x.html; }).join('') || '<li class="mypost-none">当てはまる株はありません</li>';
             var note = grid.querySelector('.mypost-filtered');
-            var label = { nophoto: '写真のない株', seedling: '実生', private: '非公開' }[state.f];
+            var label = { nophoto: '写真のない株', seedling: '実生', private: '自分だけ' }[state.f];
             note.hidden = !(label && !many);
             if (label) note.querySelector('span').textContent = label + ' ' + list.length + ' 件を表示中';
             grid.querySelectorAll('.mypost-tools [data-my-filter]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-my-filter') === state.f)); });
@@ -4749,11 +4750,11 @@ function aoEntryHref(name) {
       var base = (window._SUPABASE_URL || '') + '/storage/v1/object/public/gallery-images/';
       var lines = [['種類', '名前', '区分', '公開', '作出者・記載者', '母', '父', '播種日', '本文', '撮影日', '写真のひとこと', '撮影者', 'リンク', '写真', '登録日'].join(',')];
       (d.entries || []).forEach(function (x) {
-        lines.push(['記録', String(x.name || '').replace(' [Seedling]', ''), kind[x.type] || x.type || '', x.private ? '非公開' : '公開', x.breeder, x.parent_a, x.parent_b, day(x.sowing_date), x.body, '', '', '', '', '', day(x.created_at)].map(q).join(','));
+        lines.push(['記録', String(x.name || '').replace(' [Seedling]', ''), kind[x.type] || x.type || '', x.private ? '自分だけ' : '公開', x.breeder, x.parent_a, x.parent_b, day(x.sowing_date), x.body, '', '', '', '', '', day(x.created_at)].map(q).join(','));
       });
       (d.photos || []).forEach(function (x) {
         var pv = /^pv:/.test(x.path || '');
-        lines.push(['写真', x.name, '', pv ? '非公開' : '公開', '', '', '', '', '', day(x.taken_on), x.caption, x.credit, x.link, pv ? '（非公開の写真はサイトの中だけで見られます）' : base + String(x.path || '').split('/').map(encodeURIComponent).join('/'), day(x.created_at)].map(q).join(','));
+        lines.push(['写真', x.name, '', pv ? '自分だけ' : '公開', '', '', '', '', '', day(x.taken_on), x.caption, x.credit, x.link, pv ? '（自分だけの写真はサイトの中だけで見られます）' : base + String(x.path || '').split('/').map(encodeURIComponent).join('/'), day(x.created_at)].map(q).join(','));
       });
       var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       var a = document.createElement('a');

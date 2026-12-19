@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261219zw')
+var _translationsReady = fetch('i18n/translations.json?v=20261219zx')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1052,7 +1052,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           if (!_sheetName || !_sheetFiles.length) { syncCompose(); return; }
           // the plant could not be prepared (the list did not load): say so and keep everything; never send to the
           // 図鑑 alone from here
-          if (!(window.aoPlants && window.aoPlants.sheetChoice && window.aoPlants.sheetChoice())) { showToast('株のページを作れませんでした。もう一度お試しください', true); return; }
+          if (!(window.aoPlants && window.aoPlants.sheetChoice && window.aoPlants.sheetChoice())) { showToast('株を追加できませんでした。もう一度お試しください', true); return; }
           // each photo's own date and 一言, in the photos' order
           perPhoto = { dates: [], notes: [] };
           var bad = null, today = todayStr();
@@ -1273,12 +1273,12 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     showAsk(false);
     var ttl = document.getElementById('photo-sheet-title');
     if (ttl) {
-      if (on) { if (!ttl.dataset.regTitle) ttl.dataset.regTitle = ttl.textContent; ttl.textContent = '自分の株を記録'; }
+      if (on) { if (!ttl.dataset.regTitle) ttl.dataset.regTitle = ttl.textContent; ttl.textContent = '株を追加'; }
       else if (ttl.dataset.regTitle) { ttl.textContent = ttl.dataset.regTitle; delete ttl.dataset.regTitle; }
     }
-    // the button before a name is chosen (plants.js then says 株のページを作る or 追加する)
+    // the button before a name is chosen (plants.js then says この内容で追加 or 写真を追加する)
     if (sendB) {
-      if (on) { if (!sendB.dataset.regLabel) sendB.dataset.regLabel = sendB.textContent; sendB.textContent = '株のページを作る'; }
+      if (on) { if (!sendB.dataset.regLabel) sendB.dataset.regLabel = sendB.textContent; sendB.textContent = 'この内容で追加'; }
       else if (sendB.dataset.regLabel) { sendB.textContent = sendB.dataset.regLabel; delete sendB.dataset.regLabel; }
     }
   }
