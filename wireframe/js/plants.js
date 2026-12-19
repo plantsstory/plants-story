@@ -1757,7 +1757,89 @@
   }
 
   // ---------- hooks for the other files ----------
+  // ======================================================================
+  // 実生を記録: 母・父を自分の株から選ぶ (12-19, Yuta: 選択→紐付け / 手動で画像と名前入力→紐付けなし; admin-only
+  // new look; the link itself needs the lineage SQL). A choice fills the name; typing another name drops the link.
+  // ======================================================================
+  var _seed = { mother: null, father: null };
+  function seedInputs() { var b = $('seedling-formula-inputs'); return b ? b.querySelectorAll('input[type="text"]') : []; }
+  function drawSeedPick() {
+    var old = $('pl-seedpick'); if (old) old.remove();
+    var box = $('seedling-formula-inputs');
+    if (!box || !isNew() || !me()) { _seed = { mother: null, father: null }; return; }
+    var ins = seedInputs(); if (ins.length < 2) return;
+    // a name typed by hand that differs from the chosen plant's: written by hand, no link
+    [['mother', ins[0]], ['father', ins[1]]].forEach(function (x) {
+      if (x[1]._aoSeedWired) return; x[1]._aoSeedWired = true;
+      x[1].addEventListener('input', function () { var s = _seed[x[0]]; if (s && x[1].value.trim() !== shown(s.cultivar_name)) { _seed[x[0]] = null; drawSeedPick(); } });
+    });
+    var w = document.createElement('div');
+    w.id = 'pl-seedpick'; w.className = 'pl-seedpick';
+    var slot = function (role, lab) {
+      var s = _seed[role];
+      return s ? '<span class="pl-seedpick__on"><span>' + lab + ': ' + sci(s.cultivar_name) + (s.nickname ? '・' + esc(s.nickname) : '') + '</span><small>' + L('株のページとつながります', 'Linked to the plant page') + '</small><button type="button" data-seed-x="' + role + '" aria-label="' + L('つながりを外す', 'Remove the link') + '">✕</button></span>'
+        : '<button type="button" class="btn btn--secondary btn--sm" data-seed-pick="' + role + '">' + L(lab + 'を自分の株から選ぶ', 'Choose the ' + (role === 'mother' ? 'mother' : 'father') + ' from your plants') + '</button>';
+    };
+    w.innerHTML = '<div class="pl-seedpick__row">' + slot('mother', L('母', 'Mother')) + slot('father', L('父', 'Father')) + '</div>'
+      + '<p class="form-hint">' + L('自分の株から選ぶと、実生の株のページと親株のページがつながります。名前を手で入れたときは、つながりません', 'Choose from your plants to link the seedling\'s plant page to the parent\'s. A name typed by hand is not linked.') + '</p>';
+    box.insertAdjacentElement('afterend', w);
+    w.addEventListener('click', function (ev) {
+      var p = ev.target.closest('[data-seed-pick]'); if (p) { seedPicker(p.getAttribute('data-seed-pick')); return; }
+      var x = ev.target.closest('[data-seed-x]'); if (x) { _seed[x.getAttribute('data-seed-x')] = null; drawSeedPick(); }
+    });
+  }
+  function seedPicker(role) {
+    var d = $('pl-seed-picker');
+    if (!d) { d = document.createElement('dialog'); d.id = 'pl-seed-picker'; d.className = 'dialog-clean sheet-dialog sheet-dialog--full pl-sheet'; document.body.appendChild(d); }
+    d.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" tabindex="-1">' + (role === 'mother' ? L('母（種子親）を選ぶ', 'Choose the mother') : L('父（花粉親）を選ぶ', 'Choose the father')) + '</h3><button type="button" class="record-sheet__close" data-sp="close" aria-label="' + L('閉じる', 'Close') + '">&times;</button></div>'
+      + '<p class="form-label">' + L('あなたの株から選ぶ', 'Choose from your plants') + '</p><div id="pl-seed-own"><p class="text-muted">' + L('読み込み中…', 'Loading…') + '</p></div>';
+    d.onclick = function (ev) {
+      if (ev.target === d || ev.target.closest('[data-sp="close"]')) { d.close(); return; }
+      var b = ev.target.closest('[data-sp-own]'); if (!b) return;
+      var id = +b.getAttribute('data-sp-own'), q = (d._own || []).filter(function (z) { return z.id === id; })[0];
+      if (!q) return;
+      _seed[role] = q;
+      var ins = seedInputs(); var inp = ins[role === 'mother' ? 0 : 1];
+      if (inp) { inp.value = shown(q.cultivar_name); inp.dispatchEvent(new Event('change', { bubbles: true })); }
+      var unk = $('seedling-formula-unknown'); if (unk && unk.checked) { unk.checked = false; unk.dispatchEvent(new Event('change', { bubbles: true })); }
+      d.close(); drawSeedPick();
+    };
+    d.showModal();
+    ownPlants().then(function (own) {
+      d._own = own;
+      var box = $('pl-seed-own'); if (!box) return;
+      if (!own.length) { box.innerHTML = '<p class="text-muted">' + L('まだ株のページがありません。親株の写真を載せると、株のページができます', 'You have no plant pages yet. Post a photo of the parent to make one.') + '</p>'; return; }
+      box.innerHTML = own.map(function (q) {
+        return '<button type="button" class="pl-pick__row" data-sp-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + q.id + '"></span><span class="pl-pick__text"><b>' + sci(q.cultivar_name) + '</b>' + (q.nickname ? '<small>' + esc(q.nickname) + '</small>' : '') + '</span></button>';
+      }).join('');
+      coversOf(own.map(function (q) { return q.id; })).then(function (cv) {
+        own.forEach(function (q) { var l = cv[q.id] || [], pk = l.filter(function (z) { return z.id === q.cover_photo_id; })[0] || l[l.length - 1]; var img = box.querySelector('img[data-plant-cover="' + q.id + '"]'); if (img && pk) fillImg(img, pk.path, 160); });
+      });
+    });
+  }
+  // forms-post.js, once the seedling's entry is saved: its plant page, linked to the chosen parents. Never rejects.
+  function afterSeedling(entryId, name, isPrivate) {
+    var m = _seed.mother, fa = _seed.father, c = sb();
+    _seed = { mother: null, father: null };
+    var old = $('pl-seedpick'); if (old) old.remove();
+    if (!entryId || !c || !isNew() || (!m && !fa)) return Promise.resolve(null);
+    return c.from('plants').insert({ cultivar_id: entryId, cultivar_name: shown(name), visibility: isPrivate ? 'private' : 'public', propagation: 'seed', source_hidden: true }).select('id').single().then(function (r) {
+      if (r.error) { noteMissing(r.error); return null; }
+      var id = r.data.id;
+      return c.rpc('set_plant_links', { p_plant_id: id, p_from: null, p_mother: m ? m.id : null, p_father: fa ? fa.id : null }).then(function (lr) {
+        var ok = !lr.error && !(lr.data && lr.data.success === false);
+        toast(ok ? L('実生の株のページを作り、親株とつなぎました', 'Made the seedling\'s plant page and linked its parents') : L('実生の株のページを作りました。親株とのつながりは、株のページの「編集」からもう一度選べます', 'Made the seedling\'s plant page. Choose the parents again from its Edit.'), !ok,
+          { action: { label: L('見る', 'View'), fn: function () { openPlant(id); } } });
+        return id;
+      }, function () { return id; });
+    }, function () { return null; });
+  }
+  document.addEventListener('ao:page', function (e) { if (e.detail === 'contribute') setTimeout(drawSeedPick, 0); else _seed = { mother: null, father: null }; });
+  document.addEventListener('ao:auth', function () { if ($('page-contribute') && !$('page-contribute').classList.contains('d-none') && $('page-contribute').offsetParent) drawSeedPick(); });
+
   window.aoPlants = {
+    afterSeedling: afterSeedling,
+    drawSeedPick: drawSeedPick,
     prepareSheet: prepareSheet,
     sheetChoice: sheetChoice,
     takeSheet: takeSheet,

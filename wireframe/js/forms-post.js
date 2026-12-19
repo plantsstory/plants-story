@@ -1672,6 +1672,13 @@
         if (newId) newEntry._id = newEntry._id || newId;
         if (newId && _askSel && _askSel.topics && window.spAskSave) return window.spAskSave(newId, _askSel, fullName);
       }).then(function() {
+        // 個人の株ページ (12-19, plants.js; admin only): a seedling whose parents were chosen from the person's plants gets
+        // its own plant page, linked to them, before its photos are asked for (they then go to that page)
+        if (isSeedling && newEntry._id && window.aoPlants && window.aoPlants.afterSeedling) {
+          var _pvS = document.getElementById('seedling-private');
+          return window.aoPlants.afterSeedling(newEntry._id, fullName, !!(_pvS && _pvS.checked));
+        }
+      }).then(function() {
         // Upload gallery images after DB record exists
         if (galleryFiles.length > 0 && !photosViaSheet && typeof window.uploadGalleryImage === 'function') {
           return Promise.all(galleryFiles.map(function(file, fi) {
