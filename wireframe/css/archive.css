@@ -3731,3 +3731,4 @@ html.ao-new .pl-seedpick .form-hint { margin-top: 6px; }
 #pl-seed-picker .pl-pick__row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--color-rule); background: none; text-align: left; font: inherit; color: var(--color-ink); cursor: pointer; }
 #pl-seed-picker .pl-pick__text { display: grid; gap: 2px; }
 #pl-seed-picker .pl-pick__thumb { flex: 0 0 auto; width: 56px; height: 56px; }
+.pl-adm-hidden { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #F3E9DA; color: var(--color-ink); font-size: var(--fs-small); line-height: 1.6; }

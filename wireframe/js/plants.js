@@ -969,6 +969,19 @@
     (main || document.body).appendChild(s);
     return s;
   }
+  // the admin hid this page (SQL 20261219400000: plants.hidden_by_admin): its owner is told, and why 公開 won't stay on.
+  // Before that SQL the column is not there and nothing is shown.
+  function adminHiddenNote(id, s) {
+    var c = sb(); if (!c) return;
+    c.from('plants').select('hidden_by_admin').eq('id', id).maybeSingle().then(function (r) {
+      if (r.error || !r.data || !r.data.hidden_by_admin || !document.body.contains(s) || $('pl-adm-hidden')) return;
+      var n = document.createElement('p');
+      n.id = 'pl-adm-hidden'; n.className = 'pl-adm-hidden';
+      n.textContent = L('運営がこの株のページを非表示にしています。いまはあなただけが見られ、公開には戻せません。理由はお問い合わせから聞けます。', 'The site team has hidden this plant page. Only you can see it, and it can\'t be made public. You can ask why through the contact form.');
+      var ow = s.querySelector('.pl-owner');
+      (ow || s.firstElementChild || s).insertAdjacentElement('afterend', n);
+    }, function () {});
+  }
   // a page made from the photo sheet asks once for 入手の記録 (when, where from), until it is written or closed
   function askAcq(p) {
     if (!isNew() || !p || !p.mine || p.acquired_ym || p.source) return false;
@@ -1236,6 +1249,7 @@
       + '</div>';
     s.innerHTML = h;
     wireAvatars(s);
+    if (p.mine) adminHiddenNote(p.id, s);
     var byId = {};
     photos.forEach(function (ph) { byId[ph.id] = ph; });
     function show(ph) {
