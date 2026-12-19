@@ -230,6 +230,9 @@ begin
                  'storage_path', coalesce(ph.storage_path, i.storage_path),
                  'on_archive', ph.image_id is not null,
                  'taken_on', coalesce(ph.taken_on, i.taken_on), 'caption', coalesce(ph.caption, i.caption),
+                 -- the raw values: the edit sheet tells this page's own date/note from the 図鑑's (12-19 成長記録)
+                 'own_taken_on', ph.taken_on, 'own_caption', ph.caption,
+                 'archive_taken_on', i.taken_on, 'archive_caption', i.caption,
                  'sort_order', ph.sort_order) order by ph.sort_order, ph.id)
                from public.plant_photos ph left join public.cultivar_images i on i.id = ph.image_id
                where ph.plant_id = v.id), '[]'::jsonb)

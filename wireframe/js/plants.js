@@ -422,7 +422,8 @@
       + '<div class="form-group"><label class="form-label" for="plant-sheet-memo">' + L('メモ（任意）', 'Notes (optional)') + '</label>'
       +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('例: 植え替えた日、用土、気づいたこと', 'e.g. repotting day, mix, things you noticed') + '"></textarea></div>'
       + '<div class="pl-edit-only d-none" id="plant-sheet-photos-wrap"><p class="form-label">' + L('写真', 'Photos') + '</p>'
-      +   '<p class="form-hint">' + L('写真を押すと、表紙にしたり外したりできます。写真の変更はすぐに反映されます。「図鑑」の印は、図鑑にも載っている写真です。', 'Tap a photo to make it the cover or remove it. Photo changes apply at once. "Archive" marks photos that are also in the archive.') + '</p>'
+      +   '<p class="form-hint">' + L('撮影日と一言は「保存する」で保存されます。写真を押すと、表紙にしたり外したりできます（こちらはすぐに反映されます）。', 'The date and note are saved with "Save". Tap a photo to make it the cover or remove it (that applies at once).') + '</p>'
+      +   '<p class="form-hint d-none" id="plant-sheet-arc-hint">' + L('「図鑑」の印の写真は図鑑にも載っています。ここで撮影日や一言を変えても、図鑑の表示は変わりません。', 'Photos marked "Archive" are also in the archive. Changing their date or note here does not change the archive.') + '</p>'
       +   '<div class="pl-edit-photos" id="plant-sheet-photos"></div></div>'
       + '<p class="pl-edit-only d-none pl-danger"><button type="button" class="btn btn--sm text-danger-border" data-pl="delete">' + L('この株のページを消す', 'Delete this plant page') + '</button></p>'
       + '<div class="dialog-actions"><button type="button" class="btn btn--secondary btn--sm" data-pl="back"></button><button type="button" class="btn btn--primary btn--sm" data-pl="save"></button></div>';
@@ -545,24 +546,80 @@
       }, failNew);
       return;
     }
+    var ch = photoChanges(f.plant);
+    if (ch === null) { f.busy = false; saveLabel(false); return; }
     c.from('plants').update(v).eq('id', f.plant.id).then(function (r) {
       if (r.error) { console.warn(r.error); failSave(); return; }
-      f.busy = false;
-      d.close();
-      toast(L('保存しました', 'Saved'));
-      refreshIfShown(f.plant.id);
+      return Promise.all(ch.map(function (x) { return c.from('plant_photos').update(x.row).eq('id', x.id).eq('plant_id', f.plant.id).then(function (pr) { if (pr.error) throw pr.error; }); })).then(function () {
+        f.busy = false;
+        d.close();
+        toast(L('保存しました', 'Saved'));
+        refreshIfShown(f.plant.id);
+      }, function (err) {
+        console.warn(err);
+        f.busy = false; saveLabel(false);
+        // the plant saved: the sheet stays with the photo rows as typed
+        getPlant(f.plant.id).then(function (np) { if (np) { var keep = readPhotoInputs(); f.plant = np; drawEditPhotos(np, keep); } refreshIfShown(f.plant.id); });
+        toast(L('株の内容は保存しました。写真の日付・一言は保存できませんでした。もう一度「保存する」を押してください', 'The plant was saved, but the photo dates and notes were not. Please press "Save" again.'), true);
+      });
     }, failSave);
   }
-  function drawEditPhotos(p) {
+  // the edit sheet's photos: one row each, with its date and one-line note (成長記録), in the record's order when
+  // the sheet opens (never re-sorted while it is open)
+  function photoDay(ph) { var m = String((ph && ph.taken_on) || '').match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ''; }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function readPhotoInputs() {
+    var out = {};
+    document.querySelectorAll('#plant-sheet-photos [data-pl-row]').forEach(function (r) {
+      out[r.getAttribute('data-pl-row')] = { day: r.querySelector('input[type="date"]').value, note: r.querySelector('input[type="text"]').value };
+    });
+    return out;
+  }
+  function drawEditPhotos(p, keep) {
     var box = $('plant-sheet-photos');
-    var photos = p.photos || [];
+    var photos = (p.photos || []).slice();
+    var hint = $('plant-sheet-arc-hint');
+    if (hint) hint.classList.toggle('d-none', !photos.some(function (x) { return x.on_archive; }));
     if (!photos.length) { box.innerHTML = '<p class="text-xs text-muted">' + L('写真はまだありません', 'No photos yet') + '</p>'; return; }
+    photos.sort(function (a, b) { var x = photoDay(a), y = photoDay(b); if (x && y && x !== y) return x < y ? -1 : 1; if (!x !== !y) return x ? -1 : 1; return (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id; });
+    var coverPh = coverOf(p, p.photos || []), max = todayIso();
     box.innerHTML = photos.map(function (ph) {
-      var cover = p.cover_photo_id ? ph.id === p.cover_photo_id : ph === photos[0];
-      return '<button type="button" class="pl-ph pl-edit-ph' + (cover ? ' is-cover' : '') + '" data-pl-ph="' + ph.id + '" aria-label="' + L('写真のメニュー', 'Photo menu') + '"><img alt="" data-src-path="' + esc(ph.storage_path) + '">'
-        + (cover ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + (ph.on_archive ? '<span class="pl-tag pl-tag--arc">' + L('図鑑', 'Archive') + '</span>' : '') + '</button>';
+      var cover = coverPh && ph.id === coverPh.id, k = keep && keep[ph.id];
+      var day = k ? k.day : photoDay(ph), note = k ? k.note : noteOf(ph);
+      var arcDay = String(ph.archive_taken_on || '').slice(0, 10), own = String(ph.own_taken_on || '').slice(0, 10);
+      return '<div class="pl-edit-row" data-pl-row="' + ph.id + '">'
+        + '<button type="button" class="pl-ph pl-edit-ph' + (cover ? ' is-cover' : '') + '" data-pl-ph="' + ph.id + '" aria-label="' + L('写真のメニュー', 'Photo menu') + '"><img alt="" data-src-path="' + esc(ph.storage_path) + '">'
+        +   (cover ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + (ph.on_archive ? '<span class="pl-tag pl-tag--arc">' + L('図鑑', 'Archive') + '</span>' : '') + '</button>'
+        + '<div class="pl-edit-row__f">'
+        +   '<label><span>' + L('撮影日', 'Date') + '</span><input type="date" class="form-input" min="1980-01-01" max="' + max + '" value="' + esc(day) + '"></label>'
+        +   '<label><span>' + L('一言', 'Note') + '</span><input type="text" class="form-input" maxlength="80" value="' + esc(note) + '" placeholder="' + L('例: 新しい葉が開いた', 'e.g. a new leaf opened') + '"></label>'
+        +   (ph.on_archive && own && arcDay && own !== arcDay ? '<small class="text-muted">' + L('図鑑の日付: ', 'Archive date: ') + esc(arcDay.replace(/-/g, '.')) + '</small>' : '')
+        + '</div></div>';
     }).join('');
-    box.querySelectorAll('img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
+    box.querySelectorAll('img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 240); });
+  }
+  // what 保存する writes for the photos: only the rows that changed. Returns null when a date is wrong (said, focused).
+  function photoChanges(p) {
+    var out = [], bad = null, today = todayIso();
+    document.querySelectorAll('#plant-sheet-photos [data-pl-row]').forEach(function (r) {
+      if (bad) return;
+      var id = +r.getAttribute('data-pl-row'), ph = (p.photos || []).filter(function (x) { return x.id === id; })[0];
+      if (!ph) return;
+      var di = r.querySelector('input[type="date"]'), ni = r.querySelector('input[type="text"]');
+      var day = di.value || '', note = ni.value.trim();
+      if (day && day > today) { bad = [di, L('撮影日が先の日付になっています', 'The date is in the future.')]; return; }
+      if (day && day < '1980-01-01') { bad = [di, L('撮影日を確かめてください', 'Please check the date.')]; return; }
+      var row = {};
+      if (day !== photoDay(ph)) {
+        // a 図鑑 photo: the 図鑑's own date needs no copy here; an empty date shows the 図鑑's again
+        if (ph.on_archive && !ph.own_taken_on && day === String(ph.archive_taken_on || '').slice(0, 10)) {}
+        else row.taken_on = day || null;
+      }
+      if (note !== noteOf(ph)) row.caption = note || (ph.on_archive ? '' : null);   // '' hides a 図鑑 caption on this page only
+      if (Object.keys(row).length) out.push({ id: id, row: row });
+    });
+    if (bad) { toast(bad[1], true); bad[0].focus(); return null; }
+    return out;
   }
   // one photo's menu in the edit sheet: 表紙にする / この株から外す / 削除 (plant-only photos)
   function photoMenu(btn) {
@@ -588,7 +645,7 @@
       var m = ev.target.getAttribute('data-m');
       if (!m) return;
       menu.remove();
-      var c = sb(), done = function () { getPlant(f.plant.id).then(function (np) { if (np) { f.plant = np; drawEditPhotos(np); } refreshIfShown(f.plant.id); }); };
+      var c = sb(), done = function () { var keep = readPhotoInputs(); getPlant(f.plant.id).then(function (np) { if (np) { f.plant = np; drawEditPhotos(np, keep); } refreshIfShown(f.plant.id); }); };
       if (m === 'cover') { c.from('plants').update({ cover_photo_id: id }).eq('id', f.plant.id).then(function (r) { if (r.error) toast(L('変えられませんでした', 'Could not change it'), true); else done(); }); return; }
       var go = function () {
         c.from('plant_photos').delete().eq('id', id).then(function (r) {
