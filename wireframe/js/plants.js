@@ -1297,22 +1297,81 @@
       go();
     });
   }
+  // owner 12-20: the 図鑑 entry that adding this plant made goes with it when nothing else is on it (SQL
+  // 20261220110000_delete_plant_entry.sql, delete_plant). Before that SQL the plain delete runs and the entry stays.
+  var _delRpcMissing = false;
+  function delRpc(id, dry) {
+    var c = sb();
+    if (_delRpcMissing || !c) return Promise.resolve(null);
+    return c.rpc('delete_plant', { p_id: id, p_dry_run: !!dry }).then(function (r) {
+      if (r.error) { if (isMissing(r.error)) { _delRpcMissing = true; return null; } throw r.error; }
+      if (!r.data || !r.data.ok) throw new Error((r.data && r.data.error) || 'delete_plant');
+      return r.data;
+    });
+  }
+  // files by bucket: pv:<path> lives in private-images, everything else in gallery-images (as admin-entry.js)
+  function removeStored(paths) {
+    var c = sb(), pub = [], priv = [];
+    if (!c) return;
+    (paths || []).forEach(function (p) { if (!p) return; if (/^pv:/.test(p)) priv.push(p.slice(3)); else pub.push(p); });
+    if (pub.length) c.storage.from('gallery-images').remove(pub).then(null, function () {});
+    if (priv.length) c.storage.from('private-images').remove(priv).then(null, function () {});
+  }
+  // a deleted entry leaves this page's own lists (the archive, the genus lists and their rows)
+  function dropLocalEntry(id, name) {
+    var d = (typeof cultivarData !== 'undefined' && cultivarData) || null, keys = [];
+    if (d) Object.keys(d).forEach(function (k) {
+      var e = d[k];
+      if (e && ((id && String(e._id) === String(id)) || (name && (k === name || shown(k) === name)))) keys.push(k);
+    });
+    keys.forEach(function (k) { delete d[k]; });
+    if (typeof _genusItems !== 'undefined' && _genusItems) Object.keys(_genusItems).forEach(function (g) {
+      var a = _genusItems[g];
+      if (!Array.isArray(a)) return;
+      for (var i = a.length - 1; i >= 0; i--) {
+        if (keys.indexOf(a[i].fullName) !== -1 || (id && a[i].meta && String(a[i].meta.id) === String(id))) a.splice(i, 1);
+      }
+    });
+    document.querySelectorAll('.cultivar-row__name[data-key]').forEach(function (n) {
+      if (keys.indexOf(n.getAttribute('data-key')) === -1) return;
+      var row = n.closest('.cultivar-row');
+      if (row) row.remove();
+    });
+    return keys;
+  }
   function deletePlant() {
     var f = _form;
     if (!f || !f.plant) return;
+    var p = f.plant;
     var text = L('株のページを消します。図鑑に載せた写真は図鑑に残ります。株のページだけの写真は消えます。', 'This deletes the plant page. Photos in the archive stay there; photos only on this page are deleted.');
+    var failed = function () { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); };
     var go = function () {
-      var c = sb(), own = (f.plant.photos || []).filter(function (x) { return !x.on_archive && /^pv:/.test(x.storage_path || ''); }).map(function (x) { return x.storage_path.slice(3); });
-      c.from('plants').delete().eq('id', f.plant.id).then(function (r) {
-        if (r.error) { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); return; }
+      var c = sb(), own = (p.photos || []).filter(function (x) { return !x.on_archive && /^pv:/.test(x.storage_path || ''); }).map(function (x) { return x.storage_path.slice(3); });
+      var done = function (res) {
+        var gone = !!(res && res.entry_deleted), nm = gone ? shown(res.entry_name) : '';
         if (own.length) c.storage.from('private-images').remove(own);
-        $('plant-sheet').close();
-        toast(L('株のページを消しました', 'Plant page deleted'));
-        if (isShown(f.plant.id) && typeof navigateTo === 'function') navigateTo('profile', { userId: me().id });
-        refreshEntry();
-      });
+        if (gone) removeStored(res.archive_paths);
+        var sheet = $('plant-sheet'); if (sheet && sheet.open) sheet.close();
+        var keys = gone ? dropLocalEntry(res.entry_id, res.entry_name) : [];
+        toast(gone ? L('株のページと図鑑の『' + nm + '』を消しました', 'Deleted the plant page and the archive entry "' + nm + '"') : L('株のページを消しました', 'Plant page deleted'));
+        // the page of the entry that went is not stayed on (nor drawn again)
+        var cp = $('page-cultivar'), onGone = gone && !!(cp && cp.classList.contains('active')) && !!_entryName
+          && (keys.indexOf(_entryName) !== -1 || shown(_entryName) === nm);
+        if ((isShown(p.id) || onGone) && typeof navigateTo === 'function') { if (onGone) _entryName = ''; navigateTo('profile', { userId: me() ? me().id : p.user_id }); }
+        else refreshEntry();
+      };
+      delRpc(p.id, false).then(function (res) {
+        if (res) return res;
+        // before the SQL: the plain delete, as it was
+        return c.from('plants').delete().eq('id', p.id).then(function (r) { if (r.error) throw r.error; return null; });
+      }).then(done, failed);
     };
-    if (window.confirm(text)) go();
+    // ask the database first what would go, so the question says it when the 図鑑 entry goes too
+    delRpc(p.id, true).then(function (dry) {
+      var gone = !!(dry && dry.entry_deleted), nm = gone ? shown(dry.entry_name) : '';
+      var t = text + (gone ? '\n' + L('図鑑の『' + nm + '』も消えます（ほかに株や記録がないため）', 'The archive entry "' + nm + '" goes too (nothing else is on it).') : '');
+      if (window.confirm(t)) go();
+    }, function () { toast(L('読み込めませんでした。もう一度お試しください', 'Couldn\'t load. Please try again.'), true); });
   }
 
   // ======================================================================
