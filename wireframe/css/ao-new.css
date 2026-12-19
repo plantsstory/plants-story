@@ -892,3 +892,31 @@ html.ao-new .preg-admin .preg-link { display: block; padding: 0; text-align: lef
 .pl-card__note:empty { display: none; }
 .pl-card-dlg .dialog-actions { margin-top: 14px; flex-wrap: wrap; }
 .pl-card-dlg .dialog-actions .btn { min-height: var(--tap, 44px); }
+/* 12-19 「育ててみたい」 (plants.js, SQL 20261219960000): a quiet outlined pill with a bookmark; pressed = tinted with a
+   filled mark. No count beside it, ever (only the person's own list, on 自分の株). */
+.pl-wish[hidden], .pl-wishes { display: none; }
+html.ao-new .pl-wish {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--ao-tap); margin: 0 0 var(--s3) 8px; padding: 0 14px 0 11px; vertical-align: top;
+  border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full); background: var(--ao-surface); color: var(--color-ink);
+  font: inherit; font-size: var(--fs-small); font-weight: 600; cursor: pointer;
+}
+html.ao-new .pl-wish[hidden] { display: none; }
+html.ao-new .pl-wish__i { flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+html.ao-new .pl-wish.is-on { background: var(--ao-tint); border-color: rgba(47, 93, 74, 0.35); color: var(--color-primary-dark); }
+html.ao-new .pl-wish.is-on .pl-wish__i { fill: currentColor; }
+html.ao-new .pl-wish[aria-busy="true"] { opacity: .7; }
+html.ao-new .pl-wish:focus-visible, html.ao-new .pl-wish-row a:focus-visible, html.ao-new .pl-wish-row__x:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .pl-grow-too .pl-wish { justify-self: start; margin: 0; }
+/* the list on 自分の株: name rows, the plant it was seen on under the name, ✕ on the right */
+html.ao-new .pl-wishes { display: block; }
+html.ao-new .pl-wishes.d-none { display: none; }
+html.ao-new .pl-wish-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ao-line); }
+html.ao-new .pl-wish-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--ao-tap); align-items: center; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--ao-line); }
+html.ao-new .pl-wish-row__hit { grid-column: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: var(--ao-tap); color: var(--color-ink); text-decoration: none; }
+html.ao-new .pl-wish-row__img { flex: 0 0 auto; width: 48px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--color-lighter); }
+html.ao-new .pl-wish-row__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.ao-new .pl-wish-row__name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; line-height: 1.4; }
+html.ao-new .pl-wish-row__from { grid-column: 1; display: inline-flex; align-items: center; justify-self: start; min-height: var(--ao-tap); margin: -6px 0 -4px 60px; font-size: var(--fs-label); color: var(--color-primary-dark); text-decoration: none; }
+html.ao-new .pl-wish-row__x { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--ao-tap); height: var(--ao-tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-mid); font: inherit; font-size: 1rem; cursor: pointer; }
+html.ao-new .pl-wish-row__x:hover { background: var(--ao-tint); color: var(--color-ink); }
+html.ao-new .pl-wish-row__x:disabled { opacity: .5; cursor: default; }

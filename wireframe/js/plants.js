@@ -514,6 +514,7 @@
       try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
+      wishAfterRecord(job.choice.cultivarId);
     }, function () { if (making && making.remove) making.remove(); failQuick(job); });
   }
   // 「自分の株を登録」 with a new name: the name and the plant in one step (register_plant, SQL 20261219800000). Before
@@ -572,6 +573,7 @@
       try { sessionStorage.setItem('ao-pl-ask-acq', String(d.plant_id)); } catch (e) { /* ignore */ }
       openPlant(d.plant_id);
       sendToPlant(d.plant_id, job, true);
+      wishAfterRecord(d.cultivar_id);
     }
     function refused(code) {
       if (making && making.remove) making.remove();
@@ -851,6 +853,7 @@
         openPlant(r.data.id);
         if (hasPhotos) sendToPlant(r.data.id, f.job, true);
         else toast(L('株のページを作りました', 'Plant page created'));
+        wishAfterRecord(f.cultivarId);
       }, failNew);
       return;
     }
@@ -1220,6 +1223,7 @@
         try { sessionStorage.setItem('ao-pl-fa', String(r2.data.id)); sessionStorage.setItem('ao-pl-ask-acq', String(r2.data.id)); } catch (er) { /* ignore */ }
         toast(L('株のページを作りました', 'Plant page created'));
         openPlant(r2.data.id);
+        wishAfterRecord(cid);
       });
     }, function () { b.disabled = false; }).then(null, function () { b.disabled = false; });
   });
@@ -1694,7 +1698,9 @@
                 + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="from-archive">' + L('図鑑の自分の写真から選ぶ', 'Choose from your archive photos') + '</button></p>' : '')
       + (!p.cultivar_id ? '' : '<a class="pl-to-entry" href="' + esc(entryHref) + '" data-pl-go="entry">' + L(sci(p.cultivar_name) + ' の図鑑へ <span aria-hidden="true">→</span>', sci(p.cultivar_name) + ' in the archive <span aria-hidden="true">→</span>') + '</a>')
       + (!p.mine && isNew() ? '<section class="pl-others d-none" id="pl-others"><h2 class="section-title">' + L(esc(o.display_name || name) + ' さんのほかの株', 'More plants by ' + esc(o.display_name || name)) + '</h2><div class="pl-grid pl-grid--app"></div></section>'
-          + (p.cultivar_id && me() ? '<p class="pl-grow-too" id="pl-grow-too"><span>' + L('この品種を育てていますか？', 'Do you grow this one too?') + '</span><a href="' + esc(entryHref) + '" data-pl-go="entry">' + L('図鑑から自分の株を記録する <span aria-hidden="true">→</span>', 'Record yours from the archive <span aria-hidden="true">→</span>') + '</a></p>' : '') : '')
+          + (p.cultivar_id && me() ? '<div class="pl-grow-too" id="pl-grow-too"><span>' + L('この品種を育てていますか？', 'Do you grow this one too?') + '</span><a href="' + esc(entryHref) + '" data-pl-go="entry">' + L('図鑑から自分の株を記録する <span aria-hidden="true">→</span>', 'Record yours from the archive <span aria-hidden="true">→</span>') + '</a>'
+              // まだなら: a private 「育ててみたい」 (the owner is not told; SQL 20261219960000)
+              + wishBtnHtml(p.cultivar_id, p.visibility === 'public' ? p.id : null) + '</div>' : '') : '')
       // 報告 (通報, 12-19): someone else's page only, quiet, at the very bottom
       + (!p.mine && isNew() ? '<p class="pl-report"><button type="button" class="pl-report__btn" data-pl-go="report">' + L('このページを報告', 'Report this page') + '</button></p>' : '')
       + '</div>'
@@ -1704,7 +1710,7 @@
     wireAvatars(s);
     if (p.mine) adminHiddenNote(p.id, s);
     if (p.mine) { var fa = null; try { fa = sessionStorage.getItem('ao-pl-fa'); } catch (e) { /* ignore */ } if (fa === String(p.id)) { try { sessionStorage.removeItem('ao-pl-fa'); } catch (e) { /* ignore */ } openFromArchive(p, true); } }
-    if (!p.mine && isNew()) { othersOf(p); growToo(p); if (me()) fillFollowBtn(s.querySelector('.pl-owner [data-pl-follow]'), p.user_id, o.display_name || ''); }
+    if (!p.mine && isNew()) { othersOf(p); growToo(p); if (me()) { fillFollowBtn(s.querySelector('.pl-owner [data-pl-follow]'), p.user_id, o.display_name || ''); fillWishBtn(s.querySelector('#pl-grow-too [data-pl-wish]')); } }
     var byId = {};
     photos.forEach(function (ph) { byId[ph.id] = ph; });
     function show(ph) {
@@ -2333,6 +2339,7 @@
       + (n ? '<span class="pl-jump__n">' + n + '</span>' : '<span class="pl-jump__first">' + L('最初に記録する', 'Be the first') + '</span>')
       + '<span class="pl-jump__go" aria-hidden="true">›</span>';
     head.insertAdjacentElement('afterend', a);
+    var wb = $('pl-wish-entry'); if (wb) a.insertAdjacentElement('afterend', wb);
     a.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
     a.addEventListener('click', function (ev) {
       ev.preventDefault(); ev.stopPropagation();
@@ -2465,6 +2472,7 @@
     if (_bridgeObs) { _bridgeObs.disconnect(); _bridgeObs = null; }
     document.querySelectorAll('#gallery-carousel .pl-bridge').forEach(function (n) { n.remove(); });
     var jump0 = $('plants-jump');
+    var wish0 = $('pl-wish-entry'); if (wish0) wish0.remove();
     dropParts();
     if (!on()) { if (old) old.remove(); if (jump0) jump0.remove(); return; }
     var e = entryOf(name);
@@ -2474,7 +2482,7 @@
     var s = old, NEW = isNew();
     if (s && s.classList.contains('pl-many--strip') === NEW) { s.remove(); s = null; }   // the look changed
     var jumpOld = $('plants-jump'); if (jumpOld) jumpOld.remove();
-    if (NEW) drawJump(null);
+    if (NEW) { drawJump(null); drawWishEntry(e); }
     if (!s && NEW) {
       // the new look (Yuta 12-19: 図鑑は詳しく、そこに紐付いた一人ひとりのカード): a card grid at the end of the 図鑑 part
       var pg = $('page-cultivar');
@@ -2518,6 +2526,7 @@
         }
         fillSection(s, list, true, '', true);
         drawJump(list);
+        wishEntryGrowing(list);
         list.forEach(function (p) { (p.image_ids || []).forEach(function (id) { _bridge[id] = p; }); });
         watchGallery();
         return;
@@ -2587,7 +2596,7 @@
   var _mineReq = 0;
   function drawMineSection() {
     var old = $('mine-plants-section'), u = me();
-    if (!on() || !u) { if (old) old.remove(); drawFeedSection(); return; }
+    if (!on() || !u) { if (old) old.remove(); drawFeedSection(); drawWishSection(); return; }
     var NEW = isNew();
     if (old && old.classList.contains('pl-many--app') !== NEW) { old.remove(); old = null; }
     var s = old || section('mine-plants-section', L('記録した株', 'Plants'));
@@ -2599,6 +2608,7 @@
       grid0.parentNode.insertBefore(s, grid0);
     }
     s.classList.add('d-none');
+    drawWishSection();
     drawFeedSection();
     var req = ++_mineReq;
     listPlants({ userId: u.id }).then(function (list) {
@@ -2808,7 +2818,7 @@
     var s = old;
     if (!s) {
       var mine = $('mine-plants-section'), grid0 = $('mypost-grid');
-      var after = mine || null;
+      var after = $('grow-wish-section') || mine || null;
       if (!after && !(grid0 && grid0.parentNode)) return;
       s = document.createElement('section');
       s.id = 'follow-feed-section'; s.className = 'pl-many pl-many--app pl-feed mb-lg';
@@ -2855,6 +2865,216 @@
           more.classList.toggle('d-none', next.length < 30);
         });
       };
+    });
+  }
+
+  // ======================================================================
+  // 「育ててみたい」 (12-19, roles' talk; SQL 20261219960000_grow_wishes.sql). New look only.
+  // A quiet, private bookmark on a 図鑑 entry and on someone's public plant. Only the person sees their own list (自分の株
+  // tab); nobody gets a count or a notice (the owner of the plant included). Recording one's own plant of a name on the
+  // list takes it off, says so, and offers 元に戻す. Until the SQL is in, no button and no section are drawn.
+  // ======================================================================
+  var _wish = null;   // { uid, ids: { cultivar id: row }, list, p } as last read (one read per sign-in, then kept here)
+  function wishLoad(force) {
+    var c = sb(), u = me();
+    if (!c || !u || !isNew()) return Promise.resolve(null);
+    if (_wish && _wish.uid === u.id && !force) return _wish.p;
+    var w = { uid: u.id, ids: {}, list: [] };
+    w.p = c.rpc('list_grow_wishes', { p_limit: 500 }).then(function (r) {
+      if (r.error) {
+        // not there yet (42P01/PGRST202/PGRST205) or an older shape (42703): stays quiet for this visit
+        if (!(noteMissing(r.error) || r.error.code === '42703') && _wish === w) _wish = null;
+        return null;
+      }
+      w.list = Array.isArray(r.data) ? r.data : [];
+      w.list.forEach(function (x) { w.ids[x.cultivar_id] = x; });
+      return w;
+    }, function () { if (_wish === w) _wish = null; return null; });
+    _wish = w;
+    return w.p;
+  }
+  function wishErrText(err) {
+    var h = (err && (err.hint || '')) + ' ' + (err && (err.message || ''));
+    if (/account_suspended|利用を停止/.test(h)) return L('このアカウントは利用を停止しているため、追加できません', 'This account is suspended, so nothing can be added.');
+    if (/wish_rate|short time/.test(h)) return L('続けてたくさん追加したため、少し時間をおいてからお試しください', 'You added many in a short time. Please try again a little later.');
+    if (/wish_limit|too many/.test(h)) return L('「育ててみたい」に入れられるのは 500 件までです', 'Your "Want to grow" list holds up to 500 names.');
+    return L('うまくいきませんでした。もう一度お試しください', 'That did not work. Please try again.');
+  }
+  // on = put on / take off. plantId: the public plant where it was seen (a link back for the person only)
+  function setWish(cid, on, plantId) {
+    var c = sb(), u = me();
+    if (!c || !u || !cid) return Promise.reject(new Error('signed out'));
+    var q = on ? c.from('grow_wishes').insert(plantId ? { cultivar_id: cid, plant_id: plantId } : { cultivar_id: cid })
+               : c.from('grow_wishes').delete().eq('user_id', u.id).eq('cultivar_id', cid);
+    return q.then(function (r) {
+      // that plant is no longer someone's public plant: the name alone
+      if (r.error && on && plantId && /wish_no_plant/.test(r.error.hint || '')) return setWish(cid, true, null);
+      // already on the list (another tab, a double tap): the state wanted is there
+      if (r.error && !(on && r.error.code === '23505')) { noteMissing(r.error); throw r.error; }
+      if (_wish && _wish.uid === u.id) {
+        if (on) _wish.ids[cid] = _wish.ids[cid] || { cultivar_id: cid, plant_id: plantId || null };
+        else delete _wish.ids[cid];
+      }
+      return on;
+    });
+  }
+  var WISH_ICON = '<svg class="pl-wish__i" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5.5 2.75h9a1 1 0 0 1 1 1v13.5L10 13.9l-5.5 3.35V3.75a1 1 0 0 1 1-1z"/></svg>';
+  function wishBtnHtml(cid, plantId, id) {
+    return '<button type="button" class="pl-wish"' + (id ? ' id="' + id + '"' : '') + ' data-pl-wish="' + Number(cid) + '"' + (plantId ? ' data-pl-wish-plant="' + Number(plantId) + '"' : '')
+      + ' aria-pressed="false" hidden>' + WISH_ICON + '<span>' + L('育ててみたい', 'Want to grow') + '</span></button>';
+  }
+  function wishShow(btn, on) { btn.classList.toggle('is-on', on); btn.setAttribute('aria-pressed', String(on)); }
+  // every button and the list on screen follow a change made anywhere (a button, the list, a new plant)
+  function wishSync() {
+    document.querySelectorAll('[data-pl-wish]').forEach(function (b) { if (_wish && !b._aoBusy) wishShow(b, !!_wish.ids[+b.getAttribute('data-pl-wish')]); });
+    if ($('grow-wish-section')) drawWishSection();
+  }
+  function wireWishBtn(btn) {
+    if (!btn || btn._aoWish) return;
+    btn._aoWish = true;
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (btn._aoBusy) return;
+      var cid = +btn.getAttribute('data-pl-wish'), pid = +btn.getAttribute('data-pl-wish-plant') || null;
+      var on = btn.getAttribute('aria-pressed') !== 'true';
+      btn._aoBusy = true; btn.setAttribute('aria-busy', 'true');
+      wishShow(btn, on);
+      setWish(cid, on, pid).then(function () {
+        btn._aoBusy = false; btn.removeAttribute('aria-busy');
+        toast(on ? L('「育ててみたい」に入れました。自分の株のページに並びます（ほかの人には見えません）', 'Added to "Want to grow". It\'s listed under My plants, and nobody else sees it.')
+                 : L('「育ててみたい」から外しました', 'Removed from "Want to grow"'));
+        wishSync();
+      }, function (err) {
+        btn._aoBusy = false; btn.removeAttribute('aria-busy');
+        wishShow(btn, !on);
+        toast(wishErrText(err), true);
+      });
+    });
+  }
+  // shows a hidden button once the list is read (signed in, the SQL in). growing: the person already grows it, so
+  // the button is offered only to take it off a list it is still on
+  function fillWishBtn(btn, growing) {
+    if (!btn) return;
+    wishLoad().then(function (w) {
+      if (!w || !btn.isConnected) return;
+      var cid = +btn.getAttribute('data-pl-wish'), onList = !!w.ids[cid];
+      if (growing && !onList) { btn.hidden = true; return; }
+      wishShow(btn, onList);
+      btn.hidden = false;
+      wireWishBtn(btn);
+    });
+  }
+  // the species page: beside 「みんなの株」 under the name (drawJump keeps it there)
+  function drawWishEntry(e) {
+    var old = $('pl-wish-entry'); if (old) old.remove();
+    if (!isNew() || !me() || !e || !e._id || e._isPrivate) return;
+    var jump = $('plants-jump'), head = document.querySelector('#page-cultivar .detail-head');
+    var at = jump || head; if (!at) return;
+    at.insertAdjacentHTML('afterend', wishBtnHtml(e._id, null, 'pl-wish-entry'));
+    fillWishBtn($('pl-wish-entry'));
+  }
+  // the list is in: the person grows it already → only a pressed button stays (to take it off)
+  function wishEntryGrowing(list) {
+    var b = $('pl-wish-entry'), u = me();
+    if (!b || !u) return;
+    var grows = (list || []).some(function (p) { return p.user_id === u.id && p.status !== 'gone'; });
+    if (grows) fillWishBtn(b, true);
+  }
+  // after the person records their own plant of a name: off the list, said, with 元に戻す
+  function wishAfterRecord(cid) {
+    if (!cid || !isNew()) return;
+    wishLoad().then(function (w) {
+      if (!w || !w.ids[cid]) return;
+      var row = w.ids[cid];
+      setWish(cid, false).then(function () {
+        wishSync();
+        toast(L('記録したので「育ててみたい」から外しました', 'Recorded, so it\'s off your "Want to grow" list.'), false, { action: { label: L('元に戻す', 'Undo'), fn: function () {
+          setWish(cid, true, row.plant_id || null).then(function () { wishSync(); toast(L('「育ててみたい」に戻しました', 'Back on your "Want to grow" list.')); }, function (err) { toast(wishErrText(err), true); });
+        } } });
+      }, function () { /* stays on the list; the list's ✕ still takes it off */ });
+    });
+  }
+  // ---------- 「育ててみたい」 on the 自分の株 tab ----------
+  var _wishReq = 0, WISH_FIRST = 6;
+  function wishRowsHtml(list) {
+    return list.map(function (x, i) {
+      var name = shown(x.cultivar_name || ''), href = typeof entryPathOf === 'function' ? base() + entryPathOf(name) + '/' : '#';
+      var owner = x.owner_name || L('名前のない人', 'Someone');
+      return '<li class="pl-wish-row">'
+        + '<a class="pl-wish-row__hit" href="' + esc(href) + '" data-wish-entry="' + i + '"><span class="pl-wish-row__img pl-ph"><img alt="" data-wish-img="' + i + '"></span>'
+        +   '<span class="pl-wish-row__name">' + sci(name) + '</span></a>'
+        + (x.plant_id ? '<a class="pl-wish-row__from" href="' + base() + 'plant/' + Number(x.plant_id) + '/" data-wish-plant="' + Number(x.plant_id) + '">'
+            + L(esc(owner) + ' さんの株で見た <span aria-hidden="true">›</span>', 'Seen on ' + esc(owner) + '\'s plant <span aria-hidden="true">›</span>') + '</a>' : '')
+        + '<button type="button" class="pl-wish-row__x" data-wish-off="' + i + '" aria-label="' + esc(L(name + ' を「育ててみたい」から外す', 'Remove ' + name + ' from "Want to grow"')) + '"><span aria-hidden="true">✕</span></button>'
+        + '</li>';
+    }).join('');
+  }
+  function wishImgs(s, list) {
+    s.querySelectorAll('img[data-wish-img]').forEach(function (img) {
+      var x = list[+img.getAttribute('data-wish-img')]; if (!x) return;
+      if (x.cover_path) { fillImg(img, x.cover_path, 160); return; }
+      var map = (typeof _thumbMap !== 'undefined' && _thumbMap) || window._thumbMap || {};
+      var p = map[shown(x.cultivar_name || '')];
+      if (p && window.galleryImg) fillImg(img, p, 160);
+      else img.closest('.pl-ph').classList.add('pl-ph--none');
+    });
+  }
+  function drawWishSection() {
+    var old = $('grow-wish-section'), u = me();
+    if (!on() || !u || !isNew()) { if (old) old.remove(); return; }
+    var s = old;
+    if (!s) {
+      var mine = $('mine-plants-section'), feed = $('follow-feed-section'), grid0 = $('mypost-grid');
+      if (!mine && !feed && !(grid0 && grid0.parentNode)) return;
+      s = document.createElement('section');
+      s.id = 'grow-wish-section'; s.className = 'pl-many pl-many--app pl-wishes mb-lg d-none';
+      s.innerHTML = '<h2 class="section-title">' + L('育ててみたい', 'Want to grow') + ' <span class="mono pl-count"></span></h2>'
+        + '<p class="pl-many__sub">' + L('あなただけに見えるリストです。株の持ち主に知らせは届きません', 'Only you see this list. Plant owners aren\'t notified.') + '</p>'
+        + '<ul class="pl-wish-list"></ul><p class="pl-more d-none"><button type="button" class="btn btn--secondary btn--sm"></button></p>';
+      // 記録した株 → 育ててみたい → フォロー中の人の株
+      if (mine) mine.insertAdjacentElement('afterend', s);
+      else if (feed) feed.parentNode.insertBefore(s, feed);
+      else grid0.parentNode.insertBefore(s, grid0);
+      s.addEventListener('click', function (ev) {
+        var t = ev.target.closest('[data-wish-entry],[data-wish-plant],[data-wish-off]');
+        if (!t || !s._list) return;
+        if (t.hasAttribute('data-wish-plant')) { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); openPlant(+t.getAttribute('data-wish-plant')); return; }
+        var x = s._list[+(t.getAttribute('data-wish-entry') || t.getAttribute('data-wish-off'))];
+        if (!x) return;
+        if (t.hasAttribute('data-wish-entry')) {
+          if (ev.metaKey || ev.ctrlKey) return;
+          ev.preventDefault();
+          var nm = shown(x.cultivar_name || '');
+          if (typeof navigateTo === 'function') navigateTo('cultivar', { genus: nm.split(' ')[0].toLowerCase(), cultivar: nm });
+          return;
+        }
+        if (t.disabled) return;
+        t.disabled = true;
+        setWish(x.cultivar_id, false).then(function () {
+          toast(L('「育ててみたい」から外しました', 'Removed from "Want to grow"'), false, { action: { label: L('元に戻す', 'Undo'), fn: function () {
+            setWish(x.cultivar_id, true, x.plant_id || null).then(wishSync, function (err) { toast(wishErrText(err), true); });
+          } } });
+          wishSync();
+        }, function (err) { t.disabled = false; toast(wishErrText(err), true); });
+      });
+    }
+    var req = ++_wishReq;
+    wishLoad(true).then(function (w) {
+      if (req !== _wishReq || !s.isConnected) return;
+      if (!w) { s.remove(); return; }   // the SQL is not in yet (or not readable): nothing
+      var list = w.list, ul = s.querySelector('.pl-wish-list'), more = s.querySelector('.pl-more');
+      s._list = list;
+      // an empty list draws nothing: the buttons on the pages are how it starts
+      s.classList.toggle('d-none', !list.length);
+      if (!list.length) { ul.innerHTML = ''; return; }
+      s.querySelector('.pl-count').textContent = String(list.length);
+      var all = !!s._all || list.length <= WISH_FIRST + 1;
+      ul.innerHTML = wishRowsHtml(all ? list : list.slice(0, WISH_FIRST));
+      wishImgs(s, list);
+      more.classList.toggle('d-none', all);
+      var b = more.querySelector('button');
+      b.textContent = L('すべて表示（' + list.length + '）', 'Show all (' + list.length + ')');
+      b.onclick = function () { s._all = true; ul.innerHTML = wishRowsHtml(list); wishImgs(s, list); more.classList.add('d-none'); };
     });
   }
 
@@ -3022,6 +3242,7 @@
     photoSrc: photoSrc,
     isMissing: isMissing,
     drawFeedSection: drawFeedSection,
+    drawWishSection: drawWishSection,
     // for the tests
     _agoText: agoText,
     _feedActText: feedActText,
@@ -3031,6 +3252,7 @@
   // a sign-in or sign-out redraws what depends on it
   document.addEventListener('ao:auth', function () {
     syncNewUi();
+    if (_wish && (!me() || _wish.uid !== me().id)) _wish = null;
     var cp = $('page-cultivar');
     if (_entryName && cp && cp.classList.contains('active')) drawEntrySection(_entryName);
     if (_current) refreshIfShown(_current);
