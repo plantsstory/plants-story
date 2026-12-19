@@ -4563,7 +4563,9 @@ function aoEntryHref(name) {
             var seedling = r.type === 'seedling' && !r._photoOnly;
             var acts = (r._photoOnly ? '<span class="mypost-acts__note">写真を載せた名前</span> ' : '')
               + '<button type="button" data-my="pick" data-key="' + esc(r.cultivar_name) + '">' + (seedling ? esc(T('seedling_add_growth')) : '写真を追加') + '</button>'
-                + (r.type === 'seedling' ? '' : (LABEL ? ' ' : ' · ') + '<button type="button" data-my="record" data-key="' + esc(r.cultivar_name) + '">記録を追加</button>');
+                + (r.type === 'seedling' ? '' : (LABEL ? ' ' : ' · ') + '<button type="button" data-my="record" data-key="' + esc(r.cultivar_name) + '">記録を追加</button>')
+                // 個人の株ページ (12-19, admin-only new look): a name already posted becomes a plant page in one tap
+                + (window.aoNewUi && window.aoNewUi() && r.id ? (LABEL ? ' ' : ' · ') + '<button type="button" data-pl-mk="' + esc(r.id) + '" data-key="' + esc(r.cultivar_name) + '">株のページへ</button>' : '');
             // the last photo's day (撮影 when the photo carries it), else the day the plant was added
             var last = lastAt[r.cultivar_name];
             var sep = LABEL ? '、' : ' · ';
@@ -4580,7 +4582,7 @@ function aoEntryHref(name) {
           // the new look (admin trial): these are names, the plants themselves are the cards above (利用者役 12-19)
           var head = '<p class="mypost-counts">' + (window.aoNewUi && window.aoNewUi() ? '載せた名前' : '株') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 非公開 <span class="num">' + priv + '</span></span></p>'
             + '<div id="mypost-updates"></div>'
-            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto">写真のない株が <span class="num">' + noPhoto + '</span> 件あります → 写真を足す</button></p>' : '');
+            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto">写真のない' + (window.aoNewUi && window.aoNewUi() ? '名前' : '株') + 'が <span class="num">' + noPhoto + '</span> 件あります → 写真を足す</button></p>' : '');
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
             head += '<div class="mypost-tools"><div class="chips">' + chip('all', 'すべて') + (noPhoto ? chip('nophoto', '写真なし') : '') + (seeds ? chip('seedling', '実生') : '') + (priv ? chip('private', '非公開') : '') + '</div>'
@@ -4907,17 +4909,22 @@ function aoEntryHref(name) {
     var old = document.getElementById('mine-line');
     if (!window._currentUser || !window._supabaseClient || !page) { if (old) old.remove(); markMineDot(0); return; }
     var sbc = window._supabaseClient, me = window._currentUser.id;
+    var newLook = !!(window.aoNewUi && window.aoNewUi());
     Promise.all([
       sbc.from('cultivars').select('id', { count: 'exact', head: true }).eq('user_id', me),
-      sbc.from('cultivar_images').select('created_at, taken_on').eq('user_id', me).order('created_at', { ascending: false }).limit(1)
+      sbc.from('cultivar_images').select('created_at, taken_on').eq('user_id', me).order('created_at', { ascending: false }).limit(1),
+      newLook ? sbc.from('plants').select('id', { count: 'exact', head: true }).eq('user_id', me) : Promise.resolve(null)
     ]).then(function (r) {
       var n = (r[0] && r[0].count) || 0, last = r[1] && r[1].data && r[1].data[0];
+      // the new look: 「記録した株」 counts plant pages; before the plant table exists, the names say what they are
+      var lab = '自分の株';
+      if (newLook) { if (r[2] && !r[2].error) { n = r[2].count || 0; lab = '記録した株'; } else lab = '載せた名前'; }
       peekUpdates(function (lines) {
         markMineDot(lines.length);
         var el = document.getElementById('mine-line');
         if (!el) { el = document.createElement('div'); el.id = 'mine-line'; el.className = 'mine-line'; var c = page.querySelector('.container'); if (!c) return; var sl = document.getElementById('since-line'); if (sl && sl.parentNode === c) sl.insertAdjacentElement('afterend', el); else c.insertBefore(el, c.firstChild); }
         var day = function (t) { return t ? String(t).slice(0, 10).replace(/-/g, '.') : ''; };
-        el.innerHTML = '<p class="mine-line__row"><a href="' + esc((typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost') + '" data-nav="mypost">自分の株 <span class="num">' + n + '</span></a>'
+        el.innerHTML = '<p class="mine-line__row"><a href="' + esc((typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost') + '" data-nav="mypost">' + lab + ' <span class="num">' + n + '</span></a>'
           + (last ? '<span class="mine-line__seg">最後の写真 <span class="num">' + esc(day(last.taken_on || last.created_at)) + '</span></span>' : '')
           + '<button type="button" class="mine-line__btn" data-mine-photo>写真を追加</button></p>'
           + (lines.length ? '<ul class="mine-line__news">' + lines.slice(0, 3).map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' : '');

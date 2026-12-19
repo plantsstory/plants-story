@@ -996,6 +996,28 @@
     return '<p class="pl-nudge"><span>' + L('最後の写真から' + span + 'たちました。いまの姿を足すと、成長記録が続きます', span + ' since the last photo. Add how it looks now to keep the growth record going.') + '</span>'
       + '<button type="button" class="btn btn--secondary btn--sm" data-pl-go="add">' + L('いまの写真を追加', 'Add a photo now') + '</button></p>';
   }
+  // 自分の株 tab: 「株のページへ」 on a posted name opens the person's plant of it, or makes one and offers the
+  // photos they already put on that name (12-19 設計役: opening day must not show 「記録した株 0」 to people with photos)
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-pl-mk]');
+    if (!b || !on() || !isNew() || b.disabled) return;
+    var cid = +b.getAttribute('data-pl-mk'), key = b.getAttribute('data-key') || '', c = sb(), u = me();
+    if (!cid || !c || !u) return;
+    b.disabled = true;
+    c.from('plants').select('id').eq('user_id', u.id).eq('cultivar_id', cid).order('created_at', { ascending: false }).limit(1).then(function (r) {
+      if (r.error) { b.disabled = false; if (noteMissing(r.error)) toast(L('株のページはまだ使えません', 'Plant pages are not available yet'), true); else toast(L('読み込めませんでした。もう一度お試しください', 'Couldn\'t load. Please try again.'), true); return; }
+      if (r.data && r.data[0]) { b.disabled = false; openPlant(r.data[0].id); return; }
+      var e = entryOf(key);
+      var priv = !!(e && e._isPrivate);
+      return c.from('plants').insert({ cultivar_id: cid, cultivar_name: shown(key), visibility: priv ? 'private' : 'public', source_hidden: true }).select('id').single().then(function (r2) {
+        b.disabled = false;
+        if (r2.error) { noteMissing(r2.error); toast(L('株のページを作れませんでした', 'Couldn\'t create the plant page'), true); return; }
+        try { sessionStorage.setItem('ao-pl-fa', String(r2.data.id)); sessionStorage.setItem('ao-pl-ask-acq', String(r2.data.id)); } catch (er) { /* ignore */ }
+        toast(L('株のページを作りました', 'Plant page created'));
+        openPlant(r2.data.id);
+      });
+    }, function () { b.disabled = false; });
+  });
   // the admin hid this page (SQL 20261219400000: plants.hidden_by_admin): its owner is told, and why 公開 won't stay on.
   // Before that SQL the column is not there and nothing is shown.
   function adminHiddenNote(id, s) {
@@ -1280,6 +1302,7 @@
     s.innerHTML = h;
     wireAvatars(s);
     if (p.mine) adminHiddenNote(p.id, s);
+    if (p.mine) { var fa = null; try { fa = sessionStorage.getItem('ao-pl-fa'); } catch (e) { /* ignore */ } if (fa === String(p.id)) { try { sessionStorage.removeItem('ao-pl-fa'); } catch (e) { /* ignore */ } openFromArchive(p, true); } }
     if (!p.mine && isNew()) othersOf(p);
     var byId = {};
     photos.forEach(function (ph) { byId[ph.id] = ph; });
@@ -1738,7 +1761,7 @@
   // ======================================================================
   // 5. 図鑑に載せた写真から選ぶ: the owner's species-page photos into this plant
   // ======================================================================
-  function openFromArchive(p) {
+  function openFromArchive(p, all) {
     var c = sb(), u = me();
     if (!c || !u) return;
     var d = $('plant-from-archive');
@@ -1798,6 +1821,8 @@
         return '<button type="button" class="pl-ph pl-fa-item" data-fa-img="' + esc(r.id) + '" aria-pressed="false"><img alt="" data-src-path="' + esc(r.storage_path) + '"><span>' + esc(dateShort(r.taken_on) || dateShort(r.created_at)) + '</span></button>';
       }).join('');
       grid.querySelectorAll('img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
+      // a page just made from a posted name: every photo starts ticked (one tap puts them all in)
+      if (all) { grid.querySelectorAll('[data-fa-img]').forEach(function (b) { chosen.push(b.getAttribute('data-fa-img')); b.classList.add('is-on'); b.setAttribute('aria-pressed', 'true'); }); label(); }
     }, function () { grid.innerHTML = '<p class="text-muted">' + L('読み込めませんでした', 'Could not load') + '</p>'; });
   }
 
