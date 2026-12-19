@@ -4002,6 +4002,7 @@ function aoEntryHref(name) {
   // ---- 「＋投稿」 sheet on a plant page ----
   // three choices on every page (board 9 D3); on a plant page photo and seedling belong to that plant
   var _sheetOnEntry = false;
+  var _hasMine = false;   // the new look: someone with a plant page sees 「記録した株に写真を足す」
   function openPostSheet() {
     var dlg = $('post-sheet');
     if (!dlg || typeof dlg.showModal !== 'function') return;
@@ -4033,8 +4034,23 @@ function aoEntryHref(name) {
     hide('plant', noPhoto || !(window.aoPlantsOn && window.aoPlantsOn()) || !!(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()));
     hide('seedling', _sheetOnEntry && (!sdl || sdl.classList.contains('d-none')));
     hide('individual', !_sheetOnEntry || !ind || ind.classList.contains('d-none'));
+    // the new look (12-19, Yuta: users record their own plants; the 図鑑 grows from the names): 由来の説 is for a
+    // Hybrid/Clone name (a 原種's comes from the taxonomic sources); 記録した株に写真を足す once there is a plant;
+    // the full new-name form and the named-individual form are the team's tools, a small line at the bottom
+    if (window.aoNewUi && window.aoNewUi()) {
+      var cd = (typeof cultivarData !== 'undefined' && cultivarData) || window.cultivarData || {};
+      var ce = _sheetOnEntry ? cd[entryName()] : null;
+      if (ce && ce._type === 'species') hide('record', true);
+      var u0 = window._currentUser, adm = !!(u0 && u0.app_metadata && u0.app_metadata.role === 'admin');
+      var pa = $('ps-admin'); if (pa) pa.classList.toggle('d-none', !adm);
+      hide('myphoto', !_hasMine);
+      if (!_hasMine && u0 && window._supabaseClient) {
+        Promise.resolve(window._supabaseClient.rpc('list_plants', { p_cultivar_id: null, p_user_id: u0.id, p_limit: 1 })).then(function (r) {
+          if (r && !r.error && Array.isArray(r.data) && r.data.length) { _hasMine = true; if (dlg.open) hide('myphoto', false); }
+        }, function () {});
+      }
+    }
     var pd = $('ps-plant-d'); if (pd) pd.textContent = _sheetOnEntry ? 'このページの名前で、写真からあなたの株のページを作ります' : '名前と写真を選ぶだけで、あなたの株のページができます';
-    var po = dlg.querySelector('.ps-other'); if (po) po.open = false;
     dlg.showModal();
     var psName = $('post-sheet-name'); psName.setAttribute('tabindex', '-1'); psName.focus();
   }
@@ -4078,6 +4094,8 @@ function aoEntryHref(name) {
     if (act === 'close') return;
     // 「自分の株を記録する」 (new look): the photo flow, ending on the plant page
     if (act === 'plant') { if (window.aoStartPlantRecord) window.aoStartPlantRecord(); return; }
+    // 「記録した株に写真を足す」 (new look): the 自分の株を記録 sheet, which lists your plants first
+    if (act === 'myphoto') { window._aoPlantIntent = null; if (window.aoOpenPhotoPick) window.aoOpenPhotoPick(); return; }
     // 「図鑑に写真だけ載せる」 (new look): the same photo flow with 「株のページには入れない」 chosen
     window._aoPlantIntent = (act === 'photo' && b.closest('.ps-new')) ? { mode: 'archive', at: Date.now() } : null;
     // each row hands over to the button that already does it (same login check, same form)

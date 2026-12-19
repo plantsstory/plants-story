@@ -22,7 +22,22 @@
   function sci(s) { return typeof italicizeSciNames === 'function' ? italicizeSciNames(esc(s)) : esc(s); }
   function sb() { return window._supabaseClient || null; }
   function me() { return window._currentUser || null; }
-  function toast(m, err, o) { if (typeof showToast === 'function') return showToast(m, err, o); }
+  // a short note replaces the one before it (保存しました then 出来事を記録しました stacked two boxes): this file's last
+  // one and any plain success note still showing; notes that stay (sending…, a retry) and errors from elsewhere are
+  // left to their own code
+  var _lastToast = null;
+  function toast(m, err, o) {
+    if (typeof showToast !== 'function') return;
+    var plain = !(o && (o.sticky || o.action));
+    if (plain) {
+      if (_lastToast && _lastToast.isConnected) _lastToast.remove();
+      // a plain 「…しました」 still on screen (from here or the photo sheet) gives way too
+      document.querySelectorAll('#toast-container .toast-notification:not(.toast--actionable):not(.toast-error)').forEach(function (n) { n.remove(); });
+    }
+    var t = showToast(m, err, o);
+    _lastToast = plain ? t : _lastToast;
+    return t;
+  }
   function base() { return typeof _basePath === 'string' ? _basePath : '/'; }
   function shown(n) { return String(n || '').replace(' [Seedling]', ''); }
 
@@ -2167,11 +2182,27 @@
   }
   // the profile: 「株」 above 「写真」
   var _profFor = '';
+  // the new look: 「記録した株 N」 first in the profile's numbers (the plants are what a profile is about now);
+  // null takes it away. The list is read 60 at a time, so 60 reads 60+
+  function profileStat(n) {
+    var w = $('profile-plant-count-wrap');
+    if (n == null) { if (w) w.remove(); return; }
+    var box = document.querySelector('#page-profile .profile-stats');
+    if (!box) return;
+    if (!w) {
+      w = document.createElement('a');
+      w.id = 'profile-plant-count-wrap'; w.className = 'text-sm pl-prof-stat'; w.href = '#profile-plants-section';
+      w.addEventListener('click', function (ev) { var t = $('profile-plants-section'); if (!t) return; ev.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      box.insertBefore(w, box.firstChild);
+    }
+    w.innerHTML = esc(L('記録した株', 'Plants')) + ' <strong>' + (n >= 60 ? '60+' : String(n)) + '</strong>';
+  }
   function drawProfileSection(userId) {
     var old = $('profile-plants-section');
-    if (!on() || !userId) { if (old) old.remove(); return; }
+    if (!on() || !userId) { if (old) old.remove(); profileStat(null); return; }
     _profFor = userId;
     var NEW = isNew();
+    profileStat(null);
     if (old && old.classList.contains('pl-many--app') !== NEW) { old.remove(); old = null; }   // the look changed
     var s = old || section('profile-plants-section', NEW ? L('記録した株', 'Plants') : L('株のページ', 'Plant pages'));
     if (NEW) s.classList.add('pl-many--app');
@@ -2191,6 +2222,7 @@
       if (list === null || list === false) { s.remove(); return; }
       s.classList.remove('d-none');
       var mine = me() && me().id === userId;
+      if (NEW) profileStat(list.length);
       fillSection(s, list, false, mine ? '<p class="text-muted pl-empty-note">' + (isNew() ? L('「自分の株を記録」から写真を載せると、ここに株のページが並びます。', 'Record a plant with photos and your plant pages are listed here.') : L('写真を追加するときに「新しい株のページを作る」を選ぶと、ここに株のページが並びます。', 'Choose "Make a new plant page" when adding photos, and your plant pages will be listed here.')) + '</p>' : '', mine, 'mine');
       if (!list.length && !mine) s.remove();
     });
