@@ -597,20 +597,19 @@
       var q0 = _st.q;
       if (t.closest('#preg-adm-new')) { leave(function () { adminNew(q0); }); return; }
       if (t.closest('#preg-adm-ind')) { leave(function () { adminIndividual(q0); }); return; }
-      if (t.closest('#preg-seed')) {
-        leave(function () {
-          // on a plant page: 「この品種を親に実生を記録」 (the parent filled in), as the old ＋投稿 did there
-          var sdl = onEntryBtn('detail-add-seedling');
-          if (sdl) { sdl.click(); return; }
-          var l = document.createElement('a');
-          l.href = (typeof _basePath !== 'undefined' ? _basePath : '/') + 'contribute'; l.setAttribute('data-nav', 'contribute'); l.setAttribute('data-contribute-type', 'seedling');
-          l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove();
-        });
-      }
+      if (t.closest('#preg-seed')) leave(openSeedling);
     });
     return dlg;
   }
   // ---------- 運営: the full forms, with the typed name carried over where the form can take it ----------
+  // 実生: on a plant page 「この名前を親に実生を記録」 (the parent filled in), as the old ＋投稿 did there; else the 実生 form
+  function openSeedling() {
+    var sdl = onEntryBtn('detail-add-seedling');
+    if (sdl) { sdl.click(); return; }
+    var l = document.createElement('a');
+    l.href = (typeof _basePath !== 'undefined' ? _basePath : '/') + 'contribute'; l.setAttribute('data-nav', 'contribute'); l.setAttribute('data-contribute-type', 'seedling');
+    l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove();
+  }
   function onEntryBtn(id) {
     var pg = document.querySelector('.page.active');
     var b = pg && pg.id === 'page-cultivar' ? $(id) : null;
@@ -703,6 +702,7 @@
   window.aoPlantRegister = {
     wanted: isOn,
     open: open,
+    openSeedling: openSeedling,
     clearDraft: clearDraft,
     stepBack: stepBack,
     // for the tests

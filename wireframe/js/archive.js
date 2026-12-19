@@ -4047,13 +4047,43 @@ function aoEntryHref(name) {
     if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted() || !window.aoOpenPhotoPick) return false;
     if (!(window.aoPlantsOn && window.aoPlantsOn())) return false;
     if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;
+    openWayChooser();
+    return true;
+  }
+  // owner 12-20 「自分の株か実生かだけの選択のあとに投稿ページに移動してほしい」: two choices, then the form; each form
+  // keeps the same switch at its top to change
+  function openPlantForm() {
     var onEntry = currentPage() === 'cultivar' && !!entryName(), ph = $('detail-add-photo-btn');
     // another person's seedling has no photo button: nothing of this page to start on
     var q = onEntry && ph && ph.style.display !== 'none' ? entryName().replace(' [Seedling]', '') : '';
     window._aoRegPrefill = { q: q, at: Date.now() };
     window._aoPlantIntent = null;
     window.aoOpenPhotoPick();
-    return true;
+  }
+  function openWayChooser() {
+    var d = $('ao-way-sheet');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'ao-way-sheet'; d.className = 'dialog-clean sheet-dialog pl-sheet ao-way';
+      d.setAttribute('aria-labelledby', 'ao-way-title');
+      d.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="ao-way-title" tabindex="-1">何を追加しますか</h3>'
+        + '<button type="button" class="record-sheet__close" data-way="close" aria-label="閉じる">×</button></div>'
+        + '<div class="ao-way__list">'
+        +   '<button type="button" class="ao-way__b" data-way="plant"><b>自分の株</b><small>名前のある株を、名前と写真で</small></button>'
+        +   '<button type="button" class="ao-way__b" data-way="seedling"><b>実生</b><small>自分で種をまいた株を、交配式と播種日で</small></button>'
+        + '</div>';
+      document.body.appendChild(d);
+      d.addEventListener('click', function (ev) {
+        if (ev.target === d || ev.target.closest('[data-way="close"]')) { d.close(); return; }
+        var b = ev.target.closest('[data-way]'); if (!b) return;
+        var w = b.getAttribute('data-way');
+        d.close();
+        if (w === 'plant') openPlantForm();
+        else if (w === 'seedling' && window.aoPlantRegister && window.aoPlantRegister.openSeedling) window.aoPlantRegister.openSeedling();
+      });
+    }
+    if (!d.open) d.showModal();
+    var t = $('ao-way-title'); if (t) t.focus();
   }
   function openPostSheet() {
     var dlg = $('post-sheet');

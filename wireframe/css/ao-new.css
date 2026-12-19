@@ -1141,3 +1141,10 @@ html.ao-new #photo-sheet.is-named .preg-way { display: none; }
 /* 12-20 自分の株 tab: the people you follow (a list, not their plants) */
 html.ao-new .pl-follows .pl-follows__n { font-weight: 400; color: var(--color-mid); }
 html.ao-new .pl-follows .pl-fl-list { display: flex; flex-direction: column; max-height: none; overflow: visible; }
+
+/* 12-20 ＋投稿 first asks 自分の株 or 実生 (then the form, which keeps the same switch at its top) */
+html.ao-new .ao-way__list { display: grid; gap: var(--s2, 8px); margin-top: var(--s2, 8px); }
+html.ao-new .ao-way__b { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 72px; padding: 14px 16px; border: 1.5px solid var(--color-rule-strong); border-radius: 12px; background: var(--color-paper); font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
+html.ao-new .ao-way__b b { font-size: var(--fs-h3); }
+html.ao-new .ao-way__b small { font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .ao-way__b:hover, html.ao-new .ao-way__b:focus-visible { border-color: var(--color-primary); background: var(--ao-tint); }
