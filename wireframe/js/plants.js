@@ -1299,6 +1299,8 @@
       + (!p.cultivar_id ? '' : '<a class="pl-to-entry" href="' + esc(entryHref) + '" data-pl-go="entry">' + L(sci(p.cultivar_name) + ' の図鑑へ →', sci(p.cultivar_name) + ' in the archive →') + '</a>')
       + (!p.mine && isNew() ? '<section class="pl-others d-none" id="pl-others"><h2 class="section-title">' + L(esc(o.display_name || name) + ' さんのほかの株', 'More plants by ' + esc(o.display_name || name)) + '</h2><div class="pl-grid pl-grid--app"></div></section>'
           + (p.cultivar_id && me() ? '<p class="pl-grow-too"><span>' + L('この品種を育てていますか？', 'Do you grow this one too?') + '</span><a href="' + esc(entryHref) + '" data-pl-go="entry">' + L('図鑑から自分の株を記録する →', 'Record yours from the archive →') + '</a></p>' : '') : '')
+      // 報告 (通報, 12-19): someone else's page only, quiet, at the very bottom
+      + (!p.mine && isNew() ? '<p class="pl-report"><button type="button" class="pl-report__btn" data-pl-go="report">' + L('このページを報告', 'Report this page') + '</button></p>' : '')
       + '</div>'
       + '<input type="file" class="d-none" id="pl-add-input" accept="image/jpeg,image/png,image/webp" multiple>'
       + '</div>';
@@ -1344,6 +1346,7 @@
         return;
       }
       if (a === 'from-archive') { openFromArchive(p); return; }
+      if (a === 'report') { if (!p.mine) openPlantReport(p, name); return; }
       if (a === 'add') {
         if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) { toast(L('「運営として投稿」の間は、株のページに写真を足せません', 'You can\'t add photos to a plant page while posting as Aroid Origins.'), true); return; }
         var inp = $('pl-add-input'); inp.value = ''; inp.click(); return;
@@ -1356,6 +1359,93 @@
       if (files.length && window.openPhotoSheet) window.openPhotoSheet(p.cultivar_name, files, { plantId: p.id, cultivarId: p.cultivar_id, isPrivate: !!(ent && ent._isPrivate) });
     };
     if (typeof updateMeta === 'function' && isShown(p.id)) updateMeta({ title: shown(p.cultivar_name) + (p.nickname ? '「' + p.nickname + '」' : '') + ' – ' + name + L(' の株', '\'s plant') + ' | Aroid Origins', description: L(name + ' が育てている ' + shown(p.cultivar_name) + ' の記録。', name + '\'s ' + shown(p.cultivar_name) + '.'), path: 'plant/' + p.id + '/', noindex: true });
+  }
+
+  // ---------- 報告 (通報, 12-19): someone else's plant page into the existing 報告 ----------
+  // The same 報告 as entries, photos, profiles and comments (deletion_requests through submit_deletion_request,
+  // target 'plant' = the plant's id; supabase/migrations/20261219500000_plants_reports.sql). Built here like the
+  // site's report dialog (js/dialogs.js keeps its own to itself). Before that SQL is in, the database refuses
+  // the kind and the visitor gets a plain message, nothing more.
+  var REPORT_REASONS = [
+    { v: 'copyright', ja: 'ほかの人の写真を使っている', en: 'Uses someone else\'s photo', ask: { req: false, ja: 'もとの写真の場所（リンク）や、撮った人がわかれば書いてください（任意）', en: 'Where the original photo is (a link), or who took it, if you know (optional)' } },
+    { v: 'inappropriate', ja: '不適切な写真・内容', en: 'Inappropriate photo or content' },
+    { v: 'spam', ja: 'スパム・宣伝', en: 'Spam or advertising' },
+    { v: 'rights', ja: '権利の侵害（名誉・プライバシーなど）', en: 'Infringes someone\'s rights (reputation, privacy, etc.)', ask: { req: true, ja: 'どの部分が、どの権利を侵害していますか？', en: 'Which part infringes which right?', need: ['どの部分が、どう侵害しているかを書いてください', 'Please say which part infringes and how'] } },
+    { v: 'other', ja: 'その他', en: 'Other', ask: { req: true, ja: '詳細を入力…', en: 'Add details…', need: ['詳細を入力してください', 'Please add some details'] } }
+  ];
+  // the database's words, in the page's language; anything else (the SQL not in yet, a dropped line) is one plain line
+  function reportErrText(m) {
+    m = String(m || '');
+    if (/株ページが見つかりません/.test(m)) return L('この株のページは見つかりませんでした', 'This plant page could not be found.');
+    if (/自分の株は報告できません/.test(m)) return L('自分の株は報告できません', 'You can\'t report your own plant.');
+    if (/短時間に送信が多すぎます/.test(m)) return L('短時間に送信が多すぎます。時間をおいてお試しください', 'Too many reports in a short time. Please try again later.');
+    return L('いまは報告を送れませんでした。時間をおいてお試しください', 'Couldn\'t send the report just now. Please try again later.');
+  }
+  function openPlantReport(p, ownerName) {
+    var d = $('pl-report-dialog');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'pl-report-dialog';
+      d.className = 'dialog-clean pl-report-dlg';
+      d.setAttribute('aria-labelledby', 'pl-report-title');
+      document.body.appendChild(d);
+    }
+    var target = shown(p.cultivar_name) + (p.nickname ? '（' + p.nickname + '）' : '') + (ownerName ? L(' · ' + ownerName + ' さんの株', ' · ' + ownerName + '\'s plant') : '');
+    d.innerHTML = '<h3 class="dialog-title" id="pl-report-title" tabindex="-1">' + L('この株のページを報告', 'Report this plant page') + '</h3>'
+      + '<p class="dialog-subtitle">' + sci(target) + '</p>'
+      + '<div class="dialog-options pl-report__opts" role="radiogroup" aria-labelledby="pl-report-title">'
+      + REPORT_REASONS.map(function (r) { return '<label class="pl-report__opt"><input type="radio" name="pl-report-reason" value="' + r.v + '"><span>' + L(r.ja, r.en) + '</span></label>'; }).join('')
+      + '</div>'
+      + '<textarea class="dialog-textarea d-none" id="pl-report-detail" rows="3" maxlength="2000"></textarea>'
+      + '<p class="dialog-detail-note text-xs text-muted d-none" id="pl-report-note">' + L('書いた内容は管理者だけが読みます。', 'Only the admin reads what you write.') + '</p>'
+      + '<div class="dialog-actions"><button type="button" class="btn btn--secondary btn--sm" data-rp="cancel">' + L('キャンセル', 'Cancel') + '</button>'
+      + '<button type="button" class="btn btn--sm btn--danger" data-rp="send">' + L('送信', 'Send') + '</button></div>';
+    var detail = $('pl-report-detail'), note = $('pl-report-note'), sending = false;
+    function reasonOf() { var c = d.querySelector('input[name="pl-report-reason"]:checked'); return c ? REPORT_REASONS.filter(function (r) { return r.v === c.value; })[0] : null; }
+    d.onchange = function (ev) {
+      if (!ev.target || ev.target.name !== 'pl-report-reason') return;
+      var r = reasonOf(), ask = r && r.ask;
+      detail.classList.toggle('d-none', !ask);
+      note.classList.toggle('d-none', !ask);
+      if (ask) { detail.placeholder = L(ask.ja, ask.en); detail.focus(); }
+    };
+    function send(btn) {
+      if (sending) return;
+      var r = reasonOf();
+      if (!r) { toast(L('理由を選んでください', 'Please choose a reason'), true); return; }
+      var text = r.ask ? detail.value.trim() : '';
+      if (r.ask && r.ask.req && !text) { toast(L(r.ask.need[0], r.ask.need[1]), true); detail.focus(); return; }
+      var c = sb();
+      if (!c) { toast(reportErrText(''), true); return; }
+      sending = true;
+      btn.disabled = true;
+      btn.textContent = L('送信中…', 'Sending…');
+      var done = function (err) {
+        sending = false;
+        btn.disabled = false;
+        btn.textContent = L('送信', 'Send');
+        if (err != null) { toast(reportErrText(err), true); return; }
+        d.close();
+        toast(L('報告を送信しました。ありがとうございます', 'Report sent. Thank you.'));
+      };
+      c.rpc('submit_deletion_request', { p_target_type: 'plant', p_target_id: String(p.id), p_target_name: target, p_reason: r.v, p_reason_detail: text || null })
+        .then(function (res) {
+          if (res && res.error) return done(res.error.message || '');
+          var out = res && res.data;
+          if (!out || out.success === false) return done((out && out.error) || '');
+          done(null);
+        }, function () { done(''); });
+    }
+    d.onclick = function (ev) {
+      if (ev.target === d) { d.close(); return; }
+      var b = ev.target.closest && ev.target.closest('[data-rp]');
+      if (!b) return;
+      if (b.getAttribute('data-rp') === 'cancel') d.close();
+      else send(b);
+    };
+    if (typeof d.showModal !== 'function') return;
+    if (!d.open) d.showModal();
+    d.querySelector('.dialog-title').focus();
   }
 
   // ======================================================================

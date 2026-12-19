@@ -83,7 +83,7 @@
       { key: 'cases', badge: 'cases-badge', title: '受付簿', p: cases, sub: '対応中の申出' + (caseDue.length ? '・3日以内に期限 ' + caseDue.length + ' 件' : ''),
         items: caseDue.slice(0, 3).map(function (c) { return '#' + c.id + ' ' + (c.item_label || c.requester || '') + ' · 期限 ' + new Date(nextDue(c)).toLocaleDateString('ja-JP'); }) },
       { key: 'delete-requests', badge: 'dr-badge', title: '報告', p: reports, sub: '記録・写真・プロフィールについての報告',
-        items: reports.rows.map(function (r) { return (r.target_type === 'image' ? '写真 · ' : r.target_type === 'profile' ? 'プロフィール · ' : '記録 · ') + (r.target_name || '') + '（' + (REASON[r.reason] || r.reason) + '）'; }) },
+        items: reports.rows.map(function (r) { return (r.target_type === 'image' ? '写真 · ' : r.target_type === 'profile' ? 'プロフィール · ' : r.target_type === 'plant' ? '株ページ · ' : '記録 · ') + (r.target_name || '') + '（' + (REASON[r.reason] || r.reason) + '）'; }) },
       { key: 'contact', badge: 'contact-badge', title: 'お問い合わせ', p: contact, sub: '未対応のお問い合わせ',
         items: contact.rows.map(function (r) { return (CAT[r.category] || r.category) + ' · ' + r.name; }) },
       { key: 'ai-suggest', badge: 'ais-badge', title: 'AI の提案', p: ais, sub: '採用か見送りを待っている値',

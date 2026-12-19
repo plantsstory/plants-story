@@ -937,3 +937,7 @@ body {
 .pl-adm-photos figure { margin: 0; text-align: center; font-size: var(--font-size-xs); color: var(--color-gray); }
 #sec-plants .desc-text { margin-bottom: var(--space-md, 12px); }
 .pl-adm-link { white-space: nowrap; }
+/* 株ページの報告 (12-19): the row a report opened, and the plant's part of a report card */
+.pl-adm-row--focus td { background: #fff6d6; box-shadow: inset 0 0 0 9999px rgba(255, 214, 0, 0.08); }
+a.pl-adm-tag { text-decoration: none; }
+.dr-plant-meta { font-size: var(--font-size-sm); margin-top: 2px; }

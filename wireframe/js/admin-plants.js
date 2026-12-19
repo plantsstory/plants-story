@@ -4,6 +4,9 @@
    Before that SQL is in, the section says so plainly instead of showing an error.
    Also plantUsesOfImages(ids): which plant pages show these 図鑑 photos, for the delete / give-away dialogs
    elsewhere on the admin screen.
+   報告 (12-19, 20261219500000_plants_reports.sql): a plant with open reports carries a 「報告 N」 tag here, and the
+   報告 list (js/admin-reports.js) reaches the same 非表示 / 削除 through adminPlantAct(id, act) and
+   showPlantInAdmin(id, hint). Deleting a plant here closes its open reports (削除した), as an entry's delete does.
    Uses admin.html globals: sb, toast, escapeHtml, fmtDate, personName, imgTag, fillPrivateImages, removePhotoFiles. */
 (function () {
   'use strict';
@@ -16,7 +19,7 @@
     return c === '42P01' || c === 'PGRST202' || c === 'PGRST205' || c === '42703' || /does not exist|Could not find the (function|table)/i.test(m);
   }
   var NO_SQL = '<p class="desc-text pl-adm-note">株の表を入れる前は出ません。</p>';
-  var rows = [], byId = {}, q = '', timer = null;
+  var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null;
 
   function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : ''); }
   function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
@@ -39,6 +42,7 @@
       });
       $('pl-adm-refresh').addEventListener('click', function () { window.loadPlantsAdmin(); });
     }
+    if ($('pl-adm-q').value !== q && document.activeElement !== $('pl-adm-q')) $('pl-adm-q').value = q;
     var list = $('pl-adm-list');
     list.innerHTML = '<p class="desc-text">読み込み中…</p>';
     var r = await sb.rpc('admin_list_plants', { p_search: q || null, p_limit: 300, p_offset: 0 });
@@ -48,6 +52,10 @@
       return;
     }
     rows = Array.isArray(r.data) ? r.data : [];
+    // open reports per plant (none before the report SQL is in: the tag just does not show)
+    reportsN = {};
+    var rq = await sb.from('deletion_requests').select('target_id').eq('target_type', 'plant').eq('status', 'pending');
+    ((rq && !rq.error && rq.data) || []).forEach(function (x) { reportsN[String(x.target_id)] = (reportsN[String(x.target_id)] || 0) + 1; });
     byId = {};
     rows.forEach(function (p) { byId[String(p.id)] = p; });
     $('pl-adm-count').textContent = rows.length + ' 件' + (rows.length >= 300 ? '（新しい 300 件まで。探すと絞れます）' : '');
@@ -63,6 +71,7 @@
         return '<tr data-pl-row="' + id + '"' + (p.hidden_by_admin ? ' class="pl-adm-row--hidden"' : '') + '>'
           + '<td><a href="/plant/' + id + '/" target="_blank" rel="noopener">' + esc(label(p)) + '</a>'
           + (p.status === 'gone' ? ' <span class="pl-adm-sub">手放した</span>' : '')
+          + (reportsN[String(p.id)] ? ' <a href="#" class="pl-adm-tag pl-adm-tag--hidden" data-goto="delete-requests" data-dr-go="plant" title="報告の一覧を開く">報告 ' + esc(reportsN[String(p.id)]) + '</a>' : '')
           + (p.entry_gone ? '<div class="pl-adm-sub">図鑑の記録は削除済み</div>' : '')
           + (p.link_count ? '<div class="pl-adm-sub">親株などのつながり ' + esc(p.link_count) + '</div>' : '') + '</td>'
           + '<td>' + esc(owner(p)) + '</td>'
@@ -78,6 +87,13 @@
           + '<tr class="d-none" data-pl-photos="' + id + '"><td colspan="6"></td></tr>';
       }).join('') + '</tbody></table>'
       + '<p class="desc-text mt-md">「自分だけ」の株は、株ページを開いても持ち主にしか見えません。中身は「写真を見る」で確かめられます。</p>';
+    // opened from a report: mark that plant's row and bring it into view
+    if (focusId) {
+      var fr = document.querySelector('[data-pl-row="' + focusId + '"]');
+      if (fr) { fr.classList.add('pl-adm-row--focus'); fr.scrollIntoView({ block: 'center' }); }
+      else list.insertAdjacentHTML('afterbegin', '<p class="desc-text pl-adm-note">報告された株ページ（No. ' + esc(focusId) + '）はこの一覧にありません。もう削除されたかもしれません。</p>');
+      focusId = null;
+    }
   }
 
   // the photos of one plant, private ones too (the admin may read plant_photos and the private-images files)
@@ -104,14 +120,16 @@
       ? '「' + label(p) + '」（' + owner(p) + ' さん）の株ページを非表示にしますか？\n\n持ち主だけに見える「自分だけ」になり、持ち主は公開に戻せなくなります。ページも写真も消えません。あとで「非表示を解く」で戻せます。\n\n理由を書いておけます（操作記録に残ります。空でもかまいません）。'
       : '「' + label(p) + '」の非表示を解きますか？\n\n「自分だけ」のまま残り、持ち主が公開に戻せるようになります。\n\n理由を書いておけます（空でもかまいません）。';
     var reason = prompt(msg, '');
-    if (reason === null) return;
-    btn.disabled = true;
+    if (reason === null) return false;
+    if (btn) btn.disabled = true;
     var r = await sb.rpc('admin_hide_plant', { p_id: Number(p.id), p_on: on, p_reason: reason.trim() || null });
     var d = r.data || {};
-    if (r.error || d.success === false) { btn.disabled = false; toast('できませんでした: ' + ((r.error && r.error.message) || d.error || '')); return; }
+    if (r.error || d.success === false) { if (btn) btn.disabled = false; toast('できませんでした: ' + ((r.error && r.error.message) || d.error || '')); return false; }
     toast(on ? '非表示にしました' : '非表示を解きました');
-    window.loadPlantsAdmin();
+    refreshList();
+    return true;
   }
+  function refreshList() { if ($('pl-adm-q')) window.loadPlantsAdmin(); }
 
   async function remove(p, btn) {
     var own = (p.photo_count || 0) - (p.archive_photo_count || 0);
@@ -119,18 +137,55 @@
       + '・株ページ、株だけの写真 ' + own + ' 枚（ファイルも）、親株などのつながりが消えます。取り消せません。\n'
       + (p.archive_photo_count ? '・図鑑にも載せた写真 ' + p.archive_photo_count + ' 枚は図鑑に残ります（この株ページから外れるだけです）。\n' : '')
       + '\n迷うときは、先に「非表示にする」を使ってください。';
-    if (!confirm(msg)) return;
+    if (!confirm(msg)) return false;
     var reason = prompt('削除の理由を書いておけます（操作記録に残ります。空でもかまいません）。', '');
-    if (reason === null) return;
-    btn.disabled = true;
+    if (reason === null) return false;
+    if (btn) btn.disabled = true;
     var r = await sb.rpc('admin_delete_plant', { p_id: Number(p.id), p_reason: reason.trim() || null });
     var d = r.data || {};
-    if (r.error || d.success === false) { btn.disabled = false; toast('削除できませんでした: ' + ((r.error && r.error.message) || d.error || '')); return; }
+    if (r.error || d.success === false) { if (btn) btn.disabled = false; toast('削除できませんでした: ' + ((r.error && r.error.message) || d.error || '')); return false; }
     var files = (d.files || []).map(function (f) { return 'pv:' + f; });
     var errs = files.length && window.removePhotoFiles ? await window.removePhotoFiles(files) : [];
+    // the page is gone: its open reports are done (削除した), as an entry's delete closes its own
+    await sb.from('deletion_requests').update({ status: 'approved', resolved_at: new Date().toISOString() })
+      .eq('target_type', 'plant').eq('target_id', String(p.id)).eq('status', 'pending');
     toast('株ページを削除しました' + (errs.length ? '（写真のファイルは消せませんでした: ' + errs.join(' / ') + '）' : ''));
-    window.loadPlantsAdmin();
+    refreshList();
+    return true;
   }
+
+  // one plant read on its own (the 報告 list names a plant that may not be among the list's newest 300)
+  async function fetchPlant(id) {
+    id = String(id);
+    if (byId[id]) return byId[id];
+    var r = await sb.from('plants').select('id, user_id, cultivar_name, nickname, visibility, hidden_by_admin, status, created_at').eq('id', Number(id)).maybeSingle();
+    if (r.error) return { error: missing(r.error) ? '株の表がまだデータベースにありません' : r.error.message };
+    if (!r.data) return { error: '株ページが見つかりません（もう削除されたかもしれません）' };
+    var p = r.data;
+    var ph = await sb.from('plant_photos').select('image_id').eq('plant_id', Number(id));
+    var list = (ph && !ph.error && ph.data) || [];
+    p.photo_count = list.length;
+    p.archive_photo_count = list.filter(function (x) { return x.image_id; }).length;
+    if (window.loadPeopleNames) await loadPeopleNames([p.user_id]);
+    p.display_name = window.personName ? personName(p.user_id) : '';
+    return p;
+  }
+  // 非表示 / 非表示を解く / 削除 for one plant, from elsewhere on the admin screen (the 報告 list). The same dialogs
+  // as the buttons here. Answers true when it was done.
+  window.adminPlantAct = async function (id, act, btn) {
+    var p = await fetchPlant(id);
+    if (!p || p.error) { toast('できませんでした: ' + ((p && p.error) || '')); return false; }
+    if (act === 'hide') return hide(p, true, btn);
+    if (act === 'unhide') return hide(p, false, btn);
+    if (act === 'delete') return remove(p, btn);
+    return false;
+  };
+  // open the 株ページ section with this plant's row marked (hint: words that find it, e.g. its 呼び名)
+  window.showPlantInAdmin = function (id, hint) {
+    focusId = String(id);
+    q = String(hint || '').trim();
+    if (window.showSection) window.showSection('plants');
+  };
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pl-act]');

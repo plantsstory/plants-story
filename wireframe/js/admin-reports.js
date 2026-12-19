@@ -3,6 +3,9 @@
    small mistake in the text. Now each report shows the entry or photo, the reason and who sent it, and the
    owner chooses: 直した (fixed by hand), 記録ごと削除 / 写真を削除, or 却下.
    Statuses: pending → fixed | approved (deleted) | rejected.
+   12-19: a plant page (個人の株ページ) can be reported too (target_type 'plant', target_id = the plant's id;
+   20261219500000_plants_reports.sql). Its tab 「株ページ」 is added here (admin.html has the other tabs), and its
+   cards reach the 株ページ section's 非表示 / 削除 through js/admin-plants.js (adminPlantAct, showPlantInAdmin).
    Uses admin.html globals: sb, toast, escapeHtml, allCultivars, loadPeopleNames, personName, fmtDate,
    imgTag, fillPrivateImages, deleteCultivar, showSection. */
 (function () {
@@ -14,7 +17,20 @@
     rights: '権利の侵害', impersonation: 'なりすまし', other: 'その他'
   };
   var STATUS = { pending: '未対応', fixed: '直した', approved: '削除した', rejected: '却下' };
+  // the words a plant report's reasons had on the site (js/plants.js REPORT_REASONS)
+  var PLANT_REASON = { copyright: 'ほかの人の写真を使っている', inappropriate: '不適切な写真・内容', spam: 'スパム・宣伝', rights: '権利の侵害', other: 'その他' };
+  var TABS = ['cultivar', 'image', 'profile', 'comment', 'plant', 'done'];
   var tab = 'cultivar';
+
+  // the 株ページ tab and its list (admin.html is not changed for it)
+  (function addPlantTab() {
+    if (document.getElementById('dr-plant-content')) return;
+    var before = document.querySelector('.dr-tab[data-dr-tab="done"]'), done = document.getElementById('dr-done-content');
+    if (!before || !done) return;
+    before.insertAdjacentHTML('beforebegin', '<button class="btn btn-sm dr-tab tab-btn" data-dr-tab="plant">株ページ <span id="dr-n-plant"></span></button>');
+    done.insertAdjacentHTML('beforebegin', '<div id="dr-plant-content" class="d-none"><div id="dr-plant-list" class="d-grid gap-md"></div>'
+      + '<p id="dr-plant-empty" class="desc-text">株ページへの報告はありません</p></div>');
+  })();
 
   // the photo rows and reporter names a list of requests needs
   async function annotate(reqs) {
@@ -34,13 +50,23 @@
       var qc = await sb.from('ask_comments').select('id, cultivar_id, user_id, body, hidden, created_at').in('id', cmIds);
       ((qc && qc.data) || []).forEach(function (x) { cms[x.id] = x; });
     }
+    // 株ページ (12-19): the plant, its owner and whether it is shown (before the plant SQL: no rows, the name stays)
+    var plIds = reqs.filter(function (r) { return r.target_type === 'plant' && /^[0-9]{1,18}$/.test(String(r.target_id || '')); }).map(function (r) { return Number(r.target_id); });
+    var pls = {}, plErr = null;
+    if (plIds.length) {
+      var qp = await sb.from('plants').select('id, user_id, cultivar_name, nickname, visibility, hidden_by_admin, status').in('id', plIds);
+      if (qp && qp.error) plErr = qp.error.message;
+      ((qp && qp.data) || []).forEach(function (x) { pls[x.id] = x; });
+    }
     await loadPeopleNames(reqs.map(function (r) { return r.user_id; }).concat(Object.keys(imgs).map(function (k) { return imgs[k].user_id; }))
+      .concat(Object.keys(pls).map(function (k) { return pls[k].user_id; }))
       .concat(Object.keys(cms).map(function (k) { return cms[k].user_id; }))
       .concat(reqs.filter(function (r) { return r.target_type === 'profile' && UUID.test(String(r.target_id || '')); }).map(function (r) { return r.target_id; })));
     reqs.forEach(function (r) {
       if (r.target_type === 'image') r._img = imgs[String(r.target_id).toLowerCase()] || null;
       else if (r.target_type === 'comment') { r._comment = cms[Number(r.target_id)] || null; r._entry = r._comment ? (allCultivars.find(function (c) { return c.id === r._comment.cultivar_id; }) || null) : null; }
       else if (r.target_type === 'profile') r._profile = UUID.test(String(r.target_id || '')) ? String(r.target_id) : null;
+      else if (r.target_type === 'plant') { r._plant = pls[Number(r.target_id)] || null; r._plantErr = plErr; }
       else r._entry = allCultivars.find(function (c) { return String(c.id) === String(r.target_id); }) || null;
     });
     return reqs;
@@ -48,7 +74,8 @@
 
   window.reportCardHtml = function (r) {
     var pending = r.status === 'pending' || !r.status;
-    var reason = r.target_type !== 'image' && r.reason === 'inappropriate' ? '不適切な内容' : (REASON[r.reason] || r.reason || '');
+    var reason = r.target_type === 'plant' && PLANT_REASON[r.reason] ? PLANT_REASON[r.reason]
+      : r.target_type !== 'image' && r.reason === 'inappropriate' ? '不適切な内容' : (REASON[r.reason] || r.reason || '');
     var h = '<div class="item-card' + (pending ? '' : ' done') + '" data-report-id="' + r.id + '"><div style="display:flex;gap:var(--space-md);align-items:flex-start;flex-wrap:wrap;">';
     if (r.target_type === 'image') {
       h += '<div style="width:120px;flex-shrink:0;">' + (r._img ? imgTag(r._img.storage_path) : '<div class="desc-text">写真はもうありません</div>') + '</div>';
@@ -60,6 +87,14 @@
       h += r._comment ? '<div style="font-size:var(--font-size-sm);white-space:pre-wrap;border-left:3px solid #ccc;padding-left:8px;margin:4px 0;">' + esc(r._comment.body) + '</div>'
         + '<div class="item-meta">書いた人: ' + esc(personName(r._comment.user_id)) + ' · ' + esc(new Date(r._comment.created_at).toLocaleString('ja-JP')) + (r._comment.hidden ? ' · <strong>非表示</strong>' : '') + '</div>'
         : '<div class="desc-text">コメントはもうありません</div>';
+    } else if (r.target_type === 'plant') {
+      var pl = r._plant, plId = esc(r.target_id);
+      h += '<div style="font-weight:600;margin-bottom:4px;">株ページ · ' + (pl
+          ? '<a href="/plant/' + plId + '/" target="_blank" rel="noopener">' + esc(pl.cultivar_name + (pl.nickname ? '（' + pl.nickname + '）' : '')) + '</a>'
+          : esc(r.target_name || ('No. ' + r.target_id)) + ' <span class="text-muted">（' + (r._plantErr ? '株を読めませんでした' : '株ページはもうありません') + '）</span>') + '</div>';
+      if (pl) h += '<div class="item-meta dr-plant-meta">持ち主: ' + esc(personName(pl.user_id)) + ' · No. ' + plId + ' · '
+        + (pl.hidden_by_admin ? '<strong>運営が非表示</strong>' : pl.visibility === 'public' ? '公開' : '自分だけ（持ち主が非公開にしました。ページを開いても持ち主にしか見えません）')
+        + (pl.status === 'gone' ? ' · 手放した' : '') + '</div>';
     } else if (r.target_type === 'profile') {
       h += '<div style="font-weight:600;margin-bottom:4px;">プロフィール · ' + esc(r._profile ? personName(r._profile) : (r.target_name || '')) + '</div>';
     } else h += '<div style="font-weight:600;margin-bottom:4px;">' + (r.target_type === 'image' ? '写真 · ' : '記録 · ')
@@ -75,6 +110,15 @@
         if (r._comment) h += '<button class="btn btn-outline btn-sm" data-poster-open="comment:' + r._comment.id + '">書いた人を調べる</button>';
         h += r._comment && !r._comment.hidden ? '<button class="btn btn-outline btn-sm" data-report-act="hide-comment">コメントを隠す</button>' : '<button class="btn btn-primary btn-sm" data-report-act="fixed">片付ける</button>';
         if (r._comment) h += '<button class="btn btn-danger btn-sm" data-report-act="delete-comment">コメントを消す</button>';
+      } else if (r.target_type === 'plant') {
+        if (r._plant) {
+          h += '<a class="btn btn-outline btn-sm" href="/plant/' + esc(r.target_id) + '/" target="_blank" rel="noopener">株ページを開く</a>'
+            + '<button class="btn btn-outline btn-sm" data-report-act="plant-list">株ページの一覧で見る</button>'
+            + '<button class="btn btn-outline btn-sm" data-poster-open="' + esc(r._plant.user_id) + '">持ち主を調べる</button>';
+          h += r._plant.hidden_by_admin ? '<button class="btn btn-primary btn-sm" data-report-act="fixed">対応した</button>'
+            : '<button class="btn btn-outline btn-sm" data-report-act="hide-plant">株ページを非表示にする</button>';
+          h += '<button class="btn btn-danger btn-sm" data-report-act="delete-plant">株ページを削除</button>';
+        } else h += '<button class="btn btn-primary btn-sm" data-report-act="fixed">片付ける</button>';
       } else if (r.target_type === 'profile') {
         if (r._profile) h += '<button class="btn btn-outline btn-sm" data-poster-open="' + esc(r._profile) + '">投稿者を調べる</button>';
         h += '<button class="btn btn-primary btn-sm" data-report-act="fixed">対応した</button>';
@@ -106,9 +150,10 @@
       image: pend.filter(function (r) { return r.target_type === 'image'; }),
       profile: pend.filter(function (r) { return r.target_type === 'profile'; }),
       comment: pend.filter(function (r) { return r.target_type === 'comment'; }),
+      plant: pend.filter(function (r) { return r.target_type === 'plant'; }),
       done: all.filter(function (r) { return r.status !== 'pending'; })
     };
-    ['cultivar', 'image', 'profile', 'comment', 'done'].forEach(function (k) {
+    TABS.forEach(function (k) {
       if (!document.getElementById('dr-' + k + '-list')) return;
       document.getElementById('dr-' + k + '-list').innerHTML = lists[k].map(window.reportCardHtml).join('');
       document.getElementById('dr-' + k + '-empty').style.display = lists[k].length ? 'none' : '';
@@ -117,6 +162,7 @@
     document.getElementById('dr-n-image').textContent = lists.image.length ? '(' + lists.image.length + ')' : '';
     document.getElementById('dr-n-profile').textContent = lists.profile.length ? '(' + lists.profile.length + ')' : '';
     var nc = document.getElementById('dr-n-comment'); if (nc) nc.textContent = lists.comment.length ? '(' + lists.comment.length + ')' : '';
+    var np = document.getElementById('dr-n-plant'); if (np) np.textContent = lists.plant.length ? '(' + lists.plant.length + ')' : '';
     loadAllComments();
     fillPrivateImages(document.getElementById('sec-delete-requests'));
   };
@@ -177,12 +223,20 @@
     return list;
   };
 
+  function pickTab(k) {
+    var t = document.querySelector('.dr-tab[data-dr-tab="' + k + '"]');
+    if (!t) return;
+    tab = k;
+    document.querySelectorAll('.dr-tab').forEach(function (x) { x.classList.toggle('active', x === t); });
+    TABS.forEach(function (n) { var el = document.getElementById('dr-' + n + '-content'); if (el) el.classList.toggle('d-none', n !== tab); });
+  }
   document.querySelectorAll('.dr-tab').forEach(function (t) {
-    t.addEventListener('click', function () {
-      tab = t.getAttribute('data-dr-tab');
-      document.querySelectorAll('.dr-tab').forEach(function (x) { x.classList.toggle('active', x === t); });
-      ['cultivar', 'image', 'profile', 'comment', 'done'].forEach(function (k) { var el = document.getElementById('dr-' + k + '-content'); if (el) el.classList.toggle('d-none', k !== tab); });
-    });
+    t.addEventListener('click', function () { pickTab(t.getAttribute('data-dr-tab')); });
+  });
+  // 「報告 N」 on a plant in the 株ページ section opens this page on the 株ページ tab
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest && e.target.closest('[data-dr-go]');
+    if (g) pickTab(g.getAttribute('data-dr-go'));
   });
 
   async function setStatus(id, status) {
@@ -228,6 +282,15 @@
       err = await deleteComment(r._comment.id);
       if (!err) err = await setStatus(r.id, 'approved');
       if (!err) toast('コメントを削除しました');
+    } else if (act === 'plant-list') {
+      card.querySelectorAll('button').forEach(function (x) { x.disabled = false; });
+      if (window.showPlantInAdmin) window.showPlantInAdmin(r.target_id, r._plant ? (r._plant.nickname || r._plant.cultivar_name) : '');
+      return;
+    } else if ((act === 'hide-plant' || act === 'delete-plant') && r._plant) {
+      // the 株ページ section's own dialogs (asks first, a reason for the record); a delete closes the plant's reports
+      var done = window.adminPlantAct ? await window.adminPlantAct(r.target_id, act === 'hide-plant' ? 'hide' : 'delete') : false;
+      if (!done) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }
+      if (act === 'hide-plant') err = await setStatus(r.id, 'fixed');
     } else if (act === 'delete-entry' && r._entry) {
       var ok = await deleteCultivar(r._entry.id, r._entry.cultivar_name);   // asks first; closes this report too
       if (!ok) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); return; }

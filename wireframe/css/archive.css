@@ -3750,3 +3750,13 @@ html.ao-new #page-plant .pl-kin__t b { white-space: normal; overflow-wrap: anywh
   html.ao-new #seedling-formula-inputs { flex-direction: column; align-items: stretch; }
   html.ao-new #seedling-formula-inputs .formula-operator { align-self: center; }
 }
+
+/* 株ページの報告 (12-19): a quiet link at the very bottom of someone else's plant page, and its dialog
+   (js/plants.js openPlantReport). Hidden outside the new look, like the rest of the trial's plant parts. */
+.pl-report { display: none; }
+html.ao-new .pl-report { display: flex; justify-content: center; margin: var(--s4, 32px) 0 0; }
+html.ao-new .pl-report__btn { min-height: var(--ao-tap, 44px); padding: 0 12px; border: 0; background: none; font: inherit; font-size: var(--fs-small, 0.82rem); color: var(--color-mid); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html.ao-new .pl-report__btn:hover, html.ao-new .pl-report__btn:focus-visible { color: var(--color-ink); }
+.pl-report-dlg .pl-report__opt { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 0.9rem; cursor: pointer; }
+.pl-report-dlg .pl-report__opt input { flex: none; width: 18px; height: 18px; margin: 0; }
+.pl-report-dlg .dialog-detail-note { margin: -8px 0 16px; }
