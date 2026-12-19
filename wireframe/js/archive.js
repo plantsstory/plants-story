@@ -4060,6 +4060,8 @@ function aoEntryHref(name) {
     window._aoPlantIntent = null;
     window.aoOpenPhotoPick();
   }
+  // the 実生 form's 自分の株 switch opens the same form (plants.js seedLayout, 12-20)
+  window.aoOpenPlantForm = openPlantForm;
   function openWayChooser() {
     var d = $('ao-way-sheet');
     if (!d) {
@@ -4369,6 +4371,9 @@ function aoEntryHref(name) {
       if (spc1 && ep && !ep.value.trim()) return fieldError(ep, '種小名を入れてください。種がわからない株は、1 の質問で「不明」を選んでください');
       var nm = $('cultivar-name-input');
       if (nm && !nm.value.trim()) {
+        // 交配式が不明 is already ticked: what is missing is the name or number, which becomes the name (株を追加 layout, 12-20)
+        var sfu = $('seedling-formula-unknown');
+        if (type === 'seedling' && page().classList.contains('contribute--seedf') && sfu && sfu.checked && $('nb-seedlabel')) return fieldError($('nb-seedlabel'), '「交配式が不明」のときは、個体名・番号を入れてください（名前になります）');
         var f = window.nameBuilderPrimaryField ? window.nameBuilderPrimaryField(type) : null;
         if (f && f.id === 'nb-tiles') return fieldError(f, '名札に近い書き方を選んで、名前を入れてください');
         return fieldError(f || document.querySelector('#name-builder input:not([readonly])'), type === 'clone' || type === 'hybrid' ? 'この欄に名前を入れてください（引用符は要りません）' : type === 'seedling' ? '母と父を入れるか、「交配式が不明」を選んでください' : 'この欄に種小名を入れてください');
@@ -4446,9 +4451,12 @@ function aoEntryHref(name) {
     // what the record gate will say about this draft
     var hfu = $('hybrid-formula-unknown'), hfc = $('hybrid-formula-complex');
     var draftFs = type === 'hybrid' && !(pp[0] && pp[1]) ? (hfc && hfc.checked ? 'complex' : hfu && hfu.checked ? 'unknown' : null) : null;
-    var draft = { _type: type, _formulaStatus: draftFs, origins: [{ trust: 30, source_type: 'manual', body: words, structured: { origin_type: type, author_name: val('sf-author-name'), publication_year: val('sf-publication-year'), type_locality: val('sf-type-locality'), known_habitats: val('sf-known-habitats'), namer: val('sf-clone-namer'), breeder: val('sf-hybrid-breeder') || val('creator-name-input'), formula: (pp[0] && pp[1]) ? { parentA: pp[0], parentB: pp[1] } : null } }] };
+    var draft = { _type: type, _formulaStatus: draftFs, origins: [{ trust: 30, source_type: 'manual', body: words, structured: { origin_type: type, author_name: val('sf-author-name'), publication_year: val('sf-publication-year'), type_locality: val('sf-type-locality'), known_habitats: val('sf-known-habitats'), namer: val('sf-clone-namer'), breeder: val('sf-hybrid-breeder') || val('creator-name-input'), sowing_date: type === 'seedling' ? val('sf-sowing-date') : '', formula: (pp[0] && pp[1]) ? { parentA: pp[0], parentB: pp[1] } : null } }] };
+    // a seedling is never folded under 「記録が足りない名前」 (the lists and the page take every seedling as 'ok': the
+    // entry list here, app-core.js and pages.js), so the gate is not asked for one: asked, it read a seedling with a
+    // cross as short (12-20, §6 of the seedling form's redesign)
     var gate = '';
-    try { gate = typeof window.recordStateOf === 'function' ? window.recordStateOf(full, draft, { type: type }) : ''; } catch (e) { gate = ''; }
+    try { gate = type === 'seedling' ? 'ok' : typeof window.recordStateOf === 'function' ? window.recordStateOf(full, draft, { type: type }) : ''; } catch (e) { gate = ''; }
     var priv = $('seedling-private') && $('seedling-private').checked && type === 'seedling';
     var short = type === 'species' ? '記載者と発表年、または出典' : '作出者か交配式、または出典';
     var scope = priv ? 'あなただけが見られます（自分だけの実生）'
@@ -4508,6 +4516,11 @@ function aoEntryHref(name) {
   // keep: redraw the step where the person is (a choice on screen changed which step this is), without the jump to the top
   function go(n, push, keep) {
     var seed = isSeedling(), first = seed ? 2 : 1;
+    // the new look lays a seedling's form out as 株を追加 (plants.js seedLayout, 12-20); any other kind, the old look
+    // and a form that is no longer a seedling's get every field back where it was
+    var sf = !!(seed && window.aoNewUi && window.aoNewUi() && window.aoPlants && window.aoPlants.seedLayout);
+    if (window.aoPlants && window.aoPlants.seedLayout) window.aoPlants.seedLayout(sf);
+    sf = sf && page().classList.contains('contribute--seedf');
     n = Math.max(first, Math.min(LAST, n));
     step = n;
     var p = page();
@@ -4523,15 +4536,17 @@ function aoEntryHref(name) {
     $('cstep-name').textContent = named ? STEPS[n - 1] : seed && n === 2 ? '記録' : n === 2 && ctype() !== 'species' ? '由来と交配親' : STEPS[n - 1];
     // a seedling's name comes from its cross, so its photos come after the cross; any other kind has them under the name
     var ic = $('contribute-upload-area') && $('contribute-upload-area').closest('.card'), oc = $('origin-card');
-    if (ic && oc) { if (seed && oc.nextElementSibling !== ic) oc.insertAdjacentElement('afterend', ic); else if (!seed && ic.nextElementSibling !== oc) oc.insertAdjacentElement('beforebegin', ic); }
+    // (laid out as 株を追加, the photos stay in ② 写真)
+    if (ic && oc && !sf) { if (seed && oc.nextElementSibling !== ic) oc.insertAdjacentElement('afterend', ic); else if (!seed && ic.nextElementSibling !== oc) oc.insertAdjacentElement('beforebegin', ic); }
     var pf = $('cstep-photo-for'); if (pf) pf.hidden = !seed;
     Array.prototype.forEach.call($('cstep-head').querySelectorAll('li'), function (li, i) { li.classList.toggle('is-done', i < n); li.hidden = (seed && i === 0) || (named && i === 2); });
     $('cstep-back').textContent = n === first ? 'やめる' : '戻る';
     // the last step: the bar's main button records (the form's own submit button is hidden while stepped)
-    $('cstep-next').textContent = named ? (n === 2 ? '登録する' : '次へ') : n === LAST ? 'この内容で記録する' : '次へ';
-    var ttl = $('contribute-page-title'); if (ttl) ttl.textContent = seed ? '実生を記録' : '新しい種・品種を登録';
+    $('cstep-next').textContent = sf ? (n === LAST ? 'この内容で追加' : '確認へ') : named ? (n === 2 ? '登録する' : '次へ') : n === LAST ? 'この内容で記録する' : '次へ';
+    var ttl = $('contribute-page-title'); if (ttl) ttl.textContent = sf ? '株を追加' : seed ? '実生を記録' : '新しい種・品種を登録';
     if (n === LAST) review();
     p.setAttribute('data-cstep-now', String(n === first ? 1 : n));
+    if (sf && window.aoPlants.seedWhy) window.aoPlants.seedWhy();
     var ln = $('cstep-login'); if (ln) ln.hidden = !!window._currentUser;
     if (keep) return;
     // a name-check notice from the previous step is not left on screen (R8)
@@ -4545,6 +4560,8 @@ function aoEntryHref(name) {
     if (!p) return;
     var want = on() && !editingOrIndividual();
     if (!want) {
+      // editing, 原種Clone: the one-page form, with every field where it was (plants.js seedLayout)
+      if (window.aoPlants && window.aoPlants.seedLayout) window.aoPlants.seedLayout(false);
       p.classList.remove('contribute--stepped');
       p.querySelectorAll('.cstep-off').forEach(function (el) { el.classList.remove('cstep-off'); });
       document.body.classList.remove('appbar-hidden');

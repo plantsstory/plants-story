@@ -3422,8 +3422,14 @@
   // ======================================================================
   var _seed = { mother: null, father: null };
   function seedInputs() { var b = $('seedling-formula-inputs'); return b ? b.querySelectorAll('input[type="text"]') : []; }
+  // what a chosen parent says (inside .pl-seedpick__on): its name, 株のページとつながります and ✕
+  function seedOnHtml(role, lab, s) {
+    return '<span>' + lab + ': ' + sci(s.cultivar_name) + (s.nickname ? L('・', ' · ') + nickQ(s.nickname) : '') + '</span><small>' + L('株のページとつながります', 'Linked to the plant page') + '</small><button type="button" data-seed-x="' + role + '" aria-label="' + L('つながりを外す', 'Remove the link') + '">✕</button>';
+  }
+  function seedPickHint() { return '<p class="form-hint">' + L('自分の株から選ぶと、実生の株のページと親株のページがつながります。名前を手で入れたときは、つながりません', 'Choose from your plants to link the seedling\'s plant page to the parent\'s. A name typed by hand is not linked.') + '</p>'; }
   function drawSeedPick() {
     var old = $('pl-seedpick'); if (old) old.remove();
+    Array.prototype.forEach.call(document.querySelectorAll('#page-contribute .seedf-pick, #page-contribute .seedf-linked'), function (e) { e.remove(); });
     var box = $('seedling-formula-inputs');
     if (!box || !isNew() || !me()) { _seed = { mother: null, father: null }; return; }
     var ins = seedInputs(); if (ins.length < 2) return;
@@ -3434,13 +3440,37 @@
     });
     var w = document.createElement('div');
     w.id = 'pl-seedpick'; w.className = 'pl-seedpick';
+    // the 株を追加 layout (seedLayout): 自分の株から選ぶ at the right of each field's label, a chosen parent under its
+    // field, the one line under 交配式が不明. Its clicks are taken by #seedf-1
+    var laid = $('seedf') && $('seedf').contains(box);
+    if (laid) {
+      [['mother', ins[0], L('母', 'Mother')], ['father', ins[1], L('父', 'Father')]].forEach(function (x) {
+        var s = _seed[x[0]];
+        if (s) {
+          var on = document.createElement('span');
+          on.className = 'pl-seedpick__on seedf-linked'; on.innerHTML = seedOnHtml(x[0], x[2], s);
+          x[1].insertAdjacentElement('afterend', on);
+          return;
+        }
+        var head = box.querySelector('[data-seed-slot="' + x[0] + '"]'); if (!head) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'preg-link seedf-pick'; b.setAttribute('data-seed-pick', x[0]);
+        b.setAttribute('aria-label', L(x[2] + 'を自分の株から選ぶ', 'Choose the ' + (x[0] === 'mother' ? 'mother' : 'father') + ' from your plants'));
+        b.textContent = L('自分の株から選ぶ', 'Choose from your plants');
+        head.appendChild(b);
+      });
+      w.innerHTML = seedPickHint();
+      var unk = $('seedling-formula-unknown'), ul = unk && unk.closest('label');
+      (ul && ul.parentNode === box.parentNode ? ul : box).insertAdjacentElement('afterend', w);
+      return;
+    }
     var slot = function (role, lab) {
       var s = _seed[role];
-      return s ? '<span class="pl-seedpick__on"><span>' + lab + ': ' + sci(s.cultivar_name) + (s.nickname ? L('・', ' · ') + nickQ(s.nickname) : '') + '</span><small>' + L('株のページとつながります', 'Linked to the plant page') + '</small><button type="button" data-seed-x="' + role + '" aria-label="' + L('つながりを外す', 'Remove the link') + '">✕</button></span>'
+      return s ? '<span class="pl-seedpick__on">' + seedOnHtml(role, lab, s) + '</span>'
         : '<button type="button" class="btn btn--secondary btn--sm" data-seed-pick="' + role + '">' + L(lab + 'を自分の株から選ぶ', 'Choose the ' + (role === 'mother' ? 'mother' : 'father') + ' from your plants') + '</button>';
     };
     w.innerHTML = '<div class="pl-seedpick__row">' + slot('mother', L('母', 'Mother')) + slot('father', L('父', 'Father')) + '</div>'
-      + '<p class="form-hint">' + L('自分の株から選ぶと、実生の株のページと親株のページがつながります。名前を手で入れたときは、つながりません', 'Choose from your plants to link the seedling\'s plant page to the parent\'s. A name typed by hand is not linked.') + '</p>';
+      + seedPickHint();
     box.insertAdjacentElement('afterend', w);
     w.addEventListener('click', function (ev) {
       var p = ev.target.closest('[data-seed-pick]'); if (p) { seedPicker(p.getAttribute('data-seed-pick')); return; }
@@ -3481,6 +3511,7 @@
     var m = _seed.mother, fa = _seed.father, c = sb();
     _seed = { mother: null, father: null };
     var old = $('pl-seedpick'); if (old) old.remove();
+    Array.prototype.forEach.call(document.querySelectorAll('#page-contribute .seedf-linked'), function (e) { e.remove(); });
     if (!entryId || !c || !isNew() || (!m && !fa)) return Promise.resolve(null);
     return c.from('plants').insert({ cultivar_id: entryId, cultivar_name: shown(name), visibility: isPrivate ? 'private' : 'public', propagation: 'seed', source_hidden: true }).select('id').single().then(function (r) {
       if (r.error) { noteMissing(r.error); return null; }
@@ -3496,8 +3527,195 @@
   document.addEventListener('ao:page', function (e) { if (e.detail === 'contribute') setTimeout(drawSeedPick, 0); else _seed = { mother: null, father: null }; });
   document.addEventListener('ao:auth', function () { if ($('page-contribute') && !$('page-contribute').classList.contains('d-none') && $('page-contribute').offsetParent) drawSeedPick(); });
 
+  // ======================================================================
+  // 12-20 実生の投稿ページを「株を追加」（自分の株のシート）の形に（Fable 5.2 の設計、オーナー「おｋ」）: the new look only.
+  // The page stays a page (its steps, Back, the draft and the checks belong to it); its fields are moved into
+  // ① 交配式 ② 写真 ③ この実生について, never rebuilt (ids, names and listeners stay). Every move leaves a marker
+  // (a comment) where the field was, and seedLayout(false) puts each one back, takes away what was added and gives
+  // back the words and placeholders it changed: archive.js go() passes through here on every step and kind
+  // ======================================================================
+  var _sf = null;   // [[element, marker], ...] while the page is laid out
+  function sfNode(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function sfMove(e, key) {
+    if (!e || !e.parentNode) return e;
+    var c = document.createComment('seedf:' + key);
+    e.parentNode.insertBefore(c, e);
+    _sf.push([e, c]);
+    return e;
+  }
+  function sfText(e, t) {
+    if (!e) return;
+    if (!e.hasAttribute('data-seedf-t')) {
+      e.setAttribute('data-seedf-t', '1'); e.setAttribute('data-t0', e.textContent);
+      if (e.hasAttribute('data-i18n')) { e.setAttribute('data-i18n0', e.getAttribute('data-i18n')); e.removeAttribute('data-i18n'); }
+    }
+    e.textContent = t;
+  }
+  function sfPh(e, t) {
+    if (!e) return;
+    if (!e.hasAttribute('data-seedf-ph')) {
+      e.setAttribute('data-seedf-ph', '1'); e.setAttribute('data-ph0', e.getAttribute('placeholder') || '');
+      if (e.hasAttribute('data-i18n-placeholder')) { e.setAttribute('data-i18n-ph0', e.getAttribute('data-i18n-placeholder')); e.removeAttribute('data-i18n-placeholder'); }
+    }
+    e.setAttribute('placeholder', t);
+  }
+  function sfSeedling(p) { return ((p.querySelector('input[name="cultivar-type"]:checked') || {}).value) === 'seedling'; }
+  function seedLayout(want) {
+    var p = $('page-contribute');
+    if (!p) return;
+    if (!(want && isNew() && p.classList.contains('contribute--stepped') && sfSeedling(p))) { if (_sf) seedUndo(); return; }
+    if (_sf && $('seedf')) { seedWhy(); return; }
+    var nb = $('name-builder'), infoCard = nb && nb.closest('.card');
+    var box = $('seedling-formula-inputs'), formula = box && box.closest('.form-group');
+    var up = $('contribute-upload-area'), imgCard = up && up.closest('.card');
+    var date = $('sf-sowing-date') && $('sf-sowing-date').closest('.form-group');
+    var creator = $('creator-name-input') && $('creator-name-input').closest('.form-group');
+    var words = $('sf-notes') && $('sf-notes').closest('.form-group');
+    var pv = $('seedling-pv'), pph = $('parent-photos-section');
+    var sources = $('sf-sources-label') && $('sf-sources-label').closest('.form-group');
+    var unkBox = $('seedling-formula-unknown'), unk = unkBox && unkBox.closest('label');
+    var genus = $('contribute-genus-select') && $('contribute-genus-select').closest('.form-group');
+    var ins = box ? box.querySelectorAll('input[type="text"]') : [];
+    if (!infoCard || !formula || !imgCard || !date || !creator || !words || !pv || !pph || !sources || !unk || ins.length < 2) return;
+    _sf = [];
+
+    var f = sfNode('div', 'seedf seedf-x'); f.id = 'seedf'; f.setAttribute('data-cstep', '2');
+    f.innerHTML = '<p class="preg-lead" id="seedf-lead">' + L('母と父の名前だけで、実生の株を追加できます。写真はあとからでも足せます。', 'The mother and the father are all a seedling needs. Photos can come later.') + '</p>'
+      + '<div class="preg-way" role="group" aria-label="' + L('何を追加するか', 'What to add') + '">'
+      +   '<button type="button" class="preg-way__b" aria-pressed="false" id="seedf-way-plant">' + L('自分の株', 'My plant') + '<small>' + L('名前のある株', 'A named plant') + '</small></button>'
+      +   '<button type="button" class="preg-way__b is-on" aria-pressed="true" id="seedf-way-seed">' + L('実生', 'Seedling') + '<small>' + L('自分で種をまいた株', 'Grown from your own seed') + '</small></button></div>'
+      + '<section class="seedf-sec" id="seedf-1" aria-labelledby="seedf-h1"><h2 class="seedf-h" id="seedf-h1">' + L('① 交配式', '① The cross') + '</h2></section>'
+      + '<section class="seedf-sec" id="seedf-2" aria-labelledby="seedf-h2"><h2 class="seedf-h" id="seedf-h2">' + L('② 写真（3 枚まで）', '② Photos (up to 3)') + '</h2></section>'
+      + '<section class="seedf-sec" id="seedf-3" aria-labelledby="seedf-h3"><h2 class="seedf-h" id="seedf-h3">' + L('③ この実生について', '③ About this seedling') + '</h2>'
+      +   '<div class="seedf-vis pl-quick" id="seedf-vis"><p class="seedf-vis__l" id="seedf-vis-l">' + L('見える範囲', 'Who can see it') + '</p></div>'
+      +   '<details class="seedf-more" id="seedf-more"><summary>' + L('親株の写真・情報元リンクを足す（任意）', 'Add the parents\' photos or source links (optional)') + '</summary><div class="seedf-more__body" id="seedf-more-body"></div></details>'
+      + '</section>';
+    infoCard.insertAdjacentElement('afterend', f);
+    // the genus: hidden while one genus is open (.cstep-one-genus); with more, its select sits under the switch
+    if (genus) f.insertBefore(sfMove(genus, 'genus'), $('seedf-1'));
+
+    // ① 交配式: 母 → × → 父 → 交配式が不明 → (the line about choosing from your plants) → 個体名・番号 → 名前
+    var s1 = $('seedf-1'), h1 = $('seedf-h1');
+    s1.appendChild(sfMove(formula, 'formula'));
+    var th = formula.querySelector('.term-help');
+    if (th) { sfMove(th, 'term'); h1.appendChild(document.createTextNode(' ')); h1.appendChild(th); }
+    [[ins[0], 'mother', L('母（種子親）', 'Mother (seed parent)'), L('例: crystallinum', 'e.g. crystallinum')],
+     [ins[1], 'father', L('父（花粉親）', 'Father (pollen parent)'), L('例: \'Dark Mama\'', 'e.g. \'Dark Mama\'')]].forEach(function (x) {
+      // no id on the two fields: the draft keys them by their place in the box (forms-post.js keyOf), so the label
+      // names them by aria-labelledby and a tap on it focuses the field
+      var head = sfNode('div', 'seedf-slot__head seedf-x', '<label class="form-label" id="seedf-' + x[1] + '-l">' + x[2] + '</label>');
+      head.setAttribute('data-seed-slot', x[1]);
+      x[0].parentNode.insertBefore(head, x[0]);
+      if (!x[0].hasAttribute('aria-labelledby')) { x[0].setAttribute('aria-labelledby', 'seedf-' + x[1] + '-l'); x[0].setAttribute('data-seedf-al', '1'); }
+      sfPh(x[0], x[3]);
+    });
+    box.insertAdjacentElement('afterend', sfMove(unk, 'unknown'));
+    s1.appendChild(sfMove(nb, 'name'));
+    sfText(nb.querySelector('label[for="nb-seedlabel"]'), L('個体名・番号（任意）', 'Name or number (optional)'));
+    var slRow = $('nb-seedlabel-row');
+    if (slRow) { var lh = sfNode('p', 'form-hint seedf-x', L('同じ交配の株を見分ける名前です（例: HR1、#3）。\' \' は書かなくて大丈夫です', 'Tells plants of the same cross apart (e.g. HR1, #3). No need to type the \' \'.')); lh.id = 'seedf-label-hint'; slRow.appendChild(lh); }
+    sfText(nb.querySelector('label[for="cultivar-name-input"]'), L('名前（交配式から自動で入ります）', 'Name (made from the cross)'));
+    sfPh($('cultivar-name-input'), L('母と父を入れると、ここに名前が出ます', 'The name appears here once the mother and the father are in'));
+
+    // ② 写真
+    $('seedf-2').appendChild(sfMove(imgCard, 'photos'));
+    sfText(up.querySelector('.upload-area__text'), L('＋ 写真を追加', '+ Add photos'));
+    var ph = sfNode('p', 'form-hint seedf-photo-hint seedf-x', L('この実生の写真です。なくても追加できます。位置と日付は、追加のあとに合わせます', 'Photos of this seedling. It can be added without them; the framing and the date come after.'));
+    ph.id = 'seedf-photo-hint'; up.insertAdjacentElement('afterend', ph);
+
+    // ③ この実生について: 播種日 → 作出者 → ルーツ・メモ (examples under it) → 見える範囲 → the fold (parents' photos, links)
+    var s3 = $('seedf-3'), vis = $('seedf-vis');
+    s3.insertBefore(sfMove(date, 'date'), vis);
+    s3.insertBefore(sfMove(creator, 'creator'), vis);
+    s3.insertBefore(sfMove(words, 'words'), vis);
+    sfText(date.querySelector('label'), L('播種日（任意）', 'Date sown (optional)'));
+    sfText(creator.querySelector('label'), L('作出者（任意）', 'Breeder (optional)'));
+    sfText(words.querySelector('label'), L('この実生のルーツ・メモ（任意）', 'Roots and notes (optional)'));
+    sfPh($('sf-notes'), L('例: 2025 年の春に交配して、5 月に播いた', 'e.g. Crossed in spring 2025, sown in May'));
+    var ex = words.querySelector('.origin-words__ex'); if (ex) words.appendChild(sfMove(ex, 'examples'));
+    vis.appendChild(sfMove(pv, 'visibility'));
+    var mb = $('seedf-more-body');
+    mb.appendChild(sfMove(pph, 'parent-photos'));
+    mb.appendChild(sfMove(sources, 'sources'));
+    sfText(pph.querySelector(':scope > .form-label'), L('親株の写真（任意）', 'The parents\' photos (optional)'));
+    Array.prototype.forEach.call(pph.querySelectorAll('.upload-area__text'), function (t, i) { sfText(t, i ? L('＋ 父株の写真', '+ Father\'s photo') : L('＋ 母株の写真', '+ Mother\'s photo')); });
+    sfText($('sf-sources-label'), L('情報元リンク（任意）', 'Source links (optional)'));
+    sfText(sources.querySelector('button'), L('＋ 追加', '+ Add'));
+    // something already in it (a draft brought back): open
+    if (pph.querySelector('img') || sources.querySelector('.source-list__item')) $('seedf-more').open = true;
+
+    // the bar: what is still needed, one line; the check step: one line under the title
+    var bar = $('cstep-bar');
+    if (bar) { var why = sfNode('p', 'photo-sheet__why seedf-x'); why.id = 'seedf-why'; why.setAttribute('aria-live', 'polite'); bar.insertBefore(why, bar.firstChild); }
+    var rv = $('cstep-review');
+    if (rv) { var rl = sfNode('p', 'preg-lead seedf-review-lead seedf-x', L('この内容で追加します。直すところは「直す」から戻れます。', 'This will be added. Use Fix to go back to a field.')); rl.id = 'seedf-review-lead'; rl.setAttribute('data-cstep', '3'); rv.parentNode.insertBefore(rl, rv); }
+
+    // 自分の株 on the switch: what is typed is kept as a draft, and the 株を追加 sheet opens over this page
+    // (its やめる comes back here). 自分の株から選ぶ (each field's label) and ✕ under a chosen parent
+    f.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (t.closest('#seedf-way-plant')) {
+        if (typeof window.saveContributeDraft === 'function') window.saveContributeDraft();
+        if (typeof window.aoOpenPlantForm === 'function' && window.aoOpenPhotoPick) window.aoOpenPlantForm();
+        return;
+      }
+      var pk = t.closest('[data-seed-pick]'); if (pk) { seedPicker(pk.getAttribute('data-seed-pick')); return; }
+      var x = t.closest('[data-seed-x]'); if (x) { _seed[x.getAttribute('data-seed-x')] = null; drawSeedPick(); return; }
+      var lb = t.closest('.seedf-slot__head .form-label');
+      if (lb) { var fi = box.querySelector('input[aria-labelledby="' + lb.id + '"]'); if (fi) fi.focus(); }
+    });
+    if (!p._seedfWired) {
+      p._seedfWired = true;
+      ['input', 'change'].forEach(function (k) { p.addEventListener(k, function () { if (_sf) setTimeout(seedWhy, 0); }); });
+    }
+    document.body.classList.add('seedf-on');
+    p.classList.add('contribute--seedf');
+    drawSeedPick();
+    seedWhy();
+  }
+  function seedUndo() {
+    var list = _sf || []; _sf = null;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var e = list[i][0], c = list[i][1];
+      if (c.parentNode) { c.parentNode.insertBefore(e, c); c.parentNode.removeChild(c); }
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.seedf-x, #page-contribute .seedf-pick, #page-contribute .seedf-linked'), function (e) { e.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-seedf-t]'), function (e) {
+      e.textContent = e.getAttribute('data-t0') || '';
+      if (e.hasAttribute('data-i18n0')) { e.setAttribute('data-i18n', e.getAttribute('data-i18n0')); e.removeAttribute('data-i18n0'); }
+      e.removeAttribute('data-t0'); e.removeAttribute('data-seedf-t');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-seedf-ph]'), function (e) {
+      e.setAttribute('placeholder', e.getAttribute('data-ph0') || '');
+      if (e.hasAttribute('data-i18n-ph0')) { e.setAttribute('data-i18n-placeholder', e.getAttribute('data-i18n-ph0')); e.removeAttribute('data-i18n-ph0'); }
+      e.removeAttribute('data-ph0'); e.removeAttribute('data-seedf-ph');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-seedf-al]'), function (e) { e.removeAttribute('aria-labelledby'); e.removeAttribute('data-seedf-al'); });
+    var nx = $('cstep-next'); if (nx) nx.classList.remove('is-wait');
+    var nm = $('cultivar-name-input'); if (nm) nm.classList.remove('is-filled');
+    document.body.classList.remove('seedf-on');
+    var p = $('page-contribute'); if (p) p.classList.remove('contribute--seedf');
+    drawSeedPick();
+  }
+  // the bar's one line and the main button's 「まだ」 look (it stays pressable: a press says which field is short)
+  function seedWhy() {
+    var p = $('page-contribute'); if (!p || !_sf || !$('seedf')) return;
+    var last = p.getAttribute('data-cstep-now') === '3';
+    var nm = $('cultivar-name-input'), why = $('seedf-why'), nx = $('cstep-next'), unk = $('seedling-formula-unknown');
+    var empty = !nm || !nm.value.trim();
+    if (why) why.textContent = last || !empty ? '' : unk && unk.checked ? L('「交配式が不明」のときは、個体名・番号を入れると進めます', 'With "Cross unknown", a name or number lets you go on') : L('母と父を入れると進めます', 'Enter the mother and the father to go on');
+    if (nx) nx.classList.toggle('is-wait', !last && empty);
+    if (nm) nm.classList.toggle('is-filled', !empty);
+  }
+  // leaving the form puts every field back (the other pages never see the layout)
+  document.addEventListener('ao:page', function (e) { if (e.detail !== 'contribute' && _sf) seedUndo(); });
+  // signed out (the new look goes): the form goes back to its old layout where it is
+  document.addEventListener('ao:auth', function () { setTimeout(function () { if (_sf && !isNew() && window.aoCstep && window.aoCstep.refresh) window.aoCstep.refresh(); }, 0); });
+
   window.aoPlants = {
     afterSeedling: afterSeedling,
+    seedLayout: seedLayout,
+    seedWhy: seedWhy,
     drawSeedPick: drawSeedPick,
     prepareSheet: prepareSheet,
     sheetChoice: sheetChoice,
@@ -3533,5 +3751,10 @@
     var root = document.documentElement;
     if (me()) syncNewUi();
     else if (root && root.classList && root.classList.contains('ao-new')) whenAuth().then(function (u) { syncNewUi(u); }, function () { syncNewUi(null); });
+  })();
+  // this file comes after the page: a 実生 form already on screen is laid out now (archive.js go() does it from here on)
+  (function () {
+    var p = $('page-contribute');
+    if (p && p.classList.contains('active') && p.classList.contains('contribute--stepped') && window.aoCstep && window.aoCstep.refresh) window.aoCstep.refresh();
   })();
 })();

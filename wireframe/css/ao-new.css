@@ -1148,3 +1148,136 @@ html.ao-new .ao-way__b { display: flex; flex-direction: column; align-items: fle
 html.ao-new .ao-way__b b { font-size: var(--fs-h3); }
 html.ao-new .ao-way__b small { font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .ao-way__b:hover, html.ao-new .ao-way__b:focus-visible { border-color: var(--color-primary); background: var(--ao-tint); }
+
+/* ==== 12-20 実生の投稿ページを「株を追加」（自分の株のシート）の見た目に（新しい見た目だけ）====
+   ao-new.css の末尾に足す。すべて html.ao-new と .contribute--seedf（実生・ステップ表示・新しい見た目のときだけ付く）で囲む。
+   文字の大きさは var(--fs-*) だけ（入力欄の 16px は iOS の拡大よけで、自分の株の .preg-input と同じ扱い）。 */
+
+/* -- 地: シートと同じ紙の色。スマホは上の帯（サイト名）を出さず、シートと同じ始まり方に -- */
+html.ao-new body.seedf-on { background: var(--color-paper-2); }
+@media (max-width: 640px) {
+  html.ao-new body.seedf-on .topbar { display: none; }
+  html.ao-new body.seedf-on #page-contribute.contribute--seedf { padding-top: var(--s3); }
+}
+html.ao-new #page-contribute.contribute--seedf { font-family: var(--font-primary); padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+html.ao-new #page-contribute.contribute--seedf > .container { max-width: 640px; padding-left: var(--s3); padding-right: var(--s3); }
+
+/* -- 題: シートの .dialog-title と同じ -- */
+html.ao-new #page-contribute.contribute--seedf #contribute-page-title { margin: 0 0 var(--s2); padding: 0; border: 0; font-family: var(--font-primary); font-size: var(--fs-h3); font-weight: 700; letter-spacing: 0; color: var(--color-ink); }
+html.ao-new #page-contribute.contribute--seedf #contribute-page-title::before, html.ao-new #page-contribute.contribute--seedf #contribute-page-title::after { content: none; }
+html.ao-new #page-contribute.contribute--seedf .cstep-head { display: none; }               /* 「1 / 2・記録」と線はやめ、ボタンの文字「確認へ」で伝える */
+html.ao-new #page-contribute.contribute--seedf .card { margin: 0; padding: 0 !important; border: 0 !important; }   /* archive.css の #page-contribute .card が !important のため */
+html.ao-new #page-contribute.contribute--seedf .card::before, html.ao-new #page-contribute.contribute--seedf .card::after { content: none; }
+html.ao-new #page-contribute.contribute--seedf .cstep-one-genus { display: none; }           /* 属が 1 つのときの「属 Anthurium」の行 */
+html.ao-new #page-contribute.contribute--seedf #draft-note { margin: 0 0 var(--s2); font-size: var(--fs-small); color: var(--color-mid); }
+
+/* -- 区切り: 自分の株と同じ「① 見出し ＋ 細い線」 -- */
+html.ao-new .seedf-sec { margin: 0 0 var(--s3); padding: 0 0 var(--s3); border-bottom: 1px solid var(--color-rule); }
+html.ao-new .seedf-sec:last-child { border-bottom: 0; }
+html.ao-new .seedf-h { margin: var(--s2) 0 var(--s2); font-family: var(--font-primary); font-size: var(--fs-body); font-weight: 600; letter-spacing: 0; color: var(--color-ink); }
+html.ao-new .seedf .form-group { margin: 0 0 var(--s3); padding: 0; border: 0; }
+html.ao-new .seedf .form-label { display: block; margin: 0 0 var(--s1); font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; color: var(--color-ink); }
+html.ao-new .seedf .form-hint, html.ao-new .seedf .text-xs.text-muted { margin: 6px 0 0; font-size: var(--fs-label); line-height: 1.6; color: var(--color-mid); }
+html.ao-new .seedf .form-input, html.ao-new .seedf .form-textarea { width: 100%; min-height: var(--ao-tap, 44px); padding: 8px 16px; border: 1px solid var(--color-rule); border-radius: 3px; background: var(--color-paper-2); font-family: var(--font-primary); font-size: 16px; color: var(--color-ink); }
+html.ao-new .seedf .form-textarea { min-height: 96px; line-height: 1.6; }
+html.ao-new .seedf .form-input:focus-visible, html.ao-new .seedf .form-textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+html.ao-new .seedf .form-input--invalid { border-color: var(--color-danger, #9b2c2c); }
+html.ao-new .seedf .field-error { margin-top: 6px; font-size: var(--fs-small); }
+
+/* -- ① 交配式: 母と父の 2 つの欄。右肩に「自分の株から選ぶ」 -- */
+html.ao-new .seedf #sf-seedling-formula-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* 見出し ① が代わり */
+html.ao-new .seedf .term-help { vertical-align: 2px; }
+html.ao-new .seedf #seedling-formula-inputs.formula-box { display: block; margin: 0; padding: 0; border: 0; background: none; }
+html.ao-new .seedf-slot__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s2); min-height: 32px; }
+html.ao-new .seedf-slot__head .form-label { margin: 0 0 var(--s1); }
+html.ao-new .seedf-pick { min-height: 32px; padding: 0 0 var(--s1) var(--s2); color: var(--color-primary-dark); font-size: var(--fs-small); }
+html.ao-new .seedf #seedling-formula-inputs .formula-operator { display: block; margin: 6px 0 0; font-size: var(--fs-body); line-height: 1; text-align: center; color: var(--color-mid); }
+html.ao-new .seedf-linked { display: flex; align-items: center; gap: var(--s2); margin: 6px 0 0; padding: 6px 4px 6px 12px; border-radius: var(--ao-r-md, 14px); background: var(--ao-tint); font-size: var(--fs-small); }
+html.ao-new .seedf-linked > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+html.ao-new .seedf-linked small { font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .seedf-linked button { flex: 0 0 auto; width: var(--ao-tap, 44px); height: var(--ao-tap, 44px); border: 0; background: none; font: inherit; color: var(--color-ink); cursor: pointer; }
+html.ao-new .seedf #pl-seedpick { margin: 0; }
+html.ao-new .seedf #pl-seedpick .pl-seedpick__row:empty { display: none; }
+html.ao-new .seedf label.form-radio:has(#seedling-formula-unknown) { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--ao-tap, 44px); margin: var(--s1) 0 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; font-size: var(--fs-small); color: var(--color-ink); }
+html.ao-new .seedf #seedling-formula-unknown { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+html.ao-new .seedf #seedling-formula-inputs:has(input:disabled) { opacity: .5; }
+
+/* 個体名・番号 と 名前（自動）: 名前は自分の株の「選んだ名前」の札（.preg-chip）と同じ枠 */
+html.ao-new .seedf #name-builder { margin: var(--s3) 0 0; padding: 0; border: 0; }
+html.ao-new .seedf #name-builder-label, html.ao-new .seedf #nb-hint { display: none; }
+html.ao-new .seedf #nb-box { margin: 0; padding: 0; border: 0; background: none; }
+html.ao-new .seedf #nb-grid { display: block; }
+html.ao-new .seedf label[for="cultivar-name-input"] { margin-top: var(--s3); }
+html.ao-new .seedf #cultivar-name-input { min-height: 52px; padding: 10px 12px; border: 1px dashed var(--color-rule-strong); border-radius: var(--ao-r-md, 14px); background: none; font-size: var(--fs-body); font-weight: 600; color: var(--color-ink); text-overflow: ellipsis; }
+html.ao-new .seedf #cultivar-name-input::placeholder { font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); opacity: 1; }
+html.ao-new .seedf #cultivar-name-input.is-filled { border: 1px solid var(--color-primary); background: var(--color-lighter); }
+html.ao-new .seedf #duplicate-alert { margin: var(--s2) 0 0; padding: 12px; border: 0; border-radius: var(--ao-r-md, 14px); background: var(--color-lighter); font-size: var(--fs-small); }
+
+/* -- ② 写真: 自分の株と同じ破線の「＋ 写真を追加」 -- */
+html.ao-new .seedf #cstep-photo-for, html.ao-new .seedf .nf-quick { display: none; }
+html.ao-new .seedf .upload-area { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 120px; margin: 0; padding: 8px 12px; border: 1px dashed var(--color-rule-strong); border-radius: var(--ao-r-md, 14px); background: none; cursor: pointer; }
+html.ao-new .seedf .upload-area:hover { background: var(--ao-tint); }
+html.ao-new .seedf .upload-area__icon, html.ao-new .seedf .upload-area__hint { display: none; }
+html.ao-new #page-contribute #seedf .upload-area__text { margin: 0; font-family: var(--font-primary); font-size: var(--fs-body) !important; color: var(--color-ink) !important; }   /* archive.css 1494 が !important */
+html.ao-new .seedf .seedf-photo-hint { text-align: center; }
+html.ao-new .seedf #contribute-preview:not(:empty) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: var(--s3) 0 0; }
+html.ao-new .seedf #contribute-preview > * { width: auto; min-width: 0; margin: 0; }
+html.ao-new .seedf:has(#contribute-preview img) #contribute-upload-area { min-height: 64px; }   /* 写真が入ったら低く（自分の株と同じ） */
+
+/* -- ③ 見える範囲: 自分の株の「この株は」の箱（.pl-quick）と同じ -- */
+html.ao-new .seedf-vis { margin: var(--s3) 0 0; }
+html.ao-new .seedf-vis__l { margin: 0 0 var(--s2); font-size: var(--fs-small); font-weight: 600; color: var(--color-ink); }
+html.ao-new .seedf-vis .seedling-bar { display: block; margin: 0; padding: 0; border: 0; background: none; }
+html.ao-new .seedf-vis .seedling-bar__now { display: none; }                                    /* 「公開で記録」の行はスイッチと同じことを言う */
+html.ao-new .seedf-vis .pv-switch { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+html.ao-new .seedf-vis .pv-switch button { min-height: var(--ao-tap, 44px); font-size: var(--fs-small); }
+html.ao-new .seedf-vis .seedling-bar__note { margin: var(--s2) 0 0; font-size: var(--fs-label); line-height: 1.6; }
+
+/* 書き方の例: 入力欄の下に、静かな丸い札 */
+html.ao-new .seedf .origin-words__hint { display: none; }                                       /* 全部（任意）と書いてあるので */
+html.ao-new .seedf .origin-words__ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: var(--s2) 0 0; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .seedf .origin-words__ex button { min-height: 36px; padding: 0 12px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: none; font: inherit; font-size: var(--fs-label); color: var(--color-ink); cursor: pointer; }
+html.ao-new .seedf .structured-form-grid { display: block; }
+
+/* 折りたたみ: 親株の写真・情報元リンク（自分の株の「運営だけの登録」と同じ開き方） */
+html.ao-new .seedf-more { margin: var(--s3) 0 0; }
+html.ao-new .seedf-more > summary { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--ao-tap, 44px); font-size: var(--fs-small); color: var(--color-ink); cursor: pointer; list-style: none; }
+html.ao-new .seedf-more > summary::-webkit-details-marker { display: none; }
+html.ao-new .seedf-more > summary::before { content: '＋'; color: var(--color-mid); }
+html.ao-new .seedf-more[open] > summary::before { content: '−'; }
+html.ao-new .seedf-more__body { padding-top: var(--s2); }
+html.ao-new .seedf #parent-photos-section > .d-flex { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html.ao-new .seedf #parent-photos-section > .d-flex > .d-flex { display: none; }                /* 間の × */
+html.ao-new .seedf #parent-photos-section .text-sm.font-bold { display: none; }                 /* 「母株」「父株」は箱の中の文字に */
+html.ao-new .seedf #parent-photos-section .upload-area { min-height: 88px; }
+html.ao-new #page-contribute #seedf #parent-photos-section .upload-area__text { font-size: var(--fs-small) !important; }
+html.ao-new .seedf .seedf-more .flex.gap-sm { display: flex; gap: var(--s2); margin: 0; }
+html.ao-new .seedf .seedf-more .flex.gap-sm .btn { flex: 0 0 auto; min-height: var(--ao-tap, 44px); border-radius: 2px; }
+
+/* -- 下の帯: シートの .dialog-actions と同じ（紙の色・上に細い線・やめる／黒い主ボタン） -- */
+html.ao-new #page-contribute.contribute--seedf .cstep-bar { display: flex; flex-wrap: wrap; gap: var(--s2); padding: 10px max(16px, calc((100% - 608px) / 2)) calc(10px + env(safe-area-inset-bottom)); border: 0; background: var(--color-paper-2); box-shadow: 0 -1px 0 var(--ao-line, rgba(0,0,0,.08)); }
+html.ao-new #page-contribute.contribute--seedf .cstep-bar .btn { min-height: 48px; border: 1px solid var(--color-ink); border-radius: 2px; font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 500; }
+html.ao-new #page-contribute.contribute--seedf .cstep-bar #cstep-back { flex: 1 1 0; background: transparent; color: var(--color-ink); }
+html.ao-new #page-contribute.contribute--seedf .cstep-bar #cstep-next { flex: 2 1 0; background: var(--color-ink); color: var(--color-paper); }
+html.ao-new #page-contribute.contribute--seedf .cstep-bar #cstep-next.is-wait { opacity: .4; }  /* 押せる（押すと足りない欄を教える）。見た目だけ自分の株の「まだ」と同じ */
+html.ao-new #page-contribute.contribute--seedf .cstep-bar .photo-sheet__why { flex: 1 0 100%; margin: 0 0 2px; font-size: var(--fs-small); color: var(--color-mid); text-align: left; }
+html.ao-new #page-contribute.contribute--seedf .cstep-bar .photo-sheet__why:empty { display: none; }
+
+/* -- 確認の画面: 同じ紙・同じ文字。項目名は小さく上、値は下、「直す」は右 -- */
+html.ao-new #page-contribute.contribute--seedf:not([data-cstep-now="3"]) .seedf-review-lead { display: none; }
+html.ao-new #page-contribute.contribute--seedf #origin-card, html.ao-new #page-contribute.contribute--seedf #quick-box { display: none; }   /* 中身は #seedf に移っている（残りはほかの区分の欄） */
+html.ao-new #page-contribute.contribute--seedf[data-cstep-now="3"] #contribute-page-title { margin-bottom: var(--s1); }
+html.ao-new #page-contribute.contribute--seedf .cstep-review .specimen { display: block; margin: 0; padding: 0; border: 0; background: none; }
+html.ao-new #page-contribute.contribute--seedf .cstep-review .specimen__cell { display: block; padding: 12px 0; border: 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new #page-contribute.contribute--seedf .cstep-review .specimen__k { display: block; margin: 0 0 2px; font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; text-transform: none; color: var(--color-mid); }
+html.ao-new #page-contribute.contribute--seedf .cstep-review .specimen__v { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); font-family: var(--font-primary); font-size: var(--fs-body); color: var(--color-ink); }
+html.ao-new #page-contribute.contribute--seedf .cstep-review .cstep-fix { display: inline-flex; align-items: center; min-height: 32px; font-size: var(--fs-small); color: var(--color-ink); }
+html.ao-new #page-contribute.contribute--seedf .cstep-review__scope { margin: var(--s3) 0 0; }
+
+/* -- PC（641px〜）: シートと同じ 640px の白い面を、ページの地の上に置く -- */
+@media (min-width: 641px) {
+  html.ao-new body.seedf-on { background: var(--color-paper); }
+  html.ao-new #page-contribute.contribute--seedf > .container { margin: var(--s4) auto; padding: var(--s4); background: var(--color-paper-2); box-shadow: 0 0 0 1px var(--color-rule); }
+  html.ao-new .seedf .structured-form-grid, html.ao-new .seedf-3cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s3); }
+  html.ao-new .seedf #contribute-preview:not(:empty) { grid-template-columns: repeat(4, 1fr); }
+}
