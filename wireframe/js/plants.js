@@ -211,15 +211,56 @@
   function quickVis() { return _pick.isPrivate ? 'private' : quickProp() === 'seed' ? (_pick.qvis || 'public') : 'public'; }
   // 12-19 (roles' talk, admin-only new look): 「新しい株のページを作る」 asks the nickname and 公開/自分だけ right here, and
   // 株のページを作る makes the page at once; the rest of 入手の記録 is asked on the new page (the second sheet is gone)
+  // the one form (owner 12-19): 個体名 right under the name (before the photos), この株のルーツ at the top of ③. Both stay
+  // while the name is changed (「変える」), and only show for a new plant page.
+  function ensureIndiv() {
+    if ($('pl-indiv')) return;
+    var sec = $('photo-sheet-sec'); if (!sec) return;
+    var d = document.createElement('div');
+    d.id = 'pl-indiv'; d.className = 'pl-indiv d-none';
+    d.innerHTML = '<label class="form-label" for="pl-quick-nick">' + L('個体名・ナンバリング（任意）', 'Plant name or number (optional)') + '</label>'
+      + '<div class="pl-indiv__q"><span aria-hidden="true">\'</span><input type="text" class="form-input" id="pl-quick-nick" maxlength="40" autocomplete="off" placeholder="No.1"><span aria-hidden="true">\'</span></div>'
+      + '<p class="form-hint">' + L('同じ名前の株を見分ける名前です。番号があればそのまま（例: No.1、#3）。\' \' は書かなくて大丈夫です', 'A name that tells your plants of the same name apart. Numbers as they are (e.g. No.1, #3). No need to type the quotes.') + '</p>'
+      + '<p class="pl-indiv__pre" id="pl-indiv-pre" aria-live="polite"></p>';
+    sec.parentNode.insertBefore(d, sec);
+    var inp = $('pl-quick-nick');
+    inp.addEventListener('input', function () {
+      var b = bareName(inp.value);
+      if (/^['‘’＇"“”]|['‘’＇"“”]$/.test(inp.value.trim())) inp.value = b;
+      var pre = $('pl-indiv-pre');
+      if (pre) pre.innerHTML = b && _pick ? sci(_pick.name) + ' \'' + esc(b) + '\'' : '';
+    });
+  }
+  function ensureRoots() {
+    if ($('pl-roots')) return;
+    var b = $('photo-sheet-plant'), rows = $('photo-sheet-plant-rows'); if (!b || !rows) return;
+    var d = document.createElement('div');
+    d.id = 'pl-roots'; d.className = 'pl-roots d-none';
+    d.innerHTML = '<label class="form-label" for="pl-quick-roots">' + L('この株のルーツ（任意）', 'Where this plant came from (optional)') + '</label>'
+      + '<textarea class="form-textarea form-input" id="pl-quick-roots" rows="3" maxlength="2000" placeholder="' + L('例: 2024 年の春、○○さんの実生から分けてもらった株', 'e.g. Spring 2024, a seedling shared by a friend') + '"></textarea>'
+      + '<p class="form-hint">' + L('どこから、どんなふうに来た株か。入手したときの話を書いておけます。あとから編集できます', 'Where and how it came to you. You can edit it later.') + '</p>';
+    b.insertBefore(d, rows);
+  }
+  function syncIndiv() {
+    var show = !!(_pick && isNew() && _pick.value === 'new' && composing());
+    if (show) { ensureIndiv(); ensureRoots(); }
+    var a = $('pl-indiv'), r = $('pl-roots');
+    if (a) a.classList.toggle('d-none', !show);
+    if (r) r.classList.toggle('d-none', !show);
+    var pre = $('pl-indiv-pre'), inp = $('pl-quick-nick');
+    if (show && pre && inp && a && a.contains(inp)) { var bn = bareName(inp.value); pre.innerHTML = bn ? sci(_pick.name) + ' \'' + esc(bn) + '\'' : ''; }
+  }
   function drawQuick() {
     var box = $('pl-quick');
+    syncIndiv();
     if (!_pick || !isNew() || _pick.value !== 'new') { if (box) box.classList.add('d-none'); return; }
     var rows = $('photo-sheet-plant-rows');
     if (!box) {
       box = document.createElement('div');
       box.id = 'pl-quick'; box.className = 'pl-quick';
-      box.innerHTML = '<label class="form-label" for="pl-quick-nick">' + L('呼び名（任意）', 'Nickname (optional)') + '</label>'
-        + '<input type="text" class="form-input" id="pl-quick-nick" maxlength="40" autocomplete="off" placeholder="' + L('例: ○○の子、1号', 'e.g. Big leaf, No. 1') + '">'
+      // the one form has its 個体名 under the name (ensureIndiv)
+      box.innerHTML = (composing() ? '' : '<label class="form-label" for="pl-quick-nick">' + L('呼び名（任意）', 'Nickname (optional)') + '</label>'
+        + '<input type="text" class="form-input" id="pl-quick-nick" maxlength="40" autocomplete="off" placeholder="' + L('例: ○○の子、1号', 'e.g. Big leaf, No. 1') + '">')
         + '<div id="pl-quick-kind" class="pl-quick__kind"></div>'
         + '<p class="form-label pl-quick__l">' + L('見られる人', 'Who can see it') + '</p>'
         + '<div class="pv-switch pl-quick__vis" id="pl-quick-vis" role="group" aria-label="' + L('公開の設定', 'Who can see it') + '">'
@@ -266,6 +307,8 @@
     grp.parentNode.insertBefore(kb, grp);
     var lg = kb.querySelector('legend'); if (lg && lg.dataset.plText) { lg.textContent = lg.dataset.plText; delete lg.dataset.plText; }
   }
+  // 個体名 is typed between ' ' shown by the form: quotes typed at either end are not kept
+  function bareName(v) { return String(v || '').trim().replace(/^['‘’＇"“”]+|['‘’＇"“”]+$/g, '').trim(); }
   function sendBtn(disabled) {
     // the one form (「自分の株を記録」) also waits for a name and a photo: forms.js keeps the reasons together
     if (window.aoPhotoSheet && window.aoPhotoSheet.hold) { window.aoPhotoSheet.hold('plants', !!disabled); return; }
@@ -274,6 +317,7 @@
   }
   function clearSheet() {
     kindHome();
+    ['pl-indiv', 'pl-roots'].forEach(function (id) { var n = $(id); if (n) n.classList.add('d-none'); });
     var ph = $('pl-pub-hint'); if (ph) ph.remove();
     var b = $('photo-sheet-plant');
     if (b) { b.classList.add('d-none'); $('photo-sheet-plant-rows').innerHTML = ''; }
@@ -444,13 +488,30 @@
   function sheetChoice() {
     if (!_pick || !on() || !_pick.ready || _pick.value === 'none') return null;
     var qn = $('pl-quick-nick');
-    var quick = _pick.value === 'new' && isNew() && qn ? { nickname: qn.value.trim().slice(0, 40), vis: quickVis(), prop: quickProp() } : null;
+    var qr = $('pl-quick-roots');
+    var quick = _pick.value === 'new' && isNew() && qn ? { nickname: bareName(qn.value).slice(0, 40), vis: quickVis(), prop: quickProp(), memo: qr && !qr.closest('.d-none') ? qr.value.trim().slice(0, 2000) : '' } : null;
     return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, seedEntry: !!_pick.seedEntry, pub: pubTicks(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick, pending: _pick.pending || null };
   }
 
   // ---------- sending photos into a plant ----------
   function randName() { return Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
-  function uploadPlantOnly(file, plantId, takenOn, note, order) {
+  // plant_photos.link_url / taken_time come with the SQL 20261219970000 (waits for Yuta): asked once, used only when there
+  var _photoCols = null;
+  function photoCols() {
+    if (_photoCols) return _photoCols;
+    _photoCols = sb().from('plant_photos').select('link_url,taken_time').limit(1).then(function (r) { return !(r && r.error); }, function () { return false; });
+    return _photoCols;
+  }
+  function withMore(rowIn, more, plantOnly) {
+    if (!more || !(more.link || more.time)) return Promise.resolve(rowIn);
+    return photoCols().then(function (ok) {
+      if (!ok) return rowIn;
+      if (plantOnly && more.link) rowIn.link_url = more.link;
+      if (more.time) rowIn.taken_time = more.time;
+      return rowIn;
+    });
+  }
+  function uploadPlantOnly(file, plantId, takenOn, note, order, more) {
     var c = sb(), u = me();
     if (!c || !u) return Promise.reject(new Error('not signed in'));
     return window.compressImage(file).then(function (comp) {
@@ -461,18 +522,18 @@
         var rowIn = { plant_id: plantId, storage_path: 'pv:' + path, sort_order: order };
         if (takenOn) rowIn.taken_on = takenOn;
         if (note) rowIn.caption = note.slice(0, 300);
-        return c.from('plant_photos').insert(rowIn).select('id').single().then(function (ins) {
+        return withMore(rowIn, more, true).then(function (row2) { return c.from('plant_photos').insert(row2).select('id').single(); }).then(function (ins) {
           if (ins.error) { c.storage.from('private-images').remove([path]); throw ins.error; }
           return ins.data;
         });
       });
     });
   }
-  function linkArchivePhoto(plantId, imageId, takenOn, order) {
+  function linkArchivePhoto(plantId, imageId, takenOn, order, more) {
     var rowIn = { plant_id: plantId, image_id: imageId, sort_order: order };
     if (takenOn) rowIn.taken_on = takenOn;
     // already linked (an earlier try did arrive): that is done, not a failure
-    return sb().from('plant_photos').insert(rowIn).select('id').single().then(function (r) { if (r.error && r.error.code !== '23505') throw r.error; return r.data; });
+    return withMore(rowIn, more, false).then(function (row2) { return sb().from('plant_photos').insert(row2).select('id').single(); }).then(function (r) { if (r.error && r.error.code !== '23505') throw r.error; return r.data; });
   }
   function nextOrder(plantId) {
     return sb().from('plant_photos').select('sort_order').eq('plant_id', plantId).order('sort_order', { ascending: false }).limit(1)
@@ -490,6 +551,8 @@
     var sending = toast(L('写真を送っています… 0 / ', 'Sending photos… 0 / ') + total, false, { sticky: true });
     var msg = sending && sending.querySelector && sending.querySelector('.toast__msg');
     var files = job.files.slice(), caps = job.captions.slice(), dates = job.dates.slice(), pub = job.choice.pub.slice();
+    // the one form (12-19): each photo its own 一言, link and EXIF time; the usual sheet: one note and link for all
+    var notes = (job.notes || job.files.map(function () { return job.note; })).slice(), links = (job.links || job.files.map(function () { return job.link; })).slice(), times = (job.times || []).slice();
     var ids = (job.imageIds || []).slice();
     // the 図鑑 photos go in front of the name's photos in the order they were picked, as forms.js sendPhotos does
     var nPub = pub.filter(function (x, i) { return x && !ids[i]; }).length, arcBase = null, arcDone = 0;
@@ -525,24 +588,25 @@
         if (msg) msg.textContent = L('写真を送っています… ', 'Sending photos… ') + (done + 1) + ' / ' + total;
         var f = files[0], d = dates[0] || null, p;
         if (pub[0]) {
-          var up = ids[0] ? Promise.resolve({ id: ids[0] }) : window.uploadGalleryImage(f, job.choice.name, caps[0] || '', job.link, arcBase === null ? undefined : arcBase + (arcDone++), job.extra);
+          var up = ids[0] ? Promise.resolve({ id: ids[0] }) : window.uploadGalleryImage(f, job.choice.name, caps[0] || '', links[0] || '', arcBase === null ? undefined : arcBase + (arcDone++), job.extra);
+          var tm0 = times[0] || '';
           p = up.then(function (row) {
             ids[0] = row.id;
             archived++;
-            return linkArchivePhoto(plantId, row.id, d, order + done);
+            return linkArchivePhoto(plantId, row.id, d, order + done, { time: tm0 });
           });
         } else {
-          p = uploadPlantOnly(f, plantId, d, job.note, order + done);
+          p = uploadPlantOnly(f, plantId, d, notes[0], order + done, { link: links[0] || '', time: times[0] || '' });
         }
         p.then(function () {
-          files.shift(); caps.shift(); dates.shift(); pub.shift(); ids.shift(); done++;
+          files.shift(); caps.shift(); dates.shift(); pub.shift(); ids.shift(); notes.shift(); links.shift(); times.shift(); done++;
           next();
         }).catch(function (err) {
           if (_sendingTo === plantId) _sendingTo = null;
           refreshIfShown(plantId);
           if (sending && sending.remove) sending.remove();
           console.warn('Plant photo failed:', err);
-          var rest = { files: files, captions: caps, dates: dates, note: job.note, link: job.link, extra: job.extra, choice: Object.assign({}, job.choice, { pub: pub }), imageIds: ids };
+          var rest = { files: files, captions: caps, dates: dates, notes: notes, links: links, times: times, note: job.note, link: job.link, extra: job.extra, choice: Object.assign({}, job.choice, { pub: pub }), imageIds: ids };
           toast(en() ? (done ? done + (done === 1 ? ' photo was' : ' photos were') + ' sent. The other ' + files.length + ' could not be sent.' : 'The photos could not be sent.')
             : (done ? done + ' 枚は載りました。残りの ' + files.length + ' 枚を' : '写真を') + '送れませんでした', true,
             { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { sendToPlant(plantId, rest, made); } } });
@@ -565,6 +629,7 @@
     var prop = job.choice.seedEntry ? 'seed' : job.extra ? ({ original: 'clone', f_seedling: 'seed' }[job.extra.specimen_kind] || null) : (q.prop || null);
     // only a 実生 may be 自分だけ (the database turns any other 'private' into 'public' too)
     var v = { cultivar_id: job.choice.cultivarId, cultivar_name: job.choice.name, nickname: q.nickname || null, visibility: job.choice.isPrivate ? 'private' : prop === 'seed' ? q.vis : 'public', source_hidden: true, propagation: prop };
+    if (q.memo) v.memo = q.memo;   // この株のルーツ (owner 12-19), in the plant's memo
     var making = toast(L('株のページを作っています…', 'Creating the plant page…'), false, { sticky: true });
     c.from('plants').insert(v).select('id').single().then(function (r) {
       if (making && making.remove) making.remove();
@@ -619,6 +684,14 @@
               name_taken: L('この名前は登録できません。名前を確かめてください', 'This name can\'t be added. Please check it.'),
               suspended: L('このアカウントは利用を停止しているため、投稿や編集はできません。', 'This account is suspended.') })[code] || '';
   }
+  function saveRoots(plantId, memo) {
+    var c = sb(); if (!c) return;
+    c.from('plants').update({ memo: memo }).eq('id', plantId).then(function (r) {
+      if (r && !r.error) { refreshIfShown(plantId); return; }
+      toast(L('ルーツを保存できませんでした。株のページの「編集」から書けます', 'The roots could not be saved. You can write them in Edit on the plant page.'), true,
+        { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { saveRoots(plantId, memo); } } });
+    }, function () { toast(L('ルーツを保存できませんでした。株のページの「編集」から書けます', 'The roots could not be saved. You can write them in Edit on the plant page.'), true); });
+  }
   function registerCreate(job) {
     var c = sb(), q = job.choice.quick || {}, pd = job.choice.pending;
     var prop = propOf(job);
@@ -630,6 +703,8 @@
       clearRegDraft();
       job.choice = Object.assign({}, job.choice, { cultivarId: d.cultivar_id, name: d.cultivar_name, pending: null });
       _sendingTo = d.plant_id;
+      // この株のルーツ: register_plant does not take it, so it is written to the new plant right after
+      if (q.memo) saveRoots(d.plant_id, q.memo);
       try { sessionStorage.setItem('ao-pl-ask-acq', String(d.plant_id)); } catch (e) { /* ignore */ }
       openPlant(d.plant_id);
       sendToPlant(d.plant_id, job, true);

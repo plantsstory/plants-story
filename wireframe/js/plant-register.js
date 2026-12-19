@@ -234,14 +234,19 @@
     var sub = [kindText(x.e)];
     if (x.accepted) sub.push(L('今の学名 ', 'Current name ') + x.accepted);
     else if (x.alias) sub.push(L('別名 ', 'Also called ') + x.alias);
-    return '<li><button type="button" data-preg-' + (act || 'pick') + '="' + i + '">' + thumbHtml(x.name)
+    return '<li><button type="button" data-preg-' + (act || 'pick') + '="' + i + '">' + markHtml('zukan')
       + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(x.name) + '</span><span class="sheet-rows__d">' + esc(sub.filter(Boolean).join(L('・', ' · '))) + '</span></span>'
       + '<span class="photo-pick__go">' + (act === 'yes' ? L('これです', 'This one') : L('選ぶ', 'Choose')) + '</span></button></li>';
   }
+  // owner 12-19: no photos in the rows (a photo made a row look like someone else's page); black 図鑑 / green 株 instead
+  function markHtml(k) {
+    return '<span class="preg-mark" aria-hidden="true">' + (k === 'kabu' ? '<span class="pl-kabu">' + L('株', 'Plant') + '</span>' : k === 'new' ? '<span class="preg-newmark">' + L('新', 'New') + '</span>' : '<span class="pl-zukan">' + L('図鑑', 'Archive') + '</span>') + '</span>';
+  }
+  function ymShort(ym) { var m = /^(\d{4})-(\d{2})/.exec(ym || ''); return m ? L(m[1] + '年' + (+m[2]) + '月', m[1] + '-' + m[2]) : ''; }
   function plantRow(p, i) {
     var title = p.nickname ? esc(p.nickname) : sci(shown(p.cultivar_name));
-    var sub = (p.nickname ? sci(shown(p.cultivar_name)) + L('・', ' · ') : '') + esc(L('自分の株', 'My plant'));
-    return '<li><button type="button" data-preg-plant="' + i + '"><span class="photo-pick__thumb pl-ph"><img alt="" data-preg-cover="' + i + '"></span>'
+    var sub = [p.nickname ? sci(shown(p.cultivar_name)) : '', p.acquired_ym ? esc(L('入手 ', 'Got ') + ymShort(p.acquired_ym)) : '', esc(L('自分の株', 'My plant'))].filter(Boolean).join(L('・', ' · '));
+    return '<li><button type="button" data-preg-plant="' + i + '">' + markHtml('kabu')
       + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + title + '</span><span class="sheet-rows__d">' + sub + '</span></span>'
       + '<span class="photo-pick__go">' + L('写真を足す', 'Add photos') + '</span></button></li>';
   }
@@ -286,7 +291,7 @@
     var plants = myPlantsFor(q);
     _st.shownPlants = plants;
     _st.rows = fq ? searchIndex(index(), q, 20) : [];
-    if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株', 'My plants') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';
+    if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株（写真を足す）', 'My plants (add photos)') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';
     // ＋投稿 opens here (12-19): with nothing typed, say how a new plant starts as well as how photos are added
     if (!fq && plants.length) html += '<p class="photo-pick__none preg-start">' + L('新しく記録する株は、上の欄で名前を探してください。', 'For a new plant, search its name above.') + '</p>';
     if (_st.rows.length) html += '<p class="photo-pick__head">' + L('図鑑の名前', 'Names in the archive') + '</p><ul class="sheet-rows photo-pick__rows">' + _st.rows.map(function (x, i) { return nameRow(x, i); }).join('') + '</ul>';
@@ -312,13 +317,6 @@
     nb.disabled = false; nb.removeAttribute('aria-busy');
     nb.innerHTML = newRowHtml(L('「' + esc(stripGenus(q)) + '」を新しい名前で記録', 'Record "' + esc(stripGenus(q)) + '" as a new name'), L('図鑑にまだない名前のとき', 'When the name is not in the archive yet'));
     var nh = $('preg-new-h'); if (nh) nh.classList.toggle('d-none', nb.classList.contains('d-none') || !(_st.rows.length || plants.length));
-    // own plants' covers (plant-only photos need a signed address)
-    plants.forEach(function (p, i) {
-      var img = box.querySelector('img[data-preg-cover="' + i + '"]');
-      if (!img) return;
-      if (!p.cover_path || !(window.aoPlants && window.aoPlants.photoSrc)) { img.closest('.pl-ph').classList.add('pl-ph--none'); return; }
-      window.aoPlants.photoSrc(p.cover_path, 160).then(function (u) { if (u && img.isConnected) img.src = u; });
-    });
     // a species epithet with nothing exact here: ask GBIF in the background, for 「これですか？」 and the 原種 hint
     var w = gbifWord(q);
     clearTimeout(_st.gt);
@@ -478,21 +476,18 @@
     var ch = $('preg-chip-change'); if (ch) { try { ch.focus({ preventScroll: true }); } catch (e) { ch.focus(); } }
   }
   function newRowHtml(t, d) {
-    return '<span class="photo-pick__thumb preg-newtile" aria-hidden="true"><span>' + L('新', 'New') + '</span></span><span class="photo-pick__txt"><span class="sheet-rows__t">' + t + '</span><span class="sheet-rows__d">' + d + '</span></span>';
+    return markHtml('new') + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + t + '</span><span class="sheet-rows__d">' + d + '</span></span>';
   }
   function drawChip(t) {
     var name = t.pending ? t.pending.name : t.name, e = t.pending ? null : (data()[name] || data()[name + ' [Seedling]']);
     var sub = t.pending ? L('図鑑にまだない名前', 'Not in the archive yet')
       : t.plantId ? (t.nickname ? t.nickname + L('・', ' · ') : '') + L('自分の株に写真を足す', 'Add photos to my plant') : kindText(e);
-    var thumb = t.plantId ? '<span class="photo-pick__thumb pl-ph"><img alt="" id="preg-chip-cover"></span>' : t.pending ? '<span class="photo-pick__thumb preg-newtile"><span>' + L('新', 'New') + '</span></span>' : thumbHtml(name);
+    var thumb = markHtml(t.plantId ? 'kabu' : t.pending ? 'new' : 'zukan');
     $('preg-chip').innerHTML = '<p class="preg-q">' + L('① 名前', '1. Name') + '</p><div class="preg-chip">' + thumb
       + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(shown(name)) + '</span><span class="sheet-rows__d">' + esc(sub) + '</span></span>'
       + '<button type="button" class="preg-link preg-chip__change" id="preg-chip-change" aria-label="' + L('名前を変える（いまは ', 'Change the name (now ') + esc(shown(name)) + L('）', ')') + '">' + L('変える', 'Change') + '</button></div>'
       // a new name is explained once, here (Fable 12-19)
       + (t.pending ? '<p class="preg-newnote">' + L('株のページを作ると、この名前が図鑑にも載ります。区分と由来は運営が確かめ、それまで図鑑では「区分の確認待ち」と出ます。', 'When the plant page is made, this name is added to the archive too. The team checks its kind and origin; until then the archive shows "Kind not checked yet".') + '</p>' : '');
-    var img = $('preg-chip-cover');
-    if (img && t.cover && window.aoPlants && window.aoPlants.photoSrc) window.aoPlants.photoSrc(t.cover, 160).then(function (u) { if (u && img.isConnected) img.src = u; });
-    else if (img) img.closest('.pl-ph').classList.add('pl-ph--none');
   }
   // 「変える」: back to the name search with what was typed; the photos and what was written below stay
   function unsetTarget() {

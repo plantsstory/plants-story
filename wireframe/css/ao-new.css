@@ -1027,3 +1027,46 @@ html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-caption + .form-hint { di
   html.ao-new .photo-sheet--reg .photo-sheet__plates { grid-template-columns: repeat(3, 1fr); }
   html.ao-new .photo-sheet--reg .framer-fig.is-tuning .framer, html.ao-new .photo-sheet--reg .framer-fig.is-tuning .framer__tools { max-width: 420px; margin-left: auto; margin-right: auto; }
 }
+
+/* ==== 12-19 夜 2 (owner + Fable): name rows without photos, 個体名 before the photos, one row per photo with its own
+   撮影日・一言・関連リンク, この株のルーツ ==== */
+html.ao-new .preg-mark { flex: 0 0 48px; display: flex; justify-content: flex-start; align-items: center; }
+html.ao-new .preg-mark .pl-zukan, html.ao-new .preg-mark .pl-kabu { margin-right: 0; }
+html.ao-new .preg-newmark { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px dashed var(--color-primary); border-radius: 4px; font-size: var(--fs-label); font-weight: 700; color: var(--color-primary-dark); }
+html.ao-new .pl-indiv { margin: 0 0 var(--s3); padding: 0 0 var(--s3); border-bottom: 1px solid var(--color-rule); }
+html.ao-new .pl-indiv.d-none, html.ao-new .pl-roots.d-none { display: none; }
+html.ao-new .pl-indiv__q { display: flex; align-items: center; gap: 6px; }
+html.ao-new .pl-indiv__q > span { font-family: var(--font-name); font-size: var(--fs-h3); color: var(--color-mid); line-height: 1; }
+html.ao-new .pl-indiv__q .form-input { flex: 1 1 auto; min-width: 0; min-height: var(--ao-tap); }
+html.ao-new .pl-indiv__pre { margin: 6px 0 0; font-family: var(--font-name); font-size: var(--fs-body); color: var(--color-ink); overflow-wrap: anywhere; }
+html.ao-new .pl-indiv__pre:empty { display: none; }
+html.ao-new .pl-roots { margin: 0 0 var(--s3); }
+html.ao-new .pl-roots textarea { width: 100%; min-height: 88px; resize: vertical; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates { grid-template-columns: 1fr; gap: var(--s3); }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px; align-items: start; margin: 0; padding: 0 0 var(--s3); border-bottom: 1px solid var(--color-rule); }
+html.ao-new .photo-sheet--reg .framer-fig > .framer { grid-column: 1; grid-row: 1; }
+html.ao-new .photo-sheet--reg .framer-fig > .framer__tools { grid-column: 1 / -1; }
+html.ao-new .photo-sheet--reg .framer-fig > .photo-sheet__tune { grid-column: 1; grid-row: 2; }
+html.ao-new .photo-sheet--reg .framer-fig > .photo-sheet__meta { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+html.ao-new .photo-sheet--reg .framer-fig > .pl-pub { grid-column: 1 / -1; justify-content: flex-start; }
+html.ao-new .photo-sheet--reg .framer-fig > .photo-sheet__x { left: 60px; right: auto; }
+html.ao-new .photo-sheet__meta .form-label { margin: 0 0 2px; font-size: var(--fs-small); }
+html.ao-new .photo-sheet__meta .form-input { width: 100%; min-height: var(--ao-tap); margin: 0 0 6px; }
+html.ao-new .photo-sheet__meta .form-input.d-none { display: none; }
+html.ao-new .photo-sheet__meta .form-hint { margin: -2px 0 8px; }
+html.ao-new .photo-sheet__linkbtn { display: block; min-height: var(--ao-tap); padding: 0; text-align: left; }
+html.ao-new .photo-sheet__linkbtn[hidden] { display: none; }
+html.ao-new .photo-sheet--reg .framer-fig.is-tuning { grid-template-columns: 1fr; }
+html.ao-new .photo-sheet--reg .framer-fig.is-tuning > * { grid-column: 1; grid-row: auto; }
+html.ao-new .photo-sheet--reg .framer-fig.is-tuning > .photo-sheet__x { left: auto; right: 4px; }
+html.ao-new #photo-sheet.photo-sheet--reg > .form-group:has(#photo-sheet-caption),
+html.ao-new #photo-sheet.photo-sheet--reg > .form-group:has(#photo-sheet-link),
+html.ao-new #photo-sheet.photo-sheet--reg > .form-group:has(#photo-sheet-date) { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg .photo-sheet__more { display: none; }
+@media (min-width: 641px) {
+  html.ao-new .photo-sheet--reg .photo-sheet__plates { grid-template-columns: 1fr; }
+  html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig { grid-template-columns: 148px minmax(0, 1fr); }
+  html.ao-new .photo-sheet--reg .framer-fig > .photo-sheet__x { left: 104px; }
+  html.ao-new .photo-sheet--reg .framer-fig.is-tuning > .photo-sheet__x { left: auto; }
+}
+html.ao-new .pl-indiv__q > span { font-family: var(--font-display); font-size: var(--fs-h1); color: var(--color-ink); padding-top: 10px; }
