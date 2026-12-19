@@ -27,6 +27,7 @@
   function sci(s) { return typeof italicizeSciNames === 'function' ? italicizeSciNames(esc(s)) : esc(s); }
   function shown(n) { return String(n || '').replace(' [Seedling]', ''); }
   function me() { return window._currentUser || null; }
+  function genusShown(name) { var g = String(name || '').split(' ')[0], gs = window._generaData || []; return gs.length ? gs.some(function (x) { return x.name === g; }) : g === 'Anthurium'; }
   function sb() { return window._supabaseClient || null; }
   var GENUS = 'Anthurium';
 
@@ -88,6 +89,7 @@
       var e = data[k];
       if (!e || seen.indexOf(e) !== -1) return;
       if (e._isPrivate && e._userId !== uid) return;   // another person's private seedling has no page for this reader
+      if (!genusShown(k)) return;   // a genus the site does not show yet (owner 12-20)
       seen.push(e);
       var name = shown(k), tags = e._tags || [];
       var keys = [{ k: fold(name) }];
@@ -232,6 +234,12 @@
   }
   function nameRow(x, i, act) {
     var sub = [kindText(x.e)], mine = ownCount(x.name);
+    // owner 12-20 (おすすめ): a seedling says whose it is (someone's public seedling can be one you were given or bought)
+    if (x.e && x.e._type === 'seedling' && sub[0]) {
+      var u0 = me();
+      if (u0 && x.e._userId === u0.id) sub[0] = L('自分の実生', 'Your seedling');
+      else if (x.e._posterName) sub[0] = L('実生・' + x.e._posterName + ' さん', 'Seedling · ' + x.e._posterName);
+    }
     if (mine) sub.push(L('自分の株 ' + mine, 'Mine: ' + mine));
     if (x.accepted) sub.push(L('今の学名 ', 'Current name ') + x.accepted);
     else if (x.alias) sub.push(L('別名 ', 'Also called ') + x.alias);
@@ -676,7 +684,8 @@
       st.plantsKnown = true;
       if (_st !== st) return;
       if (r.error) { if (window.aoPlants && window.aoPlants.isMissing && window.aoPlants.isMissing(r.error)) st.plantsMissing = true; return; }
-      st.plants = Array.isArray(r.data) ? r.data.filter(function (p) { return p.mine !== false && (!p.user_id || p.user_id === u.id); }) : [];
+      // owner 12-20: only the genera the site shows (genera.is_visible; Anthurium for now), as the profile does
+      st.plants = Array.isArray(r.data) ? r.data.filter(function (p) { return p.mine !== false && (!p.user_id || p.user_id === u.id) && genusShown(p.cultivar_name); }) : [];
       redraw();
     }, function () { st.plantsKnown = true; });
   }

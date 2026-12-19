@@ -1605,17 +1605,23 @@
       // --- Upload parent photos first (seedlings), then save to DB ---
       var photoUploadPromise;
       var sbClient = window._supabaseClient;
-      if (isSeedling && sbClient && (motherPhotoFile || fatherPhotoFile)) {
+      // 12-20 the new look (plants.js aoSeedParents): a parent photo set in its frame goes up framed, and a parent
+      // linked from your own plants sends that plant's photo (or none) in place of a photo chosen by hand
+      var seedParents = window.aoSeedParents || null;
+      if (isSeedling && sbClient && (motherPhotoFile || fatherPhotoFile || (seedParents && seedParents.any()))) {
         var uploadParentPhoto = function(file, role) {
-          if (!file) return Promise.resolve(null);
-          return window.compressImage(file).then(function(compressed) {
-            var kind = window.photoKind(compressed);
-            // a 非公開 seedling's parent photos go to the owner's private folder (12-13; before, the public bucket)
-            var _pv = document.getElementById('seedling-private');
-            var to = parentPhotoTarget(fullName, role, kind.ext, !!(_pv && _pv.checked));
-            return sbClient.storage.from(to.bucket).upload(to.path, compressed, { contentType: kind.type, upsert: false }).then(function(res) {
-              if (res.error) { console.warn('Parent photo upload error:', res.error); return null; }
-              return to.stored;
+          // a 非公開 seedling's parent photos go to the owner's private folder (12-13; before, the public bucket)
+          var _pv = document.getElementById('seedling-private');
+          var swap = seedParents ? seedParents.photo(role, file, !!(_pv && _pv.checked)) : undefined;
+          return Promise.resolve(swap === undefined ? file : swap).then(function(f) {
+            if (!f) return null;
+            return window.compressImage(f).then(function(compressed) {
+              var kind = window.photoKind(compressed);
+              var to = parentPhotoTarget(fullName, role, kind.ext, !!(_pv && _pv.checked));
+              return sbClient.storage.from(to.bucket).upload(to.path, compressed, { contentType: kind.type, upsert: false }).then(function(res) {
+                if (res.error) { console.warn('Parent photo upload error:', res.error); return null; }
+                return to.stored;
+              });
             });
           });
         };

@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261220f')
+var _translationsReady = fetch('i18n/translations.json?v=20261220g')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1476,6 +1476,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     img.onerror = function() { try { URL.revokeObjectURL(img.src); } catch (e) {} };   // 12-15: a photo that cannot be read lets its address go too
     img.src = URL.createObjectURL(file);
     st.start = start;
+    st.draw = draw;   // 12-20: the parent photo's frame (plants.js) puts the frame back where it was left
     if (typeof ResizeObserver === 'function') new ResizeObserver(function() { if (st.ready && measure()) draw(); else start(); }).observe(box);
     btns.forEach(function(b) { b.addEventListener('click', function() { if (!st.ready) return; st.touched = true; fit(b.getAttribute('data-fit')); }); });
     range.addEventListener('input', function() {
@@ -1532,6 +1533,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     });
   }
   window._aoFrame = { make: makeFramer, out: exportFramed, ratio: [FRAME_W, FRAME_H] };   // for the checks
+  // 12-20 (owner): the seedling form's parent photos get the same frame, in a sheet of their own (plants.js, new look)
+  window.aoMakeFramer = makeFramer;
+  window.aoExportFramed = exportFramed;
   function sendPhotos(cultivarName, files, captions, link, extra) {
     var total = files.length, done = 0, base = null;
     captions = captions.slice();

@@ -152,12 +152,14 @@
       return r.data || null;
     });
   }
+  function genusShown(name) { var g = String(name || '').split(' ')[0], gs = window._generaData || []; return gs.length ? gs.some(function (x) { return x.name === g; }) : g === 'Anthurium'; }
   function listPlants(opts) {
     var c = sb();
     if (!c) return Promise.resolve([]);
     return c.rpc('list_plants', { p_cultivar_id: opts.cultivarId || null, p_user_id: opts.userId || null, p_limit: opts.limit || 60 }).then(function (r) {
       if (r.error) { return noteMissing(r.error) ? null : false; }
-      return Array.isArray(r.data) ? r.data : [];
+      // owner 12-20: only the genera the site shows (genera.is_visible; Anthurium for now), as the profile's posts do
+      return Array.isArray(r.data) ? r.data.filter(function (p) { return genusShown(p.cultivar_name); }) : [];
     }, function () { return false; });   // false = could not load (not "no plants")
   }
   // the covers of a list of plants, for the photo sheet rows
@@ -1176,7 +1178,7 @@
   function ownPlants() {
     var c = sb(), u = me();
     return c.from('plants').select('id,nickname,cultivar_id,cultivar_name,acquired_ym,user_id,visibility,cover_photo_id').eq('user_id', u.id).order('created_at', { ascending: false }).limit(200)
-      .then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; });
+      .then(function (r) { return r.error ? [] : (r.data || []).filter(function (p) { return genusShown(p.cultivar_name); }); }, function () { return []; });
   }
   function openLinkPicker(role) {
     var f = _form;
@@ -3439,8 +3441,8 @@
       if (s._cover !== undefined) { put(s._cover); return; }
       coversOf([s.id]).then(function (cv) {
         var l = cv[s.id] || [], pk = l.filter(function (z) { return z.id === s.cover_photo_id; })[0] || l[l.length - 1];
-        s._cover = pk ? pk.path : ''; put(s._cover);
-      }, function () { s._cover = ''; put(''); });
+        s._cover = pk ? pk.path : ''; put(s._cover); ppDraw();
+      }, function () { s._cover = ''; put(''); ppDraw(); });
     });
   }
   function seedPickHint() { return '<p class="form-hint">' + L('自分の株から選ぶと、実生の株のページと親株のページがつながります。名前を手で入れたときは、つながりません', 'Choose from your plants to link the seedling\'s plant page to the parent\'s. A name typed by hand is not linked.') + '</p>'; }
@@ -3480,6 +3482,7 @@
       var unk = $('seedling-formula-unknown'), ul = unk && unk.closest('label');
       (ul && ul.parentNode === box.parentNode ? ul : box).insertAdjacentElement('afterend', w);
       seedCovers();
+      ppDraw();
       return;
     }
     var slot = function (role, lab) {
@@ -3531,6 +3534,7 @@
     _seed = { mother: null, father: null };
     var old = $('pl-seedpick'); if (old) old.remove();
     Array.prototype.forEach.call(document.querySelectorAll('#page-contribute .seedf-linked'), function (e) { e.remove(); });
+    ppDraw();
     if (!entryId || !c || !isNew() || (!m && !fa)) return Promise.resolve(null);
     return c.from('plants').insert({ cultivar_id: entryId, cultivar_name: shown(name), visibility: isPrivate ? 'private' : 'public', propagation: 'seed', source_hidden: true }).select('id').single().then(function (r) {
       if (r.error) { noteMissing(r.error); return null; }
@@ -3687,8 +3691,10 @@
       p._seedfWired = true;
       ['input', 'change'].forEach(function (k) { p.addEventListener(k, function () { if (_sf) setTimeout(seedWhy, 0); }); });
     }
+    ppWire(pph);
     document.body.classList.add('seedf-on');
     p.classList.add('contribute--seedf');
+    ppMark('mother'); ppMark('father');
     drawSeedPick();
     seedWhy();
   }
@@ -3712,6 +3718,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-seedf-al]'), function (e) { e.removeAttribute('aria-labelledby'); e.removeAttribute('data-seedf-al'); });
     var nx = $('cstep-next'); if (nx) nx.classList.remove('is-wait');
     var nm = $('cultivar-name-input'); if (nm) nm.classList.remove('is-filled');
+    ppUnmark();
     document.body.classList.remove('seedf-on');
     var p = $('page-contribute'); if (p) p.classList.remove('contribute--seedf');
     drawSeedPick();
@@ -3725,12 +3732,203 @@
     if (why) why.textContent = last || !empty ? '' : unk && unk.checked ? L('「交配式が不明」のときは、個体名・番号を入れると進めます', 'With "Cross unknown", a name or number lets you go on') : L('母と父を入れると進めます', 'Enter the mother and the father to go on');
     if (nx) nx.classList.toggle('is-wait', !last && empty);
     if (nm) nm.classList.toggle('is-filled', !empty);
+    ppNote();
+  }
+
+  // ======================================================================
+  // 12-20 親株の写真（オーナー「親の写真追加とかの時も画像の表示範囲の編集ができるようにした方がいい気がするが、母が左、
+  // 父が右の位置がずれるからそれもかんがえどころ」→ 案に「おｋ」）: the new look's 実生 form only.
+  // - The two boxes stay where they are (母 left, 父 right). A tap on a chosen photo opens the plant photos' frame
+  //   (forms.js aoMakeFramer) large in a sheet; 完了 puts the framed photo (3:4, black where the photo does not reach)
+  //   in its place, やめる keeps what was there. The frame always starts from the photo as chosen (kept here), with
+  //   the frame where it was left.
+  // - A parent linked from your own plants: its box gives way to that plant's photo. On sending, that photo is copied
+  //   as the record's parent photo only where it shows nobody anything new: a 自分だけ seedling (into your private
+  //   folder), or a public plant's photo that is already a public 図鑑 photo. A plant-only photo (pv:) is not copied
+  //   for a 公開 seedling: who else may see plant-only photos is not decided yet (handoff §7).
+  // ======================================================================
+  var _pp = { mother: null, father: null };   // role -> { orig: the File as chosen, framed: File|null, pos, url }
+  function ppLab(role) { return role === 'mother' ? L('母株', 'Mother') : L('父株', 'Father'); }
+  function ppCol(role) { var u = $(role + '-upload'); return u ? u.parentNode : null; }
+  function ppImg(role) { var pv = $(role + '-preview'); return pv ? pv.querySelector('img.photo-preview__img') : null; }
+  function ppForget(role) { var o = _pp[role]; if (o && o.url) { try { URL.revokeObjectURL(o.url); } catch (e) {} } _pp[role] = null; }
+  function ppWire(pph) {
+    if (!pph || pph._ppWired) return;
+    pph._ppWired = true;
+    // the photo as chosen (forms-post.js takes the same file after the same two checks)
+    pph.addEventListener('change', function (ev) {
+      var t = ev.target, role = t && t.id === 'mother-photo-input' ? 'mother' : t && t.id === 'father-photo-input' ? 'father' : '';
+      var file = role && t.files && t.files[0];
+      if (!file || !file.type || file.type.indexOf('image/') !== 0 || file.size > 20 * 1024 * 1024) return;
+      ppForget(role);
+      _pp[role] = { orig: file, framed: null, pos: null, url: '' };
+    }, true);
+    // a tap (or Enter / Space) on a chosen photo opens its frame, before forms-post.js would open the file picker
+    var open = function (ev) {
+      if (!_sf) return;
+      // ✕ (forms-post.js takes the photo away): the same photo can be chosen again (its field kept the old value,
+      // so choosing it again changed nothing)
+      var rm = ev.type === 'click' && ev.target.closest && ev.target.closest('#mother-preview .parent-photo-remove, #father-preview .parent-photo-remove');
+      if (rm) { var fi = $((rm.closest('#mother-preview') ? 'mother' : 'father') + '-photo-input'); if (fi) fi.value = ''; return; }
+      var img = ev.target.closest && ev.target.closest('#mother-preview img.photo-preview__img, #father-preview img.photo-preview__img');
+      if (!img) return;
+      if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+      var role = img.closest('#mother-preview') ? 'mother' : 'father';
+      if (!_pp[role] || !_pp[role].orig || typeof window.aoMakeFramer !== 'function') return;
+      ev.preventDefault(); ev.stopPropagation();
+      ppEdit(role);
+    };
+    pph.addEventListener('click', open, true);
+    pph.addEventListener('keydown', open, true);
+    // forms-post.js draws the chosen photo (and takes it away on ✕): marked while laid out
+    if (typeof MutationObserver === 'function') {
+      ['mother', 'father'].forEach(function (role) {
+        var pv = $(role + '-preview'); if (!pv) return;
+        new MutationObserver(function () {
+          if (!ppImg(role)) ppForget(role);
+          if (_sf) ppMark(role);
+        }).observe(pv, { childList: true });
+      });
+    }
+  }
+  function ppMark(role) {
+    var img = ppImg(role), o = _pp[role];
+    if (!img || !o || !o.orig) return;
+    img.setAttribute('role', 'button'); img.setAttribute('tabindex', '0'); img.setAttribute('data-pp-mark', '1');
+    img.setAttribute('aria-label', L(ppLab(role) + 'の写真の位置を合わせる', 'Frame the ' + (role === 'mother' ? 'mother' : 'father') + '\'s photo'));
+    var hint = img.parentNode.querySelector('.photo-tap-hint');
+    if (hint) {
+      if (!hint.hasAttribute('data-pp-t0')) hint.setAttribute('data-pp-t0', hint.textContent);
+      hint.textContent = L(ppLab(role) + '・タップで位置を合わせる', ppLab(role) + ' · tap to frame');
+    }
+    if (o.framed && o.url && img.getAttribute('src') !== o.url) img.src = o.url;
+  }
+  function ppUnmark() {
+    ['mother', 'father'].forEach(function (role) {
+      var col = ppCol(role); if (col) col.classList.remove('seedf-pp-on');
+      var img = ppImg(role);
+      if (img && img.hasAttribute('data-pp-mark')) { img.removeAttribute('role'); img.removeAttribute('tabindex'); img.removeAttribute('aria-label'); img.removeAttribute('data-pp-mark'); }
+      var hint = img && img.parentNode.querySelector('.photo-tap-hint[data-pp-t0]');
+      if (hint) { hint.textContent = hint.getAttribute('data-pp-t0'); hint.removeAttribute('data-pp-t0'); }
+    });
+  }
+  // the frame, large, in a sheet: 完了 puts the framed photo in, やめる (✕, Esc) keeps what was there
+  function ppEdit(role) {
+    var o = _pp[role];
+    if (!o || !o.orig || typeof window.aoMakeFramer !== 'function') return;
+    var d = $('seedf-ppe');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'seedf-ppe'; d.className = 'dialog-clean sheet-dialog pl-sheet seedf-ppe';
+      d.setAttribute('aria-labelledby', 'seedf-ppe-title'); d.setAttribute('aria-modal', 'true');
+      document.body.appendChild(d);
+      d.addEventListener('close', function () { d.innerHTML = ''; d.onclick = null; });
+    }
+    d.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="seedf-ppe-title" tabindex="-1">' + L(ppLab(role) + 'の写真の位置', 'Frame the ' + (role === 'mother' ? 'mother' : 'father') + '\'s photo') + '</h3>'
+      + '<button type="button" class="record-sheet__close" data-ppe="cancel" aria-label="' + L('やめる', 'Cancel') + '">&times;</button></div>'
+      + '<p class="form-hint seedf-ppe__lead">' + L('指で動かし、2 本の指か「大きさ」で大きさを変えます。白い枠の中が保存されます（写真のない所は黒）', 'Move it with a finger; two fingers or the slider change its size. What is inside the white frame is saved (black where the photo does not reach).') + '</p>'
+      + '<figure class="seedf-ppe__fig" id="seedf-ppe-fig"></figure>'
+      + '<p class="seedf-ppe__other"><button type="button" class="preg-link" data-ppe="other">' + L('別の写真にする', 'Choose another photo') + '</button></p>'
+      + '<div class="dialog-actions"><button type="button" class="btn btn--secondary btn--sm" data-ppe="cancel">' + L('やめる', 'Cancel') + '</button>'
+      +   '<button type="button" class="btn btn--primary btn--sm" data-ppe="done">' + L('完了', 'Done') + '</button></div>';
+    d.showModal();
+    var st = window.aoMakeFramer($('seedf-ppe-fig'), o.orig);
+    // the frame where it was left the last time (the photo itself is always the one chosen)
+    if (o.pos) {
+      var t0 = Date.now(), pos = o.pos;
+      (function put() {
+        if (!d.open || $('seedf-ppe-fig') === null) return;
+        if (st.ready && st.W && st.draw) { var k = st.W / pos.W; st.s = pos.s * k; st.x = pos.x * k; st.y = pos.y * k; st.touched = true; st.draw(); return; }
+        if (Date.now() - t0 < 4000) setTimeout(put, 50);
+      })();
+    }
+    var busy = false;
+    d.onclick = function (ev) {
+      var b = ev.target.closest && ev.target.closest('[data-ppe]'); if (!b) return;
+      var k = b.getAttribute('data-ppe');
+      if (k === 'cancel') { d.close(); return; }
+      if (k === 'other') {
+        d.close();
+        var inp = $(role + '-photo-input'); if (inp) { inp.value = ''; inp.click(); }
+        return;
+      }
+      if (k !== 'done' || busy) return;
+      busy = true; b.disabled = true;
+      Promise.resolve(window.aoExportFramed ? window.aoExportFramed(st, o.orig) : o.orig).then(function (f) {
+        // a photo chosen meanwhile, or the frame never ready: nothing changes
+        if (_pp[role] === o && f && f !== o.orig) {
+          o.framed = f; o.pos = { s: st.s, x: st.x, y: st.y, W: st.W };
+          if (o.url) { try { URL.revokeObjectURL(o.url); } catch (e) {} }
+          o.url = URL.createObjectURL(f);
+          var img = ppImg(role); if (img) img.src = o.url;
+        }
+        if (d.open) d.close();
+      });
+    };
+  }
+  // a parent linked from your own plants: its box gives way to that plant's photo (no photo: the box stays)
+  function ppDraw() {
+    ['mother', 'father'].forEach(function (role) {
+      var col = ppCol(role); if (!col) return;
+      var old = col.querySelector('.seedf-pp-linked'); if (old) old.remove();
+      var s = _sf ? _seed[role] : null, on = !!(s && s._cover);
+      col.classList.toggle('seedf-pp-on', on);
+      if (!on) return;
+      var b = sfNode('div', 'seedf-pp-linked seedf-x');
+      b.setAttribute('data-pp-linked', role);
+      b.innerHTML = '<span class="pl-ph seedf-pp-linked__img"><img alt="' + esc(L(ppLab(role) + '（つないだ株）の写真', 'The ' + (role === 'mother' ? 'mother' : 'father') + ' (linked plant)')) + '"></span>'
+        + '<p class="seedf-pp-linked__t">' + L(ppLab(role) + '・つないだ株の写真', ppLab(role) + ' · the linked plant\'s photo') + '</p>'
+        + '<p class="seedf-pp-linked__n" data-pp-note="' + role + '"></p>';
+      col.insertBefore(b, $(role + '-upload'));
+      fillImg(b.querySelector('img'), s._cover, 320);
+    });
+    ppNote();
+  }
+  function ppPrivate() { var cb = $('seedling-private'); return !!(cb && cb.checked); }
+  // copied as the record's parent photo? (see above: nothing is shown that was not already)
+  function ppSaveOk(role, priv) {
+    var s = _seed[role];
+    if (!s || !s._cover) return false;
+    return !!priv || (!/^pv:/.test(s._cover) && s.visibility === 'public');
+  }
+  function ppNote() {
+    var priv = ppPrivate();
+    Array.prototype.forEach.call(document.querySelectorAll('#page-contribute [data-pp-note]'), function (n) {
+      n.textContent = ppSaveOk(n.getAttribute('data-pp-note'), priv)
+        ? L('この実生の記録にも、親株の写真として入ります', 'Also saved as this record\'s parent photo')
+        : L('株のページだけの写真なので、公開の記録には入れません', 'A photo of the plant page only: not put on the public record');
+    });
+  }
+  function ppDownload(path) {
+    var c = sb();
+    if (!c || !path) return Promise.resolve(null);
+    var pv = /^pv:/.test(path);
+    return c.storage.from(pv ? 'private-images' : 'gallery-images').download(pv ? path.slice(3) : path).then(function (r) {
+      var b = r && !r.error && r.data;
+      if (!b) return null;
+      // compressImage names its output after the file's name: a File, not a bare Blob
+      var type = b.type || 'image/jpeg', name = 'parent.' + (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
+      try { return new File([b], name, { type: type }); } catch (e) { try { b.name = name; } catch (e2) {} return b; }
+    }, function () { return null; });
+  }
+  // forms-post.js, sending a new seedling: is a linked parent's photo to go up?
+  function ppAny() { return !!_sf && ['mother', 'father'].some(function (r) { return !!(_seed[r] && _seed[r]._cover); }); }
+  // forms-post.js, for each parent: undefined = send the photo chosen by hand as it is; else a promise of what to send
+  // instead (null = nothing). Never rejects.
+  function ppPhoto(role, file, priv) {
+    if (!_sf) return undefined;
+    var s = _seed[role];
+    if (s && s._cover) return ppSaveOk(role, priv) ? ppDownload(s._cover) : Promise.resolve(null);
+    var o = _pp[role];
+    if (file && o && o.orig === file && o.framed) return Promise.resolve(o.framed);
+    return undefined;
   }
   // leaving the form puts every field back (the other pages never see the layout)
   document.addEventListener('ao:page', function (e) { if (e.detail !== 'contribute' && _sf) seedUndo(); });
   // signed out (the new look goes): the form goes back to its old layout where it is
   document.addEventListener('ao:auth', function () { setTimeout(function () { if (_sf && !isNew() && window.aoCstep && window.aoCstep.refresh) window.aoCstep.refresh(); }, 0); });
 
+  window.aoSeedParents = { any: ppAny, photo: ppPhoto };
   window.aoPlants = {
     afterSeedling: afterSeedling,
     seedLayout: seedLayout,
