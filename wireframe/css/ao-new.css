@@ -2020,3 +2020,21 @@ html.ao-new #page-explore .label-tl .tl__note { margin: var(--s2) 0 0; }
 
 /* オーナー 12-20「背景のベージュの色をプロフィールや自分の株の背景に合わせて」: 新しい見た目はどのページも同じ淡い緑の地 */
 html.ao-new, html.ao-new body, html.ao-new:has(#page-plant.active) body, html.ao-new #topbar { background: #EDF1EC; }
+
+/* オーナー 12-20 株を追加の 3 つの入口: 「この株は」 Clone / self / その他（名前の後ろ）と、実生の 1 つの欄（Anthurium の後ろ） */
+html.ao-new .pl-mark { margin: 0 0 var(--s3); padding: 0 0 var(--s3); border: 0; border-bottom: 1px solid var(--color-rule); min-width: 0; }
+html.ao-new .pl-mark.d-none, html.ao-new .pl-mark__other.d-none { display: none; }
+html.ao-new .pl-mark > legend { padding: 0; }
+html.ao-new .pl-mark__chips { margin: 0 0 var(--s2); }
+html.ao-new .pl-mark__chips .photo-sheet__chip { min-height: var(--ao-tap, 44px); padding: 0 18px; font-size: var(--fs-body); }
+html.ao-new .pl-mark__other { width: 100%; min-height: var(--ao-tap, 44px); margin: 0 0 var(--s2); }
+html.ao-new .pl-mark .form-hint { margin: 0; }
+html.ao-new .pl-indiv:has(+ .pl-mark:not(.d-none)) { margin-bottom: var(--s2); padding-bottom: 0; border-bottom: 0; }
+html.ao-new .preg-seedf { margin: 0 0 4px; padding: 0 2px; }
+html.ao-new .preg-seedf__row { display: flex; align-items: center; gap: 8px; }
+html.ao-new .preg-seedf__g { flex: 0 0 auto; font-family: var(--font-name); font-size: var(--fs-body); color: var(--color-ink); }
+html.ao-new .preg-seedf__row .form-input { flex: 1 1 auto; min-width: 0; min-height: var(--ao-tap, 44px); }
+html.ao-new .preg-seedf .form-hint { margin: 6px 0 0; }
+html.ao-new .preg-seedf .preg-opt__err:empty { display: none; }
+html.ao-new .pl-mark .pl-mark__hint { margin: 0 0 var(--s2); }
+html.ao-new .preg-seedf .preg-redirect { width: 100%; height: auto; min-height: var(--ao-tap, 44px); margin: 8px 0 0; white-space: normal; }

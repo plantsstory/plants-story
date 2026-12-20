@@ -85,7 +85,8 @@ test('how a new name will be shown', () => {
   assert.strictEqual(r._displayFor('“Dark Night”', 'other').name, "Anthurium 'Dark Night'");
   assert.strictEqual(r._displayFor('Dark Night', 'other').fix, null);
   assert.strictEqual(r._displayFor("crystallinum 'Silver'", 'other').name, "Anthurium crystallinum 'Silver'");
-  assert.strictEqual(r._displayFor('crystallinum x Dark Mama', 'other').name, "Anthurium crystallinum × 'Dark Mama'");
+  // before the 実生 entrance (SQL 20261220120000) それ以外 still takes a cross (crossOk)
+  assert.strictEqual(r._displayFor('crystallinum x Dark Mama', 'other', null, true).name, "Anthurium crystallinum × 'Dark Mama'");
   assert.strictEqual(r._displayFor('クリスタ', 'other').error, 'latin');
   assert.strictEqual(r._displayFor('x [Seedling]', 'other').error, 'chars');
   assert.strictEqual(r._displayFor('<b>', 'other').error, 'chars');
@@ -117,9 +118,9 @@ test('more ways of writing a name', () => {
   assert.strictEqual(h[0].rank, 0);
   assert.strictEqual(r._foldQ('Anthurium '), '', 'the genus alone is not a name yet');
   const sp = w => ({ crystallinum: 'crystallinum', magnificum: 'magnificum' })[w.toLowerCase()] || '';
-  assert.strictEqual(r._displayFor('Crystallinum × Magnificum', 'other', sp).name, 'Anthurium crystallinum × magnificum');
-  assert.strictEqual(r._displayFor('Crystallinum × Dark Mama', 'other', sp).name, "Anthurium crystallinum × 'Dark Mama'");
-  assert.strictEqual(r._displayFor('Crystallinum × Magnificum', 'other').name, "Anthurium 'Crystallinum' × 'Magnificum'", 'without the 図鑑, as the posting form does');
+  assert.strictEqual(r._displayFor('Crystallinum × Magnificum', 'other', sp, true).name, 'Anthurium crystallinum × magnificum');
+  assert.strictEqual(r._displayFor('Crystallinum × Dark Mama', 'other', sp, true).name, "Anthurium crystallinum × 'Dark Mama'");
+  assert.strictEqual(r._displayFor('Crystallinum × Magnificum', 'other', null, true).name, "Anthurium 'Crystallinum' × 'Magnificum'", 'without the 図鑑, as the posting form does');
   assert.strictEqual(r._displayFor('sp. "Peru"', 'species').fix, null, 'a place in quotes keeps its capital');
   assert.strictEqual(r._displayFor('Sp. "Peru"', 'species').fix.name, 'Anthurium sp. "Peru"');
   assert.strictEqual(r._displayFor('lord of the rings', 'other').fix.name, "Anthurium 'Lord of the Rings'");
@@ -233,4 +234,108 @@ test('the parent of a self, for the 実生 form (owner 12-20)', () => {
   assert.strictEqual(r._selfParent("'Angels dream' x self"), "'Angels dream'");
   assert.strictEqual(r._selfParent("'Dark Mama' × 'Dark Mama'"), "'Dark Mama'");
   assert.strictEqual(r._selfParent('(Dark Mama x self)'), "'Dark Mama'");
+});
+
+// owner 12-20 「それ以外←交配種(名前がついたもの)」「実生←交配式で管理しているもの」: a cross is not a それ以外 name any more
+test('a cross is a 実生, not a それ以外 name (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  for (const q of ['crystallinum x Dark Mama', "forgetii × 'Titanium'", 'A. crystallinum × A. magnificum', 'Dark Mama x Ace of Spades'])
+    assert.strictEqual(r._displayFor(q, 'other').error, 'cross', q);
+  assert.strictEqual(r._displayFor('forgetii × Titanium', 'species').error, 'species_marks');
+  // a named plant stays それ以外, whatever it began as
+  assert.strictEqual(r._displayFor('Galaxy', 'other').name, "Anthurium 'Galaxy'");
+  assert.strictEqual(r._displayFor("crystallinum 'Silver'", 'other').name, "Anthurium crystallinum 'Silver'");
+  // self is still said as self, before the cross
+  assert.strictEqual(r._displayFor("'Dark Mama' × 'Dark Mama'", 'other').error, 'self');
+});
+
+// owner 12-20 「実生は書き方が自由なので Anthurium の後ろに項目が1つあれば自由にかける」
+test('the 実生 field is kept as written (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  let d = r._seedName("forgetii × 'Titanium'");
+  assert.strictEqual(d.error, ''); assert.strictEqual(d.name, "Anthurium forgetii × 'Titanium'");
+  assert.strictEqual(r._seedName("  ‘Ralph Lynam’   self ").name, "Anthurium 'Ralph Lynam' self", 'curly quotes and spaces only');
+  assert.strictEqual(r._seedName('友人の種子 2026 #3').name, 'Anthurium 友人の種子 2026 #3', 'any letters');
+  assert.strictEqual(r._seedName('ＦＯＲＧＥＴＩＩ x titanium').name, 'Anthurium FORGETII x titanium', 'width only, no case or × changes');
+  assert.strictEqual(r._seedName('Anthurium forgetii x Lot A').name, 'Anthurium forgetii x Lot A', 'the genus is not doubled');
+  assert.strictEqual(r._seedName('A. forgetii').name, 'Anthurium forgetii');
+  assert.strictEqual(r._seedName('   ').error, 'empty');
+  assert.strictEqual(r._seedName('Anthurium').error, 'empty');
+  assert.strictEqual(r._seedName('<b>x</b>').error, 'chars');
+  assert.strictEqual(r._seedName('x [Seedling]').error, 'chars');
+  assert.strictEqual(r._seedName('a'.repeat(121)).error, 'long');
+  assert.strictEqual(r._seedName('a'.repeat(120)).error, '');
+});
+
+test('「この株は」: the name with its mark (owner 12-20)', () => {
+  const SRCP = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
+  const document = { getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return { forEach() {} }; }, createElement() { return {}; }, addEventListener() {}, body: {} };
+  const win = { currentLang: 'ja' };
+  vm.runInContext(SRCP, vm.createContext({ window: win, document, console, Promise, Date, String, Math, Object, Array, CustomEvent: function () {}, setTimeout, clearTimeout }));
+  const p = win.aoPlants;
+  assert.strictEqual(p._plantName('Anthurium papillilaminum', 'Ralph Lynam', 'self'), "Anthurium papillilaminum 'Ralph Lynam' self");
+  assert.strictEqual(p._plantName("Anthurium 'Angels dream'", '', 'self'), "Anthurium 'Angels dream' self");
+  assert.strictEqual(p._plantName('Anthurium papillilaminum', "'Ralph Lynam'", 'S2'), "Anthurium papillilaminum 'Ralph Lynam' S2");
+  assert.strictEqual(p._plantName('Anthurium crystallinum', '', ''), 'Anthurium crystallinum');
+  assert.strictEqual(p._cleanMark('  Ｓ２ '), 'S2');
+  assert.strictEqual(p._cleanMark('S1'), 'self', 'self and S1 are the same (owner 12-20)');
+  assert.strictEqual(p._cleanMark('<Lot A>'), 'Lot A');
+  assert.strictEqual(p._cleanMark('x'.repeat(30)).length, 20);
+  // UX review 12-20: the hints name the ' ' part
+  assert.strictEqual(p._markHint(false, 'Dark Mama'), "'Dark Mama' そのもの（株分け・挿し木で増やした株も）");
+  assert.strictEqual(p._markHint(true, '#3'), "'#3' を親にして、種から育てた株（self・S2 など）");
+  assert.strictEqual(p._quotedPart("Anthurium 'Angels dream'"), 'Angels dream');
+  assert.strictEqual(p._quotedPart('Anthurium papillilaminum'), '');
+  assert.ok(!/TC/.test(p._markHint(true, 'X') + p._markHint(false, 'X')), 'no TC (owner 12-20)');
+  // the mark waits for its column; the old radio stays for the old look
+  assert.ok(SRCP.includes("if (q.mark && prop === 'seed' && _seedColOk) v.seed_mark = q.mark;"));
+  assert.ok(SRCP.includes("c.from('plants').select('seed_mark').limit(1)"));
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261220120000_plant_seed_mark.sql'), 'utf8');
+  for (const fn of ['get_plant', 'list_plants', 'plant_card', 'plants_set_name']) assert.ok(sql.includes('FUNCTION public.' + fn + '('), fn);
+  assert.ok(/'seed_mark', v\.seed_mark/.test(sql) && /pl\.seed_mark/.test(sql));
+});
+
+// owner 12-20 round 2: one road for a seedling of a named plant — a 図鑑 name then a mark goes to that name (実生),
+// anything else in the 実生 field stays free text
+test('the 実生 field sends a named plant\'s seedling to its name (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  const names = { "'angels dream'": "Anthurium 'Angels dream'", "papillilaminum 'ralph lynam'": "Anthurium papillilaminum 'Ralph Lynam'" };
+  const exact = t => names[r._stripGenus(t).toLowerCase()] || '';
+  const sp = w => ({ papillilaminum: 'papillilaminum', crystallinum: 'crystallinum' })[w] || '';
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._seedRedirect("'Angels dream' self", exact, sp))), { name: "Anthurium 'Angels dream'", nick: '', mark: 'self' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._seedRedirect("Anthurium ‘Angels dream’ S1", exact, sp))), { name: "Anthurium 'Angels dream'", nick: '', mark: 'self' });
+  // the 図鑑 has a named individual of that species: that name
+  assert.strictEqual(r._seedRedirect("papillilaminum 'Ralph Lynam' S2", exact, sp).name, "Anthurium papillilaminum 'Ralph Lynam'");
+  // not in the 図鑑 as a name: the species, with the 個体名
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._seedRedirect("crystallinum 'Big Leaf' sib", exact, sp))), { name: 'Anthurium crystallinum', nick: 'Big Leaf', mark: 'sib' });
+  assert.strictEqual(r._seedRedirect("crystallinum 'Big Leaf' Lot A", exact, sp).mark, 'Lot A');
+  // free text: a cross, an unknown name, a plain species, nothing after the name, a long note
+  for (const q of ["forgetii × 'Titanium'", "forgetii × 'Titanium' Lot A", "'Unknown One' self", 'crystallinum self', "'Angels dream'", "'Angels dream' seedlings from a friend in 2026", '友人の種子 2026 #3', "warocqueanum 'X' self"])
+    assert.strictEqual(r._seedRedirect(q, exact, sp), null, q);
+});
+
+test('「この株は」: only for a name with a \' \' part, Clone or 実生 (owner 12-20)', () => {
+  const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
+  assert.ok(P.includes("return /['‘’]/.test(_pick.name) || !!(nk && bareName(nk.value));"), 'a quoted name, or a 個体名 typed');
+  assert.ok(P.includes("[['clone', 'Clone'], ['seed', L('実生', 'Seedling')]]"), 'two chips');
+  assert.ok(P.includes("nickname: _pick.namedClone || _pick.loose ? '' :"), "a name with its own ' ' has no second one, also as 実生 (UX review 12-20)");
+  assert.ok(P.includes("L('例: self、self #3、S2、sib、Lot A'"));
+  assert.ok(!/TC/.test(P.slice(P.indexOf('function ensureMark'), P.indexOf('function syncPreview'))), 'no TC (owner 12-20)');
+  assert.ok(P.includes("o.value = _pick.markPreset != null ? _pick.markPreset : 'self';"), '実生 starts with self');
+});
+
+// UX review 12-20: a named plant's seedling that is not in the 図鑑 as written is not kept as free text silently
+test('the 実生 field: a named seedling not in the 図鑑 is not free text (UX review 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  for (const q of ["'Ralph Lynam' self", 'Ralph Lynam self', "‘Unknown One’ S2", "Anthurium 'Ralph Lynam' self #3", 'Ralph Lynam sib'])
+    assert.strictEqual(r._namedSeedText(q), true, q);
+  for (const q of ["forgetii × 'Titanium'", "forgetii x 'Titanium' self", 'crystallinum self', 'Lot A', '友人の種子 2026 #3', "'Angels dream'", ''])
+    assert.strictEqual(r._namedSeedText(q), false, q);
+  // without the quotes, a 図鑑 name still goes to that name
+  const exact = t => (r._stripGenus(t).toLowerCase() === "'angels dream'" ? "Anthurium 'Angels dream'" : '');
+  assert.strictEqual(r._seedRedirect('Angels dream self', exact, () => '').name, "Anthurium 'Angels dream'");
+  assert.strictEqual(r._seedRedirect('Ralph Lynam self', exact, () => ''), null);
+  const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
+  assert.ok(R.includes("L('名前のある株', 'A named plant')") && R.includes("L('名前のない実生', 'An unnamed seedling')"), 'the top tabs');
+  assert.ok(R.includes("（ラベルのとおりで大丈夫です。x でも可）"));
 });
