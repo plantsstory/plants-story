@@ -2091,6 +2091,10 @@ html.ao-new .preg-tag { border-bottom: 2px solid var(--color-ink); border-radius
 html.ao-new .preg-tag__head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 6px 12px 16px; }
 html.ao-new .preg-tag__nm { flex: 1 1 auto; min-width: 0; }
 html.ao-new .preg-tag__name { margin: 0; font-family: var(--font-name); font-size: var(--fs-h3); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; color: var(--color-ink); }
+/* gap review 12-20 (8): 由来の記録を追加 is not offered on a 原種's page (plants.js drawParts) */
+html.ao-new #page-cultivar #detail-actions > #detail-add-record-btn.pl-sp-norec { display: none; }
+/* gap review 12-20 (19): focus is put on the name once it is chosen (for a screen reader); it is not a control, so no ring */
+html.ao-new .preg-tag__name:focus { outline: none; }
 html.ao-new .preg-tag__sub { margin: 3px 0 0; font-size: var(--fs-label); color: var(--color-mid); }
 html.ao-new .preg-tag__head .preg-chip__change { flex: 0 0 auto; margin-top: -10px; color: var(--color-ink); }
 html.ao-new .preg-tag__fix { margin: 0; padding: 0 16px 10px; font-size: var(--fs-small); color: var(--color-mid); }

@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261220v')
+var _translationsReady = fetch('i18n/translations.json?v=20261220w')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1222,8 +1222,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (on && !add) {
       // ＋ 写真を追加 under the photos, and the reason the button waits, above the buttons
       add = document.createElement('div'); add.id = 'photo-sheet-add'; add.className = 'photo-sheet__add';
-      add.innerHTML = '<button type="button" class="photo-sheet__addbtn" id="photo-sheet-addbtn">＋ 写真を追加</button><p class="form-hint photo-sheet__addhint" id="photo-sheet-addhint"></p>'
-        + '<input type="file" id="photo-sheet-addin" accept="image/jpeg,image/png,image/webp" multiple class="d-none" aria-label="写真を選ぶ">';
+      // gap review 12-20 (11): the new look's words in English too
+      var enA = (typeof currentLang !== 'undefined' && currentLang === 'en');
+      add.innerHTML = '<button type="button" class="photo-sheet__addbtn" id="photo-sheet-addbtn">' + (enA ? '+ Add photos' : '＋ 写真を追加') + '</button><p class="form-hint photo-sheet__addhint" id="photo-sheet-addhint"></p>'
+        + '<input type="file" id="photo-sheet-addin" accept="image/jpeg,image/png,image/webp" multiple class="d-none" aria-label="' + (enA ? 'Choose photos' : '写真を選ぶ') + '">';
       var plates = document.getElementById('photo-sheet-plates');
       plates.parentNode.insertBefore(add, plates.nextSibling);
       // the chooser opens from the tap itself (iPhone opens it from a tap only)
@@ -1255,7 +1257,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       ask.innerHTML = '<p id="photo-sheet-ask-t">入力した内容と写真を消して閉じますか？</p><div class="photo-sheet__askrow"><button type="button" class="btn btn--primary btn--sm" id="photo-sheet-ask-no">続ける</button><button type="button" class="btn btn--secondary btn--sm" id="photo-sheet-ask-yes">閉じる</button></div>';
       acts.appendChild(ask);
       // the photos' own heading (the one form has the name above them)
-      var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.innerHTML = '② 写真<small>1〜' + REG_MAX + ' 枚</small>';
+      var sec = document.createElement('p'); sec.id = 'photo-sheet-sec'; sec.className = 'photo-sheet__sec'; sec.innerHTML = (typeof currentLang !== 'undefined' && currentLang === 'en') ? '2. Photos<small>1–' + REG_MAX + '</small>' : '② 写真<small>1〜' + REG_MAX + ' 枚</small>';
       var first = dlg.querySelector('.photo-sheet__hint-short') || plates;
       first.parentNode.insertBefore(sec, first);
       document.getElementById('photo-sheet-ask-no').addEventListener('click', function() { showAsk(false); var c0 = document.getElementById('photo-sheet-cancel'); if (c0) { try { c0.focus({ preventScroll: true }); } catch (e) { c0.focus(); } } });
@@ -1350,7 +1352,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var noName = !_sheetName, noPhoto = !_sheetFiles.length;
     var w = document.getElementById('photo-sheet-why');
     // SPEC 3-10: one line in one place; once both are in, 「こう登録します」 (plants.js #pl-final) takes it
-    if (w) w.textContent = noName && noPhoto ? 'あとは名前と写真 1 枚' : noPhoto ? 'あとは写真 1 枚' : noName ? 'あとは名前' : '';
+    var enW = (typeof currentLang !== 'undefined' && currentLang === 'en');
+    if (w) w.textContent = noName && noPhoto ? (enW ? 'Still needed: a name and one photo' : 'あとは名前と写真 1 枚') : noPhoto ? (enW ? 'Still needed: one photo' : 'あとは写真 1 枚') : noName ? (enW ? 'Still needed: a name' : 'あとは名前') : '';
     if (send) send.disabled = held || noName || noPhoto;
   }
   window.aoPhotoSheet = {

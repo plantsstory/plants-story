@@ -818,8 +818,9 @@
   function seedCol() {
     if (_seedCol) return _seedCol;
     var c = sb();
-    _seedCol = c ? Promise.resolve(c.from('plants').select('seed_mark').limit(1)).then(function (r) { _seedColOk = !!(r && !r.error); return _seedColOk; }, function () { return false; }) : Promise.resolve(false);
-    return _seedCol;
+    // gap review 12-20 (9): a check that failed is asked again next time (株を追加's 「もう一度」), not kept as 'no'
+    var mine = _seedCol = c ? Promise.resolve(c.from('plants').select('seed_mark').limit(1)).then(function (r) { _seedColOk = !!(r && !r.error); if (!_seedColOk && _seedCol === mine) _seedCol = null; return _seedColOk; }, function () { if (_seedCol === mine) _seedCol = null; return false; }) : Promise.resolve(false);
+    return mine;
   }
   // '' when empty, the address when it is a web address, null when it is not one (forms.js photoLink, the same rule)
   function webLink(v) {
@@ -3069,6 +3070,7 @@
     if (pb && pb.hasAttribute('data-old-text')) { if (pb.textContent === L('株を追加', 'Add a plant')) pb.textContent = pb.getAttribute('data-old-text'); pb.removeAttribute('data-old-text'); }
     var rb = $('detail-add-record-btn');
     if (rb && rb.hasAttribute('data-old-text')) { if (rb.textContent === L('由来の記録を追加', 'Add an origin record')) rb.textContent = rb.getAttribute('data-old-text'); rb.removeAttribute('data-old-text'); }
+    if (rb) rb.classList.remove('pl-sp-norec');
     document.querySelectorAll('#page-cultivar .pl-empty-row').forEach(function (r) { r.classList.remove('pl-empty-row'); });
   }
   function drawParts() {
@@ -3098,6 +3100,9 @@
     // 記録 meant three things in one box: the origin button says what it adds
     var rb = $('detail-add-record-btn');
     if (rb && rb.getAttribute('data-i18n') === 'detail_add_record') { if (!rb.hasAttribute('data-old-text')) rb.setAttribute('data-old-text', rb.textContent); rb.textContent = L('由来の記録を追加', 'Add an origin record'); }
+    // gap review 12-20 (8): a 原種's origin comes from the taxonomic sources (README §3; the ＋投稿 sheet already hides it):
+    // no 由来の記録を追加 under its name in the new look. The button stays in the page (③ 運営の追加 uses it)
+    if (rb && isNew() && ent && ent._type === 'species') rb.classList.add('pl-sp-norec');
     // the 図鑑's empty rows (記録なし) say nothing: hidden in the new look
     if (spec) spec.querySelectorAll('.specimen__row, .specimen__cell, tr, dl > div').forEach(function (r) { if (/^(記録なし|Not recorded)$/.test((r.lastElementChild ? r.lastElementChild.textContent : '').trim())) r.classList.add('pl-empty-row'); });
     if (head) {

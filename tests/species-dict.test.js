@@ -136,7 +136,7 @@ test('newOptions: the names a new name can become, in order (SPEC2 3-5・3-6・3
   assert.strictEqual(r._newOptions('luna verde', null, sh)[0].fix.name, "Anthurium 'Luna Verde'");
   assert.deepStrictEqual(O('Moonlight'), ["other:Anthurium 'Moonlight'"], 'a capital: 交配種 only');
   assert.deepStrictEqual(O("'Ralph Lynam'"), ["other:Anthurium 'Ralph Lynam'"]);
-  assert.deepStrictEqual(O('sp. Peru'), ['species:Anthurium sp. peru', 'other:Anthurium sp. Peru'], "sp.: a 原種's way first (lower case as before; sp. \"Peru\" keeps it)");
+  assert.deepStrictEqual(O('sp. Peru'), ['species:Anthurium sp. peru'], "sp.: a 原種's way only (gap review 12-20: no 交配種 row for sp. / aff. / var.)");
   for (const q of ['pedatoradiatum', 'ambirubrum', 'olim', 'hero', '× hero', 'acutifolium var herrerae']) assert.deepStrictEqual(O(q), [], q + ': the list has it, its own row');
   assert.deepStrictEqual(O('クリスタ'), [], 'kana: no new name');
   assert.deepStrictEqual(O('m'), [], 'too short');
@@ -148,7 +148,10 @@ test('splitTyped and dictRows (SPEC2 3-7・3-2)', () => {
   assert.deepStrictEqual(plain(r._splitTyped("papillilaminum 'Ralph Lynam' self", sp)), { head: 'papillilaminum', ep: 'papillilaminum', nick: 'Ralph Lynam', mark: 'self' });
   assert.deepStrictEqual(plain(r._splitTyped('crystallinum No.3', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: 'No.3', mark: '' });
   assert.deepStrictEqual(plain(r._splitTyped("Anthurium rugulosum ‘Big’ S1", sp)), { head: 'rugulosum', ep: 'rugulosum', nick: 'Big', mark: 'self' });
-  for (const q of ['crystallinum self', "'Ralph Lynam' self", "moonlight 'Big'", 'crystallinum', "crystallinum × 'Ace'", 'crystallinum F2']) assert.strictEqual(r._splitTyped(q, sp), null, q);
+  for (const q of ["'Ralph Lynam' self", "moonlight 'Big'", 'crystallinum', "crystallinum × 'Ace'"]) assert.strictEqual(r._splitTyped(q, sp), null, q);
+  // gap review 12-20: a mark alone is the 原種 種から + the mark
+  assert.deepStrictEqual(plain(r._splitTyped('crystallinum self', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: '', mark: 'self' });
+  assert.deepStrictEqual(plain(r._splitTyped('crystallinum F2', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: '', mark: 'F2' });
   const zuk = n => (n === 'Anthurium crystallinum' ? { key: 'Anthurium crystallinum' } : null);
   const d = plain(r._dictRows(D.search(IX, 'cr', 9), zuk));
   assert.deepStrictEqual(d.sp.map(e => e.n), ['crystallinus'], 'the 図鑑 has crystallinum: its own row says it');

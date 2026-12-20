@@ -147,7 +147,7 @@ test('short forms in capitals are told apart', () => {
   assert.strictEqual(r._search(idx, 'BVEP', 5)[0].name, 'Anthurium antolakii');
   // the sheet hides the new-name button for an unknown short form until 略していない、この名前です
   assert.ok(SRC.includes("var abbr = !exact && isAbbr(q) && _st.abbrOk !== fq, "));
-  assert.ok(SRC.includes("if (latin && fq.length >= 2 && !exact && !abbr && !typed && dr.exact !== 'species' && dr.exact !== 'hybrid') {"), 'no new name for it either');
+  assert.ok(SRC.includes("if (latin && fq.length >= 2 && !exact && !abbr && !typed && !notice && dr.exact !== 'species' && dr.exact !== 'hybrid') {"), 'no new name for it either');
 });
 
 test('the last name typed comes back for a few minutes', () => {
@@ -465,7 +465,7 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
   for (const t of ["L('種子親', 'seed parent')", "L('花粉親', 'pollen parent')", "L('＋ 選ぶ', '+ Choose')", "L('母と同じ株（self）'", "L('母と同じ株', 'The mother\\'s plant')", '<div data-sdl-hint></div>', 'data-lin-pick', 'data-lin-x', 'data-sdl-self']) assert.ok(S.includes(t), t);
   assert.ok(!S.includes('pl-lin__x-sign'), 'no × between the rows');
   const Fo = fs.readFileSync(path.join(W, 'js', 'forms.js'), 'utf8');
-  assert.ok(Fo.includes("'② 写真<small>1〜' + REG_MAX + ' 枚</small>'") && Fo.includes("'あとは名前と写真 1 枚' : noPhoto ? 'あとは写真 1 枚' : noName ? 'あとは名前'"));
+  assert.ok(Fo.includes("'② 写真<small>1〜' + REG_MAX + ' 枚</small>'") && Fo.includes("'あとは名前と写真 1 枚') : noPhoto ? (enW ? 'Still needed: one photo' : 'あとは写真 1 枚') : noName ? (enW ? 'Still needed: a name' : 'あとは名前')"));
   const C = fs.readFileSync(path.join(W, 'css', 'ao-new.css'), 'utf8');
   const block = C.slice(C.indexOf('/* 株を追加 (Fable 5.2 design'));
   assert.ok(block.length > 100, 'the block');

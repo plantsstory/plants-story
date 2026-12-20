@@ -23,6 +23,36 @@ function aoEntryHref(name) {
   // 12-20 (便1): the new look (html.ao-new, the admin's trial: js/plants.js window.aoNewUi). Everything it changes
   // below is asked here; the public look draws as before
   function aoNew() { return !!(window.aoNewUi && window.aoNewUi()); }
+  // gap review 12-20 (7, README §2): in the new look the full posting form and 原種Clone（ネームド個体） are the team's
+  // (the admin's). Today only the admin has the new look, so this changes nothing until it opens to everyone
+  function aoNotTeam() { var u = window._currentUser; return aoNew() && !(u && u.app_metadata && u.app_metadata.role === 'admin'); }
+  // anyone else's way to /contribute (a link, or the address) opens 株を追加 instead. 実生 (the owner's decision is
+  // pending) and editing keep the form; the admin keeps everything
+  (function () {
+    function toSheet() { return aoNotTeam() && !!(window.aoPlantRegister && window.aoPlantRegister.wanted()); }
+    var kept = 0;
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('[data-nav="contribute"]') : null;
+      if (!a) return;
+      if (a.getAttribute('data-contribute-type') === 'seedling' || a.getAttribute('data-edit') === 'true') { kept = Date.now(); return; }
+      if (!toSheet()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.aoPlantRegister.open();
+    }, true);
+    document.addEventListener('ao:page', function (e) {
+      if (e.detail !== 'contribute' || Date.now() - kept < 1500 || !toSheet()) return;
+      // after the router has written its own address (the first load writes /contribute after this event)
+      setTimeout(function () {
+        var pc = document.getElementById('page-contribute');
+        if (!pc || !pc.classList.contains('active') || !toSheet()) return;
+        if (typeof window.isContributeEditMode === 'function' && window.isContributeEditMode()) return;
+        if (typeof navigateTo === 'function') navigateTo('top', {}, false);
+        try { history.replaceState({ page: 'top' }, '', base); } catch (er) { /* file:// */ }
+        window.aoPlantRegister.open();
+      }, 0);
+    });
+  })();
   function L(ja, e) { return lang() === 'en' ? e : ja; }
   // a word the i18n file owns (data-i18n / data-i18n-placeholder) is taken over by the new look, and handed back
   // when the look goes (a language switch would otherwise put the old word back)
@@ -2268,7 +2298,7 @@ function aoEntryHref(name) {
     var addLink = document.getElementById('detail-add-individual');
     var isSpeciesPage = d.type === 'species' && !d.isIndividual;
     if (addLink) {
-      addLink.classList.toggle('d-none', !isSpeciesPage);
+      addLink.classList.toggle('d-none', !isSpeciesPage || aoNotTeam());
       if (isSpeciesPage) { addLink.setAttribute('data-species-id', d.id || ''); addLink.setAttribute('data-species-name', d.displayName); addLink.setAttribute('data-genus', d.genus); addLink.setAttribute('href', base + 'contribute'); }
     }
     var titleEl = section.querySelector('[data-i18n="individuals_title"]');
@@ -2301,7 +2331,7 @@ function aoEntryHref(name) {
         + '<span class="num">' + g.items.length + '</span></h3><ul class="entries">'
         + g.items.map(function (x) { return individualLine(x, d); }).join('') + '</ul></div>';
     });
-    html += '<a href="' + esc(base + 'contribute') + '" class="individuals__add" data-nav="contribute" data-contribute-type="individual" data-species-id="' + esc(d.id || '') + '" data-species-name="' + esc(d.displayName) + '" data-genus="' + esc(d.genus) + '">' + esc(T('individuals_add')) + '</a>';
+    if (!aoNotTeam()) html += '<a href="' + esc(base + 'contribute') + '" class="individuals__add" data-nav="contribute" data-contribute-type="individual" data-species-id="' + esc(d.id || '') + '" data-species-name="' + esc(d.displayName) + '" data-genus="' + esc(d.genus) + '">' + esc(T('individuals_add')) + '</a>';
     if (count) count.textContent = list.length ? String(list.length) : '';
     el.innerHTML = html;
     section.classList.remove('d-none');
@@ -4007,6 +4037,7 @@ function aoEntryHref(name) {
   function $(id) { return document.getElementById(id); }
   function T(key) { return (typeof t === 'function') ? t(key) : key; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function L(ja, e) { return window.currentLang === 'en' ? e : ja; }
   function currentPage() { var a = document.querySelector('.page.active'); return a ? a.id.replace(/^page-/, '') : ''; }
   function entryName() { var h = document.querySelector('#page-cultivar h1'); return h && typeof h1Key === 'function' ? h1Key(h) : ''; }
 
@@ -4168,11 +4199,11 @@ function aoEntryHref(name) {
       d = document.createElement('dialog');
       d.id = 'ao-way-sheet'; d.className = 'dialog-clean sheet-dialog pl-sheet ao-way';
       d.setAttribute('aria-labelledby', 'ao-way-title');
-      d.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="ao-way-title" tabindex="-1">何を追加しますか</h3>'
-        + '<button type="button" class="record-sheet__close" data-way="close" aria-label="閉じる">×</button></div>'
+      d.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="ao-way-title" tabindex="-1">' + L('何を追加しますか', 'What would you like to add?') + '</h3>'
+        + '<button type="button" class="record-sheet__close" data-way="close" aria-label="' + L('閉じる', 'Close') + '">×</button></div>'
         + '<div class="ao-way__list">'
-        +   '<button type="button" class="ao-way__b" data-way="plant"><b>自分の株</b><small>名前のある株を、名前と写真で</small></button>'
-        +   '<button type="button" class="ao-way__b" data-way="seedling"><b>実生</b><small>自分で種をまいた株を、交配式と播種日で</small></button>'
+        +   '<button type="button" class="ao-way__b" data-way="plant"><b>' + L('自分の株', 'My plant') + '</b><small>' + L('名前のある株を、名前と写真で', 'A plant with a name, by its name and photos') + '</small></button>'
+        +   '<button type="button" class="ao-way__b" data-way="seedling"><b>' + L('実生', 'Seedling') + '</b><small>' + L('自分で種をまいた株を、交配式と播種日で', 'A plant you sowed, by its cross and sowing date') + '</small></button>'
         + '</div>';
       document.body.appendChild(d);
       d.addEventListener('click', function (ev) {
@@ -4771,7 +4802,7 @@ function aoEntryHref(name) {
           var count = {}, first = {}, lastAt = {};
           (ir.data || []).forEach(function (i) {
             count[i.cultivar_name] = (count[i.cultivar_name] || 0) + 1;
-            if (!first[i.cultivar_name]) { first[i.cultivar_name] = i.storage_path; lastAt[i.cultivar_name] = i.taken_on ? { label: '撮影', day: i.taken_on } : { label: '写真', day: i.created_at }; }
+            if (!first[i.cultivar_name]) { first[i.cultivar_name] = i.storage_path; lastAt[i.cultivar_name] = i.taken_on ? { label: L('撮影', 'taken'), day: i.taken_on } : { label: L('写真', 'photo'), day: i.created_at }; }
           });
           rows.forEach(function (r) { count[r.cultivar_name] = count[shown(r.cultivar_name)]; first[r.cultivar_name] = first[shown(r.cultivar_name)]; lastAt[r.cultivar_name] = lastAt[shown(r.cultivar_name)]; });
           var priv = rows.filter(function (r) { return r.is_private; }).length;
@@ -4788,15 +4819,15 @@ function aoEntryHref(name) {
             var line = window.entryLine(d, { thumb: thumb, noPerson: true });
             var n = count[r.cultivar_name] || 0;
             var seedling = r.type === 'seedling' && !r._photoOnly;
-            var acts = (r._photoOnly ? '<span class="mypost-acts__note">写真を載せた名前</span> ' : '')
-              + '<button type="button" data-my="pick" data-key="' + esc(r.cultivar_name) + '">' + (seedling ? esc(T('seedling_add_growth')) : '写真を追加') + '</button>'
-                + (r.type === 'seedling' ? '' : (LABEL ? ' ' : ' · ') + '<button type="button" data-my="record" data-key="' + esc(r.cultivar_name) + '">記録を追加</button>')
+            var acts = (r._photoOnly ? '<span class="mypost-acts__note">' + L('写真を載せた名前', 'A name you put photos on') + '</span> ' : '')
+              + '<button type="button" data-my="pick" data-key="' + esc(r.cultivar_name) + '">' + (seedling ? esc(T('seedling_add_growth')) : L('写真を追加', 'Add photo')) + '</button>'
+                + (r.type === 'seedling' ? '' : (LABEL ? ' ' : ' · ') + '<button type="button" data-my="record" data-key="' + esc(r.cultivar_name) + '">' + L('記録を追加', 'Add a record') + '</button>')
                 // 個人の株ページ (12-19, admin-only new look): a name already posted becomes a plant page in one tap
-                + (window.aoNewUi && window.aoNewUi() && r.id ? (LABEL ? ' ' : ' · ') + '<button type="button" data-pl-mk="' + esc(r.id) + '" data-key="' + esc(r.cultivar_name) + '">' + (window.currentLang === 'en' ? 'Plant page' : '株のページへ') + '</button>' : '');
+                + (window.aoNewUi && window.aoNewUi() && r.id ? (LABEL ? ' ' : ' · ') + '<button type="button" data-pl-mk="' + esc(r.id) + '" data-key="' + esc(r.cultivar_name) + '">' + L('株のページへ', 'Plant page') + '</button>' : '');
             // the last photo's day (撮影 when the photo carries it), else the day the plant was added
             var last = lastAt[r.cultivar_name];
-            var sep = LABEL ? '、' : ' · ';
-            var meta = n ? '写真 <span class="num">' + n + '</span>' + sep + last.label + ' <span class="num">' + esc(day(last.day)) + '</span>' : '写真なし' + sep + '登録 <span class="num">' + esc(day(r.created_at)) + '</span>';
+            var sep = LABEL && window.currentLang !== 'en' ? '、' : LABEL ? ', ' : ' · ';
+            var meta = n ? L('写真', n === 1 ? 'Photo' : 'Photos') + ' <span class="num">' + n + '</span>' + sep + last.label + ' <span class="num">' + esc(day(last.day)) + '</span>' : L('写真なし', 'No photo') + sep + L('登録', 'added') + ' <span class="num">' + esc(day(r.created_at)) + '</span>';
             // a seedling: 公開 / 非公開 on its own line, one tap (owner, 12-01)
             var pv = seedling && r.id && window.aoPrivacySwitch ? '<span class="mypost-pv">' + window.aoPrivacySwitch(r.id, !!r.is_private, { small: true }) + '</span>' : '';
             line = line.replace(/<\/li>$/, '<p class="mypost-acts"><span class="mypost-acts__meta">' + meta + '</span>' + acts + pv + '</p></li>');
@@ -4807,19 +4838,20 @@ function aoEntryHref(name) {
           var many = items.length >= 8;
           var noPhoto = items.filter(function (x) { return !x.n; }).length;
           // the new look (admin trial): these are names, the plants themselves are the cards above (利用者役 12-19)
-          var head = '<p class="mypost-counts">' + (window.aoNewUi && window.aoNewUi() ? '載せた名前' : '株') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · 自分だけ <span class="num">' + priv + '</span></span></p>'
+          var aoN = !!(window.aoNewUi && window.aoNewUi());
+          var head = '<p class="mypost-counts">' + (aoN ? L('載せた名前', 'Names you posted') : L('株', 'Plants')) + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · ' + L('自分だけ', 'Only me') + ' <span class="num">' + priv + '</span></span></p>'
             + '<div id="mypost-updates"></div>'
-            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto"><span class="mypost-next__t">写真のない' + (window.aoNewUi && window.aoNewUi() ? '名前' : '株') + 'が<span class="num">' + noPhoto + '</span>件あります <span class="mypost-next__go">→ 写真を足す</span></span></button></p>' : '');
+            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto"><span class="mypost-next__t">' + L('写真のない' + (aoN ? '名前' : '株') + 'が', (aoN ? 'Names' : 'Plants') + ' without a photo: ') + '<span class="num">' + noPhoto + '</span>' + L('件あります', '') + ' <span class="mypost-next__go">' + L('→ 写真を足す', '→ Add photos') + '</span></span></button></p>' : '');
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
-            head += '<div class="mypost-tools"><div class="chips">' + chip('all', 'すべて') + (noPhoto ? chip('nophoto', '写真なし') : '') + (seeds ? chip('seedling', '実生') : '') + (priv ? chip('private', '自分だけ') : '') + '</div>'
-              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="名前で絞り込む" aria-label="名前で絞り込む" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
-              + '<select class="form-input" id="mypost-sort" aria-label="並べ替え"><option value="new">新しい順</option><option value="name">名前順</option><option value="old-photo">写真が古い順</option></select></div></div>';
+            head += '<div class="mypost-tools"><div class="chips">' + chip('all', L('すべて', 'All')) + (noPhoto ? chip('nophoto', L('写真なし', 'No photo')) : '') + (seeds ? chip('seedling', L('実生', 'Seedling')) : '') + (priv ? chip('private', L('自分だけ', 'Only me')) : '') + '</div>'
+              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="' + L('名前で絞り込む', 'Filter by name') + '" aria-label="' + L('名前で絞り込む', 'Filter by name') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
+              + '<select class="form-input" id="mypost-sort" aria-label="' + L('並べ替え', 'Sort') + '"><option value="new">' + L('新しい順', 'Newest') + '</option><option value="name">' + L('名前順', 'By name') + '</option><option value="old-photo">' + L('写真が古い順', 'Oldest photo first') + '</option></select></div></div>';
           }
           // the seedling allowance and the members' notice: only once the count gets near the free 20 (board 10: when it matters)
-          var foot = (seeds >= 15 && !window._MEMBER_PAUSED ? '<p class="mypost-quota">実生 <span class="num">' + seeds + ' / 20</span>（無料） <span id="mypost-notify"></span></p>' : '')
-            + '<p class="mypost-foot"><button type="button" class="mypost-notify-btn" data-my-export>記録を書き出す（CSV）</button></p>';
-          grid.innerHTML = head + '<p class="mypost-filtered" hidden><span></span> <button type="button" class="mypost-notify-btn" data-my-filter="all">すべて表示</button></p><ol class="entries" id="mypost-entries"></ol>' + foot;
+          var foot = (seeds >= 15 && !window._MEMBER_PAUSED ? '<p class="mypost-quota">' + L('実生', 'Seedlings') + ' <span class="num">' + seeds + ' / 20</span>' + L('（無料）', ' (free)') + ' <span id="mypost-notify"></span></p>' : '')
+            + '<p class="mypost-foot"><button type="button" class="mypost-notify-btn" data-my-export>' + L('記録を書き出す（CSV）', 'Export records (CSV)') + '</button></p>';
+          grid.innerHTML = head + '<p class="mypost-filtered" hidden><span></span> <button type="button" class="mypost-notify-btn" data-my-filter="all">' + L('すべて表示', 'Show all') + '</button></p><ol class="entries" id="mypost-entries"></ol>' + foot;
           // a switch changed: the list keeps the new state when it is drawn again, and the count follows
           if (window._mypostPv) document.removeEventListener('ao:seedling-privacy', window._mypostPv);
           document.addEventListener('ao:seedling-privacy', window._mypostPv = function (ev) {
@@ -4843,11 +4875,11 @@ function aoEntryHref(name) {
             if (state.sort === 'name') list.sort(function (a, b) { return a.name.localeCompare(b.name); });
             // 写真が古い順: plants without a photo first, then the longest since a photo
             if (state.sort === 'old-photo') list.sort(function (a, b) { return (a.at || '0').localeCompare(b.at || '0'); });
-            $('mypost-entries').innerHTML = list.map(function (x) { return x.html; }).join('') || '<li class="mypost-none">当てはまる株はありません</li>';
+            $('mypost-entries').innerHTML = list.map(function (x) { return x.html; }).join('') || '<li class="mypost-none">' + L('当てはまる株はありません', 'Nothing matches') + '</li>';
             var note = grid.querySelector('.mypost-filtered');
-            var label = { nophoto: '写真のない株', seedling: '実生', private: '自分だけ' }[state.f];
+            var label = { nophoto: L('写真のない株', 'Without a photo'), seedling: L('実生', 'Seedlings'), private: L('自分だけ', 'Only me') }[state.f];
             note.hidden = !(label && !many);
-            if (label) note.querySelector('span').textContent = label + ' ' + list.length + ' 件を表示中';
+            if (label) note.querySelector('span').textContent = L(label + ' ' + list.length + ' 件を表示中', label + ': showing ' + list.length);
             grid.querySelectorAll('.mypost-tools [data-my-filter]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-my-filter') === state.f)); });
           }
           grid.onclick = function (e) {

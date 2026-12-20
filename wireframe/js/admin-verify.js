@@ -101,6 +101,48 @@
     if ((c.origins || []).some(function (o) { return o && !o._type && o.source_type === 'ipni_powo'; })) return line(ok, 'GBIF・IPNI の記録があります');
     return line(grey, 'GBIF の照合はまだです');
   }
+  // gap review 12-20 (12): what Kew's list (js/species-dict.js + data/anthurium-species.json, read only when this list
+  // has names) says of each name. 株を追加 does not keep it with the name (no SQL), so it is looked up here again.
+  var _dict = null;
+  function dictLoad() {
+    if (_dict) return _dict;
+    _dict = new Promise(function (resolve) {
+      if (window.aoSpeciesDict) { resolve(window.aoSpeciesDict.ready); return; }
+      var me = document.querySelector('script[src*="admin-verify.js"]'), src = (me && me.src) || '';
+      var el = document.createElement('script');
+      el.src = src ? src.replace('admin-verify.js', 'species-dict.js') : 'js/species-dict.js';
+      el.onload = function () { resolve(window.aoSpeciesDict ? window.aoSpeciesDict.ready : false); };
+      el.onerror = function () { resolve(false); };
+      document.body.appendChild(el);
+    }).then(function (ok) { if (!ok) _dict = null; return !!ok; });
+    return _dict;
+  }
+  // → [style, text] or null (sp. / aff. / a name in ' ' / a cross: the list says nothing)
+  function dictOf(c) {
+    var d = window.aoSpeciesDict && window.aoSpeciesDict.find ? window.aoSpeciesDict.find(c.cultivar_name) : null;
+    if (!d || d.kind === 'skip') return null;
+    var ok = 'color:#2e6b3a;', warn = 'color:#a8712e;';
+    if (d.kind === 'accepted' || d.kind === 'held') return [ok, 'Kew の一覧にある原種名'];
+    if (d.kind === 'new') return [ok, 'IPNI に発表済みの原種名（Kew の一覧にはまだない）'];
+    if (d.kind === 'synonym') return [warn, 'Kew の一覧では古い名前（異名）・今の名前 ' + (d.to || '')];
+    if (d.kind === 'hybrid') return [ok, 'Kew の一覧にある名前の付いた交配種'];
+    if (d.kind === 'maybe') return [warn, 'Kew の一覧にない（近い綴り: ' + d.suggest.join(', ') + '）'];
+    return [warn, 'Kew の一覧にない'];
+  }
+  function fillDict(root) {
+    var boxes = root.querySelectorAll('[data-vdict]');
+    if (!boxes.length) return;
+    dictLoad().then(function (ok) {
+      boxes.forEach(function (b) {
+        if (!b.isConnected) return;
+        var c = rows.filter(function (x) { return x.id === +b.getAttribute('data-vdict'); })[0];
+        var r = ok && c ? dictOf(c) : null;
+        b.textContent = ok ? (r ? r[1] : '') : 'Kew の一覧を読めませんでした';
+        b.setAttribute('style', 'margin-top:4px;font-size:var(--font-size-sm);' + (ok ? (r ? r[0] : '') : 'color:var(--color-gray);'));
+        b.hidden = !b.textContent;
+      });
+    });
+  }
   var KINDS = [['species', '原種'], ['hybrid', 'Hybrid'], ['unknown', '不明（Clone）'], ['hybrid_clone', 'Hybrid・Clone'], ['named', '原種Clone（ネームド個体）']];
   function kindNow(c) {
     var t = c.tags || [];
@@ -125,6 +167,7 @@
         + '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;"><strong>' + esc(c.cultivar_name) + '</strong>'
         + '<span style="font-size:var(--font-size-xs);color:var(--color-gray);">いまの区分: ' + esc(kindNow(c)) + (needsInfo.plantsOk ? ' · 株 ' + n + ' 件' : '') + ' · ' + esc(String(c.created_at || '').slice(0, 10)) + '</span></div>'
         + dbCheckHtml(c)
+        + '<div data-vdict="' + c.id + '" style="margin-top:4px;font-size:var(--font-size-sm);color:var(--color-gray);">Kew の一覧を引いています…</div>'
         + (near.length ? '<div style="margin-top:6px;font-size:var(--font-size-sm);">似た名前: ' + near.map(function (o) {
             return '<span style="display:inline-flex;gap:4px;align-items:center;margin:2px 8px 2px 0;">' + esc(o.cultivar_name) + (isNeeds(o) ? '（確認待ち）' : '')
               + (needsInfo.mergeOk && !isNeeds(o) ? ' <button class="btn btn-outline btn-sm" data-vmerge="' + o.id + '" style="min-height:36px;">この名前にまとめる</button>' : '') + '</span>';
@@ -139,6 +182,7 @@
     return h + '</div>';
   }
   function wireNeeds(root) {
+    fillDict(root);
     root.querySelectorAll('.v-need').forEach(function (box) {
       var id = +box.getAttribute('data-need'), c = rows.filter(function (x) { return x.id === id; })[0];
       var sel = box.querySelector('[data-vkind]'), from = box.querySelector('[data-vfrom]');
