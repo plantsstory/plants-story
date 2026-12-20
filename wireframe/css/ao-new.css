@@ -1329,3 +1329,280 @@ html.ao-new .seedf-ppe .dialog-actions .btn--primary { flex-grow: 2; }
 html.ao-new #page-profile #profile-photos-section,
 html.ao-new #page-profile .mt-xl:has(> #profile-posts-grid),
 html.ao-new #page-profile .profile-stats > span { display: none !important; }
+
+/* ==== 12-20 Home (便1) ==== Design: Fable 5.2 (SPEC §1). All under html.ao-new; archive.css is untouched.
+   DOM changes in js/archive.js (aoHomeLook, mineLine): .ao-home-me, .ao-cta, .ao-story-foot, ao-home--in. */
+/* ---- H0 ground: the 図鑑 sits on paper; personal pages keep their pale green ---- */
+html.ao-new #page-top { padding-top: 12px; }
+html.ao-new #page-top > .container { display: flex; flex-direction: column; gap: var(--s4); }
+html.ao-new #page-top .masthead { display: flex !important; flex-direction: column; gap: 0; align-items: stretch; margin: 0; padding: 0; border: 0; order: 0; }
+html.ao-new #page-top .front { display: flex; flex-direction: column; gap: var(--s4); margin: 0; padding: 0; border: 0; }
+html.ao-new #page-top .front > * { order: 0 !important; margin: 0; }
+
+/* ---- H1 the forest photo: a short rounded band, the search field rides on its lower edge ---- */
+html.ao-new.pv-label #page-top .hero { width: auto; margin: 0; border-radius: var(--ao-r-lg); }
+html.ao-new.pv-label #page-top .hero picture, html.ao-new.pv-label #page-top .hero img { width: 100%; }
+html.ao-new.pv-label #page-top .hero img { height: 120px; min-height: 0; animation: none; }
+html.ao-new.pv-label #page-top .hero::after { height: 100%; background: linear-gradient(180deg, rgba(30,38,34,.05) 0%, rgba(30,38,34,.62) 100%); }
+html.ao-new.pv-label #page-top .hero__text { padding: 0 var(--ao-pad) 40px; animation: none; }
+html.ao-new.pv-label #page-top .hero__title { font-size: var(--fs-h1); }
+html.ao-new.pv-label #page-top .hero__sub { margin-top: 4px; font-size: var(--fs-label); }
+html.ao-new #page-top .masthead__main { margin: 0; padding: 0; }
+html.ao-new #page-top .masthead__main > *:not(.search-bar):not(#recent-views) { display: none !important; }
+html.ao-new.pv-label #page-top .masthead > .search-bar {
+  display: flex; align-items: center; position: relative; z-index: 2; width: auto; height: auto; max-width: none; min-height: 52px; margin: -26px 12px 0 !important; padding: 0 6px 0 18px;
+  background: var(--ao-surface) !important; border: 0 !important; border-radius: var(--radius-full); box-shadow: var(--ao-shadow-2);
+}
+html.ao-new #page-top .search-bar__input { flex: 1 1 auto; min-width: 0; height: 52px; padding: 0; border: 0; background: none; box-shadow: none; font-size: var(--fs-body); }
+html.ao-new #page-top .search-bar__input:focus { outline: 0; }
+html.ao-new #page-top .search-bar:focus-within { box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-2); }
+html.ao-new.pv-label #page-top .masthead > .search-bar .search-bar__btn { flex: 0 0 40px; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--color-primary); color: #fff; display: flex; align-items: center; justify-content: center; }
+/* 最近見た名前: chips under the search field */
+html.ao-new #page-top #recent-views:not([hidden]) { margin: var(--s3) 0 0; }
+
+/* ---- H2 the one line about you (logged in) / what this place is (logged out): one card, one button ---- */
+html.ao-new #page-top .ao-home-me, html.ao-new.pv-label #page-top .hero-intro {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 10px 10px var(--ao-pad);
+  background: var(--ao-surface); border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1);
+  font-size: var(--fs-small); line-height: 1.5; color: var(--color-ink);
+}
+html.ao-new #page-top .ao-home-me { order: 0; flex-wrap: wrap; }
+html.ao-new #page-top .ao-home-me .mine-line__row { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; font-size: var(--fs-small); }
+html.ao-new #page-top .ao-home-me .mine-line__row > a { display: inline-flex; align-items: center; min-height: 28px; font-size: var(--fs-body); gap: 6px; font-weight: 700; color: var(--color-ink); text-decoration: none; }
+html.ao-new #page-top .ao-home-me .mine-line__row > a::after { content: "›"; content: "›" / ""; margin-left: 6px; color: var(--color-mid); font-weight: 400; }
+html.ao-new #page-top .ao-home-me .mine-line__seg { font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-top .ao-home-me .num { font-family: var(--font-primary); font-variant-numeric: tabular-nums; }
+html.ao-new #page-top .ao-home-me .mine-line__news { flex-basis: 100%; }
+html.ao-new .ao-cta {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--ao-tap); margin: 0; padding: 0 16px;
+  background: var(--color-primary); border: 0; border-radius: var(--radius-full); color: #fff; font: inherit; font-size: var(--fs-small); font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+html.ao-new .ao-cta:hover { background: var(--color-primary-dark); color: #fff; }
+html.ao-new .ao-cta:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new.pv-label #page-top .hero-intro > span { flex: 1 1 auto; min-width: 0; color: var(--color-ink); }
+html.ao-new #page-top.ao-home--in .hero-intro { display: none; }          /* logged in: the card about you replaces it */
+
+/* ---- H3 今日の一葉: the one big thing on the page. A 3:4 photo with its name label, the story under it, one button ---- */
+html.ao-new #page-top .story { padding: 0; border: 0; background: var(--ao-surface); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new #page-top .story__label { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: 14px var(--ao-pad) 10px; border: 0; }
+html.ao-new #page-top .story__label > span:first-child { font-family: var(--font-heading); font-size: var(--ao-fs-title); font-weight: 700; letter-spacing: 0; color: var(--color-ink); }
+html.ao-new #page-top .story__label > span:last-child { font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-top .story__figure { position: relative; margin: 0 8px; padding: 0; border: 0; background: var(--color-lighter); border-radius: var(--ao-r-md); overflow: hidden; }
+html.ao-new #page-top .story__figure > a { display: block; }
+html.ao-new #page-top .story__figure img { display: block; width: 100%; height: auto; max-height: none; aspect-ratio: 3 / 4; object-fit: cover; margin: 0; }
+html.ao-new #page-top .story__figure .plate-label { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 56px 14px 14px; background: linear-gradient(180deg, rgba(30,38,34,0) 0%, rgba(30,38,34,.78) 70%); color: #fff; pointer-events: none; }
+html.ao-new #page-top .story__figure .plate-label__name { display: block; font-family: var(--font-name); font-size: var(--fs-h2); font-weight: 600; line-height: 1.25; color: #fff; }
+html.ao-new #page-top .story__figure .plate-label__by { display: block; margin-top: 2px; font-size: var(--fs-small); color: rgba(255,255,255,.92); }
+html.ao-new #page-top .story__figure .plate-label .year { color: #F2D9A6; }
+html.ao-new #page-top .story__title, html.ao-new #page-top .story__cite { display: none; }
+html.ao-new #page-top .story__body { margin: 14px var(--ao-pad) 0; font-size: var(--fs-body); line-height: 1.8; max-width: 36em; }
+html.ao-new #page-top .story__more {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 14px 8px 0; padding: 0 16px;
+  background: var(--color-lighter); border: 0; border-radius: var(--ao-r-sm); color: var(--color-ink); font-weight: 600; text-decoration: none;
+}
+html.ao-new #page-top .story__more:hover { background: #E2DCCE; }
+html.ao-new #page-top .ao-story-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 4px 8px 6px var(--ao-pad); }
+html.ao-new #page-top .story__yesterday { margin: 0; padding: 0; border: 0; font-size: var(--fs-label); color: var(--color-mid); min-width: 0; }
+html.ao-new #page-top .story__tomorrow { display: none; }
+html.ao-new #page-top .story__share { margin: 0; flex: 0 0 auto; }
+html.ao-new #page-top .story__copy { min-height: var(--ao-tap); padding: 0 12px; border: 0; background: none; font: inherit; font-size: var(--fs-small); font-weight: 600; color: var(--color-primary-dark); text-decoration: none; cursor: pointer; }
+
+/* ---- H4 名前を探す: six tiles (mark, number, words), then 写真を募集中 as one row ---- */
+html.ao-new #page-top .label-ways > h2.sec, html.ao-new #page-top .front-new > h2.section-title {
+  margin: 0 0 var(--s2); padding: 0; border: 0; font-family: var(--font-heading); font-size: var(--ao-fs-title); font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--color-ink);
+}
+html.ao-new.pv-label #page-top .label-ways .ways { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: 0 !important; }
+html.ao-new.pv-label #page-top .label-ways .way {
+  display: grid !important; grid-template-columns: auto 1fr; grid-template-areas: "ico n" "t t"; gap: 10px 8px; align-items: center; place-items: initial;
+  min-height: 96px; padding: 12px 14px; background: var(--ao-surface); border: 0 !important; border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1);
+  color: var(--color-ink); text-decoration: none; transition: transform 120ms ease, box-shadow 120ms ease;
+}
+html.ao-new.pv-label #page-top .label-ways .way .ico { grid-area: ico; display: block; box-sizing: content-box; width: 20px; height: 20px; padding: 8px; border-radius: 50%; background: var(--ao-tint); color: var(--color-primary-dark); }
+html.ao-new.pv-label #page-top .label-ways .way > span:first-of-type { grid-area: t; align-self: end; font-size: var(--fs-body); font-weight: 700; line-height: 1.35; }
+html.ao-new.pv-label #page-top .label-ways .way .n { grid-area: n; justify-self: end; align-self: start; font-family: var(--font-primary); font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; color: var(--color-ink); font-variant-numeric: tabular-nums; text-align: right; }
+html.ao-new.pv-label #page-top .label-ways .way .n__sub { display: block; font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
+html.ao-new.pv-label #page-top .label-ways .way .chev { display: none; }
+html.ao-new.pv-label #page-top .label-ways .way--wanted {
+  grid-column: 1 / -1; grid-template-columns: 1fr auto auto; grid-template-areas: "t n go"; min-height: 64px; background: transparent; box-shadow: none; border: 1.5px dashed var(--color-rule-strong) !important;
+}
+html.ao-new.pv-label #page-top .label-ways .way--wanted > span:first-child { padding: 0; }
+html.ao-new.pv-label #page-top .label-ways .way--wanted .n { align-self: center; font-size: var(--fs-body); color: var(--color-accent-warm); }
+html.ao-new.pv-label #page-top .label-ways .way--wanted .chev { display: block; grid-area: go; align-self: center; color: var(--color-mid); }
+@media (hover: none) { html.ao-new #page-top .label-ways .way:active { transform: scale(0.985); } }
+@media (hover: hover) { html.ao-new #page-top .label-ways .way:not(.way--wanted):hover { box-shadow: var(--ao-shadow-2); } }
+html.ao-new #page-top .label-ways .way:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---- H5 最近更新された名前: cards you swipe yourself (no moving band) ---- */
+html.ao-new #page-top .front-new { margin: 0 !important; padding: 0 !important; border: 0; }
+html.ao-new #page-top #recently-updated-grid { margin: 0 !important; padding: 0 !important; }
+html.ao-new #page-top .nstrip { margin: 0 -16px; padding: 4px 16px 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding-left: 16px; scrollbar-width: none; -webkit-mask-image: none; mask-image: none; }
+html.ao-new #page-top .nstrip::-webkit-scrollbar { display: none; }
+html.ao-new #page-top .nstrip__track { display: flex; gap: 10px; width: max-content; animation: none !important; transform: none !important; }
+html.ao-new #page-top .nstrip__card[aria-hidden="true"] { display: none; }
+html.ao-new #page-top .nstrip__card { flex: 0 0 132px; width: 132px; display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0 0 10px; background: var(--ao-surface); border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); overflow: hidden; scroll-snap-align: start; color: var(--color-ink); text-decoration: none; }
+html.ao-new #page-top .nstrip__img { display: block; width: 100%; height: auto; margin: 0; border: 0; background: var(--color-lighter); }
+html.ao-new #page-top .nstrip__img img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+html.ao-new #page-top .nstrip__name { display: block; margin: 0; padding: 8px 10px 0; font-family: var(--font-name); font-size: var(--fs-small); font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; }
+html.ao-new #page-top .nstrip__kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 4px 10px 0; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-top .nstrip__kind b { padding: 1px 7px; border-radius: var(--radius-full); background: var(--ao-tint); color: var(--color-primary-dark); font-weight: 600; }
+html.ao-new #page-top .front-new__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 0; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-top .front-new__foot a { display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0 14px; border-radius: var(--radius-full); background: var(--color-lighter); color: var(--color-ink); font-size: var(--fs-small); font-weight: 600; text-decoration: none; }
+
+/* ---- H6 the foot of every page on phones: the links live in メニュー; the foot keeps the copyright and OFUSE ---- */
+@media (max-width: 640px) {
+  html.ao-new.app-ui .footer { margin-top: var(--s5); padding: var(--s3) 0 var(--s4); border-top: 1px solid var(--color-rule); }
+  /* 便3 で入れる（メニューに同じ行がそろってから。SPEC §1.5）: html.ao-new.app-ui .footer__links / .footer__lang を display: none に */
+  html.ao-new.app-ui .footer .donate-slot { margin: 0 0 var(--s2); font-size: var(--fs-small); }
+  html.ao-new.app-ui .footer__copy { font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
+}
+html.ao-new #page-top .timeline, html.ao-new #page-top .colophon, html.ao-new #page-top #archive-index, html.ao-new #page-top .masthead__plate { display: none !important; }
+
+/* ---- H7 wide screens (PC LAYER, 900px〜): photo band on top, 今日の一葉 beside the ways in ---- */
+@media (min-width: 900px) {
+  html.ao-new #page-top { padding-top: var(--s4); }
+  html.ao-new.pv-label #page-top .hero img { height: 220px; }
+  html.ao-new.pv-label #page-top .hero__text { padding: 0 var(--s4) 52px; }
+  html.ao-new.pv-label #page-top .hero__title { font-size: calc(var(--fs-h1) * 4 / 3); }   /* 2.5rem, kept to the --fs-* scale */
+  html.ao-new.pv-label #page-top .hero__sub { font-size: var(--fs-small); }
+  html.ao-new.pv-label #page-top .masthead > .search-bar { width: 560px; max-width: calc(100% - 48px); margin: -28px auto 0 var(--s4) !important; }
+  html.ao-new #page-top .front { display: grid !important; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "story side" "new new"; gap: var(--s4) var(--s5); align-items: start; }
+  html.ao-new #page-top .front > .story { grid-area: story; grid-column: auto; grid-row: auto; display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; grid-template-areas: "label label" "fig body" "fig more" "fig foot"; }
+  html.ao-new #page-top .story__label { grid-area: label; }
+  html.ao-new #page-top #story-body { display: contents; }
+  html.ao-new #page-top .story__figure { grid-area: fig; margin: 0 0 8px 8px; }
+  html.ao-new #page-top .story__body { grid-area: body; margin: 0 var(--ao-pad); }
+  html.ao-new #page-top .story__more { grid-area: more; align-self: start; margin: var(--s3) var(--ao-pad) 0; }
+  html.ao-new #page-top .ao-story-foot { grid-area: foot; padding: 0 8px 8px var(--ao-pad); }
+  html.ao-new #page-top .front > .ao-home-side { grid-area: side; display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+  html.ao-new #page-top .front > .label-ways { grid-area: side; grid-column: auto !important; grid-row: auto !important; }
+  html.ao-new.pv-label #page-top .label-ways .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.ao-new #page-top .front > .front-new, html.ao-new #page-top .front-new { grid-area: new; grid-column: 1 / -1 !important; grid-row: auto !important; }
+  html.ao-new #page-top .nstrip { margin: 0; padding: 4px 2px 10px; }
+  html.ao-new #page-top .nstrip__card { flex-basis: 150px; width: 150px; }
+  /* the card about you rides on the photo band's lower edge, right side (the search field has the left) */
+  html.ao-new #page-top .ao-home-me, html.ao-new.pv-label #page-top .hero-intro { position: relative; z-index: 2; align-self: flex-end; width: 420px; max-width: 40%; margin: -82px var(--s4) 0 0; box-shadow: var(--ao-shadow-2); }
+}
+@media (prefers-reduced-motion: reduce) { html.ao-new #page-top .label-ways .way { transition: none; transform: none !important; } }
+/* ==== Home END ==== */
+
+/* ==== 12-20 名前のページ 下半分 (便1) ==== Design: Fable 5.2 (SPEC §2). The top half (C-2, R1–R7) is not redone.
+   DOM changes: js/archive.js relatedGroupHtml (.ao-namecards) / renderNameNote, js/pages.js record head (.ao-chip--wait). */
+/* ---- E0 shared small parts (used on other pages later: keep them page-free) ---- */
+html.ao-new .ao-chip {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: var(--radius-full);
+  background: var(--color-lighter); color: var(--color-ink); font-family: var(--font-primary); font-size: var(--fs-label); font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none;
+}
+html.ao-new .ao-chip--ok { background: var(--ao-tint); color: var(--color-primary-dark); }
+html.ao-new .ao-chip--wait { background: #F3E9DA; color: #6E4712; }        /* 確認待ち・出典なし: ochre on its tint, 6.4:1 */
+html.ao-new .ao-chip--ai { background: transparent; box-shadow: inset 0 0 0 1px var(--color-rule-strong); color: var(--color-mid); }
+
+/* ---- E1 the record card's first line: who says so, how sure, when ---- */
+html.ao-new #page-cultivar #origins-container .record__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; padding: 0; border: 0; font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; text-transform: none; color: var(--color-mid); }
+html.ao-new #page-cultivar #origins-container .record__head > * { margin: 0; }
+html.ao-new #page-cultivar #origins-container .record__head > *::before, html.ao-new #page-cultivar #origins-container .record__head > *::after { content: none; }
+html.ao-new #page-cultivar #origins-container .record__meta { font-weight: 600; color: var(--color-ink); }
+html.ao-new #page-cultivar #origins-container .record__trust { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: var(--radius-full); background: var(--color-lighter); color: var(--color-ink); font-weight: 600; }
+html.ao-new #page-cultivar #origins-container .record__trust.trust--high { background: var(--ao-tint); color: var(--color-primary-dark); }
+html.ao-new #page-cultivar #origins-container .record__trust.trust--low { background: #F3E9DA; color: #6E4712; }
+html.ao-new #page-cultivar #origins-container .record__trust a { color: inherit; text-decoration: none; border: 0; }
+html.ao-new #page-cultivar #origins-container .record__date { margin-left: auto; font-family: var(--font-primary); color: var(--color-mid); }
+html.ao-new #page-cultivar #origins-container .record__body { font-size: var(--fs-body); line-height: 1.8; }
+/* where it comes from: each source is a chip you can press (the link itself is unchanged) */
+html.ao-new #page-cultivar #origins-container .record__sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--color-rule); }
+html.ao-new #page-cultivar #origins-container .record__label { font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; text-transform: none; color: var(--color-mid); margin-right: 2px; }
+html.ao-new #page-cultivar #origins-container .record__source a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: var(--radius-full); background: var(--color-lighter); color: var(--color-ink); font-size: var(--fs-label); font-weight: 600; text-decoration: none; }
+html.ao-new #page-cultivar #origins-container .record__source a::after { content: "↗"; content: "↗" / ""; margin-left: 4px; color: var(--color-mid); font-weight: 400; }
+html.ao-new #page-cultivar #origins-container .record__foot { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 0; padding: 0; border: 0; font-family: var(--font-primary); letter-spacing: 0; }
+html.ao-new #page-cultivar #origins-container .record__foot::before { content: "この記録は"; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new[lang="en"] #page-cultivar #origins-container .record__foot::before { content: "This record is"; }
+html.ao-new #page-cultivar #origins-container .record__foot > span:first-child:empty { display: none; }
+html.ao-new #page-cultivar .record .vote-group { display: inline-flex; gap: 8px; }
+html.ao-new #page-cultivar .record .vote-btn { min-height: 36px; background: var(--ao-surface); font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; color: var(--color-ink); text-decoration: none; }
+html.ao-new #page-cultivar .record .vote-btn[aria-pressed="true"] { background: var(--ao-tint); border-color: var(--color-primary); color: var(--color-primary-dark); }
+
+/* ---- E2 記載者・作出者 (#label-extras): each person is a row card ---- */
+html.ao-new #page-cultivar #label-extras { margin: var(--s5) 0 0; }
+html.ao-new #page-cultivar #label-extras > h2.section-title,
+html.ao-new #page-cultivar #individuals-section > h2.section-title,
+html.ao-new #page-cultivar #reading-for-section > h2.section-title,
+html.ao-new #page-cultivar #related-section > h2.section-title { border: 0; padding: 0; margin: 0 0 var(--s2); }
+html.ao-new.pv-label #page-cultivar .person {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; margin: 0 0 8px; padding: 10px 12px;
+  background: var(--ao-surface); border: 0; border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); color: var(--color-ink); text-decoration: none;
+}
+html.ao-new.pv-label #page-cultivar .person::before { content: ""; width: 44px; height: 44px; border-radius: 50%; background: var(--ao-tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F4234' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8.5' r='3.5'/%3E%3Cpath d='M5 20c.8-3.6 3.6-5.5 7-5.5s6.200 1.900 7 5.500'/%3E%3C/svg%3E") center / 22px no-repeat; }
+html.ao-new.pv-label #page-cultivar .person b { font-size: var(--fs-body); line-height: 1.4; }
+html.ao-new.pv-label #page-cultivar .person div > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--fs-label); line-height: 1.5; color: var(--color-mid); }
+html.ao-new.pv-label #page-cultivar .person .chev { color: var(--color-mid); }
+
+/* ---- E3 運営の枠: quiet, folded into one line of two buttons ---- */
+html.ao-new #page-cultivar .pl-admin { margin: var(--s4) 0 0; padding: 12px var(--ao-pad); border: 1.5px dashed var(--color-rule-strong); border-radius: var(--ao-r-md); background: transparent; }
+html.ao-new #page-cultivar .pl-admin .pl-admin__d { margin: 2px 0 10px; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-cultivar .pl-admin .pl-admin__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+html.ao-new #page-cultivar .pl-admin .btn { min-height: var(--ao-tap); border: 0; border-radius: var(--ao-r-sm); background: var(--color-lighter); color: var(--color-ink); font-weight: 600; }
+
+/* ---- E4 原種Clone（ネームド個体）: one card; the add link is the quiet filled button ---- */
+html.ao-new #page-cultivar #individuals-section #individuals-container { padding: var(--ao-pad); background: var(--ao-surface); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
+html.ao-new #page-cultivar .individuals__note { margin: 0 0 12px; font-size: var(--fs-small); }
+html.ao-new #page-cultivar .individuals__add { display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0 16px; border: 0; border-radius: var(--ao-r-sm); background: var(--color-lighter); color: var(--color-ink); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0; text-decoration: none; }
+html.ao-new #page-cultivar .individuals__list li { min-height: var(--ao-tap); align-items: center; border-bottom: 1px solid var(--color-rule); }
+html.ao-new #page-cultivar .individuals__list li:last-child { border-bottom: 0; }
+
+/* ---- E5 この植物についての記事: rows in one card, the kind of source as a chip ---- */
+html.ao-new #page-cultivar #reading-for-section .pr-line { margin: -4px 0 var(--s2); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-cultivar #reading-for-container .related__group { margin: 0; padding: 0 var(--ao-pad); background: var(--ao-surface); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
+html.ao-new #page-cultivar #reading-for-container ul { list-style: none; margin: 0; padding: 0; border: 0; }
+html.ao-new #page-cultivar #reading-for-container li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new #page-cultivar #reading-for-container li:last-child { border-bottom: 0; }
+html.ao-new #page-cultivar #reading-for-container li > a { font-size: var(--fs-body); font-weight: 600; line-height: 1.5; color: var(--color-ink); text-decoration: none; }
+html.ao-new #page-cultivar #reading-for-container li > .num { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: var(--radius-full); background: var(--color-lighter); font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-cultivar .related__exit { margin: var(--s2) 0 0; }
+html.ao-new #page-cultivar .related__exit > a { display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0 14px; border-radius: var(--radius-full); background: var(--color-lighter); color: var(--color-ink); font-size: var(--fs-small); font-weight: 600; text-decoration: none; }
+html.ao-new #page-cultivar .related__pos { margin-left: 10px; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
+
+/* ---- E6 関連する名前: each group is a row of small photo cards you swipe ---- */
+html.ao-new #page-cultivar .related__grid { display: block; margin: 0; }
+html.ao-new #page-cultivar .related__group { margin: 0 0 var(--s3); padding: 0; border: 0; }
+html.ao-new #page-cultivar .related__group > h3 { display: flex; align-items: center; min-height: 32px; margin: 0 0 4px; padding: 0; border: 0; font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0; color: var(--color-mid); }
+html.ao-new #page-cultivar .related__group > h3 a { color: var(--color-primary-dark); text-decoration: none; }
+html.ao-new .ao-namecards { display: flex; gap: 10px; list-style: none; margin: 0 -16px; padding: 4px 16px 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding-left: 16px; scrollbar-width: none; border: 0; }
+html.ao-new .ao-namecards::-webkit-scrollbar { display: none; }
+html.ao-new .ao-namecards > li { flex: 0 0 112px; width: 112px; display: block; margin: 0; padding: 0; border: 0; scroll-snap-align: start; }
+html.ao-new .ao-namecard { display: flex; flex-direction: column; height: 100%; text-align: left; background: var(--ao-surface); border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); overflow: hidden; color: var(--color-ink); text-decoration: none; }
+html.ao-new .ao-namecards .ao-namecard .ao-namecard__img { display: block; width: 100%; aspect-ratio: 3 / 4; background: var(--color-lighter) center / 28px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9B1A0' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M5 19C5 10 10 5 19 5c0 9-5 14-14 14z'/%3E%3Cpath d='M5 19L15 9'/%3E%3C/svg%3E"); }
+html.ao-new .ao-namecard__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.ao-new .ao-namecards .ao-namecard .ao-namecard__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding: 8px 10px 0; text-align: left !important; font-family: var(--font-name); font-size: var(--fs-small); font-weight: 600; line-height: 1.35; }
+html.ao-new .ao-namecards .ao-namecard .ao-namecard__sub { display: block; margin-top: auto; padding: 2px 10px 10px; text-align: left !important; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-accent-warm); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { html.ao-new .ao-namecard:hover { box-shadow: var(--ao-shadow-2); } }
+html.ao-new .ao-namecard:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---- E7 前の名前 / 次の名前: two halves of one card ---- */
+html.ao-new #page-cultivar .related__nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: var(--s4) 0 0; padding: 0; border: 0; background: var(--ao-surface); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new #page-cultivar .related__nav a { display: flex; flex-direction: column; justify-content: center; gap: 2px; max-width: none; min-height: 72px; padding: 10px 14px; color: var(--color-ink); text-decoration: none; }
+html.ao-new #page-cultivar .related__nav a + a { border-left: 1px solid var(--color-rule); }
+html.ao-new #page-cultivar .related__nav--next { grid-column: 2; text-align: right; margin: 0; }
+html.ao-new #page-cultivar .related__nav .mono { font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; text-transform: none; color: var(--color-mid); }
+html.ao-new #page-cultivar .related__nav-name { font-size: var(--fs-small); line-height: 1.35; }
+
+/* ---- E8 取り違えやすい名前: a notice you cannot miss, in the warm tint ---- */
+html.ao-new #page-cultivar #names-note .names-note { display: block; margin: var(--s4) 0 0; padding: 12px var(--ao-pad); border-radius: var(--ao-r-md); background: #F3E9DA; color: var(--color-ink); font-size: var(--fs-small); line-height: 1.6; }
+html.ao-new #page-cultivar #names-note .names-note a { display: flex; width: fit-content; margin: 8px 0 0; align-items: center; min-height: var(--ao-tap); padding: 0 14px; border-radius: var(--radius-full); background: var(--ao-surface); color: var(--color-ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+
+/* ---- E9 the foot of the page: Instagram as a row, the dates in plain small type ---- */
+html.ao-new #page-cultivar .ig-follow { display: flex; align-items: center; gap: 12px; margin: var(--s4) 0 0; padding: 8px 8px 8px var(--ao-pad); border: 0; border-radius: var(--ao-r-md); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); }
+html.ao-new #page-cultivar .ig-follow__note { order: -1; flex: 1 1 auto; min-width: 0; font-size: var(--fs-small); color: var(--color-ink); }
+html.ao-new #page-cultivar .ig-follow__link { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: var(--ao-tap); padding: 0 14px; border: 0; border-radius: var(--radius-full); background: var(--color-lighter); color: var(--color-ink); font-size: var(--fs-small); font-weight: 600; text-decoration: none; }
+html.ao-new #page-cultivar .detail-colophon { margin: var(--s3) 4px 0; padding: 0; border: 0; font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; color: var(--color-mid); }
+
+/* ---- E10 wide screens: the right column keeps its 2-column feel only where it helps ---- */
+@media (min-width: 900px) {
+  html.ao-new .ao-namecards { margin: 0; padding: 4px 2px 10px; }
+  html.ao-new .ao-namecards > li { flex-basis: 124px; width: 124px; }
+  html.ao-new.pv-label #page-cultivar #label-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  html.ao-new.pv-label #page-cultivar #label-extras > h2 { grid-column: 1 / -1; }
+}
+/* E11 (SPEC §2.3 確かめてほしい所): 流通名・非公式名 is a chip beside the kind (archive.js aoNoteToChip); the empty
+   #add-origin-section left about 70px between the record card and みんなの株 */
+html.ao-new #page-cultivar .detail-standard .ao-namestatus { margin-left: 8px; vertical-align: middle; }
+html.ao-new #page-cultivar #add-origin-section { margin-top: 0; }
+/* ==== 名前のページ 下半分 END ==== */

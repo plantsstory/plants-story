@@ -1032,6 +1032,11 @@ document.addEventListener('ao:auth', function() {
   if (!name) return;
   paintMyOriginVotes(c, name);
   loadMyOriginVotes(name, c);
+  // the records were drawn before the look was known (12-20 便1: 出典なし as a chip in the new look)
+  setTimeout(function() {
+    if (c.getAttribute('data-records-for') !== name || c._aoNew === !!(window.aoNewUi && window.aoNewUi()) || !cultivarData[name]) return;
+    renderOriginsInner(name, c);
+  }, 0);
 });
 
 function renderOrigins(cultivarName) {
@@ -1348,14 +1353,16 @@ function renderOriginsInner(cultivarName, container) {
         else if (origin.author && origin.author.official) metaHtml.push(officialTellerHtml(origin.author));
         else metaHtml.push(recordWriterHtml(recordWriter(origin, data)));
       }
-      if (!hasSources) meta.push(t('record_no_sources'));
+      // 12-20 (便1, SPEC §2.3 E-c): the new look shows 出典なし as an ochre chip, so it is seen rather than lost in the line
+      var noSrcChip = !hasSources && !!(window.aoNewUi && window.aoNewUi());
+      if (!hasSources && !noSrcChip) meta.push(t('record_no_sources'));
       var recDate = origin.author && origin.author.date ? String(origin.author.date).slice(0, 10).replace(/-/g, '.') : '';
       rh += '<header class="record__head">';
       if (origins.length > 1) rh += '<span class="record__rank">' + (currentLang === 'en' ? 'Record ' : '記録 ') + (i + 1) + '</span>';
       // the writer's name is a link, so it is built as HTML; the rest of the line is text
       var metaParts = meta.map(escHtml);
       if (metaHtml.length) metaParts.splice(meta[0] && /^(出典|Source)[ ：:]/.test(meta[0]) ? 1 : 0, 0, metaHtml[0]);
-      rh += '<span class="record__meta">' + metaParts.join(' · ') + '</span>';
+      rh += '<span class="record__meta">' + metaParts.join(' · ') + (noSrcChip ? (metaParts.length ? ' ' : '') + '<span class="ao-chip ao-chip--wait">' + escHtml(t('record_no_sources')) + '</span>' : '') + '</span>';
       if (hasSources) rh += '<span class="record__trust ' + getTrustClass(trustNum) + '" data-trust-idx="' + rawIdx + '" title="' + trustNum + '%">' + escHtml(trustWords(trustNum)) + '</span>';
       if (recDate) rh += '<span class="record__date num">' + escHtml(recDate) + '</span>';
       rh += '</header>';
@@ -1400,6 +1407,7 @@ function renderOriginsInner(cultivarName, container) {
 
   container.innerHTML = html + researchingHtml;
   container.setAttribute('data-records-for', cultivarName);
+  container._aoNew = !!(window.aoNewUi && window.aoNewUi());
   if (window.aoFillParentPhotos) window.aoFillParentPhotos(container);
   loadMyOriginVotes(cultivarName, container);
   if (window.linkGlossaryTerms) window.linkGlossaryTerms(container);
