@@ -81,24 +81,33 @@ test('5: a 原種 and a mark alone is the 原種 種から + the mark', () => {
   assert.strictEqual(draw("'Dark Mama' self").typed.name, "Anthurium 'Dark Mama'");
 });
 
-test('6: a cross under 名前のある株 says it goes to 自分の実生', () => {
+// owner 12-20: a cross typed under 名前のある株 is a bought cross first (its own name, no 図鑑 entry), with a smaller way
+// on to 自分の実生 (自分で種をまいた株)
+test('6: a cross under 名前のある株 is registered by that name (no 図鑑), or goes on to 自分の実生', () => {
   for (const q of ['magnificum x crystallinum', "forgetii × 'Lucky Leaf'"]) {
     const d = draw(q);
-    assert.deepStrictEqual(plain(d.nrows), [{ k: 'seedway', why: '×' }], q);
-    assert.ok(text(d.make).includes('自分の実生として追加（交配式）'), q + ': ' + text(d.make));
-    assert.ok(!d.make.includes('を新しい名前で登録'), q);
+    assert.deepStrictEqual(plain(d.nrows), [{ k: 'bought', name: 'Anthurium ' + q }, { k: 'seedway', why: '×' }], q);
+    assert.ok(text(d.make).startsWith('＋ ' + q + ' の名前で登録 図鑑には入れません ＋ 自分で種をまいた株なら 自分の実生へ 母・父とつなげます'), q + ': ' + text(d.make));
+    assert.ok(d.make.includes('class="preg-newrow preg-make__row preg-make__row--sub" data-preg-make="1"'), 'the 自分の実生 row is the smaller one');
+    assert.ok(!d.make.includes('を新しい名前で登録') && !d.make.includes('aria-expanded'), q + ': never folded');
   }
+  // a 図鑑 name in ' ' then x and a name: a cross, not that name with the mark 'x crystallinum'
+  const c = draw("'Dark Mama' x crystallinum");
+  assert.deepStrictEqual(plain(c.nrows), [{ k: 'bought', name: "Anthurium 'Dark Mama' x crystallinum" }, { k: 'seedway', why: '×' }]);
+  assert.strictEqual(c.typed, null);
+  // never folded under 「…を新しい名前で登録」, also with names above it
+  assert.ok(SRC.includes("open = cross || !cands") && SRC.includes('if (cands && nr.length > 1 && !cross) {'));
   const f = draw('forgetii hybrid F2');   // a mark, no ×
   assert.ok(text(f.make).includes('自分の実生として追加') && !text(f.make).includes('（交配式）'), text(f.make));
 });
 
 // owner 12-20 「そのまたselfは (〇〇×△△)×self もしくは〇〇×△△ F2。sibだと(〇〇×△△)×sib」: typed as the label says, these
 // go where a cross goes today (自分の実生), and the name is kept as typed
-test('name: (A × B) × self, A × B F2, (A × B) × sib go to 自分の実生 as a cross, kept as typed', () => {
+test('name: (A × B) × self, A × B F2, (A × B) × sib are crosses: by that name, or on to 自分の実生, kept as typed', () => {
   for (const q of ['(forgetii × magnificum) × self', 'forgetii × magnificum F2', '(forgetii × magnificum) × sib', "(forgetii × 'Titanium') × sib", '(crystallinum x magnificum) x self']) {
     const d = draw(q);
-    assert.deepStrictEqual(plain(d.nrows), [{ k: 'seedway', why: '×' }], q);
-    assert.ok(text(d.make).includes('自分の実生として追加（交配式）') && !text(d.list), q);
+    assert.deepStrictEqual(plain(d.nrows), [{ k: 'bought', name: 'Anthurium ' + q }, { k: 'seedway', why: '×' }], q);
+    assert.ok(text(d.make).includes(q + ' の名前で登録') && text(d.make).includes('自分で種をまいた株なら 自分の実生へ') && !text(d.list), q);
     const n = R._seedName(q);
     assert.deepStrictEqual([n.name, n.error], ['Anthurium ' + q, ''], q);
   }
@@ -111,7 +120,10 @@ test('9: a read that failed is said with 「もう一度」, and nothing leaves 
   assert.ok(!draw('moonlight').list.includes('読み込めませんでした'));
   const wp = SRC.slice(SRC.indexOf('function whenPlants'), SRC.indexOf('function openNew'));
   assert.ok(wp.includes('loadFailed()') && !wp.includes('goContribute') && !wp.includes('openSeedling'));
-  for (const gone of ['preg-selfseed', 'openSelfSeedling', 'data-preg-back', 'plantsMissing', "leave(openSeedling)", "_st.seedOk &&", "self は名前には入れません"]) assert.ok(!SRC.includes(gone), gone);
+  for (const gone of ['preg-selfseed', 'openSelfSeedling', 'data-preg-back', 'plantsMissing', "_st.seedOk &&", "self は名前には入れません"]) assert.ok(!SRC.includes(gone), gone);
+  // the old 実生 form only from the admin's 運営 fold (owner 12-20: 自分の実生 is the 実生 way in for everyone else)
+  assert.strictEqual(SRC.split('leave(openSeedling)').length, 2);
+  assert.ok(SRC.includes("else if (e.target.closest('#preg-adm-seed')) leave(openSeedling);"));
   assert.ok(read('wireframe/js/plants.js').includes('if (!_seedColOk && _seedCol === mine) _seedCol = null;'), 'a failed check is asked again');
 });
 
@@ -152,10 +164,15 @@ test('17・19: これにする keeps the 個体名 and the list\'s answer; focus
 test('7・8・11・12: the team-only forms, the origin button on a 原種, English, Kew in the admin list', () => {
   const A = read('wireframe/js/archive.js');
   assert.ok(A.includes("addLink.classList.toggle('d-none', !isSpeciesPage || aoNotTeam());") && A.includes("if (!aoNotTeam()) html += '<a href=\"' + esc(base + 'contribute') + '\" class=\"individuals__add\""));
-  assert.ok(A.includes("if (a.getAttribute('data-contribute-type') === 'seedling' || a.getAttribute('data-edit') === 'true') { kept = Date.now(); return; }"), '実生 and editing keep the form');
+  assert.ok(A.includes("if (a.getAttribute('data-edit') === 'true') { kept = Date.now(); return; }"), 'editing keeps the form');
+  // owner 12-20: a 実生 link opens 株を追加 on 自分の実生 in the new look (the page's name offered as the 母); the admin's
+  // old form is marked by its own tap (plant-register.js openSeedling)
+  assert.ok(A.includes("if (!sheetOn() || Date.now() - (window._aoOldSeedForm || 0) < 1500) { kept = Date.now(); return; }"));
+  assert.ok(A.includes("window.aoPlantRegister.open({ seed: true, mother: a.id === 'detail-add-seedling' ? pageName() : '' });"));
+  assert.ok(SRC.includes('window._aoOldSeedForm = Date.now();'));
   assert.ok(read('wireframe/js/plants.js').includes("if (rb && isNew() && ent && ent._type === 'species') rb.classList.add('pl-sp-norec');"));
   assert.ok(read('wireframe/css/ao-new.css').includes('html.ao-new #page-cultivar #detail-actions > #detail-add-record-btn.pl-sp-norec { display: none; }'));
-  for (const t of ["L('名前のある株を、名前と写真で', 'A plant with a name, by its name and photos')", "L('名前で絞り込む', 'Filter by name')", "L('写真が古い順', 'Oldest photo first')"]) assert.ok(A.includes(t), t);
+  for (const t of ["L('名前で絞り込む', 'Filter by name')", "L('写真が古い順', 'Oldest photo first')"]) assert.ok(A.includes(t), t);
   const F = read('wireframe/js/forms.js');
   assert.ok(F.includes("'+ Add photos'") && F.includes("'2. Photos<small>1–'") && F.includes("'Still needed: a name and one photo'"));
   const V = read('wireframe/js/admin-verify.js');

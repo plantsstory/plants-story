@@ -2850,12 +2850,14 @@
         + '</div>';
     }).join('');
   }
-  // 「＋ 株を追加」: the last cell of a card grid (the species page; one's own profile)
+  // 「＋ 株を追加」: the last cell of a card grid (the species page; one's own profile). Logged out in the new look (it
+  // opens to everyone later) it is there too and asks for the login first, then 株を追加 (archive.js aoStartPlantRecord)
   function addTile(grid, n, where) {
-    if (!grid || !me()) return;
+    if (!grid || where === 'sample' || (!me() && !isNew())) return;
     grid.insertAdjacentHTML('beforeend', '<button type="button" class="pl-card pl-card--add" data-pl-add="1"><span class="pl-card--add__plus" aria-hidden="true">＋</span>'
       + '<span class="pl-card--add__t">' + L('株を追加', 'Add a plant') + '</span>'
-      + '<span class="pl-card--add__d">' + (where === 'mine' ? L('名前と写真を選ぶと、あなたの株のページができます', 'Pick the name and photos to start your plant page')
+      + '<span class="pl-card--add__d">' + (!me() ? (n ? L('ログインすると、この名前であなたの株のページを作れます', 'Sign in to start your plant page under this name') : L('まだ誰も記録していません。ログインすると最初の1株を記録できます', 'No plants yet. Sign in to record the first one'))
+          : where === 'mine' ? L('名前と写真を選ぶと、あなたの株のページができます', 'Pick the name and photos to start your plant page')
           // the species page: the name is this page's, so only the photos are chosen (通し確認 12-19)
           : n ? L('写真を選ぶと、この名前であなたの株のページができます', 'Pick photos to start your plant page under this name') : L('まだ誰も記録していません。写真を選ぶと最初の1株になります', 'No plants yet. Pick photos to record the first one')) + '</span></button>');
   }
@@ -3014,7 +3016,7 @@
     var row = document.createElement('div');
     row.id = 'pl-jumprow'; row.className = 'pl-jumprow';
     row.appendChild(a);
-    if (me() && !(list && !n)) {
+    if (!(list && !n)) {
       var add = document.createElement('button');
       add.type = 'button'; add.id = 'plants-jump-add'; add.className = 'pl-jump-add';
       add.innerHTML = '<span aria-hidden="true">＋</span>' + L('株を追加', 'Add a plant');
@@ -3026,7 +3028,7 @@
     a.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
     a.addEventListener('click', function (ev) {
       ev.preventDefault(); ev.stopPropagation();
-      if (list && !n && me()) { startPlantRecord(); return; }
+      if (list && !n) { startPlantRecord(); return; }
       var t = $('plants-section'); if (!t) return;
       var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       t.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
@@ -3312,7 +3314,26 @@
 
   // the 自分の株 page (bottom tab): the person's plant cards on top of the names they recorded (利用者役 12-19)
   var _mineReq = 0;
+  // 自分の株, logged out in the new look: someone's plants (archive.js MINE_EXAMPLE_USER, the site's own) in the same 株 /
+  // 実生 shelves and cards one's own plants have, under 「たとえば、こう並びます」. false: not this look (the caller draws
+  // the old example); fallback: the plants could not be read
+  function drawMineSample(grid, uid, fallback) {
+    var old = $('mine-sample'); if (old) old.remove();
+    if (!isNew() || me() || !grid || !grid.parentNode || !uid) return false;
+    var s = section('mine-sample', L('たとえば、こう並びます', 'For example'));
+    s.classList.add('pl-many--app', 'pl-sample', 'd-none');
+    s.querySelector('.section-title').insertAdjacentHTML('afterend', '<p class="pl-many__sub">' + L('運営者の株から。ログインすると、あなたの株と実生がこの形で並び、写真や記録をここから足せます。', 'From the site owner\'s plants. Sign in and yours are listed like this, with photos and notes added from here.') + '</p>');
+    grid.parentNode.insertBefore(s, grid.nextSibling);
+    listPlants({ userId: uid, limit: 24 }).then(function (list) {
+      if (me() || !document.body.contains(s)) { s.remove(); return; }
+      if (!list || !list.length) { s.remove(); if (fallback) fallback(); return; }
+      s.classList.remove('d-none');
+      fillSection(s, list, false, '', true, 'sample');
+    });
+    return true;
+  }
   function drawMineSection() {
+    var smp = $('mine-sample'); if (smp && me()) smp.remove();
     var old = $('mine-plants-section'), u = me();
     if (!on() || !u) { if (old) old.remove(); drawFeedSection(); drawWishSection(); return; }
     var NEW = isNew();
@@ -4402,6 +4423,7 @@
     seedPickFather: function (name) { seedPickParent('father', name); },
     syncFinal: function () { syncPreview(); },
     mountTag: mountTag,
+    drawMineSample: drawMineSample,
     parkTag: parkTag,
     drawFeedSection: drawFeedSection,
     drawWishSection: drawWishSection,

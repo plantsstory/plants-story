@@ -26,15 +26,32 @@ function aoEntryHref(name) {
   // gap review 12-20 (7, README §2): in the new look the full posting form and 原種Clone（ネームド個体） are the team's
   // (the admin's). Today only the admin has the new look, so this changes nothing until it opens to everyone
   function aoNotTeam() { var u = window._currentUser; return aoNew() && !(u && u.app_metadata && u.app_metadata.role === 'admin'); }
-  // anyone else's way to /contribute (a link, or the address) opens 株を追加 instead. 実生 (the owner's decision is
-  // pending) and editing keep the form; the admin keeps everything
+  // anyone else's way to /contribute (a link, or the address) opens 株を追加 instead. Editing keeps the form; the
+  // admin keeps everything.
+  // Owner 12-20 「自分の実生」 is the only 実生 way in the new look: 「この品種を親に実生を記録」, 「＋ 実生を追加」 and any other
+  // data-contribute-type="seedling" link open 株を追加 on 自分の実生, for the admin too (the admin's old 実生 form is in
+  // 株を追加's 運営 fold, which marks its own tap with window._aoOldSeedForm). The name of the page it was tapped on
+  // becomes the 母 only when it is one of the person's own plants (plant-register.js seedMother)
   (function () {
-    function toSheet() { return aoNotTeam() && !!(window.aoPlantRegister && window.aoPlantRegister.wanted()); }
+    function sheetOn() { return aoNew() && !!(window.aoPlantRegister && window.aoPlantRegister.wanted()); }
+    function toSheet() { return aoNotTeam() && sheetOn(); }
+    function pageName() {
+      var pc = document.getElementById('page-cultivar'), h = pc && pc.classList.contains('active') ? pc.querySelector('h1') : null;
+      return h && typeof h1Key === 'function' ? String(h1Key(h) || '').replace(' [Seedling]', '') : '';
+    }
     var kept = 0;
     document.addEventListener('click', function (e) {
       var a = e.target && e.target.closest ? e.target.closest('[data-nav="contribute"]') : null;
       if (!a) return;
-      if (a.getAttribute('data-contribute-type') === 'seedling' || a.getAttribute('data-edit') === 'true') { kept = Date.now(); return; }
+      if (a.getAttribute('data-edit') === 'true') { kept = Date.now(); return; }
+      if (a.getAttribute('data-contribute-type') === 'seedling') {
+        if (!sheetOn() || Date.now() - (window._aoOldSeedForm || 0) < 1500) { kept = Date.now(); return; }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window._aoPlantIntent = null;
+        window.aoPlantRegister.open({ seed: true, mother: a.id === 'detail-add-seedling' ? pageName() : '' });
+        return;
+      }
       if (!toSheet()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -47,9 +64,11 @@ function aoEntryHref(name) {
         var pc = document.getElementById('page-contribute');
         if (!pc || !pc.classList.contains('active') || !toSheet()) return;
         if (typeof window.isContributeEditMode === 'function' && window.isContributeEditMode()) return;
+        // the login's way back for a 実生 (?do=seedling) opens 自分の実生
+        var seedDo = /[?&]do=seedling(?:&|$)/.test(location.search);
         if (typeof navigateTo === 'function') navigateTo('top', {}, false);
         try { history.replaceState({ page: 'top' }, '', base); } catch (er) { /* file:// */ }
-        window.aoPlantRegister.open();
+        window.aoPlantRegister.open(seedDo ? { seed: true } : undefined);
       }, 0);
     });
   })();
@@ -4171,53 +4190,30 @@ function aoEntryHref(name) {
   var _sheetOnEntry = false;
   var _hasMine = false;   // the new look: someone with a plant page sees 「記録した株に写真を足す」
   // 12-19 (Yuta 「では入口を一緒にして欲しい」, 12-01 「one entry point」): in the new look ＋投稿 is one way in, the
-  // 自分の株を記録 sheet itself (plant-register.js): your plants first (→ photos), the 図鑑's names (→ your plant), a
-  // new name, 実生, and for the team a folded 運営 line with the full forms. On a plant page it starts on that name.
-  // The sheet below stays for everyone else, for 運営として投稿 and while the plant pages are off
+  // 株を追加 sheet itself (plant-register.js): 名前のある株 / 自分の実生 at its top, your plants and the 図鑑's names, a
+  // new name, and for the team a folded 運営 line with the full forms. On a plant page it starts on that name.
+  // Owner 12-20: no 「何を追加しますか」 chooser before it (the sheet's own 名前のある株 / 自分の実生 is the choice).
+  // Logged out (the new look for everyone, later): the login sheet, and 株を追加 after the sign-in (plant-register.js
+  // open → requireLogin 'plant-add'). The sheet below stays for 運営として投稿 and while the plant pages are off
   function oneEntrance() {
-    if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted() || !window.aoOpenPhotoPick) return false;
-    if (!(window.aoPlantsOn && window.aoPlantsOn())) return false;
+    if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted()) return false;
     if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;
-    openWayChooser();
+    if (window._currentUser && !(window.aoPlantsOn && window.aoPlantsOn())) return false;
+    openPlantForm();
     return true;
   }
-  // owner 12-20 「自分の株か実生かだけの選択のあとに投稿ページに移動してほしい」: two choices, then the form; each form
-  // keeps the same switch at its top to change
+  // 株を追加 (plant-register.js), on this page's name when it is a 図鑑 page one can add photos to
   function openPlantForm() {
     var onEntry = currentPage() === 'cultivar' && !!entryName(), ph = $('detail-add-photo-btn');
     // another person's seedling has no photo button: nothing of this page to start on
     var q = onEntry && ph && ph.style.display !== 'none' ? entryName().replace(' [Seedling]', '') : '';
-    window._aoRegPrefill = { q: q, at: Date.now() };
     window._aoPlantIntent = null;
-    window.aoOpenPhotoPick();
+    if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open({ q: q }); return; }
+    window._aoRegPrefill = { q: q, at: Date.now() };
+    if (window.aoOpenPhotoPick) window.aoOpenPhotoPick();
   }
   // the 実生 form's 自分の株 switch opens the same form (plants.js seedLayout, 12-20)
   window.aoOpenPlantForm = openPlantForm;
-  function openWayChooser() {
-    var d = $('ao-way-sheet');
-    if (!d) {
-      d = document.createElement('dialog');
-      d.id = 'ao-way-sheet'; d.className = 'dialog-clean sheet-dialog pl-sheet ao-way';
-      d.setAttribute('aria-labelledby', 'ao-way-title');
-      d.innerHTML = '<div class="record-sheet__head"><h3 class="dialog-title" id="ao-way-title" tabindex="-1">' + L('何を追加しますか', 'What would you like to add?') + '</h3>'
-        + '<button type="button" class="record-sheet__close" data-way="close" aria-label="' + L('閉じる', 'Close') + '">×</button></div>'
-        + '<div class="ao-way__list">'
-        +   '<button type="button" class="ao-way__b" data-way="plant"><b>' + L('自分の株', 'My plant') + '</b><small>' + L('名前のある株を、名前と写真で', 'A plant with a name, by its name and photos') + '</small></button>'
-        +   '<button type="button" class="ao-way__b" data-way="seedling"><b>' + L('実生', 'Seedling') + '</b><small>' + L('自分で種をまいた株を、交配式と播種日で', 'A plant you sowed, by its cross and sowing date') + '</small></button>'
-        + '</div>';
-      document.body.appendChild(d);
-      d.addEventListener('click', function (ev) {
-        if (ev.target === d || ev.target.closest('[data-way="close"]')) { d.close(); return; }
-        var b = ev.target.closest('[data-way]'); if (!b) return;
-        var w = b.getAttribute('data-way');
-        d.close();
-        if (w === 'plant') openPlantForm();
-        else if (w === 'seedling' && window.aoPlantRegister && window.aoPlantRegister.openSeedling) window.aoPlantRegister.openSeedling();
-      });
-    }
-    if (!d.open) d.showModal();
-    var t = $('ao-way-title'); if (t) t.focus();
-  }
   function openPostSheet() {
     var dlg = $('post-sheet');
     if (!dlg || typeof dlg.showModal !== 'function') return;
@@ -4295,6 +4291,7 @@ function aoEntryHref(name) {
   };
   // 「自分の株を記録する」: the photo flow with the plant page as the goal (photos → 名前 → 株のページ)
   window.aoStartPlantRecord = function () {
+    if (!window._currentUser && window.aoNewUi && window.aoNewUi() && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm(); return; }
     window._aoPlantIntent = { at: Date.now() };
     var onEntry = currentPage() === 'cultivar' && !!entryName(), b = $('detail-add-photo-btn');
     if (onEntry && b && b.style.display !== 'none') { b.click(); return; }   // same tap → file chooser (iPhone)
@@ -4760,7 +4757,7 @@ function aoEntryHref(name) {
       if (emptyMsg) emptyMsg.style.display = 'none';
       var lb = $('mypost-login-btn');
       if (lb) lb.addEventListener('click', function () { if (window.requireLogin) window.requireLogin({ a: 'mypost', path: (typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost' }); });
-      drawMineExample(grid);
+      if (!(aoNewMine() && window.aoPlants && window.aoPlants.drawMineSample && window.aoPlants.drawMineSample(grid, MINE_EXAMPLE_USER, function () { drawMineExample(grid); }))) drawMineExample(grid);
       return;
     }
     if (loginMsg) loginMsg.style.display = 'none';
@@ -4921,6 +4918,7 @@ function aoEntryHref(name) {
   });
   // logged out: what the page becomes, with three of the operator's public plants that have photos (board 16 G10)
   var MINE_EXAMPLE_USER = '629508da-9fdd-4d3a-9ec6-22fd3bdb7346';
+  function aoNewMine() { return !!(window.aoNewUi && window.aoNewUi()); }
   function drawMineExample(grid) {
     var sbc = window._supabaseClient;
     if (!sbc || !window.entryLine || !window._describeEntry) return;

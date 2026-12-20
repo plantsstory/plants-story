@@ -2902,7 +2902,7 @@ if (false) {
   // after the login: wait for the page to draw, then reopen the action
   function resumeLoginIntent(ri) {
     // the posting form loads only when posting starts (post-lazy.js, 12-08): every way back into it waits for it
-    if (window.aoPost && !window.aoPost.ready() && ri.a !== 'mypost') {
+    if (window.aoPost && !window.aoPost.ready() && ri.a !== 'mypost' && ri.a !== 'plant-add') {
       var again = function () { resumeLoginIntent(ri); };
       window.aoPost.load().then(again, function () {});
       return;
@@ -2916,6 +2916,20 @@ if (false) {
       tries++;
       if (ri.a === 'mypost') {
         if (typeof navigateTo === 'function') navigateTo('mypost', {}, true);
+        return;
+      }
+      // 株を追加 (the new look, owner 12-20: ＋投稿, a 実生 way in, 「＋ 株を追加」) before the login: it opens again, on the
+      // same name or on 自分の実生. The new look and its files come with the sign-in (plants.js reads it): wait for them
+      if (ri.a === 'plant-add') {
+        var reg = window.aoPlantRegister;
+        if (!(reg && reg.wanted && reg.wanted())) {
+          if (tries === 1 && window.aoPlantsLazy && !window.aoPlantsLazy.ready()) window.aoPlantsLazy.load().catch(function () {});
+          if (tries < 40) { setTimeout(step, 250); return; }
+          if (typeof window.aoOpenPhotoPick === 'function') window.aoOpenPhotoPick();
+          return;
+        }
+        reg.open({ q: ri.q || '', seed: !!ri.seed, mother: ri.mother || '' });
+        showToast(window.currentLang === 'en' ? 'Signed in. Add your plant.' : (ri.seed ? 'ログインしました。自分の実生を追加できます' : 'ログインしました。株を追加できます'));
         return;
       }
       if (ri.a === 'photo-pick') {

@@ -1127,13 +1127,6 @@ html.ao-new #photo-sheet.is-named .preg-way { display: none; }
 html.ao-new .pl-follows .pl-follows__n { font-weight: 400; color: var(--color-mid); }
 html.ao-new .pl-follows .pl-fl-list { display: flex; flex-direction: column; max-height: none; overflow: visible; }
 
-/* 12-20 ＋投稿 first asks 自分の株 or 実生 (then the form, which keeps the same switch at its top) */
-html.ao-new .ao-way__list { display: grid; gap: var(--s2, 8px); margin-top: var(--s2, 8px); }
-html.ao-new .ao-way__b { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 72px; padding: 14px 16px; border: 1.5px solid var(--color-rule-strong); border-radius: 12px; background: var(--color-paper); font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
-html.ao-new .ao-way__b b { font-size: var(--fs-h3); }
-html.ao-new .ao-way__b small { font-size: var(--fs-small); color: var(--color-mid); }
-html.ao-new .ao-way__b:hover, html.ao-new .ao-way__b:focus-visible { border-color: var(--color-primary); background: var(--ao-tint); }
-
 /* ==== 12-20 実生の投稿ページを「株を追加」（自分の株のシート）の見た目に（新しい見た目だけ）====
    ao-new.css の末尾に足す。すべて html.ao-new と .contribute--seedf（実生・ステップ表示・新しい見た目のときだけ付く）で囲む。
    文字の大きさは var(--fs-*) だけ（入力欄の 16px は iOS の拡大よけで、自分の株の .preg-input と同じ扱い）。 */
@@ -2185,6 +2178,10 @@ html.ao-new .preg .preg-make { margin: 12px 0 0; border-radius: var(--ao-r-md); 
 html.ao-new .preg .preg-make .preg-newrow { margin: 0; border-radius: 0; background: none; box-shadow: none; }
 html.ao-new .preg .preg-make .preg-newrow + .preg-newrow { border-top: 1px dashed var(--color-rule-strong); }
 html.ao-new .preg .preg-make .preg-newrow[aria-expanded="true"] .preg-plus { background: var(--color-mid); }
+/* owner 12-20: a typed cross — 「A × B の名前で登録」, then a smaller way to 自分の実生 (自分で種をまいた株) */
+html.ao-new .preg .preg-make .preg-make__row--sub { min-height: 48px; }
+html.ao-new .preg .preg-make .preg-make__row--sub .preg-plus { display: none; }
+html.ao-new .preg .preg-make .preg-make__row--sub .sheet-rows__t { font-size: var(--fs-small); font-weight: 600; color: var(--color-primary); }
 html.ao-new .preg .preg-make__lead { margin: 14px 4px 0; }
 html.ao-new .preg .preg-make__lead b, html.ao-new .preg #preg-list .photo-pick__none b { font-family: var(--font-name); font-weight: 600; color: var(--color-ink); }
 html.ao-new .preg .preg-recent { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }

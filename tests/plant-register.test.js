@@ -207,10 +207,17 @@ test('＋投稿 is one entrance in the new look, the old sheet stays for everyon
   const AR = fs.readFileSync(path.join(W, 'js', 'archive.js'), 'utf8');
   const m = AR.match(/  function oneEntrance\(\) \{[\s\S]*?\n  \}\n/);
   assert.ok(m);
-  // new look + plant pages on + not 運営として投稿, and only then
-  assert.ok(m[0].includes("if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted() || !window.aoOpenPhotoPick) return false;"));
-  assert.ok(m[0].includes('if (!(window.aoPlantsOn && window.aoPlantsOn())) return false;'));
+  // new look + plant pages on (or logged out: the login first) + not 運営として投稿, and only then
+  assert.ok(m[0].includes("if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted()) return false;"));
+  assert.ok(m[0].includes('if (window._currentUser && !(window.aoPlantsOn && window.aoPlantsOn())) return false;'));
   assert.ok(m[0].includes('if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;'));
+  // owner 12-20: no 「何を追加しますか」 chooser — 株を追加 itself, on the page's name
+  assert.ok(m[0].includes('openPlantForm();') && !AR.includes('openWayChooser') && !AR.includes('ao-way'));
+  assert.ok(AR.includes("if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open({ q: q }); return; }"));
+  // logged out: the login sheet, then 株を追加 again (app-core.js 'plant-add')
+  assert.ok(SRC.includes("if (window.requireLogin && !window.requireLogin({ a: 'plant-add', q: o.q || '', seed: !!o.seed, mother: o.mother || '', path: location.pathname })) return;"));
+  const AC = fs.readFileSync(path.join(W, 'js', 'app-core.js'), 'utf8');
+  assert.ok(AC.includes("reg.open({ q: ri.q || '', seed: !!ri.seed, mother: ri.mother || '' });") && AC.includes("ri.a !== 'mypost' && ri.a !== 'plant-add'"));
   assert.ok(AR.includes('    if (oneEntrance()) return;\n    var lz = window.aoPlantsLazy;'));
   // 12-20: the first tap before the plant files are here waits for them, so the same form opens every time
   assert.ok(AR.includes('lz.load().then(function () { openPostSheet._waiting = false; openPostSheet(); }'));
