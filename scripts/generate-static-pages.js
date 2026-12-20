@@ -669,6 +669,13 @@ async function main() {
       skipped++;
     }
     if (oldDir) movedFrom.push([slug + '/' + oldDir, url, EntryMeta.name(c)]);
+    // a former name kept as an alias ('Anthurium antolakii' → sp. "antolakii", 12-20): its old address forwards too
+    for (const a of (c.aliases || [])) {
+      const ar = String(a || '').trim();
+      if (!ar.startsWith(genus + ' ') || !/^[a-z]/.test(ar.slice(genus.length + 1))) continue;
+      const aDir = safeDirName(decodeURIComponent(EntryMeta.segment(ar.slice(genus.length + 1))));
+      if (aDir && aDir !== restDir && aDir !== oldDir) movedFrom.push([slug + '/' + aDir, url, EntryMeta.name(c)]);
+    }
   }
   let moved = 0;
   for (const [rel, to, name] of movedFrom) {
