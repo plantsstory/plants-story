@@ -1,0 +1,67 @@
+name: Species name dictionary (monthly)
+
+# Owner 12-20. The script is scripts/refresh-species-dict.mjs (read its header).
+# Once a month: rebuild wireframe/data/anthurium-species.json from Kew WCVP (base) and IPNI (newly published names),
+# write wireframe/data/species-dict-changes.json for the admin page, and commit only when something changed.
+# Public endpoints only, no secrets. New accepted names go in by themselves; a name that stopped being accepted
+# stays (marked "hold") until the admin lists it in scripts/species-dict/overrides.json → acceptUpstream.
+# The credit line on the about page carries the WCVP release date; the script keeps it in step.
+# A push made with GITHUB_TOKEN starts no other workflow, so the deploy is started here (as scheduled-update.yml does).
+on:
+  schedule:
+    - cron: '23 3 5 * *'   # the 5th of each month, 03:23 UTC (12:23 JST)
+  workflow_dispatch:
+
+permissions:
+  contents: write   # commit the data files (and the credit date)
+  actions: write    # start deploy.yml (a push made with GITHUB_TOKEN does not start other workflows)
+
+concurrency:
+  group: species-dict
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Rebuild the dictionary (WCVP + IPNI)
+        run: node scripts/refresh-species-dict.mjs
+
+      - name: Commit when something changed
+        id: commit
+        run: |
+          git add wireframe/data/anthurium-species.json wireframe/data/species-dict-changes.json wireframe/index.html wireframe/i18n/translations.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "種名の辞書を更新（WCVP・IPNI の月次の取り直し）"
+          git pull --rebase origin master
+          git push origin HEAD:master
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Start the deploy
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml -R "${{ github.repository }}" --ref master
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Species name dictionary"
+            node -e "const c=require('./wireframe/data/species-dict-changes.json');const r=c.runs[0]||{};console.log('- WCVP release: '+c.wcvpReleased);console.log('- waiting for the admin (hold): '+c.pending.length+(c.pending.length?' — '+c.pending.map(p=>p.n).join(', '):''));console.log('- last run with news: '+(r.date||'-')+' added '+((r.added||[]).length)+', became synonym '+((r.becameSynonym||[]).length)+', removed '+((r.removed||[]).length)+', new in IPNI '+((r.ipniAdded||[]).length))" || true
+          } >> "$GITHUB_STEP_SUMMARY"

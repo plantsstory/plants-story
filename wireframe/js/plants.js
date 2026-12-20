@@ -2864,8 +2864,9 @@
     return s;
   }
   // withAdd: the 「＋ 株を追加」 tile goes last (new look only)
-  // a 実生: grown from seed (propagation 'seed'). list_plants does not return propagation yet, so until it does: a plant
-  // with no 図鑑 name, a mark (self, S2 … are kept only for a 実生), or a 図鑑 seedling record's name
+  // a 実生: grown from seed (propagation 'seed'). list_plants returns propagation since the SQL 20261220150000 (always
+  // there, null when not set); a row without the field (an older reader) falls back to: no 図鑑 name, a mark (self, S2 …
+  // are kept only for a 実生), or a 図鑑 seedling record's name
   function isSeedPlant(p) {
     if (!p) return false;
     if (Object.prototype.hasOwnProperty.call(p, 'propagation')) return p.propagation === 'seed';
@@ -3482,7 +3483,7 @@
         +     (fresh ? '<span class="pl-card__new">' + L('新着', 'New') + '</span>' : '')
         +     (n > 1 ? '<span class="pl-card__count">' + n + L(' 枚', ' photos') + '</span>' : '')
         +   '</span>'
-        +   '<span class="pl-card__body"><span class="pl-card__name">' + (p.nickname ? nickQ(p.nickname) : sci(p.cultivar_name)) + '</span>'
+        +   '<span class="pl-card__body"><span class="pl-card__name">' + (p.nickname ? nickQ(p.nickname) : sci(p.cultivar_name)) + markSfx(p) + '</span>'
         +     (p.nickname ? '<span class="pl-card__nick">' + sci(p.cultivar_name) + '</span>' : '')
         +     '<span class="pl-card__act">' + esc(feedActText(p)) + '<span aria-hidden="true"> · </span><time datetime="' + esc(p.activity_at || '') + '">' + esc(agoText(p.activity_at)) + '</time></span></span>'
         + '</a>'
@@ -4377,7 +4378,7 @@
     _isMissing: isMissing,
     _cleanMark: cleanMark,
     _plantName: plantName,
-    _isSeedPlant: isSeedPlant,
+    _isSeedPlant: isSeedPlant, _feedCardsHtml: feedCardsHtml,
     _sdlSet: function (m, fa, cross) { _sdl = { mother: m, father: fa }; _sdlCross = !!cross; },
     _seedFormulaAlt: seedFormulaAlt,
     _seedFormula: seedFormula

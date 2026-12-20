@@ -7,6 +7,7 @@
   window.loadNameChecks = async function () {
     var host = document.getElementById('name-check-card');
     if (!host) return;
+    loadSpeciesDictChanges();
     host.textContent = '読み込み中...';
     var j;
     try { var r = await fetch('data/name-check.json?t=' + Date.now()); if (!r.ok) throw new Error(r.status); j = await r.json(); }
@@ -20,4 +21,23 @@
     }
     host.innerHTML = html;
   };
+  // 12-20 the species-name dictionary (株を追加): names that were accepted and no longer are upstream stay in the list
+  // (hold) until the admin lists them in scripts/species-dict/overrides.json acceptUpstream. Written monthly by
+  // .github/workflows/species-dict.yml (scripts/refresh-species-dict.mjs)
+  async function loadSpeciesDictChanges() {
+    var host = document.getElementById('species-dict-card');
+    if (!host) return;
+    var j;
+    try { var r = await fetch('data/species-dict-changes.json?t=' + Date.now()); if (!r.ok) throw new Error(r.status); j = await r.json(); }
+    catch (e) { host.textContent = '名前が変わった原種: 一覧を読めませんでした'; return; }
+    var p = Array.isArray(j.pending) ? j.pending : [];
+    var html = '<strong>名前が変わった原種</strong> — 確認待ち ' + p.length + ' 件'
+      + ' <span style="font-size:var(--font-size-xs);color:var(--color-gray);">（Kew WCVP ' + esc(j.wcvpReleased || '-') + ' 版、' + esc(j.generated || '-') + ' 取得、毎月 5 日に更新）</span>';
+    if (p.length) {
+      html += '<ul style="margin:6px 0 0;padding-left:18px;font-size:var(--font-size-xs);">' + p.map(function (x) {
+        return '<li>Anthurium ' + esc(x.n) + ' — ' + (x.s === 'synonym' && x.to ? '異名に（今の名前 ' + esc(x.to) + '）' : esc(x.s === 'removed' ? '一覧から消えた' : x.s || '')) + (x.since ? '・' + esc(x.since) + ' から' : '') + '</li>';
+      }).join('') + '</ul><p style="margin:6px 0 0;font-size:var(--font-size-xs);color:var(--color-gray);">株を追加ではまだ原種として扱います。確かめたら scripts/species-dict/overrides.json の acceptUpstream に名前を入れると、次の更新で外れます。</p>';
+    }
+    host.innerHTML = html;
+  }
 })();

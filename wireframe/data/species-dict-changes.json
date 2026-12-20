@@ -1,0 +1,22 @@
+{
+ "generated": "2026-12-20",
+ "wcvpReleased": "2026-06-04",
+ "pending": [],
+ "runs": [
+  {
+   "date": "2026-12-20",
+   "first": true,
+   "note": "first build — everything is new",
+   "counts": {
+    "acceptedSpecies": 1459,
+    "acceptedInfraspecific": 63,
+    "held": 0,
+    "synonyms": 601,
+    "hybrids": 18,
+    "unplaced": 35,
+    "ipniNew": 68,
+    "ipniOlderNotInWcvp": 41
+   }
+  }
+ ]
+}

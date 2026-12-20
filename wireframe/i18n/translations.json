@@ -884,6 +884,11 @@
     "jp": "原種の記載者・発表年・タイプ産地を、IPNI・POWO と原記載で照合して出典つきで記録\n管理者が出典と照合した記録に「✓ 検証済」を付け、照合した日を載せる\nAI の記録は「AI」と表示し、出典のない AI の文は下書きとして畳む。出典のない記録には % を付けない\n交配種・クローンは作出者・交配式・系統を、投稿者ごとの記録として並べて表示（AI も投稿者の1人）\n写真は栽培者本人のものだけ。権利や内容の問題は「報告」からすぐに対応",
     "en": "Species: author, year and type locality checked against IPNI, POWO and the protologue, with sources\nRecords checked by the editor carry ✓ Verified and the date of the check\nAI records are labelled AI, and AI text without sources is folded as a draft; records without sources get no %\nHybrids and clones: breeder, parentage and line, each contributor's account shown side by side (the AI is one contributor)\nPhotos by the growers only; rights or content issues are handled from Report"
   },
+  "about_species_credit": {
+    "jp": "種名の照合: <a href=\"https://doi.org/10.34885/egs6-cp24\" target=\"_blank\" rel=\"noopener\">WCVP — World Checklist of Vascular Plants</a>（Royal Botanic Gardens, Kew）<a href=\"https://creativecommons.org/licenses/by/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY 3.0</a> ／ <a href=\"https://www.ipni.org\" target=\"_blank\" rel=\"noopener\">IPNI — International Plant Names Index</a>（Kew, Harvard University Herbaria &amp; Libraries, Australian National Herbarium）<a href=\"https://www.ipni.org/terms-and-conditions\" target=\"_blank\" rel=\"noopener\">CC BY</a>。取得 <span data-spd-released>2026-06-04</span> 版。名前の一覧を抜き出して加工しています。",
+    "en": "Species names are checked against <a href=\"https://doi.org/10.34885/egs6-cp24\" target=\"_blank\" rel=\"noopener\">WCVP — World Checklist of Vascular Plants</a> (Royal Botanic Gardens, Kew), <a href=\"https://creativecommons.org/licenses/by/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY 3.0</a>, and <a href=\"https://www.ipni.org\" target=\"_blank\" rel=\"noopener\">IPNI — International Plant Names Index</a> (Kew, Harvard University Herbaria &amp; Libraries, Australian National Herbarium), <a href=\"https://www.ipni.org/terms-and-conditions\" target=\"_blank\" rel=\"noopener\">CC BY</a>. Release of <span data-spd-released>2026-06-04</span>. We extract the list of names and adapt it.",
+    "html": true
+  },
   "about_operator_title": {
     "jp": "運営情報",
     "en": "Operator Information"

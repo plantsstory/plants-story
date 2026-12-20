@@ -100,6 +100,19 @@ function bakeWords(html, words) {
     }
     html = out + html.slice(last);
   }
+  // data-i18n whose text is HTML (links inside, as forms.js sets innerHTML): the whole inside of the element
+  {
+    const re = /<[a-z0-9]+\b[^>]*\sdata-i18n="([\w.-]+)"[^>]*>/gi;
+    let m, out = '', last = 0;
+    while ((m = re.exec(html))) {
+      const e = tr[m[1]], r = e && e.html && typeof e.en === 'string' ? innerRange(html, m.index) : null;
+      if (!r) continue;
+      out += html.slice(last, r[0]) + e.en;
+      last = r[1];
+      re.lastIndex = r[1];
+    }
+    html = out + html.slice(last);
+  }
   // data-i18n on an element with plain text inside
   html = html.replace(/(<([a-z0-9]+)\b[^>]*\sdata-i18n="([\w.-]+)"[^>]*>)([^<]*)(<\/\2>)/gi, (all, open, tag, key, text, close) => {
     const e = tr[key];
