@@ -156,11 +156,14 @@
       // as written: crystallinum 'X', sp. "Peru"; a whole name in "…" is a cultivar name, so it takes '…'
       else if (/'[^']+'/.test(s) || (/"[^"]+"/.test(s) && !/^"[^"]+"$/.test(s)) || /^(?:[a-z][a-z-]*\s+)?(?:sp|aff|cf)\.(?:\s|$)/.test(s)) body = s;
       else body = "'" + s.replace(/^['"]+|['"]+$/g, '') + "'";
+      // owner 12-20: the first letter inside ' ' is always a capital ('red Ice' → 'Red Ice'); the other words stay
+      // as written, with 「頭文字を大文字にする」 still offered for them
+      body = body.replace(/'([^']+)'/g, function (m, w) { return "'" + w.charAt(0).toUpperCase() + w.slice(1) + "'"; });
       var inner = body.replace(/^'|'$/g, '');
-      if (!cp && /^'[^']+'$/.test(body) && /[a-z]/.test(inner) && !/[A-Z]/.test(inner)) {
+      if (!cp && /^'[^']+'$/.test(body) && /(^|[\s-])[a-z]/.test(inner)) {
         // each word, but not of / the / and … inside the name ('Lord of the Rings')
         var cap = inner.replace(/(^|[\s-])([a-z]+)/g, function (m, a, w, at) { return a + (at > 0 && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)); });
-        fix = { body: "'" + cap + "'", label: L('頭文字を大文字にする', 'Capitalize the words') };
+        if (cap !== inner) fix = { body: "'" + cap + "'", label: L('頭文字を大文字にする', 'Capitalize the words') };
       }
     }
     if (fix) fix.name = GENUS + ' ' + fix.body;

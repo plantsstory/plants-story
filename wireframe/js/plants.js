@@ -398,7 +398,8 @@
     _pick = { name: shown(cultivarName), cultivarId: cid, isPrivate: !!((e && e._isPrivate) || opts.isPrivate), seedEntry: !!(e && e._type === 'seedling'),
       // owner 12-20: a Clone whose name already carries ' ' (Anthurium 'King of Spades') is one plant's name: no 個体名・番号
       // (a second ' ' would sit beside it)
-      namedClone: !!(e && (e._type === 'clone' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) && /['‘’]/.test(shown(cultivarName))), plants: [], pub: files.map(function () { return true; }),
+      // owner 12-20: any 図鑑 name but a plain 原種 (and 実生) whose name carries ' ' has no 個体名・番号 either
+      namedClone: !!(e && e._type !== 'seedling' && (e._type !== 'species' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) && /['‘’]/.test(shown(cultivarName))), plants: [], pub: files.map(function () { return true; }),
               value: opts.plantId ? String(opts.plantId) : 'none', ready: false, specimen: '' };
     _pick.intent = intent;
     _pick.archiveOnly = archiveOnly;
@@ -486,6 +487,8 @@
     var b = sheetBlock();
     if (!b) return;
     _pick = { name: shown(pending.name || cultivarName), cultivarId: null, pending: { name: pending.name || cultivarName, kind: pending.kind === 'species' ? 'species' : 'other', key: pending.key || reqKey() },
+              // owner 12-20: a new それ以外 name already in ' ' takes no 個体名・番号 (as a 図鑑 name that is not a 原種)
+              namedClone: pending.kind !== 'species' && /['‘’]/.test(pending.name || cultivarName),
               isPrivate: false, seedEntry: false, plants: [], pub: files.map(function () { return true; }), value: 'new', ready: true, specimen: '', intent: true, archiveOnly: false, startPath: location.pathname };
     pubBoxes(_pick);
     setLegend();

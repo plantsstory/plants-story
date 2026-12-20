@@ -81,7 +81,7 @@ test('how a new name will be shown', () => {
   assert.strictEqual(r._displayFor('a × b', 'species').error, 'species_marks');
   assert.strictEqual(r._displayFor('sp. "Peru"', 'species').name, 'Anthurium sp. "Peru"');
   d = r._displayFor('dark night', 'other');
-  assert.strictEqual(d.name, "Anthurium 'dark night'"); assert.strictEqual(d.fix.name, "Anthurium 'Dark Night'");
+  assert.strictEqual(d.name, "Anthurium 'Dark night'"); assert.strictEqual(d.fix.name, "Anthurium 'Dark Night'");   // owner 12-20: the first letter inside ' ' is always a capital
   assert.strictEqual(r._displayFor('“Dark Night”', 'other').name, "Anthurium 'Dark Night'");
   assert.strictEqual(r._displayFor('Dark Night', 'other').fix, null);
   assert.strictEqual(r._displayFor("crystallinum 'Silver'", 'other').name, "Anthurium crystallinum 'Silver'");
