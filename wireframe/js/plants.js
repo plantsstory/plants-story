@@ -43,12 +43,11 @@
 
   // ---------- the trial gate ----------
   function isAdmin(u) { return !!(u && u.app_metadata && u.app_metadata.role === 'admin'); }
-  function on() { return isAdmin(me()) && !(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()); }
-  window.aoPlantsOn = function () { return isAdmin(me()); };
-  // アプリっぽい見た目 (owner 12-19 「アプリっぽいデザインに」). Admin only during the trial: html.ao-new carries all of it
+  function on() { return !(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()); }
+  window.aoPlantsOn = function () { return !!me(); };
+  // アプリっぽい見た目 (owner 12-19 「アプリっぽいデザインに」). Everyone, logged out too: html.ao-new carries all of it
   // (css/archive.css, the block 「アプリっぽい見た目」). ?preview=new-off shows the old look on this browser, ?preview=new undoes it.
   function newUiWanted(u) {
-    if (!isAdmin(u || me())) return false;
     if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;   // 「運営として投稿」: no plant parts, so the old look
     try {
       if (/[?&]preview=new-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-new-ui-off', '1');
@@ -1827,11 +1826,10 @@
     _current = id;
     if (!id) { notFound(); return; }
     var seen = _plantSeen[id], seenJson = seen ? JSON.stringify(seen) : '';
-    if (seen && isAdmin(me())) drawPlant(s, seen);
+    if (seen) drawPlant(s, seen);
     else { seen = null; s.innerHTML = '<div class="container container--narrow pl-page"><p class="text-muted">' + L('読み込み中…', 'Loading…') + '</p></div>'; }
     whenAuth().then(function (u) {
       if (_current !== id) return;
-      if (!isAdmin(u)) { notFound(); return; }
       return getPlant(id).then(function (p) {
         if (_current !== id) return;
         if (!p) { delete _plantSeen[id]; notFound(); return; }

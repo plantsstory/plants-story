@@ -45,19 +45,14 @@
     labelOff = localStorage.getItem('ao-preview-label') === '0';
   } catch (e) {}
   if (!labelOff) document.documentElement.classList.add('pv-label');
-  // アプリっぽい見た目 (admin only for now): a hint for the first paint; js/plants.js syncNewUi() sets the real state after the sign-in
-  try { if (localStorage.getItem('ao-new-ui') === '1') document.documentElement.classList.add('ao-new'); } catch (e) {}
-  // its styles (css/ao-new.css) load for the admin account only (js/plants-lazy.js, 12-19). A browser that was the
-  // admin last time gets them here, as a render-blocking stylesheet, so the first paint has them as it did before
+  // アプリっぽい見た目 (everyone, logged out too): on from the first paint, unless this browser chose the old look with
+  // ?preview=new-off (?preview=new undoes it). js/plants.js syncNewUi() asks the same after the sign-in (運営として投稿
+  // still turns it off). Its styles (css/ao-new.css) are a stylesheet of index.html's <head>
   try {
-    if ((localStorage.getItem('ao-plants-admin') === '1' || localStorage.getItem('ao-new-ui') === '1') && !document.getElementById('ao-new-css')) {
-      var me = document.currentScript && document.currentScript.src;
-      var q = me && me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : '';
-      var href = me ? new URL('../css/ao-new.css' + q, me).href : 'css/ao-new.css' + q;
-      if (document.readyState === 'loading') document.write('<link rel="stylesheet" id="ao-new-css" href="' + href.replace(/"/g, '%22') + '">');
-      else { var l = document.createElement('link'); l.id = 'ao-new-css'; l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
-    }
-  } catch (e) {}
+    if (/[?&]preview=new-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-new-ui-off', '1');
+    if (/[?&]preview=new(?:&|$)/.test(location.search)) localStorage.removeItem('ao-new-ui-off');
+    if (localStorage.getItem('ao-new-ui-off') !== '1') document.documentElement.classList.add('ao-new');
+  } catch (e) { document.documentElement.classList.add('ao-new'); }
 })();
 (function () {
   'use strict';

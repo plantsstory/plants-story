@@ -1,5 +1,6 @@
-// 12-19 個人の株ページ (js/plants.js): during the trial nobody but the admin account gets anything new — no calls to
-// the database, no plant choice in the photo sheet — and the route and the version list know the page.
+// 12-19 個人の株ページ (js/plants.js). 12-21 opened to everyone (Yuta さん): a reader not logged in gets no plant
+// tools (no plant choice in the photo sheet); a logged-in member and the admin do. The route and the version list
+// know the page.
 const test = require('node:test');
 const assert = require('node:assert');
 const vm = require('vm');
@@ -19,22 +20,19 @@ function load(user) {
   return { p: win.aoPlants, win, calls };
 }
 
-for (const [label, user] of [['logged out', null], ['a member', { id: 'u1', app_metadata: {} }], ['no app_metadata', { id: 'u2' }]]) {
-  test('nothing for ' + label, () => {
-    const { p, win, calls } = load(user);
-    p.prepareSheet('Anthurium carlablackiae', [{}], null);
-    p.drawEntrySection('Anthurium carlablackiae');
-    p.drawProfileSection('u1');
-    assert.strictEqual(p.sheetChoice(), null);
-    assert.strictEqual(win.aoPlantsOn(), false);
-    assert.deepStrictEqual(calls.filter(c => c.startsWith('sb.')), []);
+test('no plant tools for a reader not logged in', () => {
+  const { p, win } = load(null);
+  p.prepareSheet('Anthurium carlablackiae', [{}], null);
+  assert.strictEqual(p.sheetChoice(), null);
+  assert.strictEqual(win.aoPlantsOn(), false);
+});
+
+for (const [label, user] of [['a member', { id: 'u1', app_metadata: {} }], ['no app_metadata', { id: 'u2' }], ['the admin', { id: 'a', app_metadata: { role: 'admin' } }]]) {
+  test('plant tools for ' + label + ' (12-21: everyone)', () => {
+    const { win } = load(user);
+    assert.strictEqual(win.aoPlantsOn(), true);
   });
 }
-
-test('the admin account is the one let in', () => {
-  const { win } = load({ id: 'a', app_metadata: { role: 'admin' } });
-  assert.strictEqual(win.aoPlantsOn(), true);
-});
 
 test('month text and a missing table', () => {
   const { p } = load(null);
@@ -52,10 +50,11 @@ test('route, script and offline list know the plant page', () => {
   assert.ok(/plantId: state\.plantId/.test(core));
   const html = fs.readFileSync(path.join(W, 'index.html'), 'utf8');
   assert.ok(html.includes('<section id="page-plant" class="page"></section>'));
-  // 12-19: plants.js comes through js/plants-lazy.js for the admin account only (not on the page, not kept ahead)
-  assert.ok(!/<script src="js\/plants\.js/.test(html));
-  assert.ok(/<script src="js\/plants-lazy\.js\?v=/.test(html));
+  // 12-21: on the page for everyone again, and kept ahead offline (plants-lazy.js is gone)
+  assert.ok(/<script src="js\/plants\.js\?v=/.test(html));
+  assert.ok(!/plants-lazy/.test(html));
+  assert.ok(/<link rel="stylesheet" id="ao-new-css" href="css\/ao-new\.css\?v=/.test(html));
   const sw = fs.readFileSync(path.join(W, 'sw.js'), 'utf8');
-  assert.ok(!sw.includes("'./js/plants.js?v=' + ASSET_VERSION") && sw.includes("'./js/plants-lazy.js?v=' + ASSET_VERSION"));
+  assert.ok(sw.includes("'./js/plants.js?v=' + ASSET_VERSION") && !sw.includes('plants-lazy'));
   assert.ok(!/\son[a-z]+="/i.test(SRC), 'no inline handlers (the page rules forbid them)');
 });

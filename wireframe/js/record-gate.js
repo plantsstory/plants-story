@@ -153,7 +153,7 @@
      ONE switch for the site and the deploy scripts (they all read this file): false = nothing changes anywhere.
      Turn it to true on the day the plant pages open (/mnt/project-files/plants-page/全員に公開する日の手順.md). */
   var api = { gate: gate, state: state, isDraft: isDraft, hasSourceUrl: hasSourceUrl, visibleCount: visibleCount, RESEARCH_HOURS: RESEARCH_HOURS };
-  api.HIDE_UNCONFIRMED_NAMES = false;
+  api.HIDE_UNCONFIRMED_NAMES = true;
   // listed(rec) → false for a name to keep out of the lists. rec: a row ({ tags }) or an archive entry ({ _tags })
   api.listed = function (rec) {
     if (!api.HIDE_UNCONFIRMED_NAMES || !rec) return true;
