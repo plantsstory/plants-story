@@ -139,6 +139,10 @@
     if (!s || s.replace(/['"\s]/g, '').length < 2) return { error: 'empty' };
     if (!/[A-Za-z]/.test(s)) return { error: 'latin' };
     if (/[<>\[\]{}\\]/.test(s) || /\[Seedling\]/i.test(s)) return { error: 'chars' };
+    // owner 12-20 「self 表記をする時は？」: self (its own pollen) is how a plant was made, not a name. It is added under
+    // the parent's name as a 実生 (この株は 「○○ の実生」), or from 実生 with 父 = self; 'A' × 'A' is the same
+    var cps = crossOf(s);
+    if (/(^|[^a-z])self(?:ing|ed)?([^a-z]|$)/i.test(s) || (cps && fold(cps[0]) === fold(cps[1]))) return { error: 'self' };
     var body, fix = null;
     if (kind === 'species') {
       var q = /(^|\s)(?:sp|aff|cf)\./i.test(s);   // sp. / aff. / cf. (an undescribed one may carry "Peru")
@@ -220,6 +224,25 @@
     return /^[a-z][a-z-]*$/.test(ep) ? ep : '';
   }
   function shownAs(raw, k) { return displayFor(raw, k, speciesEp); }
+  function selfParent(raw) {
+    var s = stripGenusX(raw || ''), cps = crossOf(s);
+    var p = cps && fold(cps[0]) === fold(cps[1]) ? cps[0] : s.replace(/[()]/g, ' ').replace(/\s*(?:[x×]\s*)?self(?:ing|ed)?(?:[^a-z].*)?$/i, '').trim();
+    if (!p) return '';
+    var ep = speciesEp(p.replace(/^['"]+|['"]+$/g, ''));
+    if (ep) return ep;
+    var d = displayFor(p, 'other');
+    return d.error ? '' : d.body;
+  }
+  // 実生 with 母 = the parent and 父 = self, filled in once the form is there
+  function openSelfSeedling(parent) {
+    openSeedling();
+    var tries = 0;
+    (function fill() {
+      var box = $('seedling-formula-inputs'), ins = box ? box.querySelectorAll('input') : [];
+      if (ins.length < 2) { if (++tries < 40) setTimeout(fill, 100); return; }
+      [[ins[0], parent], [ins[1], 'self']].forEach(function (x) { x[0].value = x[1]; x[0].dispatchEvent(new Event('input', { bubbles: true })); x[0].dispatchEvent(new Event('change', { bubbles: true })); });
+    })();
+  }
   function kindText(e) {
     if (!e) return '';
     var tags = e._tags || [];
@@ -457,6 +480,7 @@
       var d = shownAs(_st.fixed[k] || raw, k);
       var on = _st.kind === k;
       // the kind this name cannot be: one quiet line, not a choice with an error (Fable 12-19)
+      if (d.error === 'self') return '';   // said once above the choices
       if (d.error) return '<p class="preg-opt-no">' + esc(d.error === 'species_marks' ? L('原種にはできません（\' \' や × の付いた名前のため）', 'Not a species (the name has quotes or ×)')
         : d.error === 'species_form' ? L('原種の学名は小文字の1語です（例: crystallinum）', 'A species name is one lower-case word (e.g. crystallinum)') : L('この形では登録できません', 'This can\'t be registered as it is')) + '</p>';
       var prev = d.error ? '<span class="preg-opt__err">' + esc(d.error === 'species_marks' ? L('\' \' や × の付いた名前は「それ以外」です', 'A name with quotes or × is "Other"')
@@ -469,6 +493,14 @@
     };
     var html = '<p class="preg-q">' + L('「' + esc(raw) + '」は図鑑にまだありません', '"' + esc(raw) + '" is not in the archive yet') + '</p>'
       + '<p class="photo-pick__lead">' + L('新しい名前として記録します。どちらの名前ですか？', 'It will be recorded as a new name. Which kind of name is it?') + '</p>';
+    if (latin && shownAs(raw, 'other').error === 'self') {
+      html = '<p class="preg-q">' + L('self は名前には入れません', 'self is not part of a name') + '</p>'
+        + '<p class="preg-warn">' + L('self（同じ株の花粉で受粉）の株は、実生として追加します。名前は「' + esc((_st.selfParent = selfParent(raw)) || '○○') + ' self」になり、図鑑の一覧ではなく実生記録に並びます。ほかの人がまいた実生なら、作出者の欄にその人の名前を入れてください。', 'A self (its own pollen) is added as a seedling, named "' + esc(_st.selfParent || '...') + ' self". It is listed under seedlings, not in the archive lists. If someone else sowed it, put their name as the breeder.') + '</p>'
+        + '<div class="preg-actions">' + (_st.selfParent ? '<button type="button" class="btn btn--primary preg-btn" id="preg-selfseed">' + L('実生として追加（母 ' + esc(_st.selfParent) + '・父 self）', 'Add as a seedling (' + esc(_st.selfParent) + ' × self)') + '</button>' : '')
+        + '<button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('名前を直す', 'Fix the name') + '</button></div>';
+      $('preg-s3').innerHTML = html;
+      return;
+    }
     if (!latin) {
       html += '<p class="preg-warn">' + L('図鑑の名前はアルファベットで載せます。ラベルにある名前をアルファベットで入れてください（例: crystallinum）。', 'Names in the archive are written in the Latin alphabet. Please type the name as on the label (e.g. crystallinum).') + '</p>'
         + '<div class="preg-actions"><button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('名前を直す', 'Fix the name') + '</button></div>';
@@ -609,6 +641,7 @@
       if (t.closest('#preg-adm-new')) { leave(function () { adminNew(q0); }); return; }
       if (t.closest('#preg-adm-ind')) { leave(function () { adminIndividual(q0); }); return; }
       if (t.closest('#preg-seed')) leave(openSeedling);
+      if (t.closest('#preg-selfseed') && _st.selfParent) { var sp0 = _st.selfParent; leave(function () { openSelfSeedling(sp0); }); }
     });
     return dlg;
   }
@@ -719,7 +752,7 @@
     stepBack: stepBack,
     // for the tests
     _stripGenus: stripGenus, _foldQ: foldQ, _rankKey: rankKey, _buildIndex: buildIndex, _search: searchIndex,
-    _displayFor: displayFor, _crossOf: crossOf, _gbifWord: gbifWord,
+    _displayFor: displayFor, _selfParent: selfParent, _crossOf: crossOf, _gbifWord: gbifWord,
     _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft, _contributeSeed: contributeSeed
   };
 })();

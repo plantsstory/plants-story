@@ -976,7 +976,7 @@
     if (type === 'species') return genus + ' ' + name.replace(/^'+|'+$/g, '');
     // a seedling: only quotes around the whole name come off. Stripping a quote at either end cut the closing quote of
     // its label or of a quoted father: crystallinum × 'Dark Mama' 'HR1 (12-20)
-    if (type === 'seedling') return genus + ' ' + name.replace(/^'([^']*)'$/, '$1').replace(/\s*[x×X]\s*(?=[A-Za-z'"])/g, ' × ').replace(/\s+/g, ' ').trim() + ' [Seedling]';
+    if (type === 'seedling') return genus + ' ' + name.replace(/^'([^']*)'$/, '$1').replace(/\s*[x×X]\s*(?=[A-Za-z'"])/g, ' × ').replace(/ × self(?![a-z])/gi, ' self').replace(/\s+/g, ' ').trim() + ' [Seedling]';   // a self: 'Angels dream' self (owner 12-20)
     if (type === 'hybrid' && / × /.test(name)) return genus + ' ' + name;   // a cross written as the name (11-27): crystallinum × magnificum
     if (/'[^']+'/.test(name)) return genus + ' ' + name;            // epithet + 'Cultivar' as built by the name fields
     return genus + " '" + name.replace(/^'+|'+$/g, '') + "'";

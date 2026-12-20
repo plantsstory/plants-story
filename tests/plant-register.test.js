@@ -217,3 +217,20 @@ test('＋投稿 is one entrance in the new look, the old sheet stays for everyon
   assert.ok(SRC.includes("adm.hidden = !(u && u.app_metadata && u.app_metadata.role === 'admin')"));
   assert.ok(SRC.includes('<details class="preg-admin" id="preg-admin" hidden>'));
 });
+
+test('self is how a plant was made, not a name (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  for (const q of ["'Dark Mama' self", 'Dark Mama self', 'crystallinum self', 'crystallinum x self', "'Dark Mama' × 'Dark Mama'", 'dark mama selfing']) {
+    assert.strictEqual(r._displayFor(q, 'other').error, 'self', q);
+  }
+  assert.strictEqual(r._displayFor('Selfish', 'other').error, '');
+});
+
+test('the parent of a self, for the 実生 form (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  assert.strictEqual(r._selfParent('Angels dream self'), "'Angels dream'");
+  assert.strictEqual(r._selfParent("'Angels dream' self"), "'Angels dream'");
+  assert.strictEqual(r._selfParent("'Angels dream' x self"), "'Angels dream'");
+  assert.strictEqual(r._selfParent("'Dark Mama' × 'Dark Mama'"), "'Dark Mama'");
+  assert.strictEqual(r._selfParent('(Dark Mama x self)'), "'Dark Mama'");
+});

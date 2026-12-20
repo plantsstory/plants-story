@@ -3031,7 +3031,8 @@ function aoEntryHref(name) {
         var a = inputs[0] ? stripGenus(inputs[0].value) : '', b = inputs[1] ? stripGenus(inputs[1].value) : '';
         var lab = quoteS(seedLabel.value); // numbers/labels take single quotes (owner decision 2026-09-07)
         if (unknown && unknown.checked) name = lab;
-        else if (a && b) name = joinParts2([a + ' × ' + b, lab]);
+        // owner 12-20: a self is written 'Angels dream' self (no ×)
+        else if (a && b) name = joinParts2([/^['"]?self['"]?$/i.test(b.trim()) ? a + ' self' : a + ' × ' + b, lab]);
         else name = '';
       }
       result.value = name;
