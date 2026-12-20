@@ -3046,3 +3046,6 @@ dialog:modal { overscroll-behavior: contain; }
 /* 12-20 図鑑の自分の写真の「この写真を消す」（オーナー: 写真を自分で消せるように）。削除依頼のリンクと同じ見た目 */
 .gallery__mydel { display: block; text-align: center; font-size: var(--font-size-xs); color: var(--color-gray); margin-top: var(--space-xs); cursor: pointer; }
 .gallery__mydel:hover { color: var(--color-danger); }
+
+/* 12-21: no seedling record left to see — the list shows its names without the 名前／実生ノート tabs */
+html.ao-no-seedlings .genus-tabs { display: none; }

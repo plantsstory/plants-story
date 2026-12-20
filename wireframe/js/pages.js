@@ -863,7 +863,7 @@ document.addEventListener('click', function(e) {
   try {
     var _entry = window.cultivarData && cultivarData[dbName];
     var _etype = _entry && (_entry._type || (_entry._meta && _entry._meta.type));
-    if (_entry && window.entryCiteLine) cite = String(window.entryCiteLine(dbName, _entry, _etype || 'species') || '').replace(/<[^>]+>/g, '').trim();
+    if (_entry && window.entryCiteLine) { var _ta = document.createElement('textarea'); _ta.innerHTML = String(window.entryCiteLine(dbName, _entry, _etype || 'species') || '').replace(/<[^>]+>/g, ''); cite = _ta.value.trim(); }
   } catch (e) { cite = ''; }
   var text = cite ? name + ' — ' + cite + ' | Aroid Origins' : name + ' | Aroid Origins';
   function trackShare(channel) {

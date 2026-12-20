@@ -276,7 +276,8 @@ psExport('findByDataKey', findByDataKey);
 function isValidInternalPath(path) {
   if (!path) return false;
   // Must start with / and not contain protocol or double slashes
-  return /^\/[\w\-./%;@~+,]*$/.test(path) && path.indexOf('//') === -1;
+  // ' ( ) ! * stay unencoded in a browser's path (a name with a cultivar epithet: carlablackiae 'HR1'), 12-21
+  return /^\/[\w\-./%;@~+,'()!*]*$/.test(path) && path.indexOf('//') === -1;
 }
 
 // Skeleton loading UI helpers
@@ -495,11 +496,16 @@ psExport('guardSubmit', guardSubmit);
     try { sessionStorage.setItem('ao-as-official', '1'); } catch (e) {}
     if (redirectPath) redirectPath = redirectPath.replace(/\?.*$/, '');
   }
-  if (redirectPath && isValidInternalPath(redirectPath)) {
+  // 12-21: a link with a query (?utm_source=… from Instagram, ?preview=…) used to fail the check as a whole and the
+  // reader landed on the top page; the path is checked as before, the query only for its characters
+  var _rq = redirectPath ? redirectPath.match(/^([^?#]*)(\?[\w\-./%;@~+,=&:!*()]*)?$/) : null;
+  if (_rq && isValidInternalPath(_rq[1])) {
     sessionStorage.removeItem('spa_redirect_path');
-    history.replaceState(null, '', redirectPath);
+    history.replaceState(null, '', _rq[1] + (_rq[2] || ''));
   } else {
     sessionStorage.removeItem('spa_redirect_path');
+    // the top page is shown after all: it must not stay hidden behind the deep-link flag for 8 s (12-21)
+    if (redirectPath) try { document.documentElement.removeAttribute('data-boot'); } catch (e) {}
   }
   // Legacy hash URL migration: redirect #/path to clean path
   if (location.hash && location.hash.indexOf('#/') === 0) {

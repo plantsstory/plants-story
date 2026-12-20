@@ -970,6 +970,8 @@ function aoEntryHref(name) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrangeHome); else arrangeHome();
     // the counts are drawn every time (also after the authority table, which folds people: board 17 T212)
     function homeCounts() {
+      // 12-21 (button check): with no seedling record left to see, the list's 実生ノート tab was always empty
+      try { document.documentElement.classList.toggle('ao-no-seedlings', !siteCounts().seedling); } catch (e) {}
       var ways = document.querySelector('.label-ways .ways');
       if (!ways) return;
       var n = siteCounts(), sp = n.species + n.undescribed, und = n.undescribed;
@@ -2113,7 +2115,11 @@ function aoEntryHref(name) {
     if (!b) return;
     e.preventDefault();
     if (!_labelEntry) return;
-    if (!window._currentUser) { showToast(T('label_login'), false); if (window.startGoogleLogin) window.startGoogleLogin(location.pathname, 'label_print'); return; }
+    if (!window._currentUser) {
+      // 12-21: the login sheet first, as every other button (it went straight to Google)
+      if (window.requireLogin) { window.requireLogin({ a: 'label_print', path: location.pathname }); return; }
+      showToast(T('label_login'), false); if (window.startGoogleLogin) window.startGoogleLogin(location.pathname, 'label_print'); return;
+    }
     var d = _labelEntry;
     loadQr(function () { printLabels(d); });
   });
@@ -4096,6 +4102,8 @@ function aoEntryHref(name) {
   var mine = document.querySelector('.appbar [data-appbar="mypost"]');
   if (mine) mine.addEventListener('click', function (e) {
     if (window._currentUser || !window._supabaseClient || !window.requireLogin) return;
+    // 12-21 (button check): in the new look /mypost shows a sample of the owner's plants to a reader not logged in
+    if (window.aoNewUi && window.aoNewUi()) return;
     e.preventDefault(); e.stopPropagation();
     window.requireLogin({ a: 'mypost', path: (typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost' });
   }, true);
@@ -4165,7 +4173,7 @@ function aoEntryHref(name) {
       if (notes >= 3 || !window.aoNoteIssue) return;
       var bar = document.querySelector('.appbar'), html = document.documentElement, b = document.body;
       if (!bar || !html.classList.contains('app-ui') || window.innerWidth > 640) return;
-      if (b.classList.contains('appbar-hidden') || b.classList.contains('menu-open') || document.querySelector('dialog[open]')) return;
+      if (b.classList.contains('appbar-hidden') || b.classList.contains('menu-open') || document.querySelector('dialog[open]') || document.querySelector('details.detail-more[open], .ao-sheet.is-open, .preg-sheet.is-open')) return;
       var y = window.scrollY, down = y > lastY; lastY = y;
       var maxY = document.documentElement.scrollHeight - window.innerHeight;
       if (y < 0 || y > maxY + 2) return;   // the page bouncing at either end
