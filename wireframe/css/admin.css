@@ -609,6 +609,7 @@ body {
   table.m-cards colgroup, table.m-cards thead, table.m-cards tr.m-head { display: none; }
   table.m-cards tbody { display: block; }
   table.m-cards tr { display: flex; flex-direction: column; background: var(--color-white); border: 1px solid var(--color-light); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px; }
+  table.m-cards tr.d-none { display: none; }
   table.m-cards tr:hover td { background: none; }
   table.m-cards td, table.m-cards tbody th {
     display: block; position: relative; border: 0 !important; padding: 4px 0 4px 96px !important;
@@ -941,3 +942,22 @@ body {
 .pl-adm-row--focus td { background: #fff6d6; box-shadow: inset 0 0 0 9999px rgba(255, 214, 0, 0.08); }
 a.pl-adm-tag { text-decoration: none; }
 .dr-plant-meta { font-size: var(--font-size-sm); margin-top: 2px; }
+/* まとめ (12-21): the status line at the top, and the cards with nothing waiting folded into one line */
+.inbox-status { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-light); border-radius: var(--radius-sm); background: var(--color-white); font-size: var(--font-size-sm); }
+.inbox-status:empty { display: none; }
+.inbox-status__item { white-space: nowrap; color: var(--color-ink, inherit); }
+a.inbox-status__item { color: var(--color-primary-dark); }
+.inbox-status__warn { color: #a8712e; }
+.inbox-idle { margin: var(--space-md) 0 0; font-size: var(--font-size-sm); color: var(--color-gray); line-height: 1.9; }
+.inbox-idle a { color: var(--color-primary-dark); white-space: nowrap; }
+/* 新しい投稿 → 株ページ (12-21): one row per plant with a thumbnail, and the plant-only photos */
+.np-row { display: flex; gap: var(--space-sm); align-items: center; margin-bottom: var(--space-sm); }
+.np-thumb-link { flex: none; }
+.np-thumb { width: 54px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--color-light); }
+.np-thumb--none { display: grid; place-items: center; font-size: var(--font-size-xs); color: var(--color-gray); text-align: center; }
+.np-body { min-width: 0; overflow-wrap: anywhere; }
+.np-name { font-weight: 600; }
+.np-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-sm); }
+.np-photos figure { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--font-size-sm); }
+.np-photo { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--color-light); }
+.np-thumb-link { text-decoration: none; }

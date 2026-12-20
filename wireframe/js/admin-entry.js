@@ -98,7 +98,6 @@
     var html = '<div class="item-actions entry-top" style="margin-bottom:var(--space-sm);">'
       + (c.is_private ? '' : '<a class="btn btn-outline btn-sm" href="' + esc(entryUrl(c.cultivar_name)) + '" target="_blank" rel="noopener">公開ページ ↗</a>')
       + '<button class="btn btn-outline btn-sm" id="rr-btn-' + c.id + '" data-entry-act="research">AI再調査</button>'
-      + ((c.type === 'clone' || c.type === 'hybrid') ? '<button class="btn btn-outline btn-sm" data-entry-act="kr">キーワードリサーチ</button>' : '')
       + '<button class="btn btn-danger btn-sm" data-entry-act="delete">記録ごと削除</button></div>'
       + '<div class="item-meta entry-meta-line">#' + c.id + ' · ' + (c.is_private ? '非公開' : '公開') + ' · ' + esc(GATE_LABEL[st] || st || '')
       + ' · 投稿 ' + esc(personName(c.user_id)) + ' · 登録 ' + esc(fmtDate(c.created_at)) + ' · 更新 ' + esc(fmtDate(c.changed_at || c.updated_at))
@@ -154,13 +153,6 @@
     var act = b.getAttribute('data-entry-act');
     if (act === 'edit') return editCultivar(c.id);
     if (act === 'research') return reresearchCultivar(c.id);
-    if (act === 'kr') {
-      showSection('keyword-research');
-      var sel = document.getElementById('kr-cultivar-select');
-      sel.value = String(c.id);
-      sel.dispatchEvent(new Event('change'));
-      return;
-    }
     if (act === 'delete') {
       var done = await deleteCultivar(c.id, c.cultivar_name);
       if (done) showSection('cultivars');

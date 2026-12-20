@@ -19,7 +19,16 @@
     return c === '42P01' || c === 'PGRST202' || c === 'PGRST205' || c === '42703' || /does not exist|Could not find the (function|table)/i.test(m);
   }
   var NO_SQL = '<p class="desc-text pl-adm-note">株の表を入れる前は出ません。</p>';
-  var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null, relinkOk = null;
+  var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null, relinkOk = null, filt = '';
+  // the filter (12-21): from what admin_list_plants answers, and the open reports read here
+  var FILTERS = [['', 'すべて'], ['reported', '報告あり'], ['hidden', '運営が非表示'], ['private', '自分だけ'], ['seed', '自分の実生（図鑑なし）']];
+  function passes(p, f) {
+    if (f === 'reported') return !!reportsN[String(p.id)];
+    if (f === 'hidden') return !!p.hidden_by_admin;
+    if (f === 'private') return !p.hidden_by_admin && p.visibility !== 'public';
+    if (f === 'seed') return !p.cultivar_id && p.propagation === 'seed';
+    return true;
+  }
 
   function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? ' ' + p.seed_mark : ''); }
   function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
@@ -33,6 +42,7 @@
     if (!root) return;
     if (!$('pl-adm-q')) {
       root.innerHTML = '<div class="toolbar"><input type="text" class="form-input" id="pl-adm-q" inputmode="search" autocomplete="off" placeholder="品種名・呼び名・持ち主で探す" style="flex:1;max-width:340px;">'
+        + ' <select class="form-input" id="pl-adm-filter" aria-label="絞り込み" style="max-width:200px;">' + FILTERS.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select>'
         + ' <button class="btn btn-outline btn-sm" id="pl-adm-refresh">更新</button> <span class="desc-text" id="pl-adm-count"></span></div>'
         + '<div id="pl-adm-list" class="mt-md"></div>';
       $('pl-adm-q').addEventListener('input', function () {
@@ -41,6 +51,7 @@
         timer = setTimeout(function () { q = v.trim(); window.loadPlantsAdmin(); }, 300);
       });
       $('pl-adm-refresh').addEventListener('click', function () { window.loadPlantsAdmin(); });
+      $('pl-adm-filter').addEventListener('change', function () { filt = this.value; render(); });
     }
     if ($('pl-adm-q').value !== q && document.activeElement !== $('pl-adm-q')) $('pl-adm-q').value = q;
     var list = $('pl-adm-list');
@@ -60,15 +71,23 @@
     rows.forEach(function (p) { byId[String(p.id)] = p; });
     // 名前を付け替える (20261219800000_plants_register.sql): shown once the function is there
     if (relinkOk === null) { var pr = await sb.rpc('admin_relink_plant', { p_plant_id: 0, p_cultivar_id: 0 }); relinkOk = !pr.error; }
-    $('pl-adm-count').textContent = rows.length + ' 件' + (rows.length >= 300 ? '（新しい 300 件まで。探すと絞れます）' : '');
+    // each choice says how many it holds
+    Array.prototype.forEach.call($('pl-adm-filter').options, function (o, i) {
+      var f = FILTERS[i];
+      o.textContent = f[1] + '（' + rows.filter(function (p) { return passes(p, f[0]); }).length + '）';
+    });
     render();
   };
 
   function render() {
     var list = $('pl-adm-list');
+    var all = rows;
+    var shownRows = rows.filter(function (p) { return passes(p, filt); });
+    $('pl-adm-count').textContent = (filt ? shownRows.length + ' / ' : '') + all.length + ' 件' + (all.length >= 300 ? '（新しい 300 件まで。探すと絞れます）' : '');
+    if (all.length && !shownRows.length) { list.innerHTML = '<p class="desc-text" style="text-align:center;padding:var(--space-lg);">この絞り込みに当たる株ページはありません。</p>'; return; }
     if (!rows.length) { list.innerHTML = '<p class="desc-text" style="text-align:center;padding:var(--space-lg);">' + (q ? '見つかりませんでした。' : 'まだ株ページはありません。') + '</p>'; return; }
     list.innerHTML = '<table class="data-table pl-adm-table"><thead><tr><th>株</th><th>持ち主</th><th>公開</th><th>写真</th><th>作った日</th><th></th></tr></thead><tbody>'
-      + rows.map(function (p) {
+      + shownRows.map(function (p) {
         var id = esc(p.id);
         return '<tr data-pl-row="' + id + '"' + (p.hidden_by_admin ? ' class="pl-adm-row--hidden"' : '') + '>'
           + '<td><a href="/plant/' + id + '/" target="_blank" rel="noopener">' + esc(label(p)) + '</a>'
@@ -186,6 +205,8 @@
   // open the 株ページ section with this plant's row marked (hint: words that find it, e.g. its 呼び名)
   window.showPlantInAdmin = function (id, hint) {
     focusId = String(id);
+    filt = '';
+    if ($('pl-adm-filter')) $('pl-adm-filter').value = '';
     q = String(hint || '').trim();
     if (window.showSection) window.showSection('plants');
   };

@@ -327,15 +327,14 @@ var SECTION_LOADERS = {
   'official-post': function() { if (window.loadOfficialPost) window.loadOfficialPost(); },
   'photo-permissions': function() { if (window.loadPhotoPermissions) window.loadPhotoPermissions(); },
   'ai-usage': function() { loadAiUsage(); },
-  'keyword-research': function() { populateKRSelect(); },
   'genera': function() { loadAdminGenera(); },
   'articles': function() { if (window.loadArticlesAdmin) window.loadArticlesAdmin(); },
   'nurseries': function() { if (window.loadNurseriesAdmin) window.loadNurseriesAdmin(); },
   'shops': function() { if (window.loadShops) window.loadShops(); },
   'affiliates': function() { loadAffiliates(); },
   'visits': function() { if (window.loadVisits) window.loadVisits(); },
-  'dashboard': function() { loadDashboard(); if (window.loadMemberInterestCount) window.loadMemberInterestCount(); },
-  'users': function() { usersPage = 0; loadUsers(); },
+  'dashboard': function() { loadDashboard(); },
+  'users': function() { usersPage = 0; loadUsers(true); },
   'poster': function() { if (window.loadPosterLookup) window.loadPosterLookup(); },
   'error-logs': function() { loadErrorLogs(); },
   'cases': function() { if (window.loadCases) window.loadCases(); },
@@ -369,6 +368,8 @@ document.addEventListener('click', function(e) {
   var g = e.target.closest && e.target.closest('[data-goto]');
   if (!g) return;
   e.preventDefault();
+  var vt = g.getAttribute('data-verify-tab');
+  if (vt) window._verifyOpen = { tab: vt };
   showSection(g.getAttribute('data-goto'));
 });
 
@@ -453,14 +454,18 @@ async function loadDashboard() {
   var data = result.data || [];
 
   document.getElementById('stat-cultivars').textContent = data.length;
-  // board 17 (BOARD §1): people who put photos up in 30 days (not the owner), names with a photo, people back in 2+ months
+  // board 17 (BOARD §1): people who put photos up in 30 days (not the owner), names with a photo, people back in 2+ months.
+  // 12-21: a photo put only on a plant page (plant_photos without image_id) counts as a posted photo too; one that is
+  // also in the 図鑑 is already among cultivar_images, so it is not counted twice.
   (async function () {
     var OWNER = '629508da-9fdd-4d3a-9ec6-22fd3bdb7346';
     var im = await sb.from('cultivar_images').select('cultivar_name, user_id, created_at, storage_path');
     var rows = (im && im.data) || [];
+    var pp = await sb.from('plant_photos').select('user_id, created_at').is('image_id', null);
+    var plantRows = (pp && !pp.error && pp.data) || [];
     var since = new Date(Date.now() - 30 * 864e5).toISOString();
     var people30 = {}, months = {};
-    rows.forEach(function (r) {
+    rows.concat(plantRows).forEach(function (r) {
       if (!r.user_id || r.user_id === OWNER) return;
       if (r.created_at > since) people30[r.user_id] = 1;
       (months[r.user_id] = months[r.user_id] || {})[String(r.created_at).slice(0, 7)] = 1;
@@ -470,66 +475,18 @@ async function loadDashboard() {
     var withPhoto = {}; rows.forEach(function (r) { if (!/^pv:/.test(r.storage_path || '')) withPhoto[r.cultivar_name] = 1; });
     var nPhoto = shown.filter(function (c) { return withPhoto[c.cultivar_name]; }).length;
     var el = document.getElementById('stat-goals');
-    if (el) el.textContent = '30 日に写真を載せた人（オーナー以外）' + Object.keys(people30).length + ' 人（12 月末の目標 3 人） · 写真のある名前 ' + nPhoto + ' / ' + shown.length + ' · 2 か月以上載せた人 ' + back + ' 人';
+    if (el) el.textContent = '30 日に写真を載せた人（オーナー以外・図鑑と株ページ）' + Object.keys(people30).length + ' 人（12 月末の目標 3 人） · 図鑑で写真のある名前 ' + nPhoto + ' / ' + shown.length + ' · 2 か月以上載せた人 ' + back + ' 人';
   })();
 
   var totalOrigins = 0;
-  var totalTrust = 0;
-  var trustCount = 0;
-  var pendingCount = 0;
-  var tierCounts = { S: 0, A: 0, B: 0, C: 0, D: 0 };
-  var genusCounts = {};
-
-  data.forEach(function(c) {
-    var origins = c.origins || [];
-    totalOrigins += origins.length;
-    origins.forEach(function(o) {
-      if (o.trust) { totalTrust += o.trust; trustCount++; }
-      if (o.source_tier && tierCounts.hasOwnProperty(o.source_tier)) {
-        tierCounts[o.source_tier]++;
-      }
-    });
-    if (c.ai_status === 'pending' || c.ai_status === 'researching') pendingCount++;
-    var g = c.genus || 'Unknown';
-    genusCounts[g] = (genusCounts[g] || 0) + 1;
-  });
-
+  data.forEach(function(c) { totalOrigins += (c.origins || []).length; });
   document.getElementById('stat-origins').textContent = totalOrigins;
-  document.getElementById('stat-avg-trust').textContent = trustCount ? Math.round(totalTrust / trustCount) + '%' : '-';
-  document.getElementById('stat-ai-pending').textContent = pendingCount;
-
-  // Tier distribution
-  var tierHtml = '';
-  ['S', 'A', 'B', 'C', 'D'].forEach(function(t) {
-    tierHtml += '<div class="stat-card" style="padding:var(--space-md);text-align:center;min-width:80px;">';
-    tierHtml += tierBadge(t) + '<br>';
-    tierHtml += '<span class="adm-stat-value">' + tierCounts[t] + '</span>';
-    tierHtml += '</div>';
-  });
-  document.getElementById('tier-distribution').innerHTML = tierHtml;
-
-  // Genus distribution
-  var genusHtml = '';
-  Object.keys(genusCounts).sort().forEach(function(g) {
-    genusHtml += '<div class="stat-card" style="padding:var(--space-md);text-align:center;min-width:120px;">';
-    genusHtml += '<span class="adm-stat-value">' + genusCounts[g] + '</span><br>';
-    genusHtml += '<span style="font-size:var(--font-size-sm);color:var(--color-gray);">' + escapeHtml(g) + '</span>';
-    genusHtml += '</div>';
-  });
-  document.getElementById('genus-distribution').innerHTML = genusHtml;
 
   // users, photos, storage
   loadSiteStats();
 }
 
 // AI usage summary: this month's token spend from ai_usage_log
-// Unit prices (USD, editable): gpt-5-mini public pricing as of 2025-08
-var AI_PRICING = {
-  input_per_1m: 0.25,
-  output_per_1m: 2.00,
-  web_search_per_1k: 10.00
-};
-
 async function loadAiUsage() {
   try {
     // the budget period starts on the 12th (UTC), when the Claude credit renews — same as _shared/ai-budget.ts
@@ -546,15 +503,15 @@ async function loadAiUsage() {
       return;
     }
     var rows = res.data || [];
-    // every engine (OpenAI and Claude), priced per model as the Edge Functions do (_shared/ai-budget.ts)
-    var openai = rows.filter(function(r) { return r.provider === 'openai' || r.provider === 'anthropic'; });
+    // every engine, priced per model as the Edge Functions do (_shared/ai-budget.ts); the old gpt prices stay for old rows
+    var used = rows.filter(function(r) { return r.provider === 'openai' || r.provider === 'anthropic'; });
     var PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.10, 0.50], 'gpt-5-nano': [0.05, 0.40], 'gpt-5-mini': [0.25, 2] };
     var priceOf = function(m) { m = String(m || ''); var k = Object.keys(PRICE).sort(function(a, b) { return b.length - a.length; }).filter(function(x) { return m.indexOf(x) === 0; })[0]; return PRICE[k] || PRICE['gpt-5-mini']; };
     var usdTotal = 0;
-    openai.forEach(function(r) { var p = priceOf(r.model); usdTotal += (r.input_tokens || 0) / 1e6 * p[0] + (r.output_tokens || 0) / 1e6 * p[1] + (r.web_search_calls || 0) * 0.01; });
+    used.forEach(function(r) { var p = priceOf(r.model); usdTotal += (r.input_tokens || 0) / 1e6 * p[0] + (r.output_tokens || 0) / 1e6 * p[1] + (r.web_search_calls || 0) * 0.01; });
     var inTok = 0, outTok = 0, searches = 0;
     var byModel = {};
-    openai.forEach(function(r) {
+    used.forEach(function(r) {
       inTok += r.input_tokens || 0;
       outTok += r.output_tokens || 0;
       searches += r.web_search_calls || 0;
@@ -568,7 +525,7 @@ async function loadAiUsage() {
 
     var cost = usdTotal;
 
-    document.getElementById('stat-ai-calls').textContent = openai.length;
+    document.getElementById('stat-ai-calls').textContent = used.length;
     document.getElementById('stat-ai-tokens').textContent =
       (inTok + outTok) >= 1e6 ? ((inTok + outTok) / 1e6).toFixed(2) + 'M' : Math.round((inTok + outTok) / 1000) + 'K';
     document.getElementById('stat-ai-searches').textContent = searches;
@@ -580,7 +537,7 @@ async function loadAiUsage() {
     if (bd) {
       var models = Object.keys(byModel);
       if (models.length === 0) {
-        bd.innerHTML = '<span style="color:var(--color-gray);">今月のOpenAI利用はまだありません。</span>';
+        bd.innerHTML = '<span style="color:var(--color-gray);">今月の AI の利用はまだありません。</span>';
       } else {
         var html = '<table style="width:100%;border-collapse:collapse;">';
         html += '<tr style="text-align:left;color:var(--color-gray);"><th style="padding:4px 8px;">モデル</th><th style="padding:4px 8px;">回数</th><th style="padding:4px 8px;">入力</th><th style="padding:4px 8px;">出力</th><th style="padding:4px 8px;">検索</th><th style="padding:4px 8px;">概算</th></tr>';
@@ -1307,112 +1264,55 @@ document.getElementById('btn-export').addEventListener('click', async function()
   toast('エクスポート完了');
 });
 
-// ========================================
-// BULK IMAGE COMPRESSION
-// ========================================
-document.getElementById('btn-bulk-compress').addEventListener('click', async function() {
-  var btn = this;
-  var target = document.getElementById('compress-target').value;
-  var progressEl = document.getElementById('compress-progress');
-  var fillEl = document.getElementById('compress-progress-fill');
-  var textEl = document.getElementById('compress-progress-text');
-  var logEl = document.getElementById('compress-log');
-
+// 株ページの書き出し (12-21): plants, plant_photos and plant_events as the admin reads them (private ones too).
+// plant_links is closed to the API roles, so it comes through admin_plant_links() when that function is in; until
+// then from get_plant of each public plant that has links (links to a 自分だけ plant are left out, and the file says so).
+document.getElementById('btn-export-plants').addEventListener('click', async function() {
+  var btn = this, note = document.getElementById('export-plants-note');
   btn.disabled = true;
-  progressEl.classList.remove('hidden');
-  fillEl.style.width = '0%';
-  logEl.innerHTML = '';
-  var stats = { total: 0, compressed: 0, skipped: 0, error: 0, savedBytes: 0 };
-
-  function log(msg) {
-    logEl.innerHTML += msg + '<br>';
-    logEl.scrollTop = logEl.scrollHeight;
-  }
-
-  // Collect image list
-  var images = [];
-  if (target === 'gallery' || target === 'all') {
-    var res = await sb.from('cultivar_images').select('id, storage_path, cultivar_name');
-    if (res.data) images = images.concat(res.data.map(function(r) { return { type: 'gallery', id: r.id, path: r.storage_path, name: r.cultivar_name }; }));
-  }
-  if (target === 'parent' || target === 'all') {
-    var res2 = await sb.from('cultivars').select('id, cultivar_name, origins');
-    if (res2.data) {
-      res2.data.forEach(function(c) {
-        if (!c.origins) return;
-        c.origins.forEach(function(o) {
-          if (o && o._type === 'formula' && o.formula) {
-            if (o.formula.motherPhoto) images.push({ type: 'parent', cultivarId: c.id, path: o.formula.motherPhoto, name: c.cultivar_name, role: 'mother', origins: c.origins });
-            if (o.formula.fatherPhoto) images.push({ type: 'parent', cultivarId: c.id, path: o.formula.fatherPhoto, name: c.cultivar_name, role: 'father', origins: c.origins });
-          }
+  note.textContent = '読み込み中…';
+  try {
+    var pl = await fetchAllRows(function() { return sb.from('plants').select('*').order('id'); });
+    if (pl.error) throw pl.error;
+    var ph = await fetchAllRows(function() { return sb.from('plant_photos').select('*').order('id'); });
+    if (ph.error) throw ph.error;
+    var ev = await fetchAllRows(function() { return sb.from('plant_events').select('*').order('id'); });
+    if (ev.error) throw ev.error;
+    var links = [], linksNote = '';
+    var lr = await sb.rpc('admin_plant_links');
+    if (!lr.error && Array.isArray(lr.data)) {
+      links = lr.data;
+    } else {
+      var seen = {};
+      var withLinks = (pl.data || []).filter(function(p) { return p.visibility === 'public'; });
+      var al = await sb.rpc('admin_list_plants', { p_search: null, p_limit: 500, p_offset: 0 });
+      var linked = {};
+      ((al && !al.error && al.data) || []).forEach(function(p) { if (p.link_count) linked[p.id] = 1; });
+      withLinks = withLinks.filter(function(p) { return linked[p.id]; });
+      for (var i = 0; i < withLinks.length; i++) {
+        var g = await sb.rpc('get_plant', { p_id: withLinks[i].id });
+        ((g && g.data && g.data.parents) || []).forEach(function(x) {
+          if (!x || seen[x.link_id]) return;
+          seen[x.link_id] = 1;
+          links.push({ id: x.link_id, child_id: withLinks[i].id, parent_id: (x.card && x.card.id) || x.parent_id || null, role: x.role, parent_state: x.state });
         });
-      });
-    }
-  }
-
-  stats.total = images.length;
-  log('対象画像: ' + stats.total + '件');
-  if (stats.total === 0) {
-    textEl.textContent = '対象画像がありません';
-    btn.disabled = false;
-    return;
-  }
-
-  for (var i = 0; i < images.length; i++) {
-    var img = images[i];
-    var pct = Math.round(((i + 1) / images.length) * 100);
-    fillEl.style.width = pct + '%';
-    textEl.textContent = (i + 1) + ' / ' + images.length + ' (' + pct + '%)';
-
-    // a private photo (pv:) is not in the public bucket; it is left as it is
-    if (/^pv:/.test(img.path || '')) { log('[SKIP] ' + img.name + '（非公開の写真）'); stats.skipped++; continue; }
-    try {
-      // Download original image
-      var publicUrl = SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + img.path;
-      var resp = await fetch(publicUrl);
-      if (!resp.ok) { log('[ERROR] ' + img.name + ' (' + img.path + '): ダウンロード失敗'); stats.error++; continue; }
-      var originalBlob = await resp.blob();
-      var originalSize = originalBlob.size;
-
-      // Check dimensions to decide skip
-      var shouldSkip = await new Promise(function(resolve) {
-        var testImg = new Image();
-        testImg.onload = function() {
-          var longSide = Math.max(testImg.width, testImg.height);
-          // Skip if long side <= 2048 AND size < 500KB
-          resolve(longSide <= 2048 && originalSize < 500 * 1024);
-        };
-        testImg.onerror = function() { resolve(false); };
-        testImg.src = URL.createObjectURL(originalBlob);
-      });
-
-      if (shouldSkip) {
-        log('[SKIP] ' + img.name + ' (' + Math.round(originalSize / 1024) + 'KB, 条件内)');
-        stats.skipped++;
-        continue;
       }
-
-      // Compress
-      var originalFile = new File([originalBlob], img.path.split('/').pop() || 'image.jpg', { type: originalBlob.type });
-      var compressed = await compressImage(originalFile);
-      var savedKB = Math.round((originalSize - compressed.size) / 1024);
-
-      // Upload (overwrite)
-      var upRes = await sb.storage.from('gallery-images').upload(img.path, compressed, { contentType: 'image/jpeg', upsert: true });
-      if (upRes.error) { log('[ERROR] ' + img.name + ': アップロード失敗 - ' + upRes.error.message); stats.error++; continue; }
-
-      stats.compressed++;
-      stats.savedBytes += (originalSize - compressed.size);
-      log('[OK] ' + img.name + ': ' + Math.round(originalSize / 1024) + 'KB → ' + Math.round(compressed.size / 1024) + 'KB (' + (savedKB > 0 ? '-' + savedKB + 'KB' : '+' + Math.abs(savedKB) + 'KB') + ')');
-    } catch (e) {
-      log('[ERROR] ' + img.name + ': ' + e.message);
-      stats.error++;
+      linksNote = 'plant_links は公開の株ページから読んだものだけです（自分だけの株とのつながりは入っていません）。全部を入れるには admin_plant_links() が要ります。';
     }
+    var out = { exported_at: new Date().toISOString(), plants: pl.data || [], plant_photos: ph.data || [], plant_links: links, plant_events: ev.data || [] };
+    if (linksNote) out.note = linksNote;
+    var blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'plants-story-plants-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    note.textContent = '株 ' + out.plants.length + ' 件・写真 ' + out.plant_photos.length + ' 枚・つながり ' + links.length + ' 件・出来事 ' + out.plant_events.length + ' 件を書き出しました。' + (linksNote ? ' ' + linksNote : '');
+    toast('書き出しました');
+  } catch (e) {
+    note.textContent = '書き出せませんでした: ' + ((e && e.message) || e);
   }
-
-  var totalSavedMB = (stats.savedBytes / (1024 * 1024)).toFixed(1);
-  textEl.textContent = '完了! 圧縮: ' + stats.compressed + ' / スキップ: ' + stats.skipped + ' / エラー: ' + stats.error + ' / 削減: ' + totalSavedMB + 'MB';
-  log('--- 完了 ---');
   btn.disabled = false;
 });
 
@@ -1571,7 +1471,6 @@ document.querySelectorAll('.image-tab').forEach(function(tab) {
     var which = this.getAttribute('data-image-tab');
     document.getElementById('gallery-tab-content').classList.toggle('d-none', which !== 'gallery');
     document.getElementById('formula-tab-content').classList.toggle('d-none', which !== 'formula');
-    document.getElementById('compress-tab-content').classList.toggle('d-none', which !== 'compress');
     if (which === 'formula') loadFormulaImages();
   });
 });
@@ -1850,11 +1749,12 @@ function userSnsHandle(v) {
   return v ? '@' + v : '';
 }
 
-function loadUsers() {
+function loadUsers(fresh) {
+  if (fresh === true) loadUsers._plants = null;
   var search = document.getElementById('user-search').value.trim();
   var filter = document.getElementById('user-filter').value;
   var tbody = document.getElementById('users-tbody');
-  tbody.innerHTML = '<tr><td colspan="7" class="adm-text-center-gray">読み込み中...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="8" class="adm-text-center-gray">読み込み中...</td></tr>';
   var asked = search + '|' + filter + '|' + usersPage;
   loadUsers._asked = asked;
   // which accounts are stopped (before the 利用停止 migration this answers an error, which is none)
@@ -1863,21 +1763,28 @@ function loadUsers() {
     ((r && !r.error && r.data) || []).forEach(function(x) { if (x.active) m[x.user_id] = x; });
     window._suspendedUsers = m;
   }, function() {});
-  stops.then(function() { return sb.rpc('admin_list_users', {
+  // 株 per person (12-21): the admin reads every plant; before the plant tables this is empty and the column says -
+  var plantsN = loadUsers._plants || (loadUsers._plants = fetchAllRows(function() { return sb.from('plants').select('user_id').order('id'); }).then(function(r) {
+    if (r.error) return null;
+    var m = {};
+    (r.data || []).forEach(function(x) { m[x.user_id] = (m[x.user_id] || 0) + 1; });
+    return m;
+  }, function() { return null; }));
+  stops.then(function() { return plantsN; }).then(function(pn) { window._plantsByUser = pn; return sb.rpc('admin_list_users', {
     p_search: search || null,
     p_filter_status: filter || null,
     p_limit: usersPerPage,
     p_offset: usersPage * usersPerPage
   }); }).then(function(res) {
     if (loadUsers._asked !== asked) return; // a newer search is on its way
-    if (res.error) { tbody.innerHTML = '<tr><td colspan="7" style="color:red;">' + escapeHtml(res.error.message) + '</td></tr>'; return; }
+    if (res.error) { tbody.innerHTML = '<tr><td colspan="8" style="color:red;">' + escapeHtml(res.error.message) + '</td></tr>'; return; }
     var data = res.data || {};
-    if (!data.success) { tbody.innerHTML = '<tr><td colspan="7" style="color:red;">' + escapeHtml(data.error || 'Error') + '</td></tr>'; return; }
+    if (!data.success) { tbody.innerHTML = '<tr><td colspan="8" style="color:red;">' + escapeHtml(data.error || 'Error') + '</td></tr>'; return; }
     var users = data.users || [];
     var total = data.total || 0;
     var stopped = window._suspendedUsers || {};
     if (!users.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="adm-text-center-gray">ユーザーが見つかりません</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="adm-text-center-gray">ユーザーが見つかりません</td></tr>';
       renderUsersPagination(total);
       return;
     }
@@ -1905,6 +1812,7 @@ function loadUsers() {
         + '<td style="font-size:var(--font-size-xs);">' + escapeHtml(fmtDate(u.created_at)) + '<br><span class="text-muted">' + (u.last_sign_in_at ? escapeHtml(fmtDate(u.last_sign_in_at)) : '-') + '</span></td>'
         + '<td>' + recs + '</td>'
         + '<td>' + pics + '</td>'
+        + '<td>' + (window._plantsByUser ? (window._plantsByUser[u.id] || 0) : '-') + '</td>'
         + '<td><div style="display:flex;flex-direction:column;gap:4px;"><button class="btn btn-outline btn-sm" data-user-lookup="' + escapeHtml(u.id) + '">投稿を調べる</button>'
         + (u.id === OWNER_ID ? '' : stopped[u.id] ? '<button class="btn btn-outline btn-sm" data-suspend="off" data-user="' + escapeHtml(u.id) + '">停止を解く</button>'
           : '<button class="btn btn-outline btn-sm" data-suspend="on" data-user="' + escapeHtml(u.id) + '" data-name="' + escapeHtml(name || u.email || '') + '">利用を停止</button>')
@@ -1949,7 +1857,7 @@ document.getElementById('user-filter').addEventListener('change', function() {
 });
 document.getElementById('btn-refresh-users').addEventListener('click', function() {
   usersPage = 0;
-  loadUsers();
+  loadUsers(true);
 });
 
 // Reports (誤りの報告・写真の報告・削除依頼) live in js/admin-reports.js.
@@ -2513,8 +2421,10 @@ document.getElementById('btn-clear-errors').addEventListener('click', clearOldEr
 // errors from the site, grouped: the same message from the same file is one row with a count.
 // Errors from browser extensions or wallets, and the browser's opaque "Script error.", are not the site's.
 var errorRowsCache = [];
-var ERROR_NOISE = [/^Script error\.?$/i, /ethereum|metamask|web3|solana|tronweb/i, /(chrome|moz|safari(-web)?)-extension:\/\//i];
+// (12-21: 「Script error.」 is matched on the message alone; with the source and stack after it, it never matched)
+var ERROR_NOISE = [/ethereum|metamask|web3|solana|tronweb/i, /(chrome|moz|safari(-web)?)-extension:\/\//i];
 function isNoiseError(r) {
+  if (/^Script error\.?$/i.test(String(r.message || '').trim())) return true;
   var text = (r.message || '') + ' ' + (r.source || '') + ' ' + (r.stack || '');
   return ERROR_NOISE.some(function(re) { return re.test(text); });
 }
@@ -2577,285 +2487,3 @@ function escHtml(s) {
   d.textContent = s || '';
   return d.innerHTML;
 }
-
-// ========================================
-// KEYWORD RESEARCH
-// ========================================
-var krPendingOrigins = null;
-var krSelectedCultivar = null;
-
-// YouTube channel presets + custom channels
-var KR_YT_PRESETS = [
-  { name: 'Kaylee Ellen', id: 'UCmPPqTOqKRnMEFGOq3OHirA' },
-  { name: 'Harli G', id: 'UCmSv8gPtGFPlhBTantRGN-Q' },
-  { name: 'Exotic Rainforest', id: 'UC1pEuxZa6TaFYqIzrfPli9Q' },
-  { name: 'Sydney Plant Guy', id: 'UCxGGf_HRQDY0CfBRac2j6JA' },
-  { name: 'Plant Arena', id: 'UCQBG5bN4JI0tx2x0e4WYYQ' },
-  { name: 'Legends of Monstera', id: 'UCU4k0fGXAJbgqr8KlYD7JCw' },
-];
-var krYtSelected = {}; // { channelId: name }
-var KR_YT_STORAGE_KEY = 'kr_yt_custom_channels';
-
-function loadCustomYtChannels() {
-  try { return JSON.parse(localStorage.getItem(KR_YT_STORAGE_KEY) || '[]'); }
-  catch(e) { return []; }
-}
-function saveCustomYtChannels(list) {
-  localStorage.setItem(KR_YT_STORAGE_KEY, JSON.stringify(list));
-}
-
-function renderYtChannelButtons() {
-  var container = document.getElementById('kr-yt-channels');
-  var all = KR_YT_PRESETS.concat(loadCustomYtChannels());
-  var html = '';
-  all.forEach(function(ch) {
-    var selected = !!krYtSelected[ch.id];
-    var bg = selected ? '#2e7d32' : '#e0e0e0';
-    var color = selected ? '#fff' : '#333';
-    html += '<button type="button" class="kr-yt-btn" data-chid="' + escapeHtml(ch.id) + '" data-chname="' + escapeHtml(ch.name) + '" style="font-size:0.8rem;padding:3px 10px;border-radius:14px;border:none;cursor:pointer;background:' + bg + ';color:' + color + ';">' + escapeHtml(ch.name) + '</button>';
-  });
-  container.innerHTML = html;
-}
-
-document.getElementById('kr-yt-channels').addEventListener('click', function(e) {
-  var btn = e.target.closest('.kr-yt-btn');
-  if (!btn) return;
-  var chid = btn.getAttribute('data-chid');
-  var chname = btn.getAttribute('data-chname');
-  if (krYtSelected[chid]) {
-    delete krYtSelected[chid];
-  } else {
-    krYtSelected[chid] = chname;
-  }
-  renderYtChannelButtons();
-});
-
-document.getElementById('btn-kr-yt-add').addEventListener('click', function() {
-  var input = document.getElementById('kr-yt-custom');
-  var val = (input.value || '').trim();
-  if (!val) return;
-  // If it looks like a channel ID (starts with UC), use as-is; otherwise use as name/search
-  var chId = val.startsWith('UC') && val.length > 20 ? val : 'search:' + val;
-  var chName = val.startsWith('UC') && val.length > 20 ? val.substring(0, 16) + '...' : val;
-  var customs = loadCustomYtChannels();
-  if (!customs.find(function(c) { return c.id === chId; })) {
-    customs.push({ name: chName, id: chId });
-    saveCustomYtChannels(customs);
-  }
-  krYtSelected[chId] = chName;
-  input.value = '';
-  renderYtChannelButtons();
-});
-
-renderYtChannelButtons();
-
-function populateKRSelect() {
-  var sel = document.getElementById('kr-cultivar-select');
-  var html = '<option value="">品種を選択...</option>';
-  allCultivars.filter(function(c) {
-    return c.type === 'clone' || c.type === 'hybrid';
-  }).sort(function(a, b) {
-    return a.cultivar_name.localeCompare(b.cultivar_name);
-  }).forEach(function(c) {
-    var typeLbl = c.type === 'clone' ? 'Clone' : 'Hybrid';
-    html += '<option value="' + c.id + '">' + escapeHtml(c.cultivar_name) + ' [' + typeLbl + '] (' + (c.genus || '') + ')</option>';
-  });
-  sel.innerHTML = html;
-}
-
-// Show existing origins when a cultivar is selected
-document.getElementById('kr-cultivar-select').addEventListener('change', function() {
-  var cultivarId = parseInt(this.value);
-  var existingDiv = document.getElementById('kr-existing');
-  var contentDiv = document.getElementById('kr-existing-content');
-  document.getElementById('kr-results').classList.add('hidden');
-  krPendingOrigins = null;
-  krSelectedCultivar = null;
-
-  if (!cultivarId) {
-    existingDiv.classList.add('hidden');
-    return;
-  }
-
-  var c = allCultivars.find(function(x) { return x.id === cultivarId; });
-  if (!c) { existingDiv.classList.add('hidden'); return; }
-
-  var origins = c.origins || [];
-  if (origins.length === 0) {
-    contentDiv.innerHTML = '<span style="color:#999;">由来データなし</span>';
-    existingDiv.classList.remove('hidden');
-    return;
-  }
-
-  var cType = c.type || 'species';
-  var html = '';
-  origins.forEach(function(o, idx) {
-    var s = o.structured || {};
-    var oType = s.origin_type || cType;
-    html += '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:var(--space-sm);margin-bottom:var(--space-sm);">';
-    html += '<div style="display:flex;align-items:center;gap:var(--space-xs);margin-bottom:var(--space-xs);flex-wrap:wrap;">';
-    html += '<span style="font-weight:700;">由来 #' + (idx + 1) + '</span>';
-    if (o._type === 'formula') {
-      html += ' <span style="font-size:0.75rem;background:#e8f5e9;color:#2e7d32;padding:1px 6px;border-radius:3px;">交配式</span>';
-    } else {
-      if (o.source_tier) html += ' ' + tierBadge(o.source_tier);
-      if (o.trust != null) html += ' <span style="color:' + trustColor(o.trust) + ';font-weight:700;">' + o.trust + '%</span>';
-    }
-    // Author badge (same logic as loadOrigins)
-    if (o.source_type === 'ipni_powo') {
-      html += ' <span style="font-size:0.75rem;background:#e3f2fd;padding:1px 6px;border-radius:3px;">IPNI/Kew</span>';
-    } else if (o.source_type === 'user_verified' || o.source_type === 'ai_verified') {
-      html += ' <span style="font-size:0.75rem;background:#e8f5e9;padding:1px 6px;border-radius:3px;">旧AI検証</span>';
-    } else if (o.author && o.author.isAI) {
-      html += ' <span style="font-size:0.75rem;background:#fff3e0;padding:1px 6px;border-radius:3px;">AI</span>';
-    } else if (o.author) {
-      html += ' <span style="font-size:0.75rem;background:#eee;padding:1px 6px;border-radius:3px;">User</span>';
-    }
-    if (o.source_name) html += ' <span style="color:#666;font-size:0.8rem;">(' + escapeHtml(o.source_name) + ')</span>';
-    html += '</div>';
-
-    var structHtml = structuredSummaryHtml(s, oType, o);
-    if (structHtml) html += '<div style="font-size:0.85rem;margin-bottom:var(--space-xs);">' + structHtml + '</div>';
-
-    // Sources
-    if (o.sources && o.sources.length) {
-      html += '<div style="font-size:0.8rem;color:#888;">ソース: ';
-      o.sources.forEach(function(src, si) {
-        if (si > 0) html += ', ';
-        if (src.url) {
-          html += '<a href="' + escapeHtml(src.url) + '" target="_blank" rel="noopener">' + escapeHtml(src.label || src.name || src.url) + '</a>';
-        } else {
-          html += escapeHtml(src.label || src.name || '');
-        }
-      });
-      html += '</div>';
-    }
-    html += '</div>';
-  });
-  contentDiv.innerHTML = html;
-  existingDiv.classList.remove('hidden');
-});
-
-document.getElementById('btn-kr-search').addEventListener('click', async function() {
-  var cultivarId = parseInt(document.getElementById('kr-cultivar-select').value);
-  var keywords = document.getElementById('kr-keywords').value.trim();
-  if (!cultivarId) { toast('品種を選択してください'); return; }
-
-  var c = allCultivars.find(function(x) { return x.id === cultivarId; });
-  if (!c) return;
-
-  document.getElementById('kr-loading').classList.remove('hidden');
-  document.getElementById('kr-results').classList.add('hidden');
-  krPendingOrigins = null;
-  krSelectedCultivar = null;
-
-  try {
-    var session = (await sb.auth.getSession()).data.session;
-    var token = session ? session.access_token : SUPABASE_ANON_KEY;
-    var res = await fetch(SUPABASE_URL + '/functions/v1/research-origin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({
-        cultivar_id: c.id,
-        cultivar_name: c.cultivar_name,
-        genus: c.genus,
-        type: c.type,
-        keywords: keywords,
-        preview: true,
-        youtube_channels: Object.keys(krYtSelected).length > 0 ? Object.keys(krYtSelected).map(function(id) { return { id: id, name: krYtSelected[id] }; }) : null
-      })
-    });
-    var data = await res.json();
-    document.getElementById('kr-loading').classList.add('hidden');
-
-    if (!data.success || !data.origins || data.origins.length === 0) {
-      toast('由来情報が見つかりませんでした');
-      return;
-    }
-
-    krPendingOrigins = data.origins;
-    krSelectedCultivar = c;
-    renderKRResults(data.origins, c);
-    document.getElementById('kr-results').classList.remove('hidden');
-  } catch (e) {
-    document.getElementById('kr-loading').classList.add('hidden');
-    toast('エラー: ' + e.message);
-  }
-});
-
-function renderKRResults(origins, cultivar) {
-  var html = '<div style="margin-bottom:var(--space-sm);"><strong>' + escapeHtml(cultivar.cultivar_name) + '</strong> (' + cultivar.type + ' / ' + (cultivar.genus || '') + ')</div>';
-  origins.forEach(function(o, idx) {
-    html += '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:var(--space-sm);margin-bottom:var(--space-sm);">';
-    html += '<div style="display:flex;align-items:center;gap:var(--space-xs);margin-bottom:var(--space-xs);">';
-    html += '<span style="font-weight:700;">由来 #' + (idx + 1) + '</span>';
-    if (o.source_tier) html += ' ' + tierBadge(o.source_tier);
-    if (o.trust != null) {
-      html += ' <span style="color:' + trustColor(o.trust) + ';font-weight:700;">' + o.trust + '%</span>';
-    }
-    if (o.source_name) html += ' <span style="color:#666;font-size:0.8rem;">(' + escapeHtml(o.source_name) + ')</span>';
-    html += '</div>';
-
-    // Structured data summary
-    var structHtml = structuredSummaryHtml(o.structured, cultivar.type, o);
-    if (structHtml) html += '<div style="font-size:0.85rem;margin-bottom:var(--space-xs);">' + structHtml + '</div>';
-
-    // Sources
-    if (o.sources && o.sources.length) {
-      html += '<div style="font-size:0.8rem;color:#888;">ソース: ';
-      o.sources.forEach(function(s, si) {
-        if (si > 0) html += ', ';
-        if (s.url) {
-          html += '<a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener">' + escapeHtml(s.label || s.name || s.url) + '</a>';
-        } else {
-          html += escapeHtml(s.label || s.name || '');
-        }
-      });
-      html += '</div>';
-    }
-    html += '</div>';
-  });
-  document.getElementById('kr-result-content').innerHTML = html;
-}
-
-document.getElementById('btn-kr-accept').addEventListener('click', async function() {
-  if (!krPendingOrigins || !krSelectedCultivar) return;
-  if (!confirm('このリサーチ結果を「' + krSelectedCultivar.cultivar_name + '」の由来として採用しますか？')) return;
-
-  try {
-    // Get current origins and merge (keep existing manual/user origins, replace AI ones)
-    var existing = (krSelectedCultivar.origins || []).filter(function(o) {
-      return o.source_type === 'manual' || (o.author && o.author.isAI === false);
-    });
-    var merged = existing.concat(krPendingOrigins);
-    merged.sort(function(a, b) { return (b.trust || 0) - (a.trust || 0); });
-
-    var result = await sb.from('cultivars').update({
-      origins: merged,
-      ai_status: 'completed',
-      ai_research_data: {
-        research_source: 'keyword-research',
-        origins_count: merged.length,
-        best_trust: merged[0] ? merged[0].trust : 0,
-        researched_at: new Date().toISOString()
-      },
-      updated_at: new Date().toISOString()
-    }).eq('id', krSelectedCultivar.id);
-
-    if (result.error) throw result.error;
-    toast('由来を採用しました');
-    document.getElementById('kr-results').classList.add('hidden');
-    krPendingOrigins = null;
-    krSelectedCultivar = null;
-    loadAllCultivars();
-  } catch (e) {
-    toast('保存エラー: ' + e.message);
-  }
-});
-
-document.getElementById('btn-kr-reject').addEventListener('click', function() {
-  krPendingOrigins = null;
-  krSelectedCultivar = null;
-  document.getElementById('kr-results').classList.add('hidden');
-  toast('リサーチ結果を破棄しました');
-});

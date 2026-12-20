@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css?v=20261219a">
-  <link rel="stylesheet" href="css/admin.css?v=20261219c">
+  <link rel="stylesheet" href="css/admin.css?v=20261221d">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="js/vendor/supabase-js-2.99.1.js"></script>
@@ -23,7 +23,7 @@
   <script src="js/admin-tools-research.js?v=20261213a"></script>
   <script src="js/admin-tool-candidates.js?v=20261213a"></script>
   <script src="js/admin-verify.js?v=20261221c"></script>
-  <script src="js/admin-contact.js?v=20261213a"></script>
+  <script src="js/admin-contact.js?v=20261221d"></script>
   <script src="js/admin-checks.js?v=20261220a"></script>
   <script src="js/admin-suggest.js?v=20261213a"></script>
   <script src="js/admin-translations.js?v=20261213a"></script>
@@ -74,33 +74,32 @@
     <nav class="admin-nav">
       <div class="nav-group">毎日見る</div>
       <a href="#" data-section="inbox" class="active">まとめ <span class="nav-badge d-none" id="inbox-badge"></span></a>
-      <a href="#" data-section="delete-requests" data-group="incoming">報告とお問い合わせ <span class="nav-badge d-none" id="grp-badge-incoming"></span></a>
       <a href="#" data-section="new-posts" data-group="posts">新しい投稿と点検 <span class="nav-badge d-none" id="grp-badge-posts"></span></a>
-      <a href="#" data-section="ai-suggest" data-group="ai">AI の提案と翻訳 <span class="nav-badge d-none" id="grp-badge-ai"></span></a>
-      <a href="#" data-section="research-requests" data-group="requests">再調査と収録の依頼 <span class="nav-badge d-none" id="grp-badge-requests"></span></a>
-      <a href="#" data-section="cases" data-group="cases">受付簿と利用停止 <span class="nav-badge d-none" id="grp-badge-cases"></span></a>
-      <div class="nav-group">記録と写真</div>
+      <a href="#" data-section="delete-requests" data-group="incoming">報告・お問い合わせ <span class="nav-badge d-none" id="grp-badge-incoming"></span></a>
+      <a href="#" data-section="verify" data-group="names">新しい名前と検証 <span class="nav-badge d-none" id="grp-badge-names"></span></a>
+      <a href="#" data-section="ai-suggest" data-group="ai">AI の提案・翻訳 <span class="nav-badge d-none" id="grp-badge-ai"></span></a>
+      <a href="#" data-section="research-requests" data-group="requests">依頼（再調査・収録） <span class="nav-badge d-none" id="grp-badge-requests"></span></a>
+      <div class="nav-group">図鑑</div>
       <a href="#" data-section="cultivars">記録の一覧</a>
-      <a href="#" data-section="images" data-group="photos">写真と持ち主</a>
-      <a href="#" data-section="verify" data-group="checks">検証とデータ点検 <span class="nav-badge d-none" id="grp-badge-checks"></span></a>
-      <a href="#" data-section="official-post" data-group="official">運営として載せる</a>
-      <a href="#" data-section="gate">未収録</a>
-      <div class="nav-group">株</div>
-      <a href="#" data-section="plants">株ページ</a>
-      <div class="nav-group">人</div>
-      <a href="#" data-section="users" data-group="people">ユーザーと投稿者</a>
-      <a href="#" data-section="actions">操作記録</a>
-      <div class="nav-group">お店・記事など</div>
+      <a href="#" data-section="gate" data-group="gatecheck">未収録・データ点検</a>
+      <a href="#" data-section="official-post" data-group="official">運営として載せる・許可</a>
       <a href="#" data-section="genera">属</a>
+      <div class="nav-group">株と写真</div>
+      <a href="#" data-section="plants">株ページ</a>
+      <a href="#" data-section="images" data-group="photos">写真・写真の持ち主</a>
+      <div class="nav-group">人</div>
+      <a href="#" data-section="users" data-group="people">ユーザー・投稿者を調べる</a>
+      <a href="#" data-section="cases" data-group="cases">受付簿・利用停止 <span class="nav-badge d-none" id="grp-badge-cases"></span></a>
+      <a href="#" data-section="actions">操作記録</a>
+      <div class="nav-group">お店・記事</div>
       <a href="#" data-section="articles">読みもの</a>
-      <a href="#" data-section="nurseries" data-group="stores">ナーセリーと取扱店</a>
       <a href="#" data-section="affiliates">道具</a>
-      <div class="nav-group">数字・設定（まれに使う）</div>
-      <a href="#" data-section="dashboard">サイトの状況</a>
-      <a href="#" data-section="visits">アクセス数</a>
+      <a href="#" data-section="nurseries" data-group="stores">ナーセリー・取扱店</a>
+      <div class="nav-group">数字</div>
+      <a href="#" data-section="dashboard" data-group="stats">サイトの状況・アクセス数</a>
       <a href="#" data-section="ai-usage">AI の利用と費用</a>
       <a href="#" data-section="error-logs">エラー</a>
-      <a href="#" data-section="keyword-research">キーワードリサーチ</a>
+      <div class="nav-group">設定</div>
       <a href="#" data-section="bulk">書き出し</a>
       <a href="#" data-section="external">リンク集</a>
       <div class="nav-account">
@@ -111,33 +110,20 @@
     <div class="nav-overlay" id="nav-overlay"></div>
     <main class="admin-content">
 
-      <!-- ---- 要対応 INBOX ---- -->
+      <!-- ---- まとめ INBOX ---- -->
       <section id="sec-inbox">
-        <h2 class="section-title">要対応</h2>
+        <h2 class="section-title">まとめ</h2>
+        <div id="inbox-status" class="inbox-status"></div>
         <p class="desc-text">あなたの判断を待っているものです。数字はログインしたときと、各画面で処理したときに更新されます。</p>
         <div class="toolbar"><button class="btn btn-outline btn-sm" id="btn-refresh-inbox">更新</button> <span class="desc-text" id="inbox-updated"></span></div>
         <div id="inbox-grid" class="inbox-grid"></div>
         <div id="push-root" class="stat-card" style="margin-top:var(--space-md);"></div>
       </section>
 
-      <!-- ---- AI SUGGESTIONS ---- -->
-      <section id="sec-ai-suggest" class="hidden">
-        <h2 class="section-title">AI の提案</h2>
-        <p class="desc-text">AI が出典つきで調べた値です。「採用」でその記録に入り、「見送る」で消えます。出典のない提案は採用しないでください。</p>
-        <div id="ai-suggest-root"></div>
-      </section>
-
-      <!-- ---- TRANSLATIONS (11-27) ---- -->
-      <section id="sec-translations" class="hidden">
-        <h2 class="section-title">翻訳の確認</h2>
-        <p class="desc-text">投稿された由来の文章を、AI が反対の言語に訳した下書きです。ここで反映するまで、サイトの反対の言語の画面には「翻訳を反映中」と出ます。学名・品種名・人名・ナーセリー名・地名はアルファベットのままが正しい形です。⚠ の付いた所を確かめてから反映してください。</p>
-        <div id="translations-root"></div>
-      </section>
-
       <!-- ---- NEW POSTS ---- -->
       <section id="sec-new-posts" class="hidden">
         <h2 class="section-title">新しい投稿</h2>
-        <p class="desc-text">ほかの人が足した記録と写真です（運営の投稿は含みません）。この画面を開くと「新しい」の数は 0 に戻ります。</p>
+        <p class="desc-text">ほかの人が足した記録・写真・株ページです（運営の投稿は含みません）。この画面を開くと「新しい」の数は 0 に戻ります。</p>
         <div class="toolbar">
           <select id="new-posts-range">
             <option value="7">7 日</option>
@@ -156,149 +142,85 @@
         <div id="post-checks-root"></div>
       </section>
 
-      <!-- ---- NAME CHECKS ---- -->
-      <section id="sec-name-checks" class="hidden">
-        <h2 class="section-title">データ点検</h2>
-        <p class="desc-text">名前と本文の自動点検です。デプロイのたびに作り直されます。ここでは何も書き換えません。</p>
-        <div id="name-check-card" class="stat-card"></div>
-        <div id="species-dict-card" class="stat-card" style="margin-top:10px;"></div>
-      </section>
-
-      <!-- ---- ONE ENTRY ---- -->
-      <section id="sec-entry" class="hidden">
-        <div class="toolbar"><button class="btn btn-outline btn-sm" id="btn-entry-back">← 一覧に戻る</button></div>
-        <div id="entry-root"></div>
-      </section>
-
-      <!-- ---- DASHBOARD ---- -->
-      <section id="sec-dashboard" class="hidden">
-        <h2 class="section-title">サイトの状況</h2>
-        <p class="goal-line" id="stat-goals">第17回の指標を読み込み中…</p>
-        <div class="stat-grid">
-          <div class="stat-card">
-            <div class="stat-value" id="stat-cultivars">-</div>
-            <div class="stat-label">品種数</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-origins">-</div>
-            <div class="stat-label">由来数（合計）</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-avg-trust">-</div>
-            <div class="stat-label">平均信頼度</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-ai-pending">-</div>
-            <div class="stat-label">AIリサーチ待ち</div>
-          </div>
+      <!-- ---- DELETION REQUESTS ---- -->
+      <section id="sec-delete-requests" class="hidden">
+        <h2 class="section-title">報告</h2>
+        <p class="desc-text">サイトの「誤りを報告」、写真・プロフィール・「教えてほしい株」のコメントの「報告」「削除依頼」から届いたものです。権利の侵害など正式な申出として扱うものは「受付簿に入れる」で受付簿に移せます。直したら「直した」、消すなら削除、問題がなければ「却下」を押してください。</p>
+        <div class="tab-bar">
+          <button class="btn btn-sm dr-tab tab-btn active" data-dr-tab="cultivar">記録 <span id="dr-n-cultivar"></span></button>
+          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="image">写真 <span id="dr-n-image"></span></button>
+          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="profile">プロフィール <span id="dr-n-profile"></span></button>
+          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="comment">コメント <span id="dr-n-comment"></span></button>
+          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="done">処理済み</button>
         </div>
-        <!-- サイト状況 -->
-        <h3 class="section-heading">サイト状況</h3>
-        <div class="stat-grid">
-          <div class="stat-card">
-            <div class="stat-value" id="stat-users">-</div>
-            <div class="stat-label">登録ユーザー数</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-images">-</div>
-            <div class="stat-label">写真の数</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-storage">-</div>
-            <div class="stat-label" id="stat-storage-label">写真の保存容量</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-member-interest">-</div>
-            <div class="stat-label">受付開始のお知らせ名簿</div>
-          </div>
+        <div id="dr-cultivar-content">
+          <div id="dr-cultivar-list" class="d-grid gap-md"></div>
+          <p id="dr-cultivar-empty" class="desc-text">記録への報告はありません</p>
         </div>
-        <div class="stat-grid" style="margin-top:var(--space-md);">
-          <div class="stat-card" style="grid-column:1/-1;">
-            <div class="stat-label" style="margin-bottom:var(--space-sm);">📊 Google Analytics（PV・ユーザー数）</div>
-            <p style="font-size:var(--font-size-sm);color:var(--color-gray);margin:0;">GA4ダッシュボードで確認してください。リアルタイム・PV・ユーザー数・流入元が確認できます。</p>
-            <a href="https://analytics.google.com/" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-top:var(--space-sm);">GA4を開く →</a>
-          </div>
+        <div id="dr-image-content" class="d-none">
+          <div id="dr-image-list" class="d-grid gap-md"></div>
+          <p id="dr-image-empty" class="desc-text">写真への報告はありません</p>
         </div>
-
-
-        <h3 class="section-heading">Tier分布</h3>
-        <div id="tier-distribution" class="d-flex gap-sm mb-xl flex-wrap"></div>
-        <h3 class="section-heading">属別品種数</h3>
-        <div id="genus-distribution" class="d-flex gap-sm flex-wrap"></div>
-        <div id="member-interest-count" class="stat-card" style="margin-top:var(--space-lg);"></div>
-      </section>
-
-      <!-- ---- VISITS (12-01) ---- -->
-      <section id="sec-visits" class="hidden">
-        <h2 class="section-title">アクセス数</h2>
-        <p class="desc-text">サイトを開いた人の数を、ログインしている人・していない人に分けて日ごと（日本時間）に数えています。「人」はその日に来た人数（同じ人が何度開いても1人）、「回」は開いたページの数です。IP やアカウントは記録していません。あなた（管理者）の閲覧と、検索エンジンなどのロボットは数えません。その日のうちにログインした人は、ログイン前と後で両方に1人ずつ数えられることがあります。</p>
-        <div class="toolbar">
-          <select id="visits-range">
-            <option value="14">14 日</option>
-            <option value="30" selected>30 日</option>
-            <option value="90">90 日</option>
-            <option value="365">1 年</option>
-          </select>
-          <button class="btn btn-outline btn-sm" id="btn-refresh-visits">更新</button>
+        <div id="dr-profile-content" class="d-none">
+          <div id="dr-profile-list" class="d-grid gap-md"></div>
+          <p id="dr-profile-empty" class="desc-text">プロフィールへの報告はありません</p>
         </div>
-        <div id="visits-root"></div>
-      </section>
-
-      <!-- ---- AI USAGE ---- -->
-      <section id="sec-ai-usage" class="hidden">
-        <h2 class="section-title">AI の利用と費用（今月）</h2>
-        <div class="stat-grid">
-          <div class="stat-card">
-            <div class="stat-value" id="stat-ai-calls">-</div>
-            <div class="stat-label">AI 呼び出し回数（今月）</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-ai-tokens">-</div>
-            <div class="stat-label">トークン（入力+出力）</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-ai-searches">-</div>
-            <div class="stat-label">Web検索回数</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-ai-cost">-</div>
-            <div class="stat-label">AI 概算コスト（今月）</div>
-          </div>
+        <div id="dr-comment-content" class="d-none">
+          <div id="dr-comment-list" class="d-grid gap-md"></div>
+          <p id="dr-comment-empty" class="desc-text">コメントへの報告はありません</p>
+          <!-- every comment, reported or not (11-29, Yuta): look up the writer, hide, show again or delete -->
+          <h3 class="ap-h3">すべてのコメント <span id="cm-all-n" class="text-muted"></span></h3>
+          <div class="cm-tools"><input type="search" class="form-input" id="cm-q" placeholder="言葉・株の名前・書いた人で絞る"><label class="text-sm"><input type="checkbox" id="cm-hidden-only"> 非表示だけ</label></div>
+          <div id="cm-all" class="d-grid gap-md"></div>
         </div>
-        <div class="stat-grid" style="margin-top:var(--space-md);">
-          <div class="stat-card" style="grid-column:1/-1;">
-            <div id="ai-usage-breakdown" style="font-size:var(--font-size-sm);"></div>
-            <p style="font-size:var(--font-size-xs);color:var(--color-gray);margin:var(--space-sm) 0 0;">
-              ※ 概算はサイト側で記録したトークン数×モデルごとの公開単価から算出（Web検索は1回 $0.01）。今月は毎月12日（UTC）から数えます。正確な請求額は各社のダッシュボードで確認してください。
-            </p>
-            <a href="https://platform.openai.com/usage" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="margin-top:var(--space-sm);">OpenAI の利用状況 →</a>
-          </div>
+        <div id="dr-done-content" class="d-none">
+          <div id="dr-done-list" class="d-grid gap-md"></div>
+          <p id="dr-done-empty" class="desc-text">処理済みのものはまだありません</p>
         </div>
       </section>
 
-      <!-- ---- GENERA ---- -->
-      <section id="sec-genera" class="hidden">
-        <h2 class="section-title">属</h2>
-        <div class="toolbar">
-          <button class="btn btn-primary btn-sm" id="btn-add-genus">＋ 新しい属を追加</button>
-          <button class="btn btn-outline btn-sm" id="btn-refresh-genera">更新</button>
-        </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>属名</th>
-              <th>スラッグ</th>
-              <th>表示順</th>
-              <th>公開</th>
-              <th>実生タブ</th>
-              <th>カード画像</th>
-              <th>品種数</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="genera-tbody"></tbody>
-        </table>
+      <!-- ---- CONTACT (お問い合わせ) ---- -->
+      <section id="sec-contact" class="hidden">
+        <h2 class="section-title">お問い合わせ</h2>
+        <div id="contact-root"></div>
+      </section>
+
+      <!-- ---- VERIFY (検証) ---- -->
+      <section id="sec-verify" class="hidden">
+        <h2 class="section-title">新しい名前と検証</h2>
+        <div id="verify-root"></div>
+      </section>
+
+      <!-- ---- AI SUGGESTIONS ---- -->
+      <section id="sec-ai-suggest" class="hidden">
+        <h2 class="section-title">AI の提案</h2>
+        <p class="desc-text">AI が出典つきで調べた値です。「採用」でその記録に入り、「見送る」で消えます。出典のない提案は採用しないでください。</p>
+        <div id="ai-suggest-root"></div>
+      </section>
+
+      <!-- ---- TRANSLATIONS (11-27) ---- -->
+      <section id="sec-translations" class="hidden">
+        <h2 class="section-title">翻訳の確認</h2>
+        <p class="desc-text">投稿された由来の文章を、AI が反対の言語に訳した下書きです。ここで反映するまで、サイトの反対の言語の画面には「翻訳を反映中」と出ます。学名・品種名・人名・ナーセリー名・地名はアルファベットのままが正しい形です。⚠ の付いた所を確かめてから反映してください。</p>
+        <div id="translations-root"></div>
+      </section>
+
+      <!-- ---- AI RE-RESEARCH REQUESTS ---- -->
+      <section id="sec-research-requests" class="hidden">
+        <h2 class="section-title">再調査の依頼</h2>
+        <p class="desc-text">ユーザーからの再調査リクエストです。承認すると Web検索つきの AI 調査がその場で実行されます（1回 約15円・30〜90秒）。</p>
+        <div id="rr-list" class="d-grid gap-md"></div>
+        <p id="rr-empty" class="desc-text">受付中のリクエストはありません</p>
+        <h3 class="text-base font-bold mt-lg">最近の処理済み</h3>
+        <div id="rr-done-list" class="d-grid gap-md"></div>
+      </section>
+
+      <!-- ---- GENUS REQUESTS ---- -->
+      <section id="sec-genus-requests" class="hidden">
+        <h2 class="section-title">収録の依頼</h2>
+        <p class="desc-text">来訪者からの「この属も収録してほしい」「この名前を収録してほしい（検索0件）」の依頼です。次に登録する品種の順番はこの一覧で決めます。件数が集まった属から、genera テーブルの is_visible を立てて公開します（非表示の Monstera / Philodendron / Platycerium はデータ修正を済ませてから）。</p>
+        <div id="gr-list" class="d-grid gap-md"></div>
+        <p id="gr-empty" class="desc-text">依頼はまだありません</p>
       </section>
 
       <!-- ---- CULTIVARS ---- -->
@@ -365,107 +287,26 @@
         </div>
       </section>
 
-      <!-- ---- IMAGES ---- -->
-      <section id="sec-images" class="hidden">
-        <h2 class="section-title">写真</h2>
-        <div class="tab-bar">
-          <button class="btn btn-sm image-tab tab-btn active" data-image-tab="gallery">記録の写真</button>
-          <button class="btn btn-sm image-tab tab-btn" data-image-tab="formula">親株の写真（実生）</button>
-          <button class="btn btn-sm image-tab tab-btn" data-image-tab="compress">一括圧縮</button>
-        </div>
-        <div id="gallery-tab-content">
-          <div class="toolbar flex-wrap gap-xs">
-            <input type="text" id="image-search" placeholder="名前・クレジットで検索...">
-            <select id="image-filter">
-              <option value="">すべて</option>
-              <option value="others">ほかの人の写真</option>
-              <option value="private">非公開（自分だけ）</option>
-              <option value="nocredit">クレジットなし</option>
-            </select>
-            <button class="btn btn-primary btn-sm" id="btn-refresh-images">更新</button>
-          </div>
-          <div id="image-stats" class="desc-text mb-md"></div>
-          <div id="image-grid" class="card-grid-sm"></div>
-        </div>
-        <div id="formula-tab-content" class="d-none">
-          <div class="toolbar">
-            <input type="text" id="formula-image-search" placeholder="品種名で検索...">
-            <button class="btn btn-primary btn-sm" id="btn-refresh-formula-images">更新</button>
-          </div>
-          <div id="formula-image-stats" class="desc-text mb-md"></div>
-          <div id="formula-image-grid" class="card-grid-sm"></div>
-        </div>
-        <div id="compress-tab-content" class="d-none">
-          <!-- Bulk Image Compression -->
-          <div class="stat-card">
-            <h3 class="mb-md">画像一括圧縮</h3>
-            <p class="desc-text mb-md">
-              既存画像をCanvas APIで再圧縮します。長辺2048px超はリサイズ、JPEG品質0.9で再エンコード。<br>
-              <strong>スキップ条件:</strong> 長辺2048px以下 かつ 500KB未満の画像はスキップします。
-            </p>
-            <div class="toolbar mb-md">
-              <select id="compress-target">
-                <option value="gallery">ギャラリー画像</option>
-                <option value="parent">親写真（母/父）</option>
-                <option value="all">すべて</option>
-              </select>
-              <button class="btn btn-warning" id="btn-bulk-compress">圧縮実行</button>
-            </div>
-            <div id="compress-progress" class="hidden">
-              <div class="progress-bar"><div class="progress-fill" id="compress-progress-fill" style="width:0%"></div></div>
-              <div id="compress-progress-text" class="desc-text"></div>
-              <div id="compress-log" class="log-box"></div>
-            </div>
-          </div>
-        </div>
+      <!-- ---- ONE ENTRY ---- -->
+      <section id="sec-entry" class="hidden">
+        <div class="toolbar"><button class="btn btn-outline btn-sm" id="btn-entry-back">← 一覧に戻る</button></div>
+        <div id="entry-root"></div>
       </section>
 
-      <section id="sec-photo-owners" class="hidden">
-        <h2 class="section-title">写真の持ち主</h2>
-        <p class="desc-text">写真を選んで、持ち主のアカウントに振り分けます。振り分けた写真には、サイトで「写真: 表示名」とプロフィール・Instagram へのリンクが出ます。アカウントがない人の写真は名前だけ入れておき、アカウントができたらここで振り分け直してください。</p>
-        <div class="toolbar flex-wrap gap-xs">
-          <select class="form-input" id="po-filter" style="max-width:200px;">
-            <option value="none">持ち主なし</option>
-            <option value="name">名前だけ入れた写真</option>
-            <option value="unlinked">アカウントにまだない写真</option>
-            <option value="">すべての写真</option>
-          </select>
-          <input type="text" class="form-input" id="po-search" placeholder="品種名・名前で絞る" style="flex:1;max-width:260px;">
-          <button type="button" class="btn btn-outline btn-sm" id="po-all">表示中をすべて選ぶ</button>
-          <button type="button" class="btn btn-outline btn-sm" id="po-refresh">更新</button>
-        </div>
-        <div id="po-stats" class="desc-text mb-md mt-md"></div>
-        <div id="po-grid" class="po-grid"></div>
-        <div id="po-dock" class="po-dock">
-          <div class="po-dock-head">
-            <strong id="po-count">写真を選んでください</strong>
-            <button type="button" class="btn btn-outline btn-sm" id="po-clear" disabled>選択を外す</button>
-            <button type="button" class="btn btn-primary btn-sm po-open" id="po-open">振り分け先を選ぶ</button>
-            <button type="button" class="btn btn-outline btn-sm" id="po-undo" style="display:none;">直前の変更を元に戻す</button>
-          </div>
-          <div class="po-dock-row">
-            <label class="po-label" for="po-acct-q">アカウントに振り分ける</label>
-            <input type="text" class="form-input" id="po-acct-q" inputmode="search" autocomplete="off" placeholder="一覧から選ぶか、名前・@・Instagram・メールで絞る">
-            <div id="po-acct-list" class="po-acct-list"></div>
-            <div id="po-acct-chosen" class="po-acct-chosen d-none"></div>
-            <button type="button" class="btn btn-primary" id="po-give" disabled>アカウントに振り分ける</button>
-          </div>
-          <div class="po-dock-row">
-            <label class="po-label" for="po-name">アカウントがない人は名前だけ入れる</label>
-            <div class="po-inline">
-              <input type="text" class="form-input" id="po-name" maxlength="80" placeholder="例: 友人の名前や Instagram の名前">
-              <button type="button" class="btn btn-outline" id="po-name-btn" disabled>名前を入れる</button>
-            </div>
-            <div id="po-names" class="po-names"></div>
-          </div>
-        </div>
+      <!-- ---- RECORD GATE ---- -->
+      <section id="sec-gate" class="hidden">
+        <h2 class="section-title">未収録一覧（品質ゲート）</h2>
+        <p class="desc-text">記録はあるが区分別の必須項目を満たしていないもの（未収録）、記録が無いもの、AI 調査が 72 時間を超えて終わっていないもの（調査失敗）。告知ゲート M3 はこの一覧がゼロになることです。</p>
+        <div id="gate-list" class="d-grid gap-md"></div>
+        <p id="gate-empty" class="desc-text">すべて収録済みです</p>
       </section>
 
-      <!-- ---- 株 (12-19 個人の株ページ): every plant page, hide / delete ---- -->
-      <section id="sec-plants" class="hidden">
-        <h2 class="section-title">株ページ</h2>
-        <p class="desc-text">みんなの株ページの一覧です。「自分だけ」の株も出ます。困った株ページは「非表示にする」（持ち主だけに見える状態にして、持ち主は公開に戻せなくなります）か「削除」ができます。削除しても、図鑑にも載せた写真は図鑑に残ります。どちらも操作記録に残ります。</p>
-        <div id="plants-admin-root"></div>
+      <!-- ---- NAME CHECKS ---- -->
+      <section id="sec-name-checks" class="hidden">
+        <h2 class="section-title">データ点検</h2>
+        <p class="desc-text">名前と本文の自動点検です。デプロイのたびに作り直されます。ここでは何も書き換えません。</p>
+        <div id="name-check-card" class="stat-card"></div>
+        <div id="species-dict-card" class="stat-card" style="margin-top:10px;"></div>
       </section>
 
       <section id="sec-official-post" class="hidden">
@@ -589,136 +430,111 @@
         <div id="pp-list" class="card-grid-sm pp-list"></div>
       </section>
 
-      <!-- ---- DELETION REQUESTS ---- -->
-      <section id="sec-delete-requests" class="hidden">
-        <h2 class="section-title">報告</h2>
-        <p class="desc-text">サイトの「誤りを報告」、写真・プロフィール・「教えてほしい株」のコメントの「報告」「削除依頼」から届いたものです。権利の侵害など正式な申出として扱うものは「受付簿に入れる」で受付簿に移せます。直したら「直した」、消すなら削除、問題がなければ「却下」を押してください。</p>
-        <div class="tab-bar">
-          <button class="btn btn-sm dr-tab tab-btn active" data-dr-tab="cultivar">記録 <span id="dr-n-cultivar"></span></button>
-          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="image">写真 <span id="dr-n-image"></span></button>
-          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="profile">プロフィール <span id="dr-n-profile"></span></button>
-          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="comment">コメント <span id="dr-n-comment"></span></button>
-          <button class="btn btn-sm dr-tab tab-btn" data-dr-tab="done">処理済み</button>
-        </div>
-        <div id="dr-cultivar-content">
-          <div id="dr-cultivar-list" class="d-grid gap-md"></div>
-          <p id="dr-cultivar-empty" class="desc-text">記録への報告はありません</p>
-        </div>
-        <div id="dr-image-content" class="d-none">
-          <div id="dr-image-list" class="d-grid gap-md"></div>
-          <p id="dr-image-empty" class="desc-text">写真への報告はありません</p>
-        </div>
-        <div id="dr-profile-content" class="d-none">
-          <div id="dr-profile-list" class="d-grid gap-md"></div>
-          <p id="dr-profile-empty" class="desc-text">プロフィールへの報告はありません</p>
-        </div>
-        <div id="dr-comment-content" class="d-none">
-          <div id="dr-comment-list" class="d-grid gap-md"></div>
-          <p id="dr-comment-empty" class="desc-text">コメントへの報告はありません</p>
-          <!-- every comment, reported or not (11-29, Yuta): look up the writer, hide, show again or delete -->
-          <h3 class="ap-h3">すべてのコメント <span id="cm-all-n" class="text-muted"></span></h3>
-          <div class="cm-tools"><input type="search" class="form-input" id="cm-q" placeholder="言葉・株の名前・書いた人で絞る"><label class="text-sm"><input type="checkbox" id="cm-hidden-only"> 非表示だけ</label></div>
-          <div id="cm-all" class="d-grid gap-md"></div>
-        </div>
-        <div id="dr-done-content" class="d-none">
-          <div id="dr-done-list" class="d-grid gap-md"></div>
-          <p id="dr-done-empty" class="desc-text">処理済みのものはまだありません</p>
-        </div>
-      </section>
-
-      <!-- ---- AI RE-RESEARCH REQUESTS ---- -->
-      <section id="sec-research-requests" class="hidden">
-        <h2 class="section-title">再調査の依頼</h2>
-        <p class="desc-text">ユーザーからの再調査リクエストです。承認すると Web検索つきの AI 調査がその場で実行されます（1回 約15円・30〜90秒）。</p>
-        <div id="rr-list" class="d-grid gap-md"></div>
-        <p id="rr-empty" class="desc-text">受付中のリクエストはありません</p>
-        <h3 class="text-base font-bold mt-lg">最近の処理済み</h3>
-        <div id="rr-done-list" class="d-grid gap-md"></div>
-      </section>
-
-      <!-- ---- GENUS REQUESTS ---- -->
-      <section id="sec-genus-requests" class="hidden">
-        <h2 class="section-title">収録の依頼</h2>
-        <p class="desc-text">来訪者からの「この属も収録してほしい」「この名前を収録してほしい（検索0件）」の依頼です。次に登録する品種の順番はこの一覧で決めます。件数が集まった属から、genera テーブルの is_visible を立てて公開します（非表示の Monstera / Philodendron / Platycerium はデータ修正を済ませてから）。</p>
-        <div id="gr-list" class="d-grid gap-md"></div>
-        <p id="gr-empty" class="desc-text">依頼はまだありません</p>
-      </section>
-
-      <!-- ---- RECORD GATE ---- -->
-      <section id="sec-gate" class="hidden">
-        <h2 class="section-title">未収録一覧（品質ゲート）</h2>
-        <p class="desc-text">記録はあるが区分別の必須項目を満たしていないもの（未収録）、記録が無いもの、AI 調査が 72 時間を超えて終わっていないもの（調査失敗）。告知ゲート M3 はこの一覧がゼロになることです。</p>
-        <div id="gate-list" class="d-grid gap-md"></div>
-        <p id="gate-empty" class="desc-text">すべて収録済みです</p>
-      </section>
-
-      <!-- ---- VERIFY (検証) ---- -->
-      <section id="sec-verify" class="hidden">
-        <h2 class="section-title">検証</h2>
-        <div id="verify-root"></div>
-      </section>
-
-      <!-- ---- CONTACT (お問い合わせ) ---- -->
-      <section id="sec-contact" class="hidden">
-        <h2 class="section-title">お問い合わせ</h2>
-        <div id="contact-root"></div>
-      </section>
-
-      <!-- ---- SHOPS (取扱店) ---- -->
-      <section id="sec-shops" class="hidden">
-        <h2 class="section-title">取扱店</h2>
-        <div id="shops-root"></div>
-      </section>
-
-      <!-- ---- ARTICLES (読みもの, board 12) ---- -->
-      <section id="sec-articles" class="hidden">
-        <h2 class="section-title">読みもの</h2>
-        <div id="articles-root"></div>
-      </section>
-
-      <!-- ---- NURSERIES (ナーセリー, 11-25) ---- -->
-      <section id="sec-nurseries" class="hidden">
-        <h2 class="section-title">ナーセリー</h2>
-        <div id="nurseries-root"></div>
-      </section>
-
-      <!-- ---- AFFILIATES ---- -->
-      <section id="sec-affiliates" class="hidden">
-        <h2 class="section-title">道具の目録（アフィリエイト）</h2>
+      <!-- ---- GENERA ---- -->
+      <section id="sec-genera" class="hidden">
+        <h2 class="section-title">属</h2>
         <div class="toolbar">
-          <button class="btn btn-primary" id="btn-add-affiliate">＋ 新規追加</button>
-          <button class="btn btn-outline" id="btn-refresh-affiliates">更新</button>
+          <button class="btn btn-primary btn-sm" id="btn-add-genus">＋ 新しい属を追加</button>
+          <button class="btn btn-outline btn-sm" id="btn-refresh-genera">更新</button>
         </div>
-        <div id="tool-candidates-panel" class="mt-md"></div>
-        <div id="tools-research-panel" class="mt-md"></div>
-        <div id="affiliate-list" class="d-grid gap-md mt-md"></div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>属名</th>
+              <th>スラッグ</th>
+              <th>表示順</th>
+              <th>公開</th>
+              <th>実生タブ</th>
+              <th>カード画像</th>
+              <th>品種数</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="genera-tbody"></tbody>
+        </table>
       </section>
 
-      <!-- ---- USER MANAGEMENT ---- -->
-      <!-- ---- POSTER LOOKUP (投稿者を調べる, 2026-11-28): takedown / 開示請求 ---- -->
-      <section id="sec-cases" class="hidden">
-        <h2 class="section-title">受付簿</h2>
-        <p class="desc-text">削除の申出・発信者情報開示請求など、正式な申出を 1 件ずつ記録します。期限、対象の投稿と投稿者、投稿者への照会、判断と理由を残し、回答書にして書き出せます。ここでの操作はすべて操作記録に残ります。</p>
-        <div id="cases-root"></div>
+      <!-- ---- 株 (12-19 個人の株ページ): every plant page, hide / delete ---- -->
+      <section id="sec-plants" class="hidden">
+        <h2 class="section-title">株ページ</h2>
+        <p class="desc-text">みんなの株ページの一覧です。「自分だけ」の株も出ます。困った株ページは「非表示にする」（持ち主だけに見える状態にして、持ち主は公開に戻せなくなります）か「削除」ができます。削除しても、図鑑にも載せた写真は図鑑に残ります。どちらも操作記録に残ります。</p>
+        <div id="plants-admin-root"></div>
       </section>
 
-      <section id="sec-suspensions" class="hidden">
-        <h2 class="section-title">利用停止</h2>
-        <p class="desc-text">停止中のアカウントです。停止中は投稿・編集・写真の追加・株ページ・プロフィールの変更ができません。読むこと、自分の投稿の削除、お問い合わせはできます。</p>
-        <div id="suspensions-root"></div>
+      <!-- ---- IMAGES ---- -->
+      <section id="sec-images" class="hidden">
+        <h2 class="section-title">写真</h2>
+        <div class="tab-bar">
+          <button class="btn btn-sm image-tab tab-btn active" data-image-tab="gallery">記録の写真</button>
+          <button class="btn btn-sm image-tab tab-btn" data-image-tab="formula">親株の写真（実生）</button>
+        </div>
+        <div id="gallery-tab-content">
+          <div class="toolbar flex-wrap gap-xs">
+            <input type="text" id="image-search" placeholder="名前・クレジットで検索...">
+            <select id="image-filter">
+              <option value="">すべて</option>
+              <option value="others">ほかの人の写真</option>
+              <option value="private">非公開（自分だけ）</option>
+              <option value="nocredit">クレジットなし</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btn-refresh-images">更新</button>
+          </div>
+          <div id="image-stats" class="desc-text mb-md"></div>
+          <div id="image-grid" class="card-grid-sm"></div>
+        </div>
+        <div id="formula-tab-content" class="d-none">
+          <div class="toolbar">
+            <input type="text" id="formula-image-search" placeholder="品種名で検索...">
+            <button class="btn btn-primary btn-sm" id="btn-refresh-formula-images">更新</button>
+          </div>
+          <div id="formula-image-stats" class="desc-text mb-md"></div>
+          <div id="formula-image-grid" class="card-grid-sm"></div>
+        </div>
       </section>
 
-      <section id="sec-actions" class="hidden">
-        <h2 class="section-title">操作記録</h2>
-        <p class="desc-text">管理者が行った操作の記録です。受付簿、利用停止、保全、報告やお問い合わせの処理、管理者による削除、投稿者を調べたことが自動で残ります。IP アドレスは入りません。</p>
-        <div id="actions-root"></div>
+      <section id="sec-photo-owners" class="hidden">
+        <h2 class="section-title">写真の持ち主</h2>
+        <p class="desc-text">写真を選んで、持ち主のアカウントに振り分けます。振り分けた写真には、サイトで「写真: 表示名」とプロフィール・Instagram へのリンクが出ます。アカウントがない人の写真は名前だけ入れておき、アカウントができたらここで振り分け直してください。</p>
+        <div class="toolbar flex-wrap gap-xs">
+          <select class="form-input" id="po-filter" style="max-width:200px;">
+            <option value="none">持ち主なし</option>
+            <option value="name">名前だけ入れた写真</option>
+            <option value="unlinked">アカウントにまだない写真</option>
+            <option value="">すべての写真</option>
+          </select>
+          <input type="text" class="form-input" id="po-search" placeholder="品種名・名前で絞る" style="flex:1;max-width:260px;">
+          <button type="button" class="btn btn-outline btn-sm" id="po-all">表示中をすべて選ぶ</button>
+          <button type="button" class="btn btn-outline btn-sm" id="po-refresh">更新</button>
+        </div>
+        <div id="po-stats" class="desc-text mb-md mt-md"></div>
+        <div id="po-grid" class="po-grid"></div>
+        <div id="po-dock" class="po-dock">
+          <div class="po-dock-head">
+            <strong id="po-count">写真を選んでください</strong>
+            <button type="button" class="btn btn-outline btn-sm" id="po-clear" disabled>選択を外す</button>
+            <button type="button" class="btn btn-primary btn-sm po-open" id="po-open">振り分け先を選ぶ</button>
+            <button type="button" class="btn btn-outline btn-sm" id="po-undo" style="display:none;">直前の変更を元に戻す</button>
+          </div>
+          <div class="po-dock-row">
+            <label class="po-label" for="po-acct-q">アカウントに振り分ける</label>
+            <input type="text" class="form-input" id="po-acct-q" inputmode="search" autocomplete="off" placeholder="一覧から選ぶか、名前・@・Instagram・メールで絞る">
+            <div id="po-acct-list" class="po-acct-list"></div>
+            <div id="po-acct-chosen" class="po-acct-chosen d-none"></div>
+            <button type="button" class="btn btn-primary" id="po-give" disabled>アカウントに振り分ける</button>
+          </div>
+          <div class="po-dock-row">
+            <label class="po-label" for="po-name">アカウントがない人は名前だけ入れる</label>
+            <div class="po-inline">
+              <input type="text" class="form-input" id="po-name" maxlength="80" placeholder="例: 友人の名前や Instagram の名前">
+              <button type="button" class="btn btn-outline" id="po-name-btn" disabled>名前を入れる</button>
+            </div>
+            <div id="po-names" class="po-names"></div>
+          </div>
+        </div>
       </section>
 
-      <section id="sec-poster" class="hidden">
-        <h2 class="section-title">投稿者を調べる</h2>
-        <div id="poster-root"></div>
-      </section>
-
+      <!-- ---- USERS / POSTER LOOKUP (投稿者を調べる) ---- -->
       <section id="sec-users" class="hidden">
         <h2 class="section-title">ユーザー</h2>
         <p class="desc-text">登録している人を探せます。表示名・ユーザー名・Instagram・X・メールアドレス・Google の氏名のどれでも、一部だけでも探せます。メールアドレスと Google の氏名は管理者だけが見られ、サイトには出ません。</p>
@@ -740,6 +556,7 @@
                 <th>登録・ログイン</th>
                 <th>記録</th>
                 <th>写真</th>
+                <th>株</th>
                 <th></th>
               </tr>
             </thead>
@@ -749,18 +566,142 @@
         <div id="users-pagination" class="mt-md d-flex gap-sm items-center"></div>
       </section>
 
-      <!-- ---- BULK OPERATIONS ---- -->
-      <section id="sec-bulk" class="hidden">
-        <h2 class="section-title">書き出し</h2>
+      <section id="sec-poster" class="hidden">
+        <h2 class="section-title">投稿者を調べる</h2>
+        <div id="poster-root"></div>
+      </section>
 
-        <div class="d-grid gap-lg">
-          <!-- Data Export -->
+      <!-- ---- 受付簿 (2026-11-28): takedown / 開示請求 ---- -->
+      <section id="sec-cases" class="hidden">
+        <h2 class="section-title">受付簿</h2>
+        <p class="desc-text">削除の申出・発信者情報開示請求など、正式な申出を 1 件ずつ記録します。期限、対象の投稿と投稿者、投稿者への照会、判断と理由を残し、回答書にして書き出せます。ここでの操作はすべて操作記録に残ります。</p>
+        <div id="cases-root"></div>
+      </section>
+
+      <section id="sec-suspensions" class="hidden">
+        <h2 class="section-title">利用停止</h2>
+        <p class="desc-text">停止中のアカウントです。停止中は投稿・編集・写真の追加・株ページ・プロフィールの変更ができません。読むこと、自分の投稿の削除、お問い合わせはできます。</p>
+        <div id="suspensions-root"></div>
+      </section>
+
+      <section id="sec-actions" class="hidden">
+        <h2 class="section-title">操作記録</h2>
+        <p class="desc-text">管理者が行った操作の記録です。受付簿、利用停止、保全、報告やお問い合わせの処理、管理者による削除、投稿者を調べたことが自動で残ります。IP アドレスは入りません。</p>
+        <div id="actions-root"></div>
+      </section>
+
+      <!-- ---- ARTICLES (読みもの, board 12) ---- -->
+      <section id="sec-articles" class="hidden">
+        <h2 class="section-title">読みもの</h2>
+        <div id="articles-root"></div>
+      </section>
+
+      <!-- ---- AFFILIATES ---- -->
+      <section id="sec-affiliates" class="hidden">
+        <h2 class="section-title">道具の目録（アフィリエイト）</h2>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="btn-add-affiliate">＋ 新規追加</button>
+          <button class="btn btn-outline" id="btn-refresh-affiliates">更新</button>
+        </div>
+        <div id="tool-candidates-panel" class="mt-md"></div>
+        <div id="tools-research-panel" class="mt-md"></div>
+        <div id="affiliate-list" class="d-grid gap-md mt-md"></div>
+      </section>
+
+      <!-- ---- NURSERIES (ナーセリー, 11-25) ---- -->
+      <section id="sec-nurseries" class="hidden">
+        <h2 class="section-title">ナーセリー</h2>
+        <div id="nurseries-root"></div>
+      </section>
+
+      <!-- ---- SHOPS (取扱店) ---- -->
+      <section id="sec-shops" class="hidden">
+        <h2 class="section-title">取扱店</h2>
+        <div id="shops-root"></div>
+      </section>
+
+      <!-- ---- DASHBOARD ---- -->
+      <section id="sec-dashboard" class="hidden">
+        <h2 class="section-title">サイトの状況</h2>
+        <p class="goal-line" id="stat-goals">第17回の指標を読み込み中…</p>
+        <div class="stat-grid">
           <div class="stat-card">
-            <h3 class="mb-md">データエクスポート</h3>
-            <p class="desc-text mb-md">
-              全品種データを JSON 形式でダウンロードします（控えとして）。
+            <div class="stat-value" id="stat-cultivars">-</div>
+            <div class="stat-label">品種数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-origins">-</div>
+            <div class="stat-label">由来数（合計）</div>
+          </div>
+        </div>
+        <!-- サイト状況 -->
+        <h3 class="section-heading">サイト状況</h3>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-users">-</div>
+            <div class="stat-label">登録ユーザー数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-images">-</div>
+            <div class="stat-label">写真の数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-storage">-</div>
+            <div class="stat-label" id="stat-storage-label">写真の保存容量</div>
+          </div>
+        </div>
+        <div class="stat-grid" style="margin-top:var(--space-md);">
+          <div class="stat-card" style="grid-column:1/-1;">
+            <div class="stat-label" style="margin-bottom:var(--space-sm);">📊 Google Analytics（PV・ユーザー数）</div>
+            <p style="font-size:var(--font-size-sm);color:var(--color-gray);margin:0;">GA4ダッシュボードで確認してください。リアルタイム・PV・ユーザー数・流入元が確認できます。</p>
+            <a href="https://analytics.google.com/" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-top:var(--space-sm);">GA4を開く →</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---- VISITS (12-01) ---- -->
+      <section id="sec-visits" class="hidden">
+        <h2 class="section-title">アクセス数</h2>
+        <p class="desc-text">サイトを開いた人の数を、ログインしている人・していない人に分けて日ごと（日本時間）に数えています。「人」はその日に来た人数（同じ人が何度開いても1人）、「回」は開いたページの数です。IP やアカウントは記録していません。あなた（管理者）の閲覧と、検索エンジンなどのロボットは数えません。その日のうちにログインした人は、ログイン前と後で両方に1人ずつ数えられることがあります。</p>
+        <div class="toolbar">
+          <select id="visits-range">
+            <option value="14">14 日</option>
+            <option value="30" selected>30 日</option>
+            <option value="90">90 日</option>
+            <option value="365">1 年</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="btn-refresh-visits">更新</button>
+        </div>
+        <div id="visits-root"></div>
+      </section>
+
+      <!-- ---- AI USAGE ---- -->
+      <section id="sec-ai-usage" class="hidden">
+        <h2 class="section-title">AI の利用と費用（今月）</h2>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-ai-calls">-</div>
+            <div class="stat-label">AI 呼び出し回数（今月）</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-ai-tokens">-</div>
+            <div class="stat-label">トークン（入力+出力）</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-ai-searches">-</div>
+            <div class="stat-label">Web検索回数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-ai-cost">-</div>
+            <div class="stat-label">AI 概算コスト（今月）</div>
+          </div>
+        </div>
+        <div class="stat-grid" style="margin-top:var(--space-md);">
+          <div class="stat-card" style="grid-column:1/-1;">
+            <div id="ai-usage-breakdown" style="font-size:var(--font-size-sm);"></div>
+            <p style="font-size:var(--font-size-xs);color:var(--color-gray);margin:var(--space-sm) 0 0;">
+              ※ 概算はサイト側で記録したトークン数×モデルごとの公開単価から算出（Web検索は1回 $0.01）。今月は毎月12日（UTC）から数えます。正確な請求額は AI の会社の管理画面で確かめてください。
             </p>
-            <button class="btn btn-primary" id="btn-export">JSONエクスポート</button>
           </div>
         </div>
       </section>
@@ -788,6 +729,30 @@
             <tr><td colspan="4" class="text-muted">「最新を読み込む」をクリックしてください</td></tr>
           </tbody>
         </table>
+      </section>
+
+      <!-- ---- BULK OPERATIONS ---- -->
+      <section id="sec-bulk" class="hidden">
+        <h2 class="section-title">書き出し</h2>
+
+        <div class="d-grid gap-lg">
+          <!-- Data Export -->
+          <div class="stat-card">
+            <h3 class="mb-md">データエクスポート</h3>
+            <p class="desc-text mb-md">
+              全品種データを JSON 形式でダウンロードします（控えとして）。
+            </p>
+            <button class="btn btn-primary" id="btn-export">JSONエクスポート</button>
+          </div>
+          <div class="stat-card">
+            <h3 class="mb-md">株ページの書き出し</h3>
+            <p class="desc-text mb-md">
+              株ページ（株・株の写真・親株などのつながり・出来事）を JSON でダウンロードします（控えとして）。「自分だけ」の株も入ります。
+            </p>
+            <button class="btn btn-primary" id="btn-export-plants">株ページを書き出す</button>
+            <p class="desc-text mt-md" id="export-plants-note"></p>
+          </div>
+        </div>
       </section>
 
       <!-- ---- EXTERNAL SERVICES ---- -->
@@ -865,18 +830,6 @@
             </div>
           </div>
 
-          <!-- Google AI Studio -->
-          <div class="stat-card">
-            <div class="svc-card-header">
-              <span class="adm-icon">✨</span>
-              <h3 class="adm-m-0">Google AI Studio</h3>
-            </div>
-            <p class="svc-card-desc">Gemini APIキー管理</p>
-            <div class="svc-card-links">
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="btn btn-primary btn-link">APIキー管理</a>
-            </div>
-          </div>
-
           <!-- Resend -->
           <div class="stat-card">
             <div class="svc-card-header">
@@ -922,45 +875,6 @@
 
       </section>
 
-      <!-- ---- KEYWORD RESEARCH ---- -->
-      <section id="sec-keyword-research" class="hidden">
-        <h2 class="section-title">キーワードリサーチ</h2>
-        <p class="text-muted" style="margin-bottom:var(--space-md);">Clone・Hybridの由来をキーワードで調査します。英語圏の学術ソースを優先して検索します。</p>
-        <div class="toolbar flex-wrap gap-xs">
-          <select id="kr-cultivar-select" style="width:350px;">
-            <option value="">品種を選択...</option>
-          </select>
-          <input type="text" id="kr-keywords" placeholder="キーワード（例: breeder name, year, origin story）" style="width:400px;">
-          <button class="btn btn-primary" id="btn-kr-search">リサーチ開始</button>
-        </div>
-        <div style="margin-top:var(--space-sm);">
-          <label style="font-size:0.85rem;font-weight:600;margin-bottom:4px;display:block;">YouTube優先チャンネル（任意・複数選択可）</label>
-          <div id="kr-yt-channels" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;"></div>
-          <div style="display:flex;gap:var(--space-xs);align-items:center;">
-            <input type="text" id="kr-yt-custom" placeholder="チャンネル名またはチャンネルID" style="width:280px;font-size:0.85rem;">
-            <button class="btn" id="btn-kr-yt-add" style="font-size:0.8rem;padding:4px 10px;">追加</button>
-          </div>
-        </div>
-
-        <div id="kr-existing" class="hidden" style="margin-top:var(--space-lg);">
-          <h3 style="margin-bottom:var(--space-sm);">現在の由来</h3>
-          <div id="kr-existing-content" style="background:#f0f7f4;border:1px solid #c8e6c9;border-radius:8px;padding:var(--space-md);"></div>
-        </div>
-
-        <div id="kr-loading" class="hidden" style="margin-top:var(--space-lg);text-align:center;">
-          <p style="color:var(--color-primary);font-weight:700;">🔍 リサーチ中... (30秒〜1分)</p>
-        </div>
-
-        <div id="kr-results" class="hidden" style="margin-top:var(--space-lg);">
-          <h3 style="margin-bottom:var(--space-sm);">リサーチ結果</h3>
-          <div id="kr-result-content" style="background:#f9f9f9;border:1px solid #ddd;border-radius:8px;padding:var(--space-md);"></div>
-          <div style="margin-top:var(--space-md);display:flex;gap:var(--space-sm);">
-            <button class="btn btn-primary" id="btn-kr-accept">採用する</button>
-            <button class="btn btn-outline" id="btn-kr-reject" style="color:#c0392b;border-color:#c0392b;">破棄する</button>
-          </div>
-        </div>
-      </section>
-
     </main>
   </div>
 </div>
@@ -973,19 +887,19 @@
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast"></div>
 
-<script src="js/admin-main.js?v=20261221c"></script>
-<script src="js/admin-entry.js?v=20261213a"></script>
+<script src="js/admin-main.js?v=20261221d"></script>
+<script src="js/admin-entry.js?v=20261221d"></script>
 <script src="js/admin-reports.js?v=20261219b"></script>
-<script src="js/admin-inbox.js?v=20261219a"></script>
+<script src="js/admin-inbox.js?v=20261221d"></script>
 <script src="js/admin-mobile.js?v=20261213a"></script>
 <script src="js/admin-poster.js?v=20261219a"></script>
 <script src="js/admin-cases.js?v=20261219a"></script>
 <script src="js/admin-photo-owners.js?v=20261219a"></script>
 <script src="js/admin-permissions.js?v=20261213a"></script>
 <script src="js/admin-official.js?v=20261213a"></script>
-<script src="js/admin-groups.js?v=20261213a"></script>
+<script src="js/admin-groups.js?v=20261221d"></script>
 <script src="js/admin-record-edit.js?v=20261213a"></script>
-<script src="js/admin-plants.js?v=20261220a"></script>
+<script src="js/admin-plants.js?v=20261221d"></script>
 <script src="js/admin-push.js?v=20261221c"></script>
 </body>
 </html>

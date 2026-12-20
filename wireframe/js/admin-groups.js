@@ -1,49 +1,66 @@
-/* Admin menu groups (2026-11-28, Yuta: 似た項目はまとめて、順番も整頓).
+/* Admin menu groups (2026-11-28, Yuta: 似た項目はまとめて、順番も整頓; regrouped 12-21, Yuta さん承認).
    Pages that belong together share one menu item and show tabs across their top; every page and every function
    is still there, only reached through the tab. The menu item's badge is the sum of its tabs' badges.
    The badge elements (dr-badge, contact-badge …) live in the tabs, so the code that sets them is unchanged.
+   A group of one page (names: 検証) shows no tabs; its badges are kept out of sight and only summed onto the menu.
    Uses admin.html globals: showSection. */
 (function () {
   'use strict';
+  // [section, tab label, badge id or list of badge ids]
   var GROUPS = {
-    incoming: [['delete-requests', '報告', 'dr-badge'], ['contact', 'お問い合わせ', 'contact-badge']],
     posts: [['new-posts', '新しい投稿', 'new-badge'], ['post-checks', '投稿の点検', 'pc-badge']],
+    incoming: [['delete-requests', '報告', 'dr-badge'], ['contact', 'お問い合わせ', 'contact-badge']],
+    names: [['verify', '新しい名前と検証', ['vq-badge', 'needs-badge']]],
     ai: [['ai-suggest', 'AI の提案', 'ais-badge'], ['translations', '翻訳の確認', 'tr-badge']],
     requests: [['research-requests', '再調査の依頼', 'rr-badge'], ['genus-requests', '収録の依頼', 'gr-badge']],
-    cases: [['cases', '受付簿', 'cases-badge'], ['suspensions', '利用停止', null]],
-    people: [['users', 'ユーザー', null], ['poster', '投稿者を調べる', null]],
-    photos: [['images', '写真', null], ['photo-owners', '写真の持ち主', null]],
+    gatecheck: [['gate', '未収録', null], ['name-checks', 'データ点検', null]],
     official: [['official-post', '載せる', null], ['photo-permissions', '許可の記録', null]],
-    checks: [['verify', '検証', 'vq-badge'], ['name-checks', 'データ点検', null]],
-    stores: [['nurseries', 'ナーセリー', null], ['shops', '取扱店', null]]
+    photos: [['images', '写真', null], ['photo-owners', '写真の持ち主', null]],
+    people: [['users', 'ユーザー', null], ['poster', '投稿者を調べる', null]],
+    cases: [['cases', '受付簿', 'cases-badge'], ['suspensions', '利用停止', null]],
+    stores: [['nurseries', 'ナーセリー', null], ['shops', '取扱店', null]],
+    stats: [['dashboard', 'サイトの状況', null], ['visits', 'アクセス数', null]]
   };
   var groupOf = {}, strips = {};
+  function badgesOf(t) { return t[2] ? [].concat(t[2]) : []; }
+  function badgeEl(id) {
+    var el = document.getElementById(id);
+    if (el) return el;
+    el = document.createElement('span');
+    el.id = id;
+    el.className = 'nav-badge d-none';
+    return el;
+  }
+  // the badges of a one-page group: in the page (so getElementById finds them) but never shown
+  var holder = document.createElement('span');
+  holder.hidden = true;
+  holder.className = 'd-none';
+  document.body.appendChild(holder);
 
   Object.keys(GROUPS).forEach(function (g) {
+    var single = GROUPS[g].length === 1;
     var bar = document.createElement('div');
     bar.className = 'group-tabs';
     bar.setAttribute('role', 'tablist');
     GROUPS[g].forEach(function (t) {
       groupOf[t[0]] = g;
+      if (single) { badgesOf(t).forEach(function (id) { holder.appendChild(badgeEl(id)); }); return; }
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'group-tab';
       b.setAttribute('data-group-tab', t[0]);
       b.appendChild(document.createTextNode(t[1] + ' '));
-      if (t[2]) {
-        var old = document.getElementById(t[2]);
-        var badge = old || document.createElement('span');
-        if (!old) { badge.id = t[2]; badge.className = 'nav-badge d-none'; }
-        b.appendChild(badge);       // moves the existing badge out of the old menu item
-      }
+      badgesOf(t).forEach(function (id) { b.appendChild(badgeEl(id)); });   // moves an existing badge out of the old menu item
       b.addEventListener('click', function () { showSection(t[0]); });
       bar.appendChild(b);
     });
+    if (single) return;
     strips[g] = bar;
     place(g, GROUPS[g][0][0]);
   });
 
   function place(g, section) {
+    if (!strips[g]) return;
     var sec = document.getElementById('sec-' + section);
     if (!sec) return;
     var title = sec.querySelector('.section-title');
@@ -60,8 +77,10 @@
   function sum(g) {
     var n = 0;
     GROUPS[g].forEach(function (t) {
-      var b = t[2] && document.getElementById(t[2]);
-      if (b && !b.classList.contains('d-none')) n += Number(b.textContent) || 0;
+      badgesOf(t).forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b && !b.classList.contains('d-none')) n += Number(b.textContent) || 0;
+      });
     });
     var el = document.getElementById('grp-badge-' + g);
     if (!el) return;
@@ -71,8 +90,10 @@
   var obs = new MutationObserver(function () { Object.keys(GROUPS).forEach(sum); });
   Object.keys(GROUPS).forEach(function (g) {
     GROUPS[g].forEach(function (t) {
-      var b = t[2] && document.getElementById(t[2]);
-      if (b) obs.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      badgesOf(t).forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) obs.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      });
     });
   });
 
