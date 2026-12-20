@@ -3,7 +3,21 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261219zp**（sw.js `aroid-origins-v325`、コミット b1ad491）。次に出す版は 20261219zq 以降。
+- 本番の版: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+
+### 12-20 に決まったこと・出したこと（最新。下の 12-19 の記述より優先）
+
+- **株を追加は 2 つの入口**（Yuta さん決定。図: `docs/board/screens-2026-12-20/plant-add-flow-c.png`）。線引きは「名前の形」ではなく **誰が播いたか**。
+  - 「名前のある株」= 手に入れた株（Clone も、買った 'X' self も）。① この株を何と呼んでいますか？ → 図鑑の候補／図鑑にない名前は 原種・交配種（名前あり）をできあがる名前で選ぶ。× F2 S2 self sib を打つと自分の実生へ移す。
+  - 「自分の実生」= 自分で播いた株。母（種子親）・父（花粉親）を自分の株から選ぶ（任意）→ 名前を自動で入れる: 同じ株＝self、同じ名前の別株＝F1（「母 × 父」に切替）、違う名前＝母 × 父。cultivar_id なし・propagation seed で保存、図鑑には載らない、保存後に set_plant_links で親とつなぐ。
+  - 「その株そのもの？ 種から？」は Clone の考えがある名前だけ（原種＋個体名・Hybrid Clone・不明・原種Clone）。Hybrid（'Galaxy'）・原種名だけ・新しい交配種の名前では聞かず propagation は空。
+  - ' ' は「交配種を選んだ」「個体名の欄」「図鑑の名前」のときだけ付く。' ' の中の最初の文字は大文字。TC はどこにも出さない（Yuta さん）。
+  - 自分の株は「株」「実生」の棚（list_plants が propagation を返さないので推定。直すには SQL が要る＝未承認）。
+  - 設計は Fable 5.2（scratchpad の live/addsheet/SPEC.md）、実装 Opus 5.5。管理者の新しい見た目だけ。
+- **plants.seed_mark**（SQL 20261220120000、Yuta さん承認・適用済み）: 名前のない実生（cultivar_id null・seed）を本人だけ作れる。get_plant・list_plants・plant_card が seed_mark を返す。
+- **antolakii → Anthurium sp. "antolakii"**（SQL 20261220140000、Yuta さん承認・適用済み）。前の名前は異名。静的ページは異名に残った前の学名の住所からも転送する（generate-static-pages.js）。
+- **原種名の辞書**（Yuta さん了承: 図鑑には載せず名前の判定だけ）: WCVP v16（Kew）＋ IPNI、月 1 回の自動更新、「このサイト」に出典 1 行（了承済み）。組み込み中。
+- 12-20 朝に本番 DB が 30 分止まった（Free の Disk IO Budget）。直し方はメモリ reference_db_outage_io_budget。
 - 株ページまわりは **はれ（管理者）にだけ見える試験中**。全員に開くのは Yuta さんの一言があってから。
 - 株ページ用の SQL は **11本とも適用済み（12-19 夜）**（`01_今夜のSQL手順.md`）。plants_open() は false のまま、はれ 以外には何も見えない。流すまで株ページの部品は何も表示されません。
 
