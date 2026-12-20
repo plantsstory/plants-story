@@ -975,6 +975,8 @@ function aoEntryHref(name) {
       var n = siteCounts(), sp = n.species + n.undescribed, und = n.undescribed;
       ways.querySelectorAll('.way').forEach(function (w) {
         var k = w.getAttribute('data-kind') || (w.getAttribute('data-nav') === 'people' ? 'people' : 'locality'); var el = w.querySelector('[data-wcount]');
+        // 図鑑の実生の記録は 12-21 に自分の実生へ移した（Yuta さん）: 見られる実生の記録がなければ入口ごと出さない
+        if (k === 'seedling') w.hidden = !n.seedling;
         if (!el || !n[k]) return;
         // people are counted the way the people index folds them: not before the authority table (37 → 36, 11-26)
         if (k === 'people' && !_authority) return;
