@@ -11,7 +11,7 @@ const pageKey = new Function('Request', marker + '\n' + fn + '\nreturn pageKey;'
 const key = (u) => pageKey({ url: u }).url;
 
 test('markers are left out of the page key', () => {
-  assert.strictEqual(key('https://aroidorigins.com/wanted/?src=pwa'), 'https://aroidorigins.com/wanted/');
+  assert.strictEqual(key('https://aroidorigins.com/mypost?src=pwa'), 'https://aroidorigins.com/mypost');
   assert.strictEqual(key('https://aroidorigins.com/anthurium/x/?igsh=abc&utm_source=ig_web'), 'https://aroidorigins.com/anthurium/x/');
   assert.strictEqual(key('https://aroidorigins.com/anthurium/x/?fbclid=1#top'), 'https://aroidorigins.com/anthurium/x/');
 });

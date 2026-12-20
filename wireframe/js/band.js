@@ -77,7 +77,7 @@
   }
 
   // the ones with a photo come first, newest first within each group, so the band doesn't open on a row of
-  // 写真募集中 (owner, 12-04)
+  // cards without a photo (owner, 12-04)
   function photoFirst(moves, thumbOf) {
     return moves.map(function (mv, i) { return { mv: mv, i: i }; })
       .sort(function (a, b) { return ((thumbOf(a.mv.key, a.mv) ? 0 : 1) - (thumbOf(b.mv.key, b.mv) ? 0 : 1)) || (a.i - b.i); })
@@ -94,17 +94,16 @@
   }
 
   /* the band's markup. cards: [{ href, key, src, nameHtml (escaped), move ('post' | 'photo' | 'origin'),
-     moveWord, kindWord }]; wanted: the words under the leaf of a card with no photo (a card with no photo asks
-     for one, quietly, owner 12-02). One half of the band: every plant once (read out), then copies (not read out)
+     moveWord, kindWord }]. A card with no photo shows the leaf alone (写真募集中 under it was given up
+     on 12-20, Yuta). One half of the band: every plant once (read out), then copies (not read out)
      until it is wider than a screen; the other half repeats it, so moving the band by half its width brings it
      back where it started. '' with no cards. */
-  function html(cards, wanted) {
+  function html(cards) {
     if (!cards || !cards.length) return '';
-    var wantedHtml = '<span class="nstrip__wanted">' + esc(wanted) + '</span>';
     function card(c, hidden) {
       return '<a class="nstrip__card" href="' + esc(c.href) + '" data-nav="cultivar" data-key="' + esc(c.key) + '"'
         + (hidden ? ' aria-hidden="true" tabindex="-1"' : '') + '>'
-        + '<span class="nstrip__img' + (c.src ? '' : ' nstrip__img--none') + '">' + (c.src ? '<img src="' + esc(c.src) + '" alt="" width="128" height="160" decoding="async">' : LEAF + wantedHtml) + '</span>'
+        + '<span class="nstrip__img' + (c.src ? '' : ' nstrip__img--none') + '">' + (c.src ? '<img src="' + esc(c.src) + '" alt="" width="128" height="160" decoding="async">' : LEAF) + '</span>'
         + '<span class="nstrip__name">' + c.nameHtml + '</span>'
         + '<span class="nstrip__kind"><b data-i18n="strip_move_' + esc(c.move) + '">' + esc(c.moveWord) + '</b> ' + esc(c.kindWord) + '</span></a>';
     }

@@ -203,7 +203,7 @@ test('search, suggestions, related names, people and places (archive.js collectA
   assert.deepEqual(withSwitch(false, names), Object.keys(st));
   assert.deepEqual(withSwitch(true, names), Object.keys(st).filter(n => !F.HIDDEN.includes(n)));
   // the other lists that read the archive directly ask the same question
-  for (const fn of ['weekLine', 'siteCounts', 'wantedList']) assert.match(cut(code, fn), /listedEntry\(e\)/, fn);
+  for (const fn of ['weekLine', 'siteCounts']) assert.match(cut(code, fn), /listedEntry\(e\)/, fn);
   assert.match(code, /recentMoves\(store, posts, photos, visibleSlugs\(\), !!window\._dataFullyLoaded, Date\.now\(\), max, window\.RecordGate && window\.RecordGate\.listed\)/);
   // named.js: the species names offered while typing
   const nm = src('named.js');

@@ -410,7 +410,6 @@ async function main() {
   // ---- Static SPA routes (previously HTTP 404 despite being in the sitemap) ----
   const staticRoutes = [
     { dir: 'about', title: 'この図鑑について | Aroid Origins', description: '誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑「Aroid Origins」の記録の方針・料金・運営情報。' },
-    { dir: 'wanted', title: '写真を募集中 — 写真のないアンスリウム | Aroid Origins', description: '由来は記録されているのに、写真がまだない品種の一覧です。自分で撮った写真を 1 枚から載せられます。' },
     // 読みもの (board 12): noindex until the owner's OK
     { dir: 'reading', noindex: true, title: '読みもの — アンスリウムの分類・交配・現地の記事 | Aroid Origins', description: '分類・交配・現地・栽培について、経験のある人が書いた記事の索引。紹介文は編集部、本文は各サイトで。' },
     // ナーセリー (owner, 11-25): 「近日公開」, noindex until it opens
@@ -463,6 +462,9 @@ async function main() {
     fs.writeFileSync(path.join(dir, 'index.html'), out, 'utf8');
     written++;
   }
+  // /wanted/ (写真を募集中) was given up on 12-20 (Yuta): its old address forwards to 調べる
+  fs.mkdirSync(path.join(WIREFRAME, 'wanted'), { recursive: true });
+  fs.writeFileSync(path.join(WIREFRAME, 'wanted', 'index.html'), movedPage(SITE + '/explore/', '調べる'), 'utf8');
 
   // recorded entries per genus in the genus-list order (kind, then the name without quotes and sp./aff./cf.)
   const KIND_RANK = { species: 0, hybrid: 1, clone: 2 };

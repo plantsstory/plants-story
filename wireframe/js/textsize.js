@@ -34,12 +34,6 @@
     if (/[?&]preview=nurseries-off(?:&|$)/.test(location.search)) localStorage.removeItem('ao-preview-nurseries');
     if (localStorage.getItem('ao-preview-nurseries') === '1') document.documentElement.classList.add('pv-nurseries');
   } catch (e) {}
-  // board 11 T148: the empty plate as a specimen label, shown only to whoever opens ?preview=plate until approved
-  try {
-    if (/[?&]preview=plate(?:&|$)/.test(location.search)) localStorage.setItem('ao-preview-plate', '1');
-    if (/[?&]preview=plate-off(?:&|$)/.test(location.search)) localStorage.removeItem('ao-preview-plate');
-    if (localStorage.getItem('ao-preview-plate') === '1') document.documentElement.classList.add('pv-plate');
-  } catch (e) {}
   // 10-31 「名札の図鑑」 (the owner's approved design) — on for everyone since 10-31 (owner: 「公開」);
   // ?preview=label-off puts this browser back on the previous screen, ?preview=label undoes that.
   // The same day's tries (?preview=dark, ?preview=photos) are withdrawn: their flags are cleared wherever they were set.

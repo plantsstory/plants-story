@@ -340,9 +340,6 @@ if (btnAddRecord && btnAddOrigin) {
     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
-// the preview label's link (T148) opens the photo sheet too
-var plateLabelLink = document.querySelector('[data-pv-photo]');
-if (plateLabelLink) plateLabelLink.addEventListener('click', function(e) { e.preventDefault(); var b = document.getElementById('detail-add-photo-btn'); if (b) b.click(); });
 var plateEmptyCta = document.getElementById('plate-empty-cta');
 if (plateEmptyCta) {
   plateEmptyCta.addEventListener('click', function(e) {
@@ -1819,6 +1816,11 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       gallery.querySelectorAll('.gallery__item[data-user-upload]').forEach(function(el) { el.remove(); });
     };
     if (!samePlant) clearOld();
+    // 12-20 (Yuta: 写真募集中は廃止): a name with no photo has no empty frame. Once the photo list is in, a name
+    // without a thumbnail is known to have none, so its page is drawn without the frame from the start;
+    // otherwise the gallery's own answer decides (updateGalleryCarousel)
+    var photoBox = gallery.closest('.detail-photo');
+    if (photoBox && !samePlant) photoBox.classList.toggle('detail-photo--none', !!window._thumbsReady && !(window._thumbMap && window._thumbMap[cultivarName]));
 
     var sb = getSupabase();
     if (sb) {
@@ -1965,6 +1967,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var nextBtn = document.getElementById('gallery-next');
     var counter = document.getElementById('gallery-counter');
     var total = items.length;
+    var photoBox = gallery.closest('.detail-photo');
+    if (photoBox) photoBox.classList.toggle('detail-photo--none', total === 0);
 
     if (total <= 1) {
       // Hide arrows and counter for 0-1 images

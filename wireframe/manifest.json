@@ -29,11 +29,6 @@
   ],
   "shortcuts": [
     {
-      "name": "写真を足す",
-      "short_name": "写真",
-      "url": "/wanted/?src=pwa"
-    },
-    {
       "name": "実生を記録",
       "short_name": "実生",
       "url": "/contribute?do=seedling&src=pwa"

@@ -151,7 +151,7 @@ function buildBand(opts) {
         kindWord: kindWordOf(d, lang, words),
       };
     });
-    out[lang] = AoBand.html(cards, W('strip_photo_wanted', lang, '写真募集中', 'Photo wanted'));
+    out[lang] = AoBand.html(cards);
   }
   return { built_at: new Date(opts.now || Date.now()).toISOString(), count: moves.length, jp: out.jp, en: out.en };
 }

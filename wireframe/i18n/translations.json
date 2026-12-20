@@ -2701,10 +2701,6 @@
     "jp": "写真を載せました",
     "en": "Photo added"
   },
-  "strip_photo_wanted": {
-    "jp": "写真募集中",
-    "en": "Photo wanted"
-  },
   "recent_moves_title": {
     "jp": "最近更新された品種",
     "en": "Recently updated"
@@ -2800,10 +2796,6 @@
   "related_people": {
     "jp": "この名前に関わる人",
     "en": "People in this record"
-  },
-  "front_wanted_row": {
-    "jp": "写真を募集中",
-    "en": "Photos wanted"
   },
   "footer_copy": {
     "jp": "© 2026 Aroid Origins. 写真の著作権は撮影した人にあります。無断転載禁止。",
