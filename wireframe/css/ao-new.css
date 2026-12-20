@@ -804,7 +804,6 @@ html.ao-new .preg-opt__as { margin-top: 4px; font-size: var(--fs-small); color: 
 html.ao-new .preg-opt__name { font-weight: 600; color: var(--color-ink); }
 html.ao-new .preg-opt__hint { font-size: var(--fs-small); color: var(--color-primary); }
 html.ao-new .preg-opt__err { margin-top: 4px; font-size: var(--fs-small); color: #a8712e; }
-html.ao-new .preg-fix { margin: -2px 0 0; padding: 0 4px; font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .preg-warn { margin: var(--s2, 12px) 0; padding: 12px; border-radius: var(--ao-r-md, 14px); background: var(--color-lighter); font-size: var(--fs-small); }
 html.ao-new .preg-note { margin: var(--s2, 12px) 0 0; }
 html.ao-new .preg-actions { display: flex; gap: 10px; margin: var(--s3, 16px) 0 0; }
@@ -944,9 +943,6 @@ html.ao-new .photo-sheet__addbtn { display: flex; align-items: center; justify-c
 html.ao-new .photo-sheet__addbtn:hover { background: var(--ao-tint); }
 html.ao-new .photo-sheet__addhint { margin: 6px 0 0; text-align: center; }
 html.ao-new .photo-sheet--reg:not(.no-photos) .photo-sheet__addhint { display: none; }
-html.ao-new .preg-chip { display: flex; align-items: center; gap: var(--s2); padding: 10px 12px; border: 1px solid var(--color-primary); border-radius: var(--ao-r-md, 14px); background: var(--color-lighter); }
-html.ao-new .preg-chip .photo-pick__txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-html.ao-new .preg-chip .pl-ph--none img { display: none; }
 html.ao-new .preg-chip__change { flex: 0 0 auto; min-width: var(--ao-tap, 44px); color: var(--color-ink); }
 html.ao-new #photo-sheet.photo-sheet--reg .dialog-actions { flex-wrap: wrap; }
 html.ao-new .photo-sheet__why { flex: 1 0 100%; margin: 0 0 6px; font-size: var(--fs-small); color: var(--color-mid); text-align: right; }
@@ -994,7 +990,6 @@ html.ao-new .preg-newrow .photo-pick__txt { display: flex; flex-direction: colum
 html.ao-new .preg-newtile > span { font-size: var(--fs-body); font-weight: 700; color: var(--color-primary-dark); }
 html.ao-new .preg-new-h { margin-top: var(--s3); }
 html.ao-new .preg-new-h:not(.d-none) + .preg-newrow { margin-top: 6px; }
-html.ao-new .preg-opt-no { margin: 0; padding: 0 4px; font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .preg-opt__err { color: var(--color-mid); }
 html.ao-new .photo-sheet__why { text-align: left; }
 #photo-sheet:not(.photo-sheet--reg) #preg-admin { display: none; }
@@ -2038,36 +2033,172 @@ html.ao-new .preg-seedf .preg-redirect { width: 100%; height: auto; min-height: 
 /* plan B (owner 12-20): 株を追加 — the question's small line, 書き方の例, the two chips, 自分の実生's 母・父,
    「こう登録します」 above the button, 自分の株 in two shelves 株 / 実生 */
 html.ao-new .preg .preg-sub { margin: 0 0 var(--s2, 8px); font-size: var(--fs-small); color: var(--color-mid); }
-html.ao-new .preg-howto { margin: var(--s2, 8px) 0 0; font-size: var(--fs-small); color: var(--color-mid); }
-html.ao-new .preg-howto > summary, html.ao-new .preg-howto__case > summary { display: flex; align-items: center; gap: 6px; min-height: var(--ao-tap, 44px); cursor: pointer; list-style: none; }
-html.ao-new .preg-howto > summary { display: inline-flex; text-decoration: underline; text-underline-offset: 3px; }
-html.ao-new .preg-howto > summary::-webkit-details-marker, html.ao-new .preg-howto__case > summary::-webkit-details-marker { display: none; }
-html.ao-new .preg-howto__case { border-top: 1px solid var(--color-rule); }
-html.ao-new .preg-howto__case:last-child { border-bottom: 1px solid var(--color-rule); }
-html.ao-new .preg-howto__case > summary { justify-content: space-between; padding: 0 4px; color: var(--color-ink); }
-html.ao-new .preg-howto__case > summary::after { content: '›'; transform: rotate(90deg); transition: transform .15s; color: var(--color-mid); }
-html.ao-new .preg-howto__case[open] > summary::after { transform: rotate(-90deg); }
-html.ao-new .preg-howto__case > p { margin: 0 0 10px; padding: 0 4px; line-height: 1.6; overflow-wrap: anywhere; }
-html.ao-new .preg-kchips { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); margin: 0 0 var(--s2, 8px); }
-html.ao-new .preg-kchip { min-height: var(--ao-tap, 44px); padding: 0 18px; border: 1.5px solid var(--color-rule-strong); border-radius: 999px; background: var(--color-paper); font: inherit; font-size: var(--fs-body); color: var(--color-ink); cursor: pointer; }
-html.ao-new .preg-kchip.is-on { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-paper); }
-html.ao-new .preg-kchip[aria-disabled="true"] { border-style: dashed; color: var(--color-mid); cursor: default; }
-html.ao-new .preg-auto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 4px 4px 12px; }
 html.ao-new .preg-par { margin: 0 0 var(--s3, 16px); }
 html.ao-new .preg-par > .form-label { display: block; margin: 0 0 6px; }
-html.ao-new .pl-sdl__self { margin: 2px 0 0; }
-html.ao-new .pl-sdl__self .preg-link { padding: 0 2px; }
-html.ao-new .pl-final { flex: 1 1 100%; margin: 0 0 6px; font-size: var(--fs-small); line-height: 1.55; color: var(--color-mid); overflow-wrap: anywhere; }
-html.ao-new .pl-final[hidden] { display: none; }
-html.ao-new .pl-final__name { font-family: var(--font-name); font-weight: 600; font-size: var(--fs-body); color: var(--color-ink); }
-html.ao-new .pl-final__par { display: block; }
-html.ao-new .pl-final__fix { min-height: 32px; padding: 0 4px; }
 html.ao-new .pl-shelf { display: inline-flex; gap: 4px; margin: 0 0 var(--s3, 16px); padding: 4px; border-radius: 999px; background: var(--color-lighter); }
 html.ao-new .pl-shelf__b { min-height: 40px; min-width: 88px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); cursor: pointer; }
 html.ao-new .pl-shelf__b.is-on { background: var(--color-paper); color: var(--color-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 html.ao-new .pl-shelf__n { font-weight: 400; color: var(--color-mid); }
 html.ao-new .pl-empty-note { grid-column: 1 / -1; margin: 0 0 var(--s2, 8px); font-size: var(--fs-small); }
 html.ao-new #photo-sheet.is-asking .pl-final { display: none; }
-html.ao-new .preg-seedf__alt { margin: 2px 0 0; text-align: right; }
-html.ao-new .preg-seedf__alt:empty { display: none; }
-html.ao-new .preg-mhint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 4px 4px 12px; }
+/* 株を追加 (Fable 5.2 design, SPEC 12-20; owner 「もう少し分かりやすくクオリティ上げて」): the two ways as the 株 / 実生 shelves'
+   pill with one line under it; 「① この株を何と呼んでいますか？」; candidates and choices in white cards; the chosen name as one
+   名札 (name → 個体名・番号 → its hem 「その株そのもの？ 種から？」); 自分の実生 as one card (母 · 父 · 名前); the footer says
+   what is missing, or 「こう登録します」 and the name */
+/* the two ways */
+html.ao-new .preg-way { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; padding: 4px; border-radius: 999px; background: var(--color-lighter); }
+html.ao-new .preg-way__b { display: flex; align-items: center; justify-content: center; min-height: var(--ao-tap, 44px); padding: 0 8px; border: 0; border-radius: 999px; background: none; box-shadow: none; font: inherit; font-size: var(--fs-body); font-weight: 400; color: var(--color-mid); cursor: pointer; }
+html.ao-new .preg-way__b.is-on { background: #fff; color: var(--color-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+html.ao-new .preg-way__b:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+html.ao-new .preg-way__line { margin: 8px 4px 20px; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new #photo-sheet.is-named .preg:not(.is-seedway) .preg-way__line { display: none; }
+html.ao-new #photo-sheet.is-named .preg.is-seedway .preg-way { display: grid; }
+/* ① ② ③: one heading; ② says 1〜10 枚 at its right */
+html.ao-new .preg .preg-step, html.ao-new .photo-sheet--reg .photo-sheet__sec, html.ao-new .photo-sheet--reg #photo-sheet-plant > legend { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: var(--fs-body); font-weight: 700; color: var(--color-ink); }
+html.ao-new .preg .preg-step[hidden] { display: none; }
+html.ao-new .photo-sheet--reg .photo-sheet__sec small { font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
+html.ao-new .photo-sheet--reg.no-photos .photo-sheet__addbtn { min-height: 72px; }
+/* ① the name as typed; under これですか／どちらですか it stays above the question */
+html.ao-new .preg #preg-s1 > .preg-q { display: block; margin: 0 0 8px; font-size: var(--fs-body); font-weight: 700; color: var(--color-ink); }
+html.ao-new .preg .preg-input { min-height: 48px; border-radius: var(--ao-r-sm); }
+html.ao-new .preg #preg-s1.is-asked { margin: 0 0 16px; padding: 0 0 20px; border-bottom: 1px solid var(--color-rule); }
+html.ao-new .preg #preg-s1.is-asked > :not(#preg-q-l):not(#preg-q) { display: none; }
+html.ao-new .preg #preg-s2 > .preg-q, html.ao-new .preg #preg-s3 > .preg-q { margin: 0 0 10px; font-size: var(--fs-body); font-weight: 700; }
+html.ao-new .preg .preg-seed { margin: 8px 0 0; text-align: left; }
+html.ao-new .preg .preg-seed .preg-link { padding: 0 4px; color: var(--color-ink); }
+/* 書き方の例: a quiet link; open, a white card of four */
+html.ao-new .preg-howto { margin: 4px 0 0; }
+html.ao-new .preg-howto > summary { display: inline-flex; align-items: center; min-height: var(--ao-tap, 44px); padding: 0 4px; list-style: none; cursor: pointer; font-size: var(--fs-small); color: var(--color-mid); text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .preg-howto[open] > summary { color: var(--color-ink); }
+html.ao-new .preg-howto > summary::-webkit-details-marker, html.ao-new .preg-howto__case > summary::-webkit-details-marker { display: none; }
+html.ao-new .preg-howto > summary:focus-visible, html.ao-new .preg-howto__case > summary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; border-radius: var(--ao-r-sm); }
+html.ao-new .preg-howto__list { margin: 4px 0 0; border-radius: var(--ao-r-md); background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new .preg-howto__case + .preg-howto__case { border-top: 1px solid var(--color-rule); }
+html.ao-new .preg-howto__case > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 14px; list-style: none; cursor: pointer; font-size: var(--fs-small); font-weight: 600; color: var(--color-ink); }
+html.ao-new .preg-howto__case > summary::after { content: ''; flex: 0 0 8px; width: 8px; height: 8px; border-right: 1.5px solid var(--color-mid); border-bottom: 1.5px solid var(--color-mid); transform: rotate(45deg) translateY(-3px); }
+html.ao-new .preg-howto__case[open] > summary::after { transform: rotate(-135deg) translateY(-3px); }
+html.ao-new .preg-howto__case > p { margin: 0; padding: 0 14px 14px; font-size: var(--fs-small); line-height: 1.65; color: var(--color-mid); }
+html.ao-new .preg-howto__ex { display: inline-block; margin: 0 0 6px; padding: 4px 10px; border-left: 3px solid var(--color-primary); background: var(--ao-tint); font-family: var(--font-name); font-size: var(--fs-body); color: var(--color-ink); }
+/* the candidates: rows of one white card, 選ぶ at the right; the new name its last row */
+html.ao-new .preg #preg-list .photo-pick__head { margin: 14px 4px 6px; font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
+html.ao-new .preg #preg-list .photo-pick__none { margin: 14px 4px 0; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg #preg-list .photo-pick__rows, html.ao-new .preg .preg-cand { margin: 0; padding: 0; list-style: none; border-radius: var(--ao-r-md); background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new .preg .preg-cand .photo-pick__rows { margin: 0; padding: 0; list-style: none; }
+html.ao-new .preg .preg-cand .photo-pick__rows + .photo-pick__rows, html.ao-new .preg #preg-list .photo-pick__rows li + li, html.ao-new .preg .preg-cand li + li { border-top: 1px solid var(--color-rule); }
+html.ao-new .preg #preg-list .photo-pick__rows button, html.ao-new .preg .preg-cand .photo-pick__rows button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 0; background: none; font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
+html.ao-new .preg #preg-list .photo-pick__txt, html.ao-new .preg .preg-cand .photo-pick__txt, html.ao-new .preg .preg-newrow .photo-pick__txt { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+html.ao-new .preg #preg-list .sheet-rows__t, html.ao-new .preg .preg-cand .sheet-rows__t { font-family: var(--font-name); font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
+html.ao-new .preg .sheet-rows__d { font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .preg .photo-pick__go { flex: 0 0 auto; font-size: var(--fs-small); font-weight: 700; color: var(--color-primary-dark); text-decoration: none; }
+html.ao-new .preg .preg-newrow { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 60px; margin: 12px 0 0; padding: 8px 14px; border: 0; border-radius: var(--ao-r-md); background: #fff; box-shadow: var(--ao-shadow-1); text-align: left; }
+html.ao-new .preg .preg-newrow.d-none { display: none; }
+html.ao-new .preg #preg-list.is-joined .photo-pick__rows:last-child { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+html.ao-new .preg .preg-newrow.is-joined { margin-top: 0; border-top: 1px dashed var(--color-rule-strong); border-radius: 0 0 var(--ao-r-md) var(--ao-r-md); background: var(--color-paper-2); }
+html.ao-new .preg .preg-cand .preg-newrow.is-joined { border-radius: 0; box-shadow: none; }
+html.ao-new .preg .preg-newrow .sheet-rows__t { font-size: var(--fs-body); font-weight: 600; }
+html.ao-new .preg .preg-plus { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: var(--fs-h3); line-height: 28px; text-align: center; }
+html.ao-new .preg #preg-list button:focus-visible, html.ao-new .preg .preg-newrow:focus-visible, html.ao-new .preg .preg-cand button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+/* 図鑑にない名前: two cards with the name each would become (side by side from 641px); one it cannot be is dashed */
+html.ao-new .preg-kinds { display: grid; gap: 10px; }
+html.ao-new .preg-kind { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 72px; padding: 12px 14px; border: 1.5px solid var(--color-rule-strong); border-radius: var(--ao-r-md); background: #fff; font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
+html.ao-new .preg-kind__t { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+html.ao-new .preg-kind__k { font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-kind__n { font-family: var(--font-name); font-size: var(--fs-h3); font-weight: 600; overflow-wrap: anywhere; }
+html.ao-new .preg-kind__why { font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-kind__go { flex: 0 0 auto; font-size: var(--fs-small); font-weight: 700; color: var(--color-primary-dark); }
+html.ao-new .preg-kind.is-off { border-style: dashed; background: none; cursor: default; }
+html.ao-new .preg-kind:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+@media (hover: hover) { html.ao-new .preg-kind:not(.is-off):hover { border-color: var(--color-primary); } }
+@media (min-width: 641px) { html.ao-new .preg-kinds:not(.preg-kinds--named) { grid-template-columns: 1fr 1fr; } }
+/* one notice: a tint line with its one action */
+html.ao-new .preg .preg-warn, html.ao-new .preg .preg-band { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 12px 0 0; padding: 12px 14px; border: 0; border-radius: var(--ao-r-md); background: var(--ao-tint); font-size: var(--fs-small); line-height: 1.6; color: var(--color-ink); }
+html.ao-new .preg .preg-warn .preg-link, html.ao-new .preg .preg-band .preg-link { flex: 0 0 auto; min-height: 36px; padding: 0 4px; color: var(--color-ink); }
+html.ao-new .preg .preg-band { margin: 0; min-height: 44px; padding: 2px 6px 2px 16px; border-radius: 0; }
+html.ao-new .preg [data-sdl-hint] .preg-band .preg-link { font-weight: 700; text-decoration: none; }
+html.ao-new .preg [data-sdl-hint]:empty, html.ao-new .preg #preg-seed-to:empty { display: none; }
+/* the 名札: name, small line, 変える; 個体名・番号 as a row; the hem under an ink line, ink 2px at its foot */
+html.ao-new .preg-tag { border-bottom: 2px solid var(--color-ink); border-radius: var(--ao-r-md) var(--ao-r-md) 4px 4px; background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new .preg-tag__head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 6px 12px 16px; }
+html.ao-new .preg-tag__nm { flex: 1 1 auto; min-width: 0; }
+html.ao-new .preg-tag__name { margin: 0; font-family: var(--font-name); font-size: var(--fs-h3); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; color: var(--color-ink); }
+html.ao-new .preg-tag__sub { margin: 3px 0 0; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .preg-tag__head .preg-chip__change { flex: 0 0 auto; margin-top: -10px; color: var(--color-ink); }
+html.ao-new .preg-tag__fix { margin: 0; padding: 0 16px 10px; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-tag__fix .preg-link { min-height: 32px; color: var(--color-ink); }
+html.ao-new .preg-tag__mk { background-color: transparent; color: inherit; transition: background-color .6s ease-out; }
+html.ao-new .preg-tag__mk.is-new { background-color: var(--ao-tint); transition: none; }
+@media (prefers-reduced-motion: reduce) { html.ao-new .preg-tag__mk, html.ao-new .preg-tag__mk.is-new { background-color: transparent; transition: none; } }
+html.ao-new #preg-tag-rows .pl-indiv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px; align-items: center; min-height: 60px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--color-rule); }
+html.ao-new #preg-tag-rows .pl-indiv.d-none, html.ao-new #preg-tag-hem .pl-mark.d-none, html.ao-new #preg-tag-hem .pl-mark__m.d-none { display: none; }
+html.ao-new #preg-tag-rows .pl-indiv > .form-label { margin: 0; padding: 0 0 0 16px; white-space: nowrap; font-size: var(--fs-small); font-weight: 700; line-height: 1.3; }
+html.ao-new #preg-tag-rows .pl-indiv__q { padding: 8px 12px 8px 0; }
+html.ao-new #preg-tag-rows .pl-indiv__q > span { padding: 0; font-family: var(--font-name); font-size: var(--fs-h3); color: var(--color-ink); }
+html.ao-new #preg-tag-hem .pl-mark { min-width: 0; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--color-ink); }
+html.ao-new #preg-tag-hem .pl-mark > legend { float: left; width: 100%; margin: 0; padding: 10px 16px 8px; font-size: var(--fs-small); font-weight: 700; color: var(--color-ink); }
+html.ao-new #preg-tag-hem .pl-mark__chips { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0; border-top: 1px solid var(--color-rule-strong); }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip { justify-content: center; min-height: 52px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--fs-body); color: var(--color-ink); }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip + .photo-sheet__chip { border-left: 1px solid var(--color-rule-strong); }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip:has(input:checked) { background: var(--color-ink); color: var(--color-paper-2); font-weight: 700; }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: -4px; }
+html.ao-new #preg-tag-hem .pl-mark__m { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 16px; border-top: 1px solid var(--color-rule-strong); }
+html.ao-new #preg-tag-hem .pl-mark__other, html.ao-new #preg-tag-rows .pl-indiv__q .form-input { background: #fff; }
+html.ao-new #preg-tag-hem .pl-mark__other { flex: 1 1 120px; min-width: 0; min-height: var(--ao-tap, 44px); }
+html.ao-new .pl-mark__q { flex: 0 0 auto; min-width: 48px; min-height: var(--ao-tap, 44px); padding: 0 10px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: #fff; font-family: var(--font-name); font-size: var(--fs-small); color: var(--color-ink); cursor: pointer; }
+html.ao-new .pl-mark__q.is-on { border-color: var(--color-primary); background: var(--ao-tint); font-weight: 700; }
+html.ao-new .pl-mark__q:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+/* 自分の実生: one card — (the band), 親株（任意）, 母 and 父 as rows, the name, one line at its foot */
+html.ao-new .preg-sdl { border-bottom: 2px solid var(--color-ink); border-radius: var(--ao-r-md) var(--ao-r-md) 4px 4px; background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new .preg-sdl .preg-par { margin: 0; }
+html.ao-new .pl-sdl__cap { margin: 0; padding: 10px 16px 0; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .pl-sdl__row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; min-height: 60px; border-top: 1px solid var(--color-rule); }
+html.ao-new .pl-sdl__row:first-child { border-top: 0; }
+html.ao-new .pl-sdl__lab { padding: 0 0 0 16px; font-size: var(--fs-small); font-weight: 700; line-height: 1.3; }
+html.ao-new .pl-sdl__lab small { display: block; font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
+html.ao-new .pl-sdl__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 12px 8px 0; }
+html.ao-new .pl-sdl__add, html.ao-new .pl-sdl__self { min-height: var(--ao-tap, 44px); padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-small); cursor: pointer; }
+html.ao-new .pl-sdl__add { font-weight: 700; color: var(--color-primary-dark); }
+html.ao-new .pl-sdl__self { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .pl-sdl__val { display: grid; grid-template-columns: 36px minmax(0, 1fr) 44px; align-items: center; gap: 10px; padding: 8px 4px 8px 0; }
+html.ao-new .pl-sdl__val--x { grid-template-columns: minmax(0, 1fr) 44px; }
+html.ao-new .pl-sdl__img { display: block; width: 36px; aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; background: var(--color-lighter); }
+html.ao-new .pl-sdl__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.ao-new .pl-sdl__img.pl-ph--none img { display: none; }
+html.ao-new .pl-sdl__t { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+html.ao-new .pl-sdl__t b { font-family: var(--font-name); font-size: var(--fs-small); font-weight: 600; overflow-wrap: anywhere; }
+html.ao-new .pl-sdl__t small { font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .pl-sdl__x { width: 44px; height: 44px; border: 0; background: none; font-size: var(--fs-h3); color: var(--color-mid); cursor: pointer; }
+html.ao-new .pl-sdl__row .pl-lin__warn { grid-column: 1 / -1; margin: 0; padding: 0 16px 10px; font-size: var(--fs-label); color: var(--color-accent-warm); }
+html.ao-new .pl-sdl button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+html.ao-new .preg-sdl .preg-seedf { margin: 0; padding: 10px 16px 6px; border-top: 1px solid var(--color-rule); }
+html.ao-new .preg-sdl .preg-seedf > .form-label { display: block; margin: 0 0 6px; font-size: var(--fs-small); font-weight: 700; }
+html.ao-new .preg-sdl .preg-seedf__row { min-height: 48px; padding: 0 12px; border: 1px solid var(--color-rule-strong); border-radius: var(--ao-r-sm); background: #fff; }
+html.ao-new .preg-sdl .preg-seedf__row:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 2px rgba(47, 93, 74, .22); }
+html.ao-new .preg-sdl .preg-seedf__g { color: var(--color-mid); }
+html.ao-new .preg-sdl .preg-seedf__row .form-input { padding: 0; border: 0; background: none; box-shadow: none; outline: none; font-family: var(--font-name); font-size: 16px; }
+html.ao-new .preg-sdl .preg-seedf__alt { margin: 8px 0 0; text-align: left; }
+html.ao-new .preg-sdl .preg-seedf__alt:empty { display: none; }
+html.ao-new .preg-sdl .preg-opt__err { margin: 6px 0 0; font-size: var(--fs-small); color: var(--color-accent-warm); }
+html.ao-new .preg-sdl__foot { margin: 0; padding: 4px 16px 12px; font-size: var(--fs-label); color: var(--color-mid); }
+/* two to switch between (F1 | 母 × 父, 公開 | 自分だけ): the shelves' pill, small */
+html.ao-new .preg-two, html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__vis { display: inline-grid; grid-template-columns: auto auto; gap: 2px; width: auto; padding: 2px; border: 0; border-radius: 999px; background: var(--color-lighter); }
+html.ao-new .preg-two button, html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__vis button { min-height: var(--ao-tap, 44px); padding: 0 14px; border: 0; border-radius: 999px; background: none; box-shadow: none; font: inherit; font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); cursor: pointer; }
+html.ao-new .preg-two button.is-on, html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__vis button[aria-pressed="true"] { background: #fff; color: var(--color-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__vis .pv-switch__dot, html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__vis svg { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg .pl-quick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0; border-radius: 0; background: none; }
+html.ao-new #photo-sheet.photo-sheet--reg .pl-quick.d-none { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg .pl-quick > :not(.pl-quick__l):not(.pl-quick__vis) { grid-column: 1 / -1; }
+html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__l { margin: 0; font-size: var(--fs-body); font-weight: 400; }
+html.ao-new #photo-sheet.photo-sheet--reg #pl-quick-kind:empty, html.ao-new #photo-sheet.photo-sheet--reg #pl-quick-vis-note:empty { display: none; }
+/* the footer: what is missing, or 「こう登録します」 + the name + 直す (with photos and a name); やめる 112px */
+html.ao-new .pl-final { display: flex; align-items: baseline; gap: 8px; flex: 1 1 100%; min-height: 32px; margin: 0 0 8px; padding: 0; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .pl-final[hidden], html.ao-new #photo-sheet.no-photos .pl-final { display: none; }
+html.ao-new .pl-final__lab { flex: 0 0 auto; }
+html.ao-new .pl-final__name { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--font-name); font-size: var(--fs-body); font-weight: 600; color: var(--color-ink); }
+html.ao-new .pl-final__fix { flex: 0 0 auto; min-height: 32px; padding: 0 4px; color: var(--color-ink); }
+html.ao-new .photo-sheet__addhint:empty { display: none; }
+html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-cancel { flex: 0 0 112px; }
+html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-send { flex: 1 1 auto; }
+@media (min-width: 641px) {
+  html.ao-new #photo-sheet.photo-sheet--reg .dialog-actions { justify-content: flex-end; }
+  html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-send { flex: 0 0 240px; }
+}

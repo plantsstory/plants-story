@@ -308,9 +308,12 @@ test('the 実生 field sends a named plant\'s seedling to its name (owner 12-20)
     assert.strictEqual(r._seedRedirect(q, exact, sp), null, q);
 });
 
-test('「その株そのもの？ 種から？」: only for a name with a \' \' part, Clone or 種から (owner 12-20)', () => {
+test('「その株そのもの？ 種から？」: only for a name that has a clone, Clone or 種から (owner 12-20)', () => {
   const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
-  assert.ok(P.includes("return /['‘’]/.test(_pick.name) || !!(nk && bareName(nk.value));"), 'a quoted name, or a 個体名 typed');
+  // fix A (owner 12-20): plant-register.js kabuAsk decides; a mark typed with the name still comes as 種から
+  assert.ok(P.includes("return _pick.ask === 'always' || (_pick.ask === 'nick' && !!(nk && bareName(nk.value)));"), 'a 図鑑 Clone, or a 原種 with its 個体名');
+  assert.ok(P.includes('if (_pick.markPreset != null) return true;'), "'Galaxy' self is still 種から + self");
+  assert.ok(P.includes('nickPreset: opts.nick || \'\', ask: askOf(e) };') && P.includes("ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: mark != null ? 'seed' : '', markPreset: mark != null ? String(mark) : null };"));
   assert.ok(P.includes("[['clone', 'Clone'], ['seed', L('種から', 'From seed')]]"), 'two chips');
   assert.ok(P.includes("L('その株そのもの？ 種から？', 'That plant itself, or from its seed?')"), 'the question');
   assert.ok(P.includes("nickname: _pick.namedClone || _pick.loose ? '' :"), "a name with its own ' ' has no second one, also as 実生 (UX review 12-20)");
@@ -333,14 +336,15 @@ test('the 実生 field: a named seedling not in the 図鑑 is not free text (UX 
   assert.strictEqual(r._seedRedirect('Angels dream self', exact, () => '').name, "Anthurium 'Angels dream'");
   assert.strictEqual(r._seedRedirect('Ralph Lynam self', exact, () => ''), null);
   const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
-  // plan B (owner 12-20 「自分の実生は分けたい」): two ways in, each with its one small line
-  assert.ok(R.includes("L('名前のある株', 'A named plant') + '<small>' + L('原種・交配種の名前で', 'By a species or hybrid name')"), 'the first way');
-  assert.ok(R.includes("L('自分の実生', 'My seedling') + '<small>' + L('母・父とつないで残す', 'Linked to its parents')"), 'the second way');
+  // plan B (owner 12-20 「自分の実生は分けたい」); SPEC 3-1: two ways in as the shelves' pill, one line for the side chosen
+  assert.ok(R.includes("id=\"preg-way-plant\">' + L('名前のある株', 'A named plant') + '</button>'") && R.includes("id=\"preg-seed\">' + L('自分の実生', 'My seedling') + '</button></div>'"), 'no small text in the ways');
+  assert.ok(R.includes("L('手に入れた株。ラベルの名前で登録します'") && R.includes("L('自分で種をまいた株。母・父の株とつなげます'"), 'the line under them');
   assert.ok(!R.includes("L('名前のない実生'"), 'the old tab is gone');
-  // a new name: two chips, no 交配式 / 実生 chip (自分の実生 is its own way in)
-  assert.ok(R.includes("chip('species', L('原種', 'Species')) + chip('other', L('交配種（名前あり）', 'Hybrid (named)'))"));
-  assert.ok(!R.includes("L('実生（名前なし）'"), 'no third chip');
-  assert.ok(R.includes("L('図鑑にない名前です', 'Not in the archive')"));
+  // a new name: two cards with the name each becomes, no 交配式 / 実生 card (自分の実生 is its own way in); SPEC 3-6
+  assert.ok(R.includes("card('species', L('原種', 'Species')) + card('other', L('交配種（名前あり）', 'Hybrid (named)'))"));
+  assert.ok(!R.includes("L('実生（名前なし）'") && !R.includes('preg-kchip'), 'no third card, no chips');
+  assert.ok(R.includes("L('図鑑にない名前です。どちらですか？', 'Not in the archive. Which is it?')"));
+  for (const t of ["L('原種は小文字の 1 語です'", "L('\\' \\' の付いた名前は交配種です'", "L('self の付いた名前は「自分の実生」から'", "L('この形では登録できません'", "L('名前を打ち直す', 'Type the name again')"]) assert.ok(R.includes(t), t);
   assert.ok(R.includes("placeholder=\"forgetii × \\'Titanium\\'\""));
   assert.ok(!/L\('[^']*それ以外/.test(R), 'no それ以外 on screen');
   assert.ok(!/例: /.test(R.slice(R.indexOf('function drawNew'), R.indexOf('function seedErr'))), 'no 例: lines');
@@ -361,14 +365,21 @@ test('plan B: a cross or a seedling mark is told apart from a name (owner 12-20)
 
 test('plan B: 書き方の例, 「こう登録します」 with 直す, 自分の実生\'s 母・父 (owner 12-20)', () => {
   const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
-  assert.ok(R.includes("L('この株を何と呼んでいますか？', 'What do you call this plant?')") && R.includes("L('ラベルのとおりに打ってください', 'Type it as on the label')"));
+  // SPEC 3-2: ① in the question, the label's words in the field (the old line is for screen readers only)
+  assert.ok(R.includes("L('① この株を何と呼んでいますか？', '1. What do you call this plant?')") && R.includes("<p class=\"pl-sr\" id=\"preg-q-d\">' + L('ラベルのとおりに打ってください', 'Type it as on the label')"));
+  assert.ok(R.includes("L('ラベルのとおりに（例 crystallinum）', 'As on the label (e.g. crystallinum)')"));
   const H = R.slice(R.indexOf('function howtoHtml'), R.indexOf('function build()'));
+  // SPEC 3-3: 「書き方の例」, four folded rows, each the example then two sentences (the second on its own line)
   assert.ok(H.includes('<details class="preg-howto"') && (H.match(/class="preg-howto__case"/g) || []).length === 1 && (H.match(/row\(L\(/g) || []).length === 4, 'four folded rows');
-  for (const t of ['原種の場合', '交配種・Clone 名の場合', '名前のある株の実生（self など）', '交配式・名前のない実生', '母・父を選ぶと名前も入ります']) assert.ok(H.includes(t), t);
-  assert.ok(R.includes("L('交配式なので自分の実生として登録します', 'A cross: added as your seedling')") && R.includes('data-preg-unauto'), 'the switch says so and can be undone');
+  assert.ok(H.includes("<span class=\"preg-howto__ex\">' + esc(ex) + '</span><br>"), 'the example, then the sentences');
+  for (const t of ["L('書き方の例', 'Examples')", "L('原種の場合', 'A species'), 'crystallinum'", "L('交配種・Clone 名の場合', 'A hybrid or clone name'), 'Galaxy'", "L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), \"'Ralph Lynam' self\"", "L('交配式・名前のない実生', 'A cross, a seedling with no name'), \"forgetii × 'Titanium'\"",
+    '原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', '名前だけ打ちます。<br>\\\' \\\' は自動で付きます。', '名前を選んで「種から」を押します。<br>self・S2 などを付けられます。', '「自分の実生」から入ります。<br>母・父を選ぶと名前も入ります。']) assert.ok(H.includes(t), t);
+  assert.ok(!H.includes('図鑑には載'), 'the 実生 card says it');
+  // SPEC 3-9: the band says why it moved, and can be undone
+  assert.ok(R.includes("L('× があるので「自分の実生」に移しました'") && R.includes("' は実生の書き方なので「自分の実生」に移しました'") && R.includes('data-preg-unauto'));
   assert.ok(R.includes('fix: fixName,'), '直す');
   const SRCP = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
-  assert.ok(SRCP.includes("L('こう登録します：', 'Saved as: ')") && SRCP.includes('data-pl-fix'));
+  assert.ok(SRCP.includes("L('こう登録します', 'Saved as')") && SRCP.includes('data-pl-fix'));
   assert.ok(SRCP.includes("c.rpc('set_plant_links', { p_plant_id: id, p_from: null, p_mother: par.mother, p_father: par.father })"), 'linked once made');
   assert.ok(SRCP.includes("if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }"));
   // the name from the parents, and the shelves
@@ -410,9 +421,97 @@ test('自分の実生 keeps what is typed; 母に自分の … を選びます�
   const D = R.slice(R.indexOf('function drawNew'), R.indexOf('function seedErr'));
   assert.ok(!/seedBlocked|redirectHtml|data-preg-redirect/.test(R), 'no move from 自分の実生');
   assert.ok(R.includes("L('母に自分の ' + sci(stripGenus(hn)) + ' を選びますか？'") && R.includes('data-preg-mother'));
-  assert.ok(R.includes("L('母 × 父 で書く', 'Write as mother × father')") && R.includes("L('F1 で書く', 'Write as F1')"));
-  assert.ok(/if \(!sn\.error\) setTarget\(\{ seedling: \{ name: sn\.name \} \}\);/.test(R));
+  // SPEC 3-9: F1 | 母 × 父, both in view
+  assert.ok(R.includes(" data-preg-f1>F1</button>'") && R.includes("data-preg-f1>' + L('母 × 父', 'Mother × father') + '</button></span>'") && !R.includes("L('F1 で書く'"));
+  // design pass 12-20: no 「この名前にする」 — the field is the name as it is typed (only the name changes below)
+  assert.ok(!R.includes("L('この名前にする'") && !R.includes('preg-photos'));
+  assert.ok(R.includes("window.aoPhotoSheet.setName(want, { seedling: true, rename: !!cur });"));
+  assert.ok(R.includes("e.preventDefault();\n      e.target.blur();"), 'Enter closes the keyboard only');
   assert.ok(D.includes('seedAux();'));
   // 名前のある株 still sends a cross to 自分の実生 and a 図鑑 name + mark to that name
   assert.ok(R.includes('if (rd) { setTarget({ name: rd.name, nick: rd.nick, mark: rd.mark }); return; }') && R.includes('openSeedWay(_st.newRaw, true);'));
+});
+
+// owner 12-20 「交配種 ' ' の中の最初の文字を大文字」: in the 自分の実生 name, the first letter in each ' ', the rest as written
+test('自分の実生: the first letter inside \' \' is a capital (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  assert.strictEqual(r._seedName("forgetii × 'titanium'").name, "Anthurium forgetii × 'Titanium'");
+  assert.strictEqual(r._seedName("'ace of spades' self").name, "Anthurium 'Ace of spades' self", 'only the first letter');
+  assert.strictEqual(r._seedName("crystallinum × 'dark Mama' F2").name, "Anthurium crystallinum × 'Dark Mama' F2");
+  assert.strictEqual(r._seedName("‘titanium’ × 'luxurians x'").name, "Anthurium 'Titanium' × 'Luxurians x'", 'curly quotes too');
+  assert.strictEqual(r._seedName('crystallinum F2').name, 'Anthurium crystallinum F2', 'nothing outside \' \'');
+  assert.strictEqual(r._seedName("'Galaxy' S2").name, "Anthurium 'Galaxy' S2");
+});
+
+// SPEC (Fable 5.2, 12-20): ① in place, the 名札 (name → 個体名・番号 → the hem), 「こう登録します」 = the name and 直す,
+// 自分の実生 as one card of rows
+test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (owner 12-20)', () => {
+  const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
+  assert.ok(R.includes("'<p class=\"photo-sheet__sec preg-step\" id=\"preg-step\" hidden>' + L('① 名前', '1. Name')") && R.includes("L('① 親と名前', '1. Parents and name')"));
+  // the 名札: its name, a small line, 変える; the rows and the hem plants.js fills
+  const C0 = R.slice(R.indexOf('function drawChip'), R.indexOf('function dropTarget'));
+  for (const t of ['id="preg-tag-name"', "L('図鑑の名前・', 'In the archive · ') + kindText(e)", "L('新しい名前・運営が確かめます', 'A new name · the team checks it')", "L('これにする', 'Use this')", '<div id="preg-tag-rows"></div><div id="preg-tag-hem"></div>']) assert.ok(C0.includes(t), t);
+  assert.ok(!C0.includes('markHtml'), 'no 図鑑 / 新 mark on it');
+  assert.ok(!R.slice(R.indexOf('function nameRow'), R.indexOf('function markHtml')).includes("markHtml('zukan')"), 'no 図鑑 mark per row');
+  assert.ok(R.includes("L('図鑑にまだない名前です', 'Not in the archive yet')") && R.includes("_st.rows.length ? L('この中にないとき', 'Not in this list') : ''"));
+  const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
+  assert.ok(P.includes("if (opts && opts.seedling && opts.rename && _pick && _pick.loose && _pick.seedEntry && isNew()) { _pick.name = shown(cultivarName); syncPreview(); return; }"), 'typing keeps what was chosen below');
+  // the hem: self / S2 / F2 fill the field (owner 12-20); 個体名・番号 without （任意）
+  assert.ok(P.includes("['self', 'S2', 'F2'].map(") && P.includes('data-pl-markset') && P.includes("L('個体名・番号', 'Plant name or number')"));
+  assert.ok(P.includes('mountTag: mountTag,') && P.includes('parkTag: parkTag,'));
+  // こう登録します: the name and 直す only
+  const F = P.slice(P.indexOf('function syncPreview'), P.indexOf('var _tagShown'));
+  assert.ok(F.includes("L('こう登録します', 'Saved as')") && F.includes('data-pl-fix') && !F.includes('pl-final__how') && !F.includes('pl-zukan'));
+  // 自分の実生: 母／種子親 and 父／花粉親 as rows, 「母と同じ株（self）」 in 父's row, the 母 hint between them, no ×
+  const S = P.slice(P.indexOf('function sdlRowHtml'), P.indexOf('function mountSeedParents'));
+  for (const t of ["L('種子親', 'seed parent')", "L('花粉親', 'pollen parent')", "L('＋ 選ぶ', '+ Choose')", "L('母と同じ株（self）'", "L('母と同じ株', 'The mother\\'s plant')", '<div data-sdl-hint></div>', 'data-lin-pick', 'data-lin-x', 'data-sdl-self']) assert.ok(S.includes(t), t);
+  assert.ok(!S.includes('pl-lin__x-sign'), 'no × between the rows');
+  const Fo = fs.readFileSync(path.join(W, 'js', 'forms.js'), 'utf8');
+  assert.ok(Fo.includes("'② 写真<small>1〜' + REG_MAX + ' 枚</small>'") && Fo.includes("'あとは名前と写真 1 枚' : noPhoto ? 'あとは写真 1 枚' : noName ? 'あとは名前'"));
+  const C = fs.readFileSync(path.join(W, 'css', 'ao-new.css'), 'utf8');
+  const block = C.slice(C.indexOf('/* 株を追加 (Fable 5.2 design'));
+  assert.ok(block.length > 100, 'the block');
+  for (const line of block.split('\n')) {
+    if (/font-size:\s*\d/.test(line)) assert.ok(/\.form-input/.test(line) && /font-size: 16px/.test(line), 'sizes from the tokens (a field may be 16px): ' + line.slice(0, 60));
+    if (/\{/.test(line) && !/^\s*(@media|\/\*)/.test(line)) assert.ok(/^\s*html\.ao-new /.test(line), line.slice(0, 60));
+  }
+});
+
+// owner 12-20 fixes A and B
+test('fix A: 「その株そのもの？ 種から？」 only for a name that has a clone (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  // a 図鑑 Clone: Hybrid・Clone ('Angels dream'), 不明 ('Ace of Spades', always Clone), 原種Clone (a named species plant)
+  assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['parentage:hybrid'] }), 'always');
+  assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['parentage:unknown'] }), 'always');
+  assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['individual'], _selectedFrom: 32 }), 'always');
+  assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: null }), 'always');
+  // a 原種: once its 個体名 is typed (a new 原種 too)
+  assert.strictEqual(r.kabuAsk({ _type: 'species', _tags: null }), 'nick');
+  assert.strictEqual(r.kabuAsk(null, 'species'), 'nick');
+  // never: a Hybrid ('Galaxy', 'Dark Mama' have no one plant), a 実生, a new 交配種 (the team decides its kind)
+  assert.strictEqual(r.kabuAsk({ _type: 'hybrid', _tags: ['parentage:hybrid'] }), 'never');
+  assert.strictEqual(r.kabuAsk({ _type: 'seedling', _tags: [] }), 'never');
+  assert.strictEqual(r.kabuAsk(null, 'other'), 'never');
+  assert.strictEqual(r.kabuAsk(null), 'never');
+  const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
+  assert.ok(R.includes("setTarget(c && kabuAsk(e) === 'nick' ? { name: name, nick: c.nick, mark: c.mark } : { name: name });"), 'a waiting 個体名 goes to a 原種 only');
+});
+
+test('fix B: a named seedling the 図鑑 does not have is asked 原種の個体名 or 交配種の名前 (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._namedSeedParts("'Ralph Lynam' self"))), { nick: 'Ralph Lynam', mark: 'self' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._namedSeedParts('Ralph Lynam S2'))), { nick: 'Ralph Lynam', mark: 'S2' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._namedSeedParts("Anthurium ‘Unknown One’ S1"))), { nick: 'Unknown One', mark: 'self' });
+  assert.strictEqual(r._namedSeedParts("'Ralph Lynam' self #3").mark, 'self #3');
+  for (const q of ["forgetii × 'Titanium'", 'crystallinum self', "'Angels dream'", 'Lot A', '']) assert.strictEqual(r._namedSeedParts(q), null, q);
+  // the band's reason when 名前のある株 sends a name to 自分の実生
+  for (const [q, w] of [["forgetii × 'Titanium'", '×'], ['forgetii x crystallinum', '×'], ['crystallinum F2', 'F2'], ["'Ace' S2", 'S2'], ['warocqueanum sib', 'sib'], ['papillilaminum self', 'self'], ['Lot A', '']]) assert.strictEqual(r._autoWhy(q), w, q);
+  const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
+  for (const t of ["L('\\'' + esc(np.nick) + '\\' は図鑑にない名前です。どちらですか？'", 'data-preg-named="species"', 'data-preg-named="other"', "L('原種の個体名', ", "L('交配種の名前', ",
+    "{ pending: { name: hy.name, kind: 'other' }, mark: np.mark }", '_st.carry = { nick: np.nick, mark: np.mark };']) assert.ok(R.includes(t), t);
+  // only what is already loaded is used for 「これですか？」 (the 図鑑, the person's own plants): nothing new is asked of the server
+  const G = R.slice(R.indexOf('function namedGuess'), R.indexOf('function namedChoose'));
+  assert.ok(!/\.rpc\(|\.from\(|fetch\(/.test(G));
+  // a new name chosen there keeps its mark (plants.js preparePending)
+  assert.ok(R.includes("var opts = t.pending ? { pending: t.pending, mark: t.mark != null ? t.mark : null }"));
 });
