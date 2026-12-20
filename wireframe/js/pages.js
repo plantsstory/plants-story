@@ -2067,6 +2067,78 @@ function searchUsersHtml(users) {
 // ---- Global search (top page + search page) ----
 // request_name's answers in words (12-13): a lost connection is no longer shown as the raw error, or as nothing
 var SEARCH_REQUEST_ERRORS = { duplicate: 'search_request_duplicate', invalid_name: 'search_request_invalid', rate_limited: 'search_request_busy', network: 'search_request_offline' };
+// the sheet when no name matches (drawn again when the sign-in changes the look, 12-20 便2)
+function searchNoneDraw(cultivarList, query) {
+  // 12-20 便2 (the new look only, SPEC §3.3): a green 「＋ この名前で株を追加」 (the 自分の株 form, starting on this
+  // name) and 「原種の一覧を見る」; 収録を依頼する stays as a line under them
+  var aoNone = !!(window.aoNewUi && window.aoNewUi());
+  var enNone = window.currentLang === 'en';
+  var reqCta = '<a href="#" class="sheet__cta" id="search-request-name" data-name="' + escHtml(query.trim()) + '">' + t('search_request_name').replace('{q}', escHtml(query.trim())) + '</a>';
+  cultivarList.innerHTML = '<div class="sheet sheet--search">'
+    + '<p class="sheet__title">' + t('no_results') + '</p>'
+    + '<p class="sheet__note mono">' + t('search_no_results_hint') + '</p>'
+    + (aoNone
+      ? '<p class="ao-none__acts"><button type="button" class="ao-cta" id="search-add-plant">' + escHtml(enNone ? '+ Add a plant with this name' : '＋ この名前で株を追加') + '</button>'
+        + '<a href="/anthurium/?kind=species" class="ao-btn2" data-nav="genus" data-genus="anthurium" data-kind="species">' + escHtml(enNone ? 'See the species' : '原種の一覧を見る') + '</a></p>'
+        + '<p class="ao-none__req">' + reqCta + '</p>'
+      : '<p class="sheet__actions">'
+        + reqCta
+        + '<a href="#" class="sheet__cta" data-nav="contribute">' + t('add_this_name') + '</a>'
+        + '<a href="/anthurium/" class="sheet__cta" data-nav="genus" data-genus="anthurium">' + escHtml(t('search_browse_list')) + '</a>'
+        + '</p>')
+    + '</div>';
+  var addPlant = document.getElementById('search-add-plant');
+  if (addPlant) addPlant.addEventListener('click', function() {
+    var name = query.trim();
+    var open = function() {
+      if (!(window.aoOpenPhotoPick && window.aoPlantsOn && window.aoPlantsOn())) return false;
+      window._aoRegPrefill = { q: name, at: Date.now() };
+      window.aoOpenPhotoPick();
+      return true;
+    };
+    if (open()) return;
+    var lz = window.aoPlantsLazy, fallback = function() { if (!open() && typeof navigateTo === 'function') navigateTo('contribute', {}); };
+    if (lz && !lz.ready()) lz.load().then(fallback, fallback); else fallback();
+  });
+  var reqLink = document.getElementById('search-request-name');
+  if (reqLink) reqLink.addEventListener('click', function(e) {
+    e.preventDefault();
+    var self = this;
+    if (self.classList.contains('sheet__cta--done') || self.getAttribute('aria-busy') === 'true') return;
+    var sb = window._supabaseClient;
+    // 12-13: no connection (or the page's database client not ready) says so; before, nothing happened
+    if (!sb) { showToast(t('search_request_offline'), true); return; }
+    var name = self.getAttribute('data-name');
+    self.setAttribute('aria-busy', 'true');
+    sb.rpc('request_name', { p_name: name, p_note: null }).then(function(res) {
+      self.removeAttribute('aria-busy');
+      var r = res.data;
+      if (res.error || !r || !r.success) {
+        var code = (r && r.error) || (res.error ? 'network' : 'error');
+        showToast(t(SEARCH_REQUEST_ERRORS[code] || 'search_request_offline'), true);
+        return;
+      }
+      self.textContent = t('search_request_sent').replace('{n}', r.count);
+      self.classList.add('sheet__cta--done');
+      trackEvent('name_request', { search_term: name });
+    }, function() {
+      self.removeAttribute('aria-busy');
+      showToast(t('search_request_offline'), true);
+    });
+  });
+}
+// the look follows the sign-in: an open sheet of no results takes the look it now has, keeping its title (the
+// people / places / users found under it may have changed it)
+document.addEventListener('ao:auth', function() {
+  setTimeout(function() {
+    var list = document.getElementById('search-cultivar-list'), sheet = list && list.querySelector('.sheet--search');
+    if (!sheet || !globalSearch._shown || !!sheet.querySelector('#search-add-plant') === !!(window.aoNewUi && window.aoNewUi())) return;
+    var title = sheet.querySelector('.sheet__title'), text = title ? title.textContent : '';
+    searchNoneDraw(list, globalSearch._shown);
+    var t2 = list.querySelector('.sheet__title'); if (t2 && text) t2.textContent = text;
+  }, 0);
+});
+
 function globalSearch(query) {
   var q = query.toLowerCase().trim();
   if (!q) return;
@@ -2114,40 +2186,7 @@ function globalSearch(query) {
   if (cultivarList) {
     if (cultivarResults.length === 0) {
       trackEvent('search_zero', { search_term: q });
-      cultivarList.innerHTML = '<div class="sheet sheet--search">'
-        + '<p class="sheet__title">' + t('no_results') + '</p>'
-        + '<p class="sheet__note mono">' + t('search_no_results_hint') + '</p>'
-        + '<p class="sheet__actions">'
-        + '<a href="#" class="sheet__cta" id="search-request-name" data-name="' + escHtml(query.trim()) + '">' + t('search_request_name').replace('{q}', escHtml(query.trim())) + '</a>'
-        + '<a href="#" class="sheet__cta" data-nav="contribute">' + t('add_this_name') + '</a>'
-        + '<a href="/anthurium/" class="sheet__cta" data-nav="genus" data-genus="anthurium">' + escHtml(t('search_browse_list')) + '</a>'
-        + '</p></div>';
-      var reqLink = document.getElementById('search-request-name');
-      if (reqLink) reqLink.addEventListener('click', function(e) {
-        e.preventDefault();
-        var self = this;
-        if (self.classList.contains('sheet__cta--done') || self.getAttribute('aria-busy') === 'true') return;
-        var sb = window._supabaseClient;
-        // 12-13: no connection (or the page's database client not ready) says so; before, nothing happened
-        if (!sb) { showToast(t('search_request_offline'), true); return; }
-        var name = self.getAttribute('data-name');
-        self.setAttribute('aria-busy', 'true');
-        sb.rpc('request_name', { p_name: name, p_note: null }).then(function(res) {
-          self.removeAttribute('aria-busy');
-          var r = res.data;
-          if (res.error || !r || !r.success) {
-            var code = (r && r.error) || (res.error ? 'network' : 'error');
-            showToast(t(SEARCH_REQUEST_ERRORS[code] || 'search_request_offline'), true);
-            return;
-          }
-          self.textContent = t('search_request_sent').replace('{n}', r.count);
-          self.classList.add('sheet__cta--done');
-          trackEvent('name_request', { search_term: name });
-        }, function() {
-          self.removeAttribute('aria-busy');
-          showToast(t('search_request_offline'), true);
-        });
-      });
+      searchNoneDraw(cultivarList, query);
     } else {
       var html = '';
       cultivarResults.forEach(function(item) {

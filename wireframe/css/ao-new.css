@@ -1607,5 +1607,214 @@ html.ao-new #page-cultivar .detail-standard .ao-namestatus { margin-left: 8px; v
 html.ao-new #page-cultivar #add-origin-section { margin-top: 0; }
 /* ==== 名前のページ 下半分 END ==== */
 
+/* ==== 12-20 図鑑の一覧・調べる・検索結果 (便2) ==== Design: Fable 5.2 (SPEC §3). All under html.ao-new; archive.css is untouched.
+   DOM changes: js/archive.js (調べるの数の「、」・一覧の 0 件の「絞り込みを外す」), js/pages.js (検索 0 件の 2 つのボタン). */
+/* ---- L0 shared parts: the round search field, the round chips, the two-way switch, white rows ---- */
+html.ao-new #page-genus .genus-content .sort-bar .search-bar, html.ao-new #page-explore .search-bar--explore, html.ao-new #page-search .search-bar--explore {
+  display: flex; align-items: center; height: auto; min-height: 48px; margin: 0; padding: 0 4px 0 18px;
+  background: var(--ao-surface) !important; border: 0 !important; border-radius: var(--radius-full); box-shadow: var(--ao-shadow-1); overflow: visible;
+}
+html.ao-new #page-genus .genus-content .sort-bar .search-bar .search-bar__input, html.ao-new #page-explore .search-bar--explore .search-bar__input, html.ao-new #page-search .search-bar--explore .search-bar__input {
+  flex: 1 1 auto; min-width: 0; height: 48px; padding: 0; border: 0; background: none; box-shadow: none; font-size: var(--fs-body);
+}
+html.ao-new #page-genus .genus-content .sort-bar .search-bar:focus-within, html.ao-new #page-explore .search-bar--explore:focus-within, html.ao-new #page-search .search-bar--explore:focus-within { box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
+html.ao-new #page-genus .genus-content .sort-bar .search-bar .search-bar__btn, html.ao-new #page-explore .search-bar--explore .search-bar__btn, html.ao-new #page-search .search-bar--explore .search-bar__btn {
+  flex: 0 0 40px; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--color-primary); color: #fff; display: flex; align-items: center; justify-content: center;
+}
+/* chips you press: one row you move with a finger; the chosen one is filled green */
+html.ao-new #page-genus .genus-content .sort-bar .filter-chips, html.ao-new #page-search #search-chips {
+  display: flex !important; flex-wrap: nowrap; gap: 8px; margin: 0 -16px; padding: 2px 16px 6px; border: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+html.ao-new #page-genus .genus-content .sort-bar .filter-chips::-webkit-scrollbar, html.ao-new #page-search #search-chips::-webkit-scrollbar { display: none; }
+html.ao-new #page-genus .genus-content .sort-bar .filter-chips .chip, html.ao-new #page-search #search-chips .chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; min-height: var(--ao-tap); margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-full);
+  background: var(--ao-surface); box-shadow: inset 0 0 0 1px var(--color-rule); color: var(--color-ink); font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0; white-space: nowrap;
+}
+html.ao-new #page-genus .genus-content .sort-bar .filter-chip[data-filter-type="cultivar"]:not(.active) { display: none; }   /* as everyone has it: Clone・Hybrid only when an entry chose it */
+html.ao-new #page-genus .genus-content .sort-bar .filter-chips .chip.active, html.ao-new #page-search #search-chips .chip.active { background: var(--color-primary); box-shadow: none; color: #fff; }
+html.ao-new #page-genus .genus-content .sort-bar .filter-chips .chip:focus-visible, html.ao-new #page-search #search-chips .chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* the two-way switch (名前 / 実生ノート) */
+html.ao-new .ao-tabs, html.ao-new #page-genus .genus-tabs { display: flex; width: fit-content; gap: 2px; margin: 0 0 var(--s3); padding: 4px; border: 0; border-radius: var(--radius-full); background: rgba(30, 38, 34, 0.07); }
+html.ao-new .ao-tabs > button, html.ao-new #page-genus .genus-tabs .genus-tab {
+  min-height: 40px; margin: 0; padding: 0 20px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-mid); font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0;
+}
+html.ao-new .ao-tabs > button.active, html.ao-new #page-genus .genus-tabs .genus-tab.active { background: var(--ao-surface); color: var(--color-ink); box-shadow: var(--ao-shadow-1); }
+/* white rows in one card (.ao-rows; the 調べる lists and the search's people・places・users take the same form) */
+html.ao-new .ao-rows, html.ao-new #page-explore .explore__list:not(:first-of-type), html.ao-new #page-search .search-extra {
+  list-style: none; margin: 0; padding: 0 var(--ao-pad); background: var(--ao-surface); border: 0; border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1);
+}
+html.ao-new .ao-rows > li, html.ao-new #page-explore .explore__list:not(:first-of-type) > li, html.ao-new #page-search .search-extra > li { border: 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new .ao-rows > li:last-child, html.ao-new #page-explore .explore__list:not(:first-of-type) > li:last-child, html.ao-new #page-search .search-extra > li:last-child { border-bottom: 0; }
+/* headings of these pages: the section title of the new look, no rule above */
+html.ao-new #page-genus h1.section-title, html.ao-new #page-explore h1.section-title, html.ao-new #page-search h1.section-title { margin: 4px 0 var(--s2); padding: 0; border: 0; }
+html.ao-new #page-explore .explore__h, html.ao-new #page-search .section-heading, html.ao-new #page-genus .list-split {
+  margin: var(--s4) 0 var(--s2); padding: 0; border: 0; font-family: var(--font-heading); font-size: var(--ao-fs-title); font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--color-ink);
+}
+
+/* ---- L1 図鑑の一覧 (#page-genus): what is counted as chips, then the search, the kinds, the cards ---- */
+html.ao-new #page-genus .genus-lead { margin: 0 0 var(--s2); font-size: var(--fs-small); line-height: 1.7; color: var(--color-mid); }
+html.ao-new #page-genus .genus-stats { margin: 0 0 var(--s3); }
+html.ao-new #page-genus .genus-stats__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html.ao-new #page-genus .genus-stats__chips .genus-stat-chip {
+  display: inline-flex; align-items: center; min-height: 26px; margin: 0; padding: 0 10px !important; border: 0 !important; border-radius: var(--radius-full);
+  background: rgba(30, 38, 34, 0.06) !important; color: var(--color-ink) !important; font-family: var(--font-primary) !important; font-size: var(--fs-label) !important; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+html.ao-new #page-genus .genus-stats__chips .genus-stat-chip::before, html.ao-new #page-genus .genus-stats__chips .genus-stat-chip::after { content: none !important; }
+html.ao-new #page-genus .genus-stats__chips .genus-stat-chip b { margin: 0 0.25em; font-weight: 700; }
+html.ao-new #page-genus .genus-hits:empty { display: none; }
+html.ao-new #page-genus .genus-hits { margin: 0 0 var(--s2); font-size: var(--fs-small); }
+html.ao-new.pv-label #page-genus .genus-content .sort-bar { position: static; flex-wrap: wrap; gap: 10px; margin: 0 0 var(--s3); padding: 0; background: transparent; border: 0; }
+html.ao-new.pv-label #page-genus .genus-content .sort-bar .search-bar { order: 1; flex: 1 1 0 !important; min-width: 0; margin: 0 !important; }
+html.ao-new.pv-label #page-genus .genus-content .sort-bar .sort-selects { order: 2; flex: 0 0 auto; flex-wrap: nowrap; margin: 0; }
+html.ao-new.pv-label #page-genus .genus-content .sort-bar .sort-select {
+  height: 48px; min-height: 48px; padding: 0 34px 0 16px; border: 0; border-radius: var(--radius-full); background-color: var(--ao-surface); box-shadow: var(--ao-shadow-1); color: var(--color-ink); font-size: var(--fs-small); font-weight: 600;
+}
+html.ao-new.pv-label #page-genus .genus-content .sort-bar .filter-chips { order: 3; flex: 1 1 100%; }
+html.ao-new.pv-label #page-genus .genus-content .sort-bar .kind-note { order: 4; flex: 1 1 100%; margin: 0; font-size: var(--fs-small); }
+/* the cards: a photo in a 3:4 frame on top, the name in two lines, one line about it; ✓ (verified) at the lower right */
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:has(.entry__sub) { gap: 12px 10px; padding-top: 4px; }
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 0; border: 0; background: var(--ao-surface); border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); overflow: hidden; color: var(--color-ink);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub):hover { background: var(--ao-surface); }
+@media (hover: hover) { html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub):hover { box-shadow: var(--ao-shadow-2); } }
+@media (hover: none) { html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub):active { transform: scale(0.985); } }
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .cultivar-row__thumb { aspect-ratio: 3 / 4; border: 0 !important; border-radius: 0; background: var(--color-lighter); }
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .cultivar-row__info { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; margin: 0; padding: 10px 12px 12px; }
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .entry__name {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 0; margin: 0; font-size: var(--fs-small); font-weight: 600; line-height: 1.35;
+}
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .entry__sub { font-size: var(--fs-label); line-height: 1.5; color: var(--color-mid); }
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .entry__sub:has(.entry__state--pct) { padding-right: 28px; }
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row:has(.entry__sub) .entry__sub .entry__state--pct {
+  position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0; border-radius: 50%; background: var(--ao-tint); color: var(--color-primary-dark);
+}
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row .entry__state--pct .verified-mark { font-size: var(--fs-label); font-weight: 700; line-height: 1; color: inherit; }
+/* a tile without a photo (新着順・更新順, 記録が足りない名前): the pale ground and the leaf mark, no frame */
+html.ao-new.pv-label #page-genus .genus-content .cultivar-row .entry__thumb--empty { border: 0 !important; background: var(--color-lighter); }
+/* 写真のない名前 n: plain lines in one white card, no grey boxes (the order, the kinds and the search are the list's own) */
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .list-split { margin: var(--s3) 0 0; }
+html.ao-new.pv-label #page-genus .genus-content .list-split .num { margin-left: 8px; font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) {
+  grid-column: 1 / -1; justify-content: center; text-align: left; min-height: 56px; padding: 0 var(--ao-pad); border-radius: 0; box-shadow: none; border-top: 1px solid var(--color-rule);
+}
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) ~ .cultivar-row:has(> .entry__thumb--empty) { margin-top: -12px; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty):not(.cultivar-row:has(> .entry__thumb--empty) ~ .cultivar-row) { border-top: 0; border-radius: var(--ao-r-md) var(--ao-r-md) 0 0; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty):not(:has(~ .cultivar-row > .entry__thumb--empty)) { border-radius: 0 0 var(--ao-r-md) var(--ao-r-md); }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty):not(.cultivar-row:has(> .entry__thumb--empty) ~ .cultivar-row):not(:has(~ .cultivar-row > .entry__thumb--empty)) { border-radius: var(--ao-r-md); }
+@media (hover: hover) { html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty):hover { box-shadow: none; background: #F6F4EE; } }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) > .cultivar-row__thumb { display: none; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) .cultivar-row__info { gap: 2px; padding: 8px 0; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) .entry__name { display: block; font-size: var(--fs-body); white-space: nowrap; text-overflow: ellipsis; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) .entry__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) .entry__sub .entry__state--pct { top: 50%; bottom: auto; right: var(--ao-pad); margin-top: -11px; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) .entry__sub .entry__state:not(.entry__state--pct) { display: inline; margin-left: 8px; }
+html.ao-new.pv-label #page-genus .genus-content .card--no-pad:not(.is-newest) > .cultivar-row:has(> .entry__thumb--empty) .cultivar-row__info:has(.entry__state--pct) { padding-right: 32px; }
+/* 記録が足りない名前: a quiet fold under the cards */
+html.ao-new #page-genus .genus-short { margin: var(--s3) 0 0; border-top: 1px solid var(--color-rule); }
+html.ao-new #page-genus .genus-short > summary { display: flex; align-items: center; min-height: var(--ao-tap); font-size: var(--fs-small); font-weight: 600; color: var(--color-ink); }
+html.ao-new #page-genus .genus-short__note { font-size: var(--fs-label); color: var(--color-mid); }
+/* nothing matches: one white card, and a button that takes the filters off (archive.js aoListSplit) */
+html.ao-new #page-genus .genus-content .card--no-pad > .empty-state {
+  grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; padding: var(--s4) var(--ao-pad);
+  background: var(--ao-surface); border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); color: var(--color-ink); font-size: var(--fs-body); text-align: center;
+}
+html.ao-new .ao-btn2 {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--ao-tap); margin: 0; padding: 0 18px; border: 0; border-radius: var(--ao-r-sm);
+  background: var(--color-lighter); color: var(--color-ink); font: inherit; font-size: var(--fs-small); font-weight: 600; text-decoration: none; cursor: pointer;
+}
+html.ao-new .ao-btn2:hover { background: #E2DCCE; color: var(--color-ink); }
+html.ao-new .ao-btn2:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---- L2 調べる (#page-explore): the five ways in as tiles, the rest as rows in two white cards ---- */
+html.ao-new #page-explore .people__intro { margin: 0 0 var(--s3); font-size: var(--fs-small); line-height: 1.7; color: var(--color-mid); }
+html.ao-new #page-explore .explore__list:first-of-type { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+html.ao-new #page-explore .explore__list:first-of-type > li { margin: 0; padding: 0; border: 0; }
+html.ao-new #page-explore .explore__list:first-of-type a {
+  display: grid; grid-template-columns: auto 1fr; grid-template-areas: "ico n" "t t"; gap: 10px 8px; align-items: center; height: 100%; min-height: 96px; padding: 12px 14px;
+  background: var(--ao-surface); border: 0; border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); color: var(--color-ink); text-decoration: none; transition: transform 120ms ease, box-shadow 120ms ease;
+}
+html.ao-new #page-explore .explore__list:first-of-type a .ico { grid-area: ico; display: block; box-sizing: content-box; width: 20px; height: 20px; padding: 8px; border-radius: 50%; background: var(--ao-tint); color: var(--color-primary-dark); }
+html.ao-new #page-explore .explore__list:first-of-type a > span:not(.num) { grid-area: t; grid-column: auto; align-self: end; font-size: var(--fs-body); font-weight: 700; line-height: 1.35; }
+html.ao-new #page-explore .explore__list:first-of-type a > .num { grid-area: n; justify-self: end; align-self: start; font-family: var(--font-primary); font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; color: var(--color-ink); font-variant-numeric: tabular-nums; text-align: right; }
+html.ao-new #page-explore .explore__list:first-of-type a > .num .n__sub { display: block; font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
+@media (hover: none) { html.ao-new #page-explore .explore__list:first-of-type a:active { transform: scale(0.985); } }
+@media (hover: hover) { html.ao-new #page-explore .explore__list:first-of-type a:hover { box-shadow: var(--ao-shadow-2); } }
+html.ao-new #page-explore .explore__list a:focus-visible, html.ao-new #page-explore .explore__tl summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new #page-explore .explore__list:not(:first-of-type) a, html.ao-new #page-explore .explore__tl summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 52px; padding: 0; color: var(--color-ink); font-size: var(--fs-body); text-decoration: none;
+}
+html.ao-new #page-explore .explore__list:not(:first-of-type) a > span:first-child { grid-column: 1; }
+html.ao-new #page-explore .explore__list:not(:first-of-type) a > .num { grid-column: 2; font-family: var(--font-primary); font-size: var(--fs-small); color: var(--color-mid); font-variant-numeric: tabular-nums; }
+html.ao-new #page-explore .explore__list:not(:first-of-type) a::after { content: "›"; content: "›" / ""; grid-column: 3; color: var(--color-mid); }
+html.ao-new #page-explore .explore__tl summary { grid-template-columns: minmax(0, 1fr) auto; }
+html.ao-new #page-explore .explore__tl summary .chev { color: var(--color-mid); }
+
+/* ---- L3 検索結果 (#page-search): the field on top, the count small under it, a row card for each name ---- */
+html.ao-new #page-search h1.section-title { font-family: var(--font-heading); font-size: var(--ao-fs-title); font-weight: 700; line-height: 1.4; letter-spacing: 0; }
+html.ao-new #page-search .search-bar--explore { margin: 0 0 var(--s2); }
+html.ao-new #page-search #search-summary { margin: 0 4px var(--s3); font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new #page-search #search-cultivar-results > .section-heading { margin-top: var(--s3); }
+html.ao-new #page-search #search-chips { margin-bottom: var(--s2); }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row, html.ao-new .ao-rowcard {
+  display: flex; align-items: center; gap: 12px; min-height: 0; margin: 0 0 8px; padding: 10px 12px 10px 10px; border: 0; background: var(--ao-surface); border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); color: var(--color-ink); text-decoration: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row:hover { background: var(--ao-surface); }
+@media (hover: hover) { html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row:hover { box-shadow: var(--ao-shadow-2); } }
+@media (hover: none) { html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row:active { transform: scale(0.985); } }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .cultivar-row__thumb {
+  flex: 0 0 56px; width: 56px; height: 75px; margin: 0; border: 0 !important; border-radius: var(--ao-r-sm); overflow: hidden; background: var(--color-lighter);
+}
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .cultivar-row__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .cultivar-row__thumb.entry__thumb--empty {
+  background: var(--color-lighter) center / 24px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9B1A0' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M5 19C5 10 10 5 19 5c0 9-5 14-14 14z'/%3E%3Cpath d='M5 19L15 9'/%3E%3C/svg%3E");
+}
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .cultivar-row__info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .entry__name { margin: 0; font-size: var(--fs-body); line-height: 1.35; }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .entry__sub { font-size: var(--fs-label); line-height: 1.5; color: var(--color-mid); }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .entry__state--pct { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 6px; border-radius: 50%; background: var(--ao-tint); color: var(--color-primary-dark); vertical-align: middle; }
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row .entry__state--pct .verified-mark { font-size: var(--fs-label); font-weight: 700; line-height: 1; color: inherit; }
+/* people・places・users: a heading and white rows */
+html.ao-new #page-search .search-extra a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 52px; padding: 0; color: var(--color-ink); font-size: var(--fs-body); text-decoration: none; }
+html.ao-new #page-search .search-extra a > span:first-of-type { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.ao-new #page-search .search-extra a > .num { grid-column: 3; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new #page-search .search-extra a::after { content: "›"; content: "›" / ""; grid-column: 4; color: var(--color-mid); }
+html.ao-new #page-search .search-extra .ico { width: 20px; height: 20px; color: var(--color-primary-dark); }
+html.ao-new #page-search .search-extra a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* nothing found: one white card, the hint, a green 「＋ この名前で株を追加」 and 「原種の一覧を見る」 (pages.js globalSearch) */
+html.ao-new #page-search #search-cultivar-list .sheet--search { padding: var(--s4) var(--ao-pad); border: 0; border-radius: var(--ao-r-lg); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); text-align: left; }
+html.ao-new #page-search #search-cultivar-list .sheet__title { margin: 0 0 4px; font-family: var(--font-heading); font-size: var(--fs-body); font-weight: 700; }
+html.ao-new #page-search #search-cultivar-list .sheet__note { margin: 0 0 var(--s3); font-family: var(--font-primary); font-size: var(--fs-small); letter-spacing: 0; color: var(--color-mid); }
+html.ao-new #page-search #search-cultivar-list .ao-none__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+html.ao-new #page-search #search-cultivar-list .ao-none__req { margin: var(--s3) 0 0; }
+html.ao-new #page-search #search-cultivar-list .ao-none__req .sheet__cta { display: inline-flex; align-items: center; min-height: var(--ao-tap); padding: 0; border: 0; font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-primary-dark); }
+
+/* ---- L4 wide screens: the search and the kinds on one line; 調べる with five tiles in a row and the two cards side by side ---- */
+@media (min-width: 641px) {
+  html.ao-new.pv-label #page-genus .genus-content .sort-bar { flex-wrap: nowrap; align-items: center; }
+  html.ao-new.pv-label #page-genus .genus-content .sort-bar .search-bar { order: 1; flex: 0 1 360px !important; }
+  html.ao-new.pv-label #page-genus .genus-content .sort-bar .filter-chips { order: 2; flex: 1 1 auto; margin: 0; padding: 2px; }
+  html.ao-new.pv-label #page-genus .genus-content .sort-bar .sort-selects { order: 3; margin-left: auto; }
+  html.ao-new #page-search #search-chips { margin-left: 0; margin-right: 0; padding-left: 2px; padding-right: 2px; }
+}
+@media (min-width: 900px) {
+  html.ao-new #page-explore > .container { max-width: 960px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s4); align-items: start; }
+  html.ao-new #page-explore > .container > * { grid-column: 1 / -1; }
+  html.ao-new #page-explore .search-bar--explore { width: 560px; max-width: 100%; }
+  html.ao-new #page-explore .explore__list:first-of-type { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  html.ao-new #page-explore > .container > .explore__h:nth-of-type(2) { grid-column: 1; grid-row: 7; }
+  html.ao-new #page-explore > .container > .explore__list:nth-of-type(2) { grid-column: 1; grid-row: 8; }
+  html.ao-new #page-explore > .container > .explore__h:nth-of-type(3) { grid-column: 2; grid-row: 7; }
+  html.ao-new #page-explore > .container > .explore__list:nth-of-type(3) { grid-column: 2; grid-row: 8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ao-new.pv-label #page-genus .genus-content .cultivar-row, html.ao-new #page-explore .explore__list a, html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row { transition: none; transform: none !important; }
+}
+/* ==== 図鑑の一覧・調べる・検索結果 END ==== */
+
 /* オーナー 12-20「背景のベージュの色をプロフィールや自分の株の背景に合わせて」: 新しい見た目はどのページも同じ淡い緑の地 */
 html.ao-new, html.ao-new body, html.ao-new:has(#page-plant.active) body, html.ao-new #topbar { background: #EDF1EC; }

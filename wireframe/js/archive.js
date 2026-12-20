@@ -634,7 +634,8 @@ function aoEntryHref(name) {
       var set = function (key, v) { var el = page.querySelector('[data-count="' + key + '"]'); if (el) el.textContent = v ? String(v) : ''; };
       set('hybrid', n.hybrid); set('clone', n.clone);
       var spEl = page.querySelector('[data-count="species"]');
-      if (spEl) spEl.innerHTML = speciesCountHtml(n.species, n.undescribed); set('people', n.people); set('places', n.locality); set('wanted', n.wanted);
+      // the new look's tile puts 未記載 on its own line: no 「、」 before it (12-20 便2, as the Home's tiles)
+      if (spEl) spEl.innerHTML = speciesCountHtml(n.species, n.undescribed, aoNew()); set('people', n.people); set('places', n.locality); set('wanted', n.wanted);
       // the explore search box behaves like the top one
       var inp = page.querySelector('.search-bar__input');
       var go = function (ev) { if (ev) ev.preventDefault(); if (inp.value.trim() && typeof globalSearch === 'function') globalSearch(inp.value.trim()); };
@@ -642,6 +643,10 @@ function aoEntryHref(name) {
       if (inp && !inp._wired) { inp._wired = true; inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go(ev); }); if (btn) btn.addEventListener('click', go); }
     }); });
   };
+  // the sign-in decides the look (12-20 便2): an open 調べる draws its numbers again in the look it now has
+  document.addEventListener('ao:auth', function () {
+    setTimeout(function () { var p = document.getElementById('page-explore'); if (p && p.classList.contains('active')) window.renderExplorePage(); }, 0);
+  });
   /* ---------- search beyond names: people, places, children of a named parent (board 14 T179) ---------- */
   var fold = function (s) { return typeof foldName === 'function' ? foldName(s) : String(s || '').toLowerCase(); };
   var _sIdx = null, _sIdxN = -1;
@@ -5307,7 +5312,25 @@ function aoEntryHref(name) {
    the names without one follow as plain lines under 「写真のない名前 n」. The order is drawn by CSS (order), so the
    sorting, the kind chips and the search keep working on the same rows. ---------- */
 (function () {
+  // 12-20 便2 (the new look only): nothing matches the search and the kind — one button takes them off
+  function unfilterButton(container) {
+    var empty = container.querySelector(':scope > .empty-state');
+    if (!empty || empty.querySelector('[data-ao-unfilter]') || !(window.aoNewUi && window.aoNewUi())) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ao-btn2'; b.setAttribute('data-ao-unfilter', '');
+    b.textContent = window.currentLang === 'en' ? 'Clear the filters' : '絞り込みを外す';
+    b.addEventListener('click', function () {
+      var scope = container.closest('[data-genus-view]') || container.closest('.genus-content');
+      if (!scope) return;
+      var inp = scope.querySelector('.sort-bar .search-bar__input');
+      if (inp && inp.value) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      var all = scope.querySelector('.filter-chip[data-filter-type="all"]');
+      if (all && !all.classList.contains('active')) all.click();
+    });
+    empty.appendChild(b);
+  }
   function split(container) {
+    if (container && container.closest && container.closest('#page-genus')) unfilterButton(container);
     if (!container || !document.documentElement.classList.contains('pv-label') || !container.closest('#page-genus')) return;
     var old = container.querySelector('.list-split');
     if (old) old.remove();
