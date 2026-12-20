@@ -866,18 +866,19 @@
     seedAux();
     if (window.aoPhotoSheet && window.aoPlants && window.aoPlants.syncFinal) window.aoPlants.syncFinal();
   }
-  // under the 自分の実生 field: 「母 × 父 で書く」/「F1 で書く」 while the name is the one the parents gave, and
+  // under the 自分の実生 field: the two ways the parents write it (母 × 父 | F1, self | F2, sib | 母 × 父) while the name is the
+  // one the parents gave, and
   // 「母に自分の 'Galaxy' を選びますか？」 when the text starts with a 図鑑 name the person has a plant of (no 母 yet);
   // SPEC2 4-C: 「父に自分の magnificum を選びますか？」 for the name after ×, the same way (no 父 yet)
   function seedAux() {
     var ap = window.aoPlants, alt = $('preg-seed-alt'), inp = $('preg-seed-name');
     if (!ap || !inp) return;
-    var a = ap.seedFormulaAlt ? ap.seedFormulaAlt() : '';
-    // F1 | 母 × 父 (SPEC 3-9): both in view, the one in use lit ('cross' = F1 now, 母 × 父 offered)
-    var f1 = a === 'cross';
-    if (alt) alt.innerHTML = a && inp.value.trim() === _st.parFill ? '<span class="preg-two" role="group" aria-label="' + L('名前の書き方', 'How the name is written') + '">'
-      + '<button type="button"' + (f1 ? ' class="is-on"' : '') + ' aria-pressed="' + f1 + '" data-preg-f1>F1</button>'
-      + '<button type="button"' + (f1 ? '' : ' class="is-on"') + ' aria-pressed="' + !f1 + '" data-preg-f1>' + L('母 × 父', 'Mother × father') + '</button></span>' : '';
+    var w = ap.seedWays ? ap.seedWays() : null;
+    // both in view, the one in use lit (SPEC 3-9); owner 12-20 「F1表記の優先度は低めです。実際は〇〇×△△がいい」: 母 × 父
+    // first. The name each writes is in the field; the button says the way only
+    var lab = { cross: L('母 × 父', 'Mother × father'), f1: 'F1', self: 'self', f2: 'F2', sib: 'sib' };
+    if (alt) alt.innerHTML = w && inp.value.trim() === _st.parFill ? '<span class="preg-two" role="group" aria-label="' + L('名前の書き方', 'How the name is written') + '">'
+      + w.ways.map(function (x) { var on = x.k === w.on; return '<button type="button"' + (on ? ' class="is-on"' : '') + ' aria-pressed="' + on + '" data-preg-way="' + x.k + '" title="' + esc(x.name) + '">' + lab[x.k] + '</button>'; }).join('') + '</span>' : '';
     var has = function (r) { return ap.seedHas ? ap.seedHas(r) : r === 'mother' && ap.seedHasMother && ap.seedHasMother(); };
     var mn = has('mother') ? '' : headName(inp.value), fn = has('father') ? '' : tailName(inp.value), key = mn + '\n' + fn;
     if (key === _st.hintFor) return;
@@ -1059,7 +1060,8 @@
       + row(L('原種の場合', 'A species'), 'crystallinum', L('原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', 'Type the species and choose it.<br>A number or plant name goes in the box after.'))
       + row(L('交配種・Clone 名の場合', 'A hybrid or clone name'), 'Galaxy', L('名前だけ打ちます。<br>\' \' は自動で付きます。', 'Type the name only.<br>The \' \' are added for you.'))
       + row(L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), "papillilaminum 'Ralph Lynam' self", L('ラベルのとおりに続けて打ちます。<br>self・S2 などは、選んだあとでも付けられます。', 'Type it as on the label, all in one go.<br>self, S2 and so on can be added after choosing too.'))
-      + row(L('交配式・名前のない実生', 'A cross, a seedling with no name'), "forgetii × 'Titanium'", L('「自分の実生」から入ります。<br>母・父を選ぶと名前も入ります。', 'Use "My seedling".<br>Choosing the mother and father fills in the name.'))
+      + row(L('交配式・名前のない実生', 'A cross, a seedling with no name'), "forgetii × 'Titanium'", L('「自分の実生」から入ります。<br>母・父を選ぶと「母 × 父」の名前が入ります。', 'Use "My seedling".<br>Choosing the mother and father fills in "mother × father".'))
+      + row(L('交配式の実生の self・sib', 'Self or sib of a cross'), '(forgetii × magnificum) × self', L('( ) でくくって × self・× sib と続けます。<br>F2 なら forgetii × magnificum F2 とも書けます。', 'Put the cross in ( ), then × self or × sib.<br>forgetii × magnificum F2 works too.'))
       + '</div></details>';
   }
   function build() {
@@ -1142,7 +1144,7 @@
       if (t.closest('#preg-chip-change')) { unsetTarget(); return; }
       if (t.closest('#preg-abbr-ok')) { _st.abbrOk = foldQ($('preg-q').value); draw(); var nb2 = document.querySelector('#preg-new button'); if (nb2) nb2.focus(); return; }
       if ((b = t.closest('[data-preg-mother]')) && window.aoPlants && window.aoPlants.seedPickMother) { window.aoPlants.seedPickMother(b.getAttribute('data-preg-mother')); return; }
-      if ((b = t.closest('[data-preg-f1]')) && window.aoPlants && window.aoPlants.seedToggleF1) { if (!b.classList.contains('is-on')) { window.aoPlants.seedToggleF1(); parentsChanged(); } return; }
+      if ((b = t.closest('[data-preg-way]')) && window.aoPlants && window.aoPlants.seedSetWay) { if (!b.classList.contains('is-on')) { window.aoPlants.seedSetWay(b.getAttribute('data-preg-way')); parentsChanged(); } return; }
       var q0 = _st.q;
       if (t.closest('#preg-adm-new')) { leave(function () { adminNew(q0); }); return; }
       if (t.closest('#preg-adm-ind')) { leave(function () { adminIndividual(q0); }); return; }

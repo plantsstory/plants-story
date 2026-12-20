@@ -368,10 +368,13 @@ test('plan B: 書き方の例, 「こう登録します」 with 直す, 自分�
   assert.ok(R.includes("L('ラベルのとおりに（例 crystallinum）', 'As on the label (e.g. crystallinum)')"));
   const H = R.slice(R.indexOf('function howtoHtml'), R.indexOf('function build()'));
   // SPEC 3-3: 「書き方の例」, four folded rows, each the example then two sentences (the second on its own line)
-  assert.ok(H.includes('<details class="preg-howto"') && (H.match(/class="preg-howto__case"/g) || []).length === 1 && (H.match(/row\(L\(/g) || []).length === 4, 'four folded rows');
+  assert.ok(H.includes('<details class="preg-howto"') && (H.match(/class="preg-howto__case"/g) || []).length === 1 && (H.match(/row\(L\(/g) || []).length === 5, 'five folded rows');
   assert.ok(H.includes("<span class=\"preg-howto__ex\">' + esc(ex) + '</span><br>"), 'the example, then the sentences');
   for (const t of ["L('書き方の例', 'Examples')", "L('原種の場合', 'A species'), 'crystallinum'", "L('交配種・Clone 名の場合', 'A hybrid or clone name'), 'Galaxy'", "L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), \"papillilaminum 'Ralph Lynam' self\"", "L('交配式・名前のない実生', 'A cross, a seedling with no name'), \"forgetii × 'Titanium'\"",
-    '原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', '名前だけ打ちます。<br>\\\' \\\' は自動で付きます。', 'ラベルのとおりに続けて打ちます。<br>self・S2 などは、選んだあとでも付けられます。', '「自分の実生」から入ります。<br>母・父を選ぶと名前も入ります。']) assert.ok(H.includes(t), t);
+    '原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', '名前だけ打ちます。<br>\\\' \\\' は自動で付きます。', 'ラベルのとおりに続けて打ちます。<br>self・S2 などは、選んだあとでも付けられます。', '「自分の実生」から入ります。<br>母・父を選ぶと「母 × 父」の名前が入ります。',
+    // owner 12-20 「そのまたselfは (〇〇×△△)×self もしくは〇〇×△△ F2。sibだと(〇〇×△△)×sib」: one cross-self example; F1 is not shown as the way
+    "L('交配式の実生の self・sib', 'Self or sib of a cross'), '(forgetii × magnificum) × self'", '( ) でくくって × self・× sib と続けます。<br>F2 なら forgetii × magnificum F2 とも書けます。']) assert.ok(H.includes(t), t);
+  assert.ok(!/F1/.test(H), '書き方の例 does not offer F1');
   assert.ok(!H.includes('図鑑には載'), 'the 実生 card says it');
   // SPEC 3-9: the band says why it moved, and can be undone
   assert.ok(R.includes("L('× があるので「自分の実生」に移しました'") && R.includes("' は実生の書き方なので「自分の実生」に移しました'") && R.includes('data-preg-unauto'));
@@ -389,15 +392,40 @@ test('plan B: 書き方の例, 「こう登録します」 with 直す, 自分�
   const m = { id: 1, card: { cultivar_id: 9, cultivar_name: 'Anthurium crystallinum', nickname: '' } }, fa = { id: 2, card: { cultivar_id: 77, cultivar_name: "Anthurium 'Ace'", nickname: '' } };
   const m2 = { id: 5, card: { cultivar_id: 9, cultivar_name: 'Anthurium crystallinum', nickname: '' } };
   // the same plant: self (what 「父も同じ株」 sets)
-  p._sdlSet(m, m); assert.strictEqual(p._seedFormula(), 'crystallinum self'); assert.strictEqual(p._seedFormulaAlt(), '');
-  // two plants of one name: F1, or 母 × 父 with the switch
-  p._sdlSet(m, m2); assert.strictEqual(p._seedFormula(), 'crystallinum F1'); assert.strictEqual(p._seedFormulaAlt(), 'cross');
-  p._sdlSet(m, m2, true); assert.strictEqual(p._seedFormula(), 'crystallinum × crystallinum'); assert.strictEqual(p._seedFormulaAlt(), 'f1');
-  p._sdlSet(m, { id: 6, card: { cultivar_name: 'Anthurium crystallinum' } }); assert.strictEqual(p._seedFormula(), 'crystallinum F1', 'the same name as text');
-  p._sdlSet({ id: 7, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } }, { id: 8, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } });
+  p._sdlSet(m, m); assert.strictEqual(p._seedFormula(), 'crystallinum self'); assert.strictEqual(p._seedFormulaAlt(), ''); assert.strictEqual(p._seedWays(), null);
+  // owner 12-20 「F1表記の優先度は低めです。実際は〇〇×△△がいい」: two plants of one name are 母 × 父 first, F1 the second way
+  p._sdlSet(m, m2); assert.strictEqual(p._seedFormula(), 'crystallinum × crystallinum'); assert.strictEqual(p._seedFormulaAlt(), 'f1');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._seedWays())), { on: 'cross', ways: [{ k: 'cross', name: 'crystallinum × crystallinum' }, { k: 'f1', name: 'crystallinum F1' }] });
+  p._sdlSet(m, m2, 'f1'); assert.strictEqual(p._seedFormula(), 'crystallinum F1'); assert.strictEqual(p._seedFormulaAlt(), 'cross');
+  p._sdlSet(m, m2); p.seedToggleF1(); assert.strictEqual(p._seedFormula(), 'crystallinum F1', 'the switch'); p.seedToggleF1(); assert.strictEqual(p._seedFormula(), 'crystallinum × crystallinum');
+  p._sdlSet(m, { id: 6, card: { cultivar_name: 'Anthurium crystallinum' } }, 'f1'); assert.strictEqual(p._seedFormula(), 'crystallinum F1', 'the same name as text');
+  // each parent's full label, with its 個体名
+  const nk = (id, nick) => ({ id, card: { cultivar_id: 9, cultivar_name: 'Anthurium crystallinum', nickname: nick } });
+  p._sdlSet(nk(11, 'No.1'), nk(12, 'No.2')); assert.strictEqual(p._seedFormula(), "crystallinum 'No.1' × crystallinum 'No.2'");
+  p._sdlSet(nk(11, 'No.1'), nk(12, 'No.2'), 'f1'); assert.strictEqual(p._seedFormula(), 'crystallinum F1', 'two 個体名 of one name: the name');
+  p._sdlSet({ id: 7, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } }, { id: 8, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } }, 'f1');
   assert.strictEqual(p._seedFormula(), "papillilaminum 'Ralph Lynam' F1");
-  p._sdlSet({ id: 7, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } }, { id: 8, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'B' } });
-  assert.strictEqual(p._seedFormula(), 'papillilaminum F1', 'two 個体名 of one name: the name');
+  // owner 12-20 「そのまたselfは (〇〇×△△)×self もしくは〇〇×△△ F2」: the self of a cross
+  const cr = (id, extra) => ({ id, card: Object.assign({ cultivar_id: null, cultivar_name: 'Anthurium forgetii × magnificum', nickname: '' }, extra || {}) });
+  p._sdlSet(cr(21), cr(21)); assert.strictEqual(p._seedFormula(), '(forgetii × magnificum) × self');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._seedWays())), { on: 'self', ways: [{ k: 'self', name: '(forgetii × magnificum) × self' }, { k: 'f2', name: 'forgetii × magnificum F2' }] });
+  p._sdlSet(cr(21), cr(21), 'f2'); assert.strictEqual(p._seedFormula(), 'forgetii × magnificum F2');
+  p._sdlSet(cr(21, { nickname: 'Big' }), cr(21, { nickname: 'Big' })); assert.strictEqual(p._seedFormula(), "(forgetii × magnificum 'Big') × self", 'a cross with a 個体名: × self, no F2');
+  assert.strictEqual(p._seedWays(), null);
+  p._sdlSet(cr(21, { seed_mark: 'F2' }), cr(21, { seed_mark: 'F2' })); assert.strictEqual(p._seedFormula(), '(forgetii × magnificum F2) × self', 'already F2: no second F2');
+  const hy = { id: 22, card: { cultivar_id: 40, cultivar_name: "Anthurium forgetii × 'Titanium'", nickname: '' } };
+  p._sdlSet(hy, hy); assert.strictEqual(p._seedFormula(), "(forgetii × 'Titanium') × self"); assert.strictEqual(p._seedFormulaAlt(), 'f2');
+  p._sdlSet(hy, hy, 'f2'); assert.strictEqual(p._seedFormula(), "forgetii × 'Titanium' F2");
+  // a single name stays 「X self」 (原種, ' ' name)
+  const ace = { id: 2, card: { cultivar_id: 77, cultivar_name: "Anthurium 'Ace'", nickname: '' } };
+  p._sdlSet(ace, ace); assert.strictEqual(p._seedFormula(), "'Ace' self"); assert.strictEqual(p._seedWays(), null);
+  // 「sibだと(〇〇×△△)×sib」: two plants of one cross name
+  p._sdlSet(cr(21), cr(23)); assert.strictEqual(p._seedFormula(), '(forgetii × magnificum) × sib');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._seedWays())), { on: 'sib', ways: [{ k: 'sib', name: '(forgetii × magnificum) × sib' }, { k: 'cross', name: '(forgetii × magnificum) × (forgetii × magnificum)' }] });
+  p._sdlSet(cr(21, { nickname: 'A' }), cr(23, { nickname: 'B' })); assert.strictEqual(p._seedFormula(), '(forgetii × magnificum) × sib', 'their 個体名 do not change the sib');
+  p._sdlSet(cr(21, { nickname: 'A' }), cr(23, { nickname: 'B' }), 'cross'); assert.strictEqual(p._seedFormula(), "(forgetii × magnificum 'A') × (forgetii × magnificum 'B')", '母 × 父 with the full labels');
+  // a way chosen that the new pair does not have: the first
+  p._sdlSet(m, fa, 'sib'); assert.strictEqual(p._seedFormula(), "crystallinum × 'Ace'");
   // two names: 母 × 父
   p._sdlSet(m, fa); assert.strictEqual(p._seedFormula(), "crystallinum × 'Ace'"); assert.strictEqual(p._seedFormulaAlt(), '');
   p._sdlSet({ id: 3, card: { cultivar_name: "Anthurium forgetii × 'Titanium'", nickname: '' } }, fa); assert.strictEqual(p._seedFormula(), "(forgetii × 'Titanium') × 'Ace'");
@@ -419,8 +447,8 @@ test('自分の実生 keeps what is typed; 母に自分の … を選びます�
   const D = R.slice(R.indexOf('function drawNew'), R.indexOf('function seedErr'));
   assert.ok(!/seedBlocked|redirectHtml|data-preg-redirect/.test(R), 'no move from 自分の実生');
   assert.ok(R.includes("L('母に自分の ' + sci(stripGenus(hn)) + ' を選びますか？'") && R.includes('data-preg-mother'));
-  // SPEC 3-9: F1 | 母 × 父, both in view
-  assert.ok(R.includes(" data-preg-f1>F1</button>'") && R.includes("data-preg-f1>' + L('母 × 父', 'Mother × father') + '</button></span>'") && !R.includes("L('F1 で書く'"));
+  // SPEC 3-9: both ways in view; owner 12-20: 母 × 父 first (the order plants.js seedWays gives), F1 second
+  assert.ok(R.includes("var lab = { cross: L('母 × 父', 'Mother × father'), f1: 'F1', self: 'self', f2: 'F2', sib: 'sib' };") && R.includes('data-preg-way="') && R.includes('window.aoPlants.seedSetWay(b.getAttribute(\'data-preg-way\'))') && !R.includes('data-preg-f1') && !R.includes("L('F1 で書く'"));
   // design pass 12-20: no 「この名前にする」 — the field is the name as it is typed (only the name changes below)
   assert.ok(!R.includes("L('この名前にする'") && !R.includes('preg-photos'));
   assert.ok(R.includes("window.aoPhotoSheet.setName(want, { seedling: true, rename: !!cur });"));

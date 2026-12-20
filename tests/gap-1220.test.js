@@ -92,6 +92,19 @@ test('6: a cross under 名前のある株 says it goes to 自分の実生', () =
   assert.ok(text(f.make).includes('自分の実生として追加') && !text(f.make).includes('（交配式）'), text(f.make));
 });
 
+// owner 12-20 「そのまたselfは (〇〇×△△)×self もしくは〇〇×△△ F2。sibだと(〇〇×△△)×sib」: typed as the label says, these
+// go where a cross goes today (自分の実生), and the name is kept as typed
+test('name: (A × B) × self, A × B F2, (A × B) × sib go to 自分の実生 as a cross, kept as typed', () => {
+  for (const q of ['(forgetii × magnificum) × self', 'forgetii × magnificum F2', '(forgetii × magnificum) × sib', "(forgetii × 'Titanium') × sib", '(crystallinum x magnificum) x self']) {
+    const d = draw(q);
+    assert.deepStrictEqual(plain(d.nrows), [{ k: 'seedway', why: '×' }], q);
+    assert.ok(text(d.make).includes('自分の実生として追加（交配式）') && !text(d.list), q);
+    const n = R._seedName(q);
+    assert.deepStrictEqual([n.name, n.error], ['Anthurium ' + q, ''], q);
+  }
+  assert.strictEqual(R._splitTyped('(forgetii × magnificum) × self', sp), null, 'never a 原種 + 個体名');
+});
+
 test('9: a read that failed is said with 「もう一度」, and nothing leaves for another form', () => {
   const d = draw('moonlight', { loadErr: true });
   assert.ok(d.list.includes('読み込めませんでした。') && d.list.includes('data-preg-retry') && d.list.includes('もう一度'));

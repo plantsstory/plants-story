@@ -352,8 +352,8 @@
   // ---------- 自分の実生's 母・父 (owner 12-20 「自分の実生のメリットは親を紐付け出来ること」): optional, chosen with the
   // edit sheet's picker (your plants, or another's by its address, which waits for its owner's OK), linked with
   // set_plant_links right after the plant is made ----------
-  var _sdl = { mother: null, father: null }, _sdlCross = false, _sdlOwnP = null, _sdlBox = null, _sdlOn = null;
-  function seedParentsReset() { _sdl = { mother: null, father: null }; _sdlCross = false; _sdlOwnP = null; _sdlBox = null; _sdlOn = null; }
+  var _sdl = { mother: null, father: null }, _sdlWay = '', _sdlOwnP = null, _sdlBox = null, _sdlOn = null;
+  function seedParentsReset() { _sdl = { mother: null, father: null }; _sdlWay = ''; _sdlOwnP = null; _sdlBox = null; _sdlOn = null; }
   // a parent's name as its card shows it, without 「Anthurium 」; a cross in brackets when it is one side of another
   function sdlBare(n) { return shown(n || '').replace(/^Anthurium\s+/, ''); }
   function sdlPar(n) { return /[×✕]/.test(n) ? '(' + n + ')' : n; }
@@ -365,21 +365,43 @@
     var a = m.card || {}, b = fa.card || {};
     return !!((a.cultivar_id && a.cultivar_id === b.cultivar_id) || (a.cultivar_name && shown(a.cultivar_name) === shown(b.cultivar_name)));
   }
-  // the name the parents give (owner 12-20): the same plant → 「X self」; two plants of one name → 「X F1」 (or 「X × X」);
-  // two names → 「母 × 父」; one parent only → nothing (the person writes it)
-  function seedFormula() {
-    var m = _sdl.mother, fa = _sdl.father;
-    if (!m || !fa || !sdlName(m) || !sdlName(fa)) return '';
-    if (m.id === fa.id) return sdlName(m) + ' self';
-    if (sdlSameName(m, fa) && !_sdlCross) return (sdlName(m) === sdlName(fa) ? sdlName(m) : sdlPar(sdlBare((m.card || {}).cultivar_name))) + ' F1';
-    return sdlName(m) + ' × ' + sdlName(fa);
+  // a parent that is a cross with nothing after it (no 個体名, no mark): 「A × B」, for 「A × B F2」
+  function sdlBareCross(x) {
+    var c = (x && x.card) || {}, n = sdlBare(c.cultivar_name);
+    return !c.nickname && !c.seed_mark && /[×✕]/.test(n) ? n : '';
   }
-  // the other way to write two plants of one name: 'cross' (offer 母 × 父) or 'f1' (offer F1); '' otherwise
-  function seedFormulaAlt() {
+  // the ways the parents write the name, the first the one used unless another is chosen (owner 12-20 「F1表記の優先度は
+  // 低めです。実際は〇〇×△△がいい。そのまたselfは (〇〇×△△)×self もしくは〇〇×△△ F2。sibだと(〇〇×△△)×sib」):
+  //   the same plant: 「X self」; a cross → 「(A × B) × self」, or 「A × B F2」
+  //   two plants of one cross name: 「(A × B) × sib」, or 母 × 父
+  //   two plants of one other name: 母 × 父 (each with its 個体名), or 「X F1」
+  //   two names: 母 × 父; one parent only: nothing (the person writes it)
+  // → [{ k: 'self' | 'f2' | 'sib' | 'cross' | 'f1', name }] or []
+  function sdlWays() {
     var m = _sdl.mother, fa = _sdl.father;
-    return m && fa && m.id !== fa.id && sdlSameName(m, fa) ? (_sdlCross ? 'f1' : 'cross') : '';
+    if (!m || !fa || !sdlName(m) || !sdlName(fa)) return [];
+    var cross = { k: 'cross', name: sdlName(m) + ' × ' + sdlName(fa) };
+    if (m.id === fa.id) {
+      if (!/[×✕]/.test(sdlName(m))) return [{ k: 'self', name: sdlName(m) + ' self' }];
+      var bc = sdlBareCross(m);
+      return [{ k: 'self', name: sdlName(m) + ' × self' }].concat(bc ? [{ k: 'f2', name: bc + ' F2' }] : []);
+    }
+    if (!sdlSameName(m, fa)) return [cross];
+    var base = sdlPar(sdlBare((m.card || {}).cultivar_name));
+    if (/[×✕]/.test(base)) return [{ k: 'sib', name: base + ' × sib' }, cross];
+    return [cross, { k: 'f1', name: (sdlName(m) === sdlName(fa) ? sdlName(m) : base) + ' F1' }];
   }
-  function seedToggleF1() { _sdlCross = !_sdlCross; }
+  function sdlWayOf(ws) { return ws.filter(function (w) { return w.k === _sdlWay; })[0] || ws[0] || null; }
+  function seedFormula() { var w = sdlWayOf(sdlWays()); return w ? w.name : ''; }
+  // the way the name is written now and the other one, for the two buttons under the field; null when there is one way
+  function seedWays() {
+    var ws = sdlWays(), on = sdlWayOf(ws);
+    return ws.length > 1 ? { on: on.k, ways: ws.map(function (w) { return { k: w.k, name: w.name }; }) } : null;
+  }
+  function seedSetWay(k) { _sdlWay = k || ''; }
+  // the other way to write it ('cross' / 'f1' / 'f2' / 'sib' / 'self'), '' when there is one
+  function seedFormulaAlt() { var w = seedWays(); return w ? w.ways.filter(function (x) { return x.k !== w.on; })[0].k : ''; }
+  function seedToggleF1() { var w = seedWays(); if (w) _sdlWay = seedFormulaAlt(); }
   // the person's plants of a 図鑑 name (「母に自分の 'Galaxy' を選びますか？」), read once per form
   function seedOwnOf(name) {
     if (!me() || !sb()) return Promise.resolve([]);
@@ -4371,6 +4393,8 @@
     seedFormula: seedFormula,
     seedFormulaAlt: seedFormulaAlt,
     seedToggleF1: seedToggleF1,
+    seedWays: seedWays,
+    seedSetWay: seedSetWay,
     seedOwnOf: seedOwnOf,
     seedHasMother: seedHasMother,
     seedHas: seedHas,
@@ -4389,7 +4413,8 @@
     _cleanMark: cleanMark,
     _plantName: plantName,
     _isSeedPlant: isSeedPlant, _feedCardsHtml: feedCardsHtml,
-    _sdlSet: function (m, fa, cross) { _sdl = { mother: m, father: fa }; _sdlCross = !!cross; },
+    _sdlSet: function (m, fa, way) { _sdl = { mother: m, father: fa }; _sdlWay = way || ''; },
+    _seedWays: seedWays,
     _seedFormulaAlt: seedFormulaAlt,
     _seedFormula: seedFormula
   };
