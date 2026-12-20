@@ -21,7 +21,7 @@
   var NO_SQL = '<p class="desc-text pl-adm-note">株の表を入れる前は出ません。</p>';
   var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null, relinkOk = null;
 
-  function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : ''); }
+  function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? ' ' + p.seed_mark : ''); }
   function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
   function shown(p) {
     if (p.hidden_by_admin) return '<span class="pl-adm-tag pl-adm-tag--hidden">運営が非表示</span>';
@@ -74,7 +74,7 @@
           + '<td><a href="/plant/' + id + '/" target="_blank" rel="noopener">' + esc(label(p)) + '</a>'
           + (p.status === 'gone' ? ' <span class="pl-adm-sub">手放した</span>' : '')
           + (reportsN[String(p.id)] ? ' <a href="#" class="pl-adm-tag pl-adm-tag--hidden" data-goto="delete-requests" data-dr-go="plant" title="報告の一覧を開く">報告 ' + esc(reportsN[String(p.id)]) + '</a>' : '')
-          + (p.entry_gone ? '<div class="pl-adm-sub">図鑑の記録は削除済み</div>' : '')
+          + (p.entry_gone ? '<div class="pl-adm-sub">' + (p.propagation === 'seed' ? '自分の実生（図鑑には載せない株）' : '図鑑の記録は削除済み') + '</div>' : '')
           + (p.link_count ? '<div class="pl-adm-sub">親株などのつながり ' + esc(p.link_count) + '</div>' : '') + '</td>'
           + '<td>' + esc(owner(p)) + '</td>'
           + '<td>' + shown(p) + '</td>'
