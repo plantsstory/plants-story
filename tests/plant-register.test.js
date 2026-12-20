@@ -281,12 +281,6 @@ test('「この株は」: the name with its mark (owner 12-20)', () => {
   assert.strictEqual(p._cleanMark('S1'), 'self', 'self and S1 are the same (owner 12-20)');
   assert.strictEqual(p._cleanMark('<Lot A>'), 'Lot A');
   assert.strictEqual(p._cleanMark('x'.repeat(30)).length, 20);
-  // UX review 12-20: the hints name the ' ' part
-  assert.strictEqual(p._markHint(false, 'Dark Mama'), "'Dark Mama' そのもの（株分け・挿し木で増やした株も）");
-  assert.strictEqual(p._markHint(true, '#3'), "'#3' を親にして、種から育てた株（self・S2 など）");
-  assert.strictEqual(p._quotedPart("Anthurium 'Angels dream'"), 'Angels dream');
-  assert.strictEqual(p._quotedPart('Anthurium papillilaminum'), '');
-  assert.ok(!/TC/.test(p._markHint(true, 'X') + p._markHint(false, 'X')), 'no TC (owner 12-20)');
   // the mark waits for its column; the old radio stays for the old look
   assert.ok(SRCP.includes("if (q.mark && prop === 'seed' && _seedColOk) v.seed_mark = q.mark;"));
   assert.ok(SRCP.includes("c.from('plants').select('seed_mark').limit(1)"));
@@ -314,12 +308,15 @@ test('the 実生 field sends a named plant\'s seedling to its name (owner 12-20)
     assert.strictEqual(r._seedRedirect(q, exact, sp), null, q);
 });
 
-test('「この株は」: only for a name with a \' \' part, Clone or 実生 (owner 12-20)', () => {
+test('「その株そのもの？ 種から？」: only for a name with a \' \' part, Clone or 種から (owner 12-20)', () => {
   const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
   assert.ok(P.includes("return /['‘’]/.test(_pick.name) || !!(nk && bareName(nk.value));"), 'a quoted name, or a 個体名 typed');
-  assert.ok(P.includes("[['clone', 'Clone'], ['seed', L('実生', 'Seedling')]]"), 'two chips');
+  assert.ok(P.includes("[['clone', 'Clone'], ['seed', L('種から', 'From seed')]]"), 'two chips');
+  assert.ok(P.includes("L('その株そのもの？ 種から？', 'That plant itself, or from its seed?')"), 'the question');
   assert.ok(P.includes("nickname: _pick.namedClone || _pick.loose ? '' :"), "a name with its own ' ' has no second one, also as 実生 (UX review 12-20)");
-  assert.ok(P.includes("L('例: self、self #3、S2、sib、Lot A'"));
+  // owner 12-20 「例や説明も一々多い」: the chips and the one preview line, no hint sentence; the field says self
+  assert.ok(!P.includes('pl-mark-hint'), 'no hint under the chips');
+  assert.ok(P.includes('placeholder="self"'));
   assert.ok(!/TC/.test(P.slice(P.indexOf('function ensureMark'), P.indexOf('function syncPreview'))), 'no TC (owner 12-20)');
   assert.ok(P.includes("o.value = _pick.markPreset != null ? _pick.markPreset : 'self';"), '実生 starts with self');
 });
@@ -336,6 +333,86 @@ test('the 実生 field: a named seedling not in the 図鑑 is not free text (UX 
   assert.strictEqual(r._seedRedirect('Angels dream self', exact, () => '').name, "Anthurium 'Angels dream'");
   assert.strictEqual(r._seedRedirect('Ralph Lynam self', exact, () => ''), null);
   const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
-  assert.ok(R.includes("L('名前のある株', 'A named plant')") && R.includes("L('名前のない実生', 'An unnamed seedling')"), 'the top tabs');
-  assert.ok(R.includes("（ラベルのとおりで大丈夫です。x でも可）"));
+  // plan B (owner 12-20 「自分の実生は分けたい」): two ways in, each with its one small line
+  assert.ok(R.includes("L('名前のある株', 'A named plant') + '<small>' + L('原種・交配種の名前で', 'By a species or hybrid name')"), 'the first way');
+  assert.ok(R.includes("L('自分の実生', 'My seedling') + '<small>' + L('母・父とつないで残す', 'Linked to its parents')"), 'the second way');
+  assert.ok(!R.includes("L('名前のない実生'"), 'the old tab is gone');
+  // a new name: two chips, no 交配式 / 実生 chip (自分の実生 is its own way in)
+  assert.ok(R.includes("chip('species', L('原種', 'Species')) + chip('other', L('交配種（名前あり）', 'Hybrid (named)'))"));
+  assert.ok(!R.includes("L('実生（名前なし）'"), 'no third chip');
+  assert.ok(R.includes("L('図鑑にない名前です', 'Not in the archive')"));
+  assert.ok(R.includes("placeholder=\"forgetii × \\'Titanium\\'\""));
+  assert.ok(!/L\('[^']*それ以外/.test(R), 'no それ以外 on screen');
+  assert.ok(!/例: /.test(R.slice(R.indexOf('function drawNew'), R.indexOf('function seedErr'))), 'no 例: lines');
+});
+
+// plan B (owner 12-20): what is typed under 名前のある株 is sorted — a 図鑑 name, a cross / a seedling's mark, or one question
+test('plan B: a cross or a seedling mark is told apart from a name (owner 12-20)', () => {
+  const { r } = load({ aoNewUi: () => true });
+  const names = { "'galaxy'": "Anthurium 'Galaxy'", "'angels dream' self": '', 'crystallinum': 'Anthurium crystallinum', "'f1 hybrid'": "Anthurium 'F1 Hybrid'" };
+  const exact = t => names[r._stripGenus(t).toLowerCase()] || '';
+  for (const q of ["forgetii × 'Titanium'", "forgetii x 'Titanium'", 'forgetii X crystallinum', 'crystallinum F2', "'Ace' S2", 'papillilaminum self', "'Angels dream' self", 'warocqueanum sib', "'Ralph Lynam' self #3", 'Anthurium crystallinum f1', "regale 'Big' selfing", '(forgetii × regale) sibs'])
+    assert.strictEqual(r._crossText(q, exact), true, q);
+  // a name, as typed: not a cross (an exact 図鑑 name that looks like one stays a name)
+  for (const q of ["'Galaxy'", 'Galaxy', 'crystallinum', "'F1 Hybrid'", 'Anthurium crystallinum', "papillilaminum 'Ralph Lynam'", "'Xavier'", 'Lot A', 'Silver Fox', "'Dark Mama'", 'luxurians', "'Sefton'", "'Sibyl'", '', '   '])
+    assert.strictEqual(r._crossText(q, exact), false, q);
+  assert.strictEqual(r._crossText('crystallinum F2', () => ''), true, 'no 図鑑 lookup needed');
+});
+
+test('plan B: 書き方の例, 「こう登録します」 with 直す, 自分の実生\'s 母・父 (owner 12-20)', () => {
+  const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
+  assert.ok(R.includes("L('この株を何と呼んでいますか？', 'What do you call this plant?')") && R.includes("L('ラベルのとおりに打ってください', 'Type it as on the label')"));
+  const H = R.slice(R.indexOf('function howtoHtml'), R.indexOf('function build()'));
+  assert.ok(H.includes('<details class="preg-howto"') && (H.match(/class="preg-howto__case"/g) || []).length === 1 && (H.match(/row\(L\(/g) || []).length === 4, 'four folded rows');
+  for (const t of ['原種の場合', '交配種・Clone 名の場合', '名前のある株の実生（self など）', '交配式・名前のない実生', '母・父を選ぶと名前も入ります']) assert.ok(H.includes(t), t);
+  assert.ok(R.includes("L('交配式なので自分の実生として登録します', 'A cross: added as your seedling')") && R.includes('data-preg-unauto'), 'the switch says so and can be undone');
+  assert.ok(R.includes('fix: fixName,'), '直す');
+  const SRCP = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
+  assert.ok(SRCP.includes("L('こう登録します：', 'Saved as: ')") && SRCP.includes('data-pl-fix'));
+  assert.ok(SRCP.includes("c.rpc('set_plant_links', { p_plant_id: id, p_from: null, p_mother: par.mother, p_father: par.father })"), 'linked once made');
+  assert.ok(SRCP.includes("if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }"));
+  // the name from the parents, and the shelves
+  const document = { getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return { forEach() {} }; }, createElement() { return {}; }, addEventListener() {}, body: {} };
+  const win = { currentLang: 'ja' };
+  vm.runInContext(SRCP, vm.createContext({ window: win, document, console, Promise, Date, String, Math, Object, Array, CustomEvent: function () {}, setTimeout, clearTimeout }));
+  const p = win.aoPlants;
+  // owner 12-20 (2): the name the parents give
+  const m = { id: 1, card: { cultivar_id: 9, cultivar_name: 'Anthurium crystallinum', nickname: '' } }, fa = { id: 2, card: { cultivar_id: 77, cultivar_name: "Anthurium 'Ace'", nickname: '' } };
+  const m2 = { id: 5, card: { cultivar_id: 9, cultivar_name: 'Anthurium crystallinum', nickname: '' } };
+  // the same plant: self (what 「父も同じ株」 sets)
+  p._sdlSet(m, m); assert.strictEqual(p._seedFormula(), 'crystallinum self'); assert.strictEqual(p._seedFormulaAlt(), '');
+  // two plants of one name: F1, or 母 × 父 with the switch
+  p._sdlSet(m, m2); assert.strictEqual(p._seedFormula(), 'crystallinum F1'); assert.strictEqual(p._seedFormulaAlt(), 'cross');
+  p._sdlSet(m, m2, true); assert.strictEqual(p._seedFormula(), 'crystallinum × crystallinum'); assert.strictEqual(p._seedFormulaAlt(), 'f1');
+  p._sdlSet(m, { id: 6, card: { cultivar_name: 'Anthurium crystallinum' } }); assert.strictEqual(p._seedFormula(), 'crystallinum F1', 'the same name as text');
+  p._sdlSet({ id: 7, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } }, { id: 8, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } });
+  assert.strictEqual(p._seedFormula(), "papillilaminum 'Ralph Lynam' F1");
+  p._sdlSet({ id: 7, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam' } }, { id: 8, card: { cultivar_id: 32, cultivar_name: 'Anthurium papillilaminum', nickname: 'B' } });
+  assert.strictEqual(p._seedFormula(), 'papillilaminum F1', 'two 個体名 of one name: the name');
+  // two names: 母 × 父
+  p._sdlSet(m, fa); assert.strictEqual(p._seedFormula(), "crystallinum × 'Ace'"); assert.strictEqual(p._seedFormulaAlt(), '');
+  p._sdlSet({ id: 3, card: { cultivar_name: "Anthurium forgetii × 'Titanium'", nickname: '' } }, fa); assert.strictEqual(p._seedFormula(), "(forgetii × 'Titanium') × 'Ace'");
+  // one parent: nothing filled
+  p._sdlSet(m, null); assert.strictEqual(p._seedFormula(), '', 'one parent: the person writes the rest');
+  p._sdlSet(null, fa); assert.strictEqual(p._seedFormula(), '');
+  p._sdlSet(null, null);
+  assert.strictEqual(p._isSeedPlant({ propagation: 'seed', cultivar_id: 5 }), true);
+  assert.strictEqual(p._isSeedPlant({ propagation: 'clone', cultivar_id: null }), false, 'propagation wins when it is there');
+  assert.strictEqual(p._isSeedPlant({ cultivar_id: null, cultivar_name: "Anthurium forgetii × 'Titanium'" }), true, 'no 図鑑 name');
+  assert.strictEqual(p._isSeedPlant({ cultivar_id: 53, seed_mark: 'self', cultivar_name: "Anthurium 'Angels dream'" }), true, 'a mark');
+  assert.strictEqual(p._isSeedPlant({ cultivar_id: 53, seed_mark: null, cultivar_name: "Anthurium 'Angels dream'" }), false);
+});
+
+// owner 12-20 (2): 自分の実生 is what the person sowed: what is typed there stays there (no move to 名前のある株); a 図鑑
+// name at its start that the person has a plant of is offered as the 母
+test('自分の実生 keeps what is typed; 母に自分の … を選びますか？ (owner 12-20)', () => {
+  const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
+  const D = R.slice(R.indexOf('function drawNew'), R.indexOf('function seedErr'));
+  assert.ok(!/seedBlocked|redirectHtml|data-preg-redirect/.test(R), 'no move from 自分の実生');
+  assert.ok(R.includes("L('母に自分の ' + sci(stripGenus(hn)) + ' を選びますか？'") && R.includes('data-preg-mother'));
+  assert.ok(R.includes("L('母 × 父 で書く', 'Write as mother × father')") && R.includes("L('F1 で書く', 'Write as F1')"));
+  assert.ok(/if \(!sn\.error\) setTarget\(\{ seedling: \{ name: sn\.name \} \}\);/.test(R));
+  assert.ok(D.includes('seedAux();'));
+  // 名前のある株 still sends a cross to 自分の実生 and a 図鑑 name + mark to that name
+  assert.ok(R.includes('if (rd) { setTarget({ name: rd.name, nick: rd.nick, mark: rd.mark }); return; }') && R.includes('openSeedWay(_st.newRaw, true);'));
 });

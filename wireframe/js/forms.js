@@ -386,7 +386,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261220r')
+var _translationsReady = fetch('i18n/translations.json?v=20261220s')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1220,7 +1220,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       var n = document.getElementById(id); if (!n) return;
       if (!on) { n.remove(); return; }
       n.querySelectorAll('input, textarea').forEach(function(x) { x.value = ''; });
-      var pre = n.querySelector('.pl-indiv__pre'); if (pre) pre.textContent = '';
     });
     var add = document.getElementById('photo-sheet-add');
     if (on && !add) {

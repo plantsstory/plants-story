@@ -225,8 +225,7 @@
     d.id = 'pl-indiv'; d.className = 'pl-indiv d-none';
     d.innerHTML = '<label class="form-label" for="pl-quick-nick">' + L('個体名・番号（任意）', 'Plant name or number (optional)') + '</label>'
       + '<div class="pl-indiv__q"><span aria-hidden="true">\'</span><input type="text" class="form-input" id="pl-quick-nick" maxlength="40" autocomplete="off" placeholder="No.1"><span aria-hidden="true">\'</span></div>'
-      + '<p class="form-hint">' + L('同じ名前の株を見分ける名前です。番号があればそのまま（例: No.1、#3）。\' \' は書かなくて大丈夫です', 'A name that tells your plants of the same name apart. Numbers as they are (e.g. No.1, #3). No need to type the quotes.') + '</p>'
-      + '<p class="pl-indiv__pre" id="pl-indiv-pre" aria-live="polite"></p>';
+      + '<p class="form-hint">' + L('同じ名前の株を見分ける名前です。番号があればそのまま（例: No.1、#3）。\' \' は書かなくて大丈夫です', 'A name that tells your plants of the same name apart. Numbers as they are (e.g. No.1, #3). No need to type the quotes.') + '</p>';
     sec.parentNode.insertBefore(d, sec);
     var inp = $('pl-quick-nick');
     inp.addEventListener('change', function () { inp.value = bareName(inp.value); });
@@ -271,14 +270,12 @@
     var sec = $('photo-sheet-sec'); if (!sec) return;
     var d = document.createElement('fieldset');
     d.id = 'pl-mark'; d.className = 'pl-mark d-none';
-    d.innerHTML = '<legend class="form-label">' + L('この株は', 'This plant is') + '</legend>'
+    d.innerHTML = '<legend class="form-label">' + L('その株そのもの？ 種から？', 'That plant itself, or from its seed?') + '</legend>'
       + '<div class="photo-sheet__chips pl-mark__chips">'
-      + [['clone', 'Clone'], ['seed', L('実生', 'Seedling')]].map(function (o) {
+      + [['clone', 'Clone'], ['seed', L('種から', 'From seed')]].map(function (o) {
         return '<label class="photo-sheet__chip"><input type="radio" name="pl-mark" value="' + o[0] + '"> <span>' + o[1] + '</span></label>';
       }).join('') + '</div>'
-      + '<p class="form-hint pl-mark__hint" id="pl-mark-hint"></p>'
-      + '<input type="text" class="form-input pl-mark__other d-none" id="pl-mark-other" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + L('実生の印（self、S2 など）', 'Seedling mark (self, S2 …)') + '" placeholder="' + L('例: self、self #3、S2、sib、Lot A', 'e.g. self, self #3, S2, sib, Lot A') + '">'
-      + '<p class="pl-indiv__pre" id="pl-mark-pre" aria-live="polite"></p>';
+      + '<input type="text" class="form-input pl-mark__other d-none" id="pl-mark-other" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + L('実生の印（self、S2 など）', 'Seedling mark (self, S2 …)') + '" placeholder="self">';
     var ind = $('pl-indiv');
     if (ind) ind.parentNode.insertBefore(d, ind.nextSibling); else sec.parentNode.insertBefore(d, sec);
     d.addEventListener('change', function (ev) {
@@ -292,24 +289,116 @@
     $('pl-mark-other').addEventListener('input', syncPreview);
     $('pl-mark-other').addEventListener('change', function () { var o = $('pl-mark-other'); o.value = cleanMark(o.value); syncPreview(); });
   }
-  // the name under 個体名 (and under 「この株は」 when it shows): only once something is added to the name
-  function syncPreview() {
-    var pre = $('pl-indiv-pre'), mpre = $('pl-mark-pre'), inp = $('pl-quick-nick'), a = $('pl-indiv');
-    var nick = inp && a && a.contains(inp) && !a.classList.contains('d-none') ? bareName(inp.value) : '';
-    var mark = markText(), m = markWanted();
-    var txt = _pick && (nick || mark) ? sci(_pick.name) + (nick ? ' \'' + esc(nick) + '\'' : '') + (mark ? ' ' + esc(mark) : '') : '';
-    if (pre) pre.innerHTML = m ? '' : txt;
-    if (mpre) mpre.innerHTML = m ? txt : '';
-    var mh = $('pl-mark-hint');
-    if (mh && m) mh.textContent = markHint(_pick.kabu === 'seed', quotedPart(_pick.name) || nick);
+  // 「こう登録します：」 (plan B, owner 12-20): the whole name the new plant will have, in the footer above the button,
+  // with 直す back to where the name was made (plant-register.js). Only while a new plant is made in the one form
+  function ensureFinal() {
+    var p = $('pl-final'); if (p) return p;
+    var dlg = $('photo-sheet'), acts = dlg && dlg.querySelector('.dialog-actions'); if (!acts) return null;
+    p = document.createElement('p'); p.id = 'pl-final'; p.className = 'pl-final'; p.hidden = true; p.setAttribute('aria-live', 'polite');
+    acts.insertBefore(p, acts.firstChild);
+    p.addEventListener('click', function (ev) { if (ev.target.closest('[data-pl-fix]') && window.aoPlantRegister && window.aoPlantRegister.fix) window.aoPlantRegister.fix(); });
+    return p;
   }
-  // the ' ' part the hint is about: the name's own ('Dark Mama'), else the 個体名 typed ('Ralph Lynam', '#3')
-  function quotedPart(name) { var q = /['‘’]([^'‘’]+)['‘’]/.exec(String(name || '')); return q ? q[1].trim() : ''; }
-  // UX review 12-20 (no TC: owner 12-20)
-  function markHint(seed, x) {
-    var n = x ? '\'' + x + '\'' : L('その株', 'that plant');
-    return seed ? L(n + ' を親にして、種から育てた株（self・S2 など）', 'Grown from seed with ' + n + ' as a parent (self, S2 …)')
-      : L(n + ' そのもの（株分け・挿し木で増やした株も）', n + ' itself (also grown on by division or cuttings)');
+  function syncPreview() {
+    var inp = $('pl-quick-nick'), a = $('pl-indiv');
+    var nick = inp && a && a.contains(inp) && !a.classList.contains('d-none') ? bareName(inp.value) : '';
+    var want = !!(_pick && isNew() && composing() && _pick.value === 'new');
+    var p = want ? ensureFinal() : $('pl-final');
+    if (!p) return;
+    p.hidden = !want;
+    if (!want) { p.innerHTML = ''; return; }
+    var mark = markText(), par = _pick.loose && _pick.seedEntry ? seedParentsLine() : '';
+    p.innerHTML = '<span class="pl-final__lab">' + L('こう登録します：', 'Saved as: ') + '</span><b class="pl-final__name">' + sci(plantName(_pick.name, nick, mark)) + '</b>'
+      + (_pick.loose ? '<span class="pl-final__sub">' + L('・自分の株だけ', ' · your plant only') + '</span>' : _pick.pending ? '<span class="pl-final__sub">' + L('・新しい名前として図鑑にも載ります', ' · a new name in the archive too') + '</span>' : '')
+      + (par ? '<span class="pl-final__par">' + par + '</span>' : '')
+      + ' <button type="button" class="preg-link pl-final__fix" data-pl-fix>' + L('直す', 'Fix') + '</button>';
+  }
+  // ---------- 自分の実生's 母・父 (owner 12-20 「自分の実生のメリットは親を紐付け出来ること」): optional, chosen with the
+  // edit sheet's picker (your plants, or another's by its address, which waits for its owner's OK), linked with
+  // set_plant_links right after the plant is made ----------
+  var _sdl = { mother: null, father: null }, _sdlCross = false, _sdlOwnP = null, _sdlBox = null, _sdlOn = null;
+  function seedParentsReset() { _sdl = { mother: null, father: null }; _sdlCross = false; _sdlOwnP = null; _sdlBox = null; _sdlOn = null; }
+  // a parent's name as its card shows it, without 「Anthurium 」; a cross in brackets when it is one side of another
+  function sdlBare(n) { return shown(n || '').replace(/^Anthurium\s+/, ''); }
+  function sdlPar(n) { return /[×✕]/.test(n) ? '(' + n + ')' : n; }
+  function sdlName(x) {
+    var c = (x && x.card) || {};
+    return sdlPar(sdlBare(plantName(c.cultivar_name || '', c.nickname || '', c.seed_mark || '')));
+  }
+  function sdlSameName(m, fa) {
+    var a = m.card || {}, b = fa.card || {};
+    return !!((a.cultivar_id && a.cultivar_id === b.cultivar_id) || (a.cultivar_name && shown(a.cultivar_name) === shown(b.cultivar_name)));
+  }
+  // the name the parents give (owner 12-20): the same plant → 「X self」; two plants of one name → 「X F1」 (or 「X × X」);
+  // two names → 「母 × 父」; one parent only → nothing (the person writes it)
+  function seedFormula() {
+    var m = _sdl.mother, fa = _sdl.father;
+    if (!m || !fa || !sdlName(m) || !sdlName(fa)) return '';
+    if (m.id === fa.id) return sdlName(m) + ' self';
+    if (sdlSameName(m, fa) && !_sdlCross) return (sdlName(m) === sdlName(fa) ? sdlName(m) : sdlPar(sdlBare((m.card || {}).cultivar_name))) + ' F1';
+    return sdlName(m) + ' × ' + sdlName(fa);
+  }
+  // the other way to write two plants of one name: 'cross' (offer 母 × 父) or 'f1' (offer F1); '' otherwise
+  function seedFormulaAlt() {
+    var m = _sdl.mother, fa = _sdl.father;
+    return m && fa && m.id !== fa.id && sdlSameName(m, fa) ? (_sdlCross ? 'f1' : 'cross') : '';
+  }
+  function seedToggleF1() { _sdlCross = !_sdlCross; }
+  // 「母 ○○ × 父 ○○」 under 「こう登録します」
+  function seedParentsLine() {
+    var m = _sdl.mother, fa = _sdl.father;
+    if (!m && !fa) return '';
+    if (m && fa && m.id === fa.id) return L('母 ', 'Mother ') + esc(sdlName(m)) + L('（self）', ' (self)');
+    return [m ? L('母 ', 'Mother ') + esc(sdlName(m)) : '', fa ? L('父 ', 'Father ') + esc(sdlName(fa)) : ''].filter(Boolean).join(' × ');
+  }
+  // the person's plants of a 図鑑 name (「母に自分の 'Galaxy' を選びますか？」), read once per form
+  function seedOwnOf(name) {
+    if (!me() || !sb()) return Promise.resolve([]);
+    _sdlOwnP = _sdlOwnP || ownPlants();
+    return _sdlOwnP.then(function (list) { return list.filter(function (q) { return shown(q.cultivar_name) === shown(name); }); });
+  }
+  function seedHasMother() { return !!_sdl.mother; }
+  // [選ぶ]: one plant of that name is the 母 at once; several open the picker with only them
+  function seedPickMother(name) {
+    var changed = function () { if (_sdlBox) sdlDraw(_sdlBox, _sdlOn); if (_sdlOn) _sdlOn(); syncPreview(); };
+    seedOwnOf(name).then(function (list) {
+      if (!list.length) return;
+      if (list.length > 1) { openLinkPicker('mother', { lin: _sdl, name: L('自分の実生', 'My seedling'), only: name, done: changed }); return; }
+      var q = list[0];
+      coversOf([q.id]).then(function (cv) {
+        var l = cv[q.id] || [], ch = l.filter(function (z) { return z.id === q.cover_photo_id; })[0];
+        q.cover_path = ch ? ch.path : (l.length ? l[l.length - 1].path : '');
+        _sdl.mother = { id: q.id, card: q, state: 'ok' };
+        changed();
+      });
+    });
+  }
+  function sdlDraw(box, onChange) {
+    var m = _sdl.mother, fa = _sdl.father;
+    box.innerHTML = '<span class="form-label">' + L('親株（任意）', 'Parents (optional)') + '</span><div class="pl-lin pl-lin--pair">' + linSlotHtml('mother', _sdl) + '<span class="pl-lin__x-sign" aria-hidden="true">×</span>' + linSlotHtml('father', _sdl) + '</div>'
+      + (m && !fa && !m.hidden ? '<p class="pl-sdl__self"><button type="button" class="preg-link" data-sdl-self>' + L('父も同じ株（self）', 'Father is the same plant (self)') + '</button></p>' : '');
+    box.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
+    box.onclick = function (ev) {
+      var changed = function () { sdlDraw(box, onChange); if (onChange) onChange(); syncPreview(); };
+      var lp = ev.target.closest('[data-lin-pick]');
+      if (lp) { openLinkPicker(lp.getAttribute('data-lin-pick'), { lin: _sdl, name: L('自分の実生', 'My seedling'), done: changed }); return; }
+      var lx = ev.target.closest('[data-lin-x]');
+      if (lx) { _sdl[lx.getAttribute('data-lin-x')] = null; changed(); return; }
+      if (ev.target.closest('[data-sdl-self]') && _sdl.mother) { _sdl.father = _sdl.mother; changed(); }
+    };
+  }
+  function mountSeedParents(box, onChange) { if (box && isNew()) { _sdlBox = box; _sdlOn = onChange; sdlDraw(box, onChange); } }
+  function linkSeedParents(id, par) {
+    var c = sb();
+    if (!c || !par || (!par.mother && !par.father)) return;
+    var bad = function () {
+      toast(L('株は追加しました。親株とのつながりは保存できませんでした。株のページの「編集」からもう一度選べます', 'The plant was added, but its parents were not linked. Choose them again in Edit on the plant page.'), true,
+        { sticky: true, action: { label: L('株のページ', 'Plant page'), fn: function () { openPlant(id); } } });
+    };
+    c.rpc('set_plant_links', { p_plant_id: id, p_from: null, p_mother: par.mother, p_father: par.father }).then(function (r) {
+      if (r.error || (r.data && r.data.success === false)) { bad(); return; }
+      refreshIfShown(id);
+    }, bad);
   }
   function ensureRoots() {
     if ($('pl-roots')) return;
@@ -423,6 +512,7 @@
   function clearSheet() {
     kindHome();
     ['pl-indiv', 'pl-roots', 'pl-mark'].forEach(function (id) { var n = $(id); if (n) n.classList.add('d-none'); });
+    var pf = $('pl-final'); if (pf) { pf.hidden = true; pf.innerHTML = ''; }
     var ph = $('pl-pub-hint'); if (ph) ph.remove();
     var b = $('photo-sheet-plant');
     if (b) { b.classList.add('d-none'); $('photo-sheet-plant-rows').innerHTML = ''; }
@@ -641,7 +731,9 @@
       quick.radioKind = _pick.pending ? _pick.pending.kind === 'other' : !!(e0 && (e0._type === 'clone' || e0._type === 'hybrid'));
     }
     return { value: _pick.value, plantId: _pick.value === 'new' ? null : +_pick.value, cultivarId: _pick.cultivarId, name: _pick.name, isPrivate: _pick.isPrivate, seedEntry: !!_pick.seedEntry, loose: !!_pick.loose,
-             pub: _pick.loose ? pubTicks().map(function () { return false; }) : pubTicks(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick, pending: _pick.pending || null };
+             pub: _pick.loose ? pubTicks().map(function () { return false; }) : pubTicks(), intent: !!_pick.intent, startPath: _pick.startPath, quick: quick, pending: _pick.pending || null,
+             // 自分の実生's 母・父 (linked once the plant is made)
+             parents: _pick.loose && _pick.seedEntry && (_sdl.mother || _sdl.father) ? { mother: _sdl.mother ? _sdl.mother.id : null, father: _sdl.father ? _sdl.father.id : null } : null };
   }
 
   // ---------- sending photos into a plant ----------
@@ -806,6 +898,7 @@
       if (r.error) { noteMissing(r.error); console.warn(r.error); return failQuick(job); }
       _sendingTo = r.data.id;
       clearRegDraft();
+      if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }
       try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
@@ -850,7 +943,8 @@
   }
   function regErrorText(code) {
     return ({ name: L('この名前は登録できません。アルファベットで入れてください', 'This name can\'t be added. Please write it in the Latin alphabet.'),
-              species_name: L('\' \' や × の付いた名前は「それ以外」で登録してください', 'A name with quotes or × goes under "Other".'),
+              species_name: isNew() ? L('\' \' の付いた名前は「交配種（名前あり）」で登録します', 'A name in quotes goes under "Hybrid (named)".')
+                : L('\' \' や × の付いた名前は「それ以外」で登録してください', 'A name with quotes or × goes under "Other".'),
               too_many: L('今日はこれ以上新しい名前を登録できません。明日またお試しください', 'You can\'t add more new names today. Please try again tomorrow.'),
               name_taken: L('この名前は登録できません。名前を確かめてください', 'This name can\'t be added. Please check it.'),
               suspended: L('このアカウントは利用を停止しているため、投稿や編集はできません。', 'This account is suspended.') })[code] || '';
@@ -1266,8 +1360,8 @@
     if (!card) return '';
     return (me() && card.user_id === me().id) ? L('自分の株', 'Your plant') : L(esc(card.display_name || '名前のない人') + ' さんの株', esc(card.display_name || 'Someone') + '\'s plant');
   }
-  function linSlotHtml(role) {
-    var x = _form.lin[role];
+  function linSlotHtml(role, lin) {
+    var x = (lin || _form.lin)[role];
     if (!x) return '<div class="pl-lin__cell"><span class="pl-lin__lab">' + linLabel(role) + '</span><button type="button" class="pl-lin__slot pl-lin__slot--empty" data-lin-slot="' + role + '" data-lin-pick="' + role + '">' + L('＋ 選ぶ', '+ Choose') + '</button></div>';
     if (x.hidden) return '<div class="pl-lin__cell"><span class="pl-lin__lab">' + linLabel(role) + '</span><div class="pl-lin__slot pl-lin__slot--hidden" data-lin-slot="' + role + '"><span class="pl-lin__t"><small>' + L('今は見られない株です（自分だけになったか、消えました）', 'This plant can\'t be seen now (set to only me, or deleted).') + '</small></span><button type="button" class="pl-lin__x" data-lin-x="' + role + '" aria-label="' + L('外す', 'Remove') + '">✕</button></div></div>';
     var c = x.card || {}, other = me() && c.user_id && c.user_id !== me().id;
@@ -1336,9 +1430,11 @@
     return c.from('plants').select('id,nickname,cultivar_id,cultivar_name,acquired_ym,user_id,visibility,cover_photo_id').eq('user_id', u.id).order('created_at', { ascending: false }).limit(200)
       .then(function (r) { return r.error ? [] : (r.data || []).filter(function (p) { return genusShown(p.cultivar_name); }); }, function () { return []; });
   }
-  function openLinkPicker(role) {
-    var f = _form;
-    if (!f || !f.plant) return;
+  // ctx (自分の実生, plan B): { lin, name, done } for a plant that is not made yet
+  function openLinkPicker(role, ctx) {
+    var f = ctx || _form;
+    if (!f || !(ctx || f.plant)) return;
+    var selfId = f.plant ? f.plant.id : 0, selfCid = f.plant ? f.plant.cultivar_id : null, done = ctx ? ctx.done : drawLinSlots;
     var d = $('plant-link-picker');
     if (!d) {
       d = document.createElement('dialog');
@@ -1359,17 +1455,17 @@
     var pick = function (card, state) {
       f.lin[role] = { id: card.id, card: card, state: state || ((me() && card.user_id === me().id) ? 'ok' : 'pending') };
       d.close();
-      drawLinSlots();
+      done();
     };
     var cardOf = function (pp) { return { id: pp.id, cultivar_name: pp.cultivar_name, nickname: pp.nickname, user_id: pp.user_id, display_name: pp.owner ? pp.owner.display_name : '', username: pp.owner ? pp.owner.username : '', avatar_url: pp.owner ? pp.owner.avatar_url : '', cover_path: pp.cover_path || (function () { var cv = coverOf(pp, pp.photos || []); return cv ? cv.storage_path : ''; })(), visibility: pp.visibility }; };
     var find = function () {
       err('');
       var n = parsePlantRef($('plant-lk-ref').value);
       if (!n) { err(L('株のページのアドレスか、No. の数字を入れてください', 'Enter a plant page address or its number.')); return; }
-      if (n === f.plant.id) { err(L('この株自身は選べません', 'You can\'t choose this plant itself.')); return; }
+      if (selfId && n === selfId) { err(L('この株自身は選べません', 'You can\'t choose this plant itself.')); return; }
       getPlant(n).then(function (pp) {
         if (!pp) { err(L('その番号の株のページは見つかりません（自分だけの株は、持ち主にしか見えません）', 'No plant page with that number (private plants are visible only to their owner).')); return; }
-        if (role === 'from' && pp.cultivar_id !== f.plant.cultivar_id) { err(L('Clone の元の株は、同じ名前の株だけ選べます（この株: ' + shown(f.name) + '）', 'A clone\'s source must be the same name (this plant: ' + shown(f.name) + ').')); return; }
+        if (role === 'from' && pp.cultivar_id !== selfCid) { err(L('Clone の元の株は、同じ名前の株だけ選べます（この株: ' + shown(f.name) + '）', 'A clone\'s source must be the same name (this plant: ' + shown(f.name) + ').')); return; }
         var card = cardOf(pp);
         $('plant-lk-prev').innerHTML = '<div class="pl-lk__prev"><span class="pl-lin__img pl-ph"><img alt="" data-src-path="' + esc(card.cover_path || '') + '"></span>'
           + '<span class="pl-lin__t"><b>' + sci(card.cultivar_name) + '</b><small>' + ownerLine(card) + (nickMark(card) ? L('・', ' · ') + nickMark(card) : '') + '</small></span></div>'
@@ -1392,7 +1488,7 @@
     };
     $('plant-lk-ref').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); find(); } });
     ownPlants().then(function (list) {
-      var own = list.filter(function (q) { return q.id !== f.plant.id && (role !== 'from' || q.cultivar_id === f.plant.cultivar_id); });
+      var own = list.filter(function (q) { return q.id !== selfId && (role !== 'from' || q.cultivar_id === selfCid) && (!f.only || shown(q.cultivar_name) === shown(f.only)); });
       return coversOf(own.map(function (q) { return q.id; })).then(function (cv) {
         own.forEach(function (q) { var l = cv[q.id] || [], ch = l.filter(function (z) { return z.id === q.cover_photo_id; })[0]; q.cover_path = ch ? ch.path : (l.length ? l[l.length - 1].path : ''); q.display_name = me() && (me().user_metadata || {}).full_name || ''; });
         d._own = own;
@@ -2706,10 +2802,44 @@
     return s;
   }
   // withAdd: the 「＋ 株を追加」 tile goes last (new look only)
+  // a 実生: grown from seed (propagation 'seed'). list_plants does not return propagation yet, so until it does: a plant
+  // with no 図鑑 name, a mark (self, S2 … are kept only for a 実生), or a 図鑑 seedling record's name
+  function isSeedPlant(p) {
+    if (!p) return false;
+    if (Object.prototype.hasOwnProperty.call(p, 'propagation')) return p.propagation === 'seed';
+    if (!p.cultivar_id || p.seed_mark) return true;
+    var e = entryOf(shown(p.cultivar_name));
+    return !!(e && e._type === 'seedling');
+  }
+  function shelfOf(list) { return { kabu: list.filter(function (p) { return !isSeedPlant(p); }), seed: list.filter(isSeedPlant) }; }
   function fillSection(s, list, withOwner, emptyHtml, withAdd, where) {
     var grid = s.querySelector('.pl-grid'), more = s.querySelector('.pl-more');
     var NEW = isNew(), add = NEW && withAdd;
     s.querySelector('.pl-count').textContent = list.length ? nPlus(list.length) : '';
+    // one's own plants in the new look: 株 / 実生, each with its count
+    var bar = s.querySelector('.pl-shelf');
+    if (add && list.length) {
+      var all = list, sh = shelfOf(list), cur = s.dataset.shelf === 'seed' ? 'seed' : 'kabu';
+      if (!bar) {
+        bar = document.createElement('div'); bar.className = 'pl-shelf'; bar.setAttribute('role', 'tablist');
+        grid.parentNode.insertBefore(bar, grid);
+      }
+      bar.innerHTML = [['kabu', L('株', 'Plants')], ['seed', L('実生', 'Seedlings')]].map(function (o) {
+        return '<button type="button" role="tab" class="pl-shelf__b' + (cur === o[0] ? ' is-on' : '') + '" aria-selected="' + (cur === o[0]) + '" data-shelf="' + o[0] + '">' + o[1] + ' <span class="pl-shelf__n">' + sh[o[0]].length + '</span></button>';
+      }).join('');
+      bar.onclick = function (ev) {
+        var b = ev.target.closest('[data-shelf]'); if (!b) return;
+        s.dataset.shelf = b.getAttribute('data-shelf');
+        fillSection(s, all, withOwner, emptyHtml, withAdd, where);
+      };
+      list = sh[cur];
+      if (!list.length) {
+        grid.innerHTML = '<p class="text-muted pl-empty-note">' + (cur === 'seed' ? L('実生はまだありません。「株を追加」の「自分の実生」から追加できます。', 'No seedlings yet. Add one with "My seedling" in Add a plant.') : L('株はまだありません。', 'No plants yet.')) + '</p>';
+        addTile(grid, 0, where); wireCards(grid);
+        more.classList.add('d-none');
+        return;
+      }
+    } else if (bar) bar.remove();
     if (!list.length) {
       grid.innerHTML = add ? '' : (emptyHtml || '');
       more.classList.add('d-none');
@@ -4164,6 +4294,16 @@
     isMissing: isMissing,
     // plant-register.js: whether a plant can have no 図鑑 name yet (the 実生 entrance; SQL 20261220120000)
     seedCol: seedCol,
+    // plant-register.js (plan B): 自分の実生's 母・父, and 「こう登録します」 redrawn
+    mountSeedParents: mountSeedParents,
+    seedParentsReset: seedParentsReset,
+    seedFormula: seedFormula,
+    seedFormulaAlt: seedFormulaAlt,
+    seedToggleF1: seedToggleF1,
+    seedOwnOf: seedOwnOf,
+    seedHasMother: seedHasMother,
+    seedPickMother: seedPickMother,
+    syncFinal: function () { syncPreview(); },
     drawFeedSection: drawFeedSection,
     drawWishSection: drawWishSection,
     // for the tests
@@ -4171,8 +4311,12 @@
     _feedActText: feedActText,
     _ymText: ymText,
     _isMissing: isMissing,
-    _cleanMark: cleanMark, _markHint: markHint, _quotedPart: quotedPart,
-    _plantName: plantName
+    _cleanMark: cleanMark,
+    _plantName: plantName,
+    _isSeedPlant: isSeedPlant,
+    _sdlSet: function (m, fa, cross) { _sdl = { mother: m, father: fa }; _sdlCross = !!cross; },
+    _seedFormulaAlt: seedFormulaAlt,
+    _seedFormula: seedFormula
   };
   // a sign-in or sign-out redraws what depends on it
   document.addEventListener('ao:auth', function () {

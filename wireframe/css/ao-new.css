@@ -1043,8 +1043,6 @@ html.ao-new .pl-indiv.d-none, html.ao-new .pl-roots.d-none { display: none; }
 html.ao-new .pl-indiv__q { display: flex; align-items: center; gap: 6px; }
 html.ao-new .pl-indiv__q > span { font-family: var(--font-name); font-size: var(--fs-h3); color: var(--color-mid); line-height: 1; }
 html.ao-new .pl-indiv__q .form-input { flex: 1 1 auto; min-width: 0; min-height: var(--ao-tap); }
-html.ao-new .pl-indiv__pre { margin: 6px 0 0; font-family: var(--font-name); font-size: var(--fs-body); color: var(--color-ink); overflow-wrap: anywhere; }
-html.ao-new .pl-indiv__pre:empty { display: none; }
 html.ao-new .pl-roots { margin: 0 0 var(--s3); }
 html.ao-new .pl-roots textarea { width: 100%; min-height: 88px; resize: vertical; }
 html.ao-new .photo-sheet--reg .photo-sheet__plates { grid-template-columns: 1fr; gap: var(--s3); }
@@ -2036,5 +2034,40 @@ html.ao-new .preg-seedf__g { flex: 0 0 auto; font-family: var(--font-name); font
 html.ao-new .preg-seedf__row .form-input { flex: 1 1 auto; min-width: 0; min-height: var(--ao-tap, 44px); }
 html.ao-new .preg-seedf .form-hint { margin: 6px 0 0; }
 html.ao-new .preg-seedf .preg-opt__err:empty { display: none; }
-html.ao-new .pl-mark .pl-mark__hint { margin: 0 0 var(--s2); }
 html.ao-new .preg-seedf .preg-redirect { width: 100%; height: auto; min-height: var(--ao-tap, 44px); margin: 8px 0 0; white-space: normal; }
+/* plan B (owner 12-20): 株を追加 — the question's small line, 書き方の例, the two chips, 自分の実生's 母・父,
+   「こう登録します」 above the button, 自分の株 in two shelves 株 / 実生 */
+html.ao-new .preg .preg-sub { margin: 0 0 var(--s2, 8px); font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-howto { margin: var(--s2, 8px) 0 0; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .preg-howto > summary, html.ao-new .preg-howto__case > summary { display: flex; align-items: center; gap: 6px; min-height: var(--ao-tap, 44px); cursor: pointer; list-style: none; }
+html.ao-new .preg-howto > summary { display: inline-flex; text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .preg-howto > summary::-webkit-details-marker, html.ao-new .preg-howto__case > summary::-webkit-details-marker { display: none; }
+html.ao-new .preg-howto__case { border-top: 1px solid var(--color-rule); }
+html.ao-new .preg-howto__case:last-child { border-bottom: 1px solid var(--color-rule); }
+html.ao-new .preg-howto__case > summary { justify-content: space-between; padding: 0 4px; color: var(--color-ink); }
+html.ao-new .preg-howto__case > summary::after { content: '›'; transform: rotate(90deg); transition: transform .15s; color: var(--color-mid); }
+html.ao-new .preg-howto__case[open] > summary::after { transform: rotate(-90deg); }
+html.ao-new .preg-howto__case > p { margin: 0 0 10px; padding: 0 4px; line-height: 1.6; overflow-wrap: anywhere; }
+html.ao-new .preg-kchips { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); margin: 0 0 var(--s2, 8px); }
+html.ao-new .preg-kchip { min-height: var(--ao-tap, 44px); padding: 0 18px; border: 1.5px solid var(--color-rule-strong); border-radius: 999px; background: var(--color-paper); font: inherit; font-size: var(--fs-body); color: var(--color-ink); cursor: pointer; }
+html.ao-new .preg-kchip.is-on { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-paper); }
+html.ao-new .preg-kchip[aria-disabled="true"] { border-style: dashed; color: var(--color-mid); cursor: default; }
+html.ao-new .preg-auto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 4px 4px 12px; }
+html.ao-new .preg-par { margin: 0 0 var(--s3, 16px); }
+html.ao-new .preg-par > .form-label { display: block; margin: 0 0 6px; }
+html.ao-new .pl-sdl__self { margin: 2px 0 0; }
+html.ao-new .pl-sdl__self .preg-link { padding: 0 2px; }
+html.ao-new .pl-final { flex: 1 1 100%; margin: 0 0 6px; font-size: var(--fs-small); line-height: 1.55; color: var(--color-mid); overflow-wrap: anywhere; }
+html.ao-new .pl-final[hidden] { display: none; }
+html.ao-new .pl-final__name { font-family: var(--font-name); font-weight: 600; font-size: var(--fs-body); color: var(--color-ink); }
+html.ao-new .pl-final__par { display: block; }
+html.ao-new .pl-final__fix { min-height: 32px; padding: 0 4px; }
+html.ao-new .pl-shelf { display: inline-flex; gap: 4px; margin: 0 0 var(--s3, 16px); padding: 4px; border-radius: 999px; background: var(--color-lighter); }
+html.ao-new .pl-shelf__b { min-height: 40px; min-width: 88px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); cursor: pointer; }
+html.ao-new .pl-shelf__b.is-on { background: var(--color-paper); color: var(--color-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+html.ao-new .pl-shelf__n { font-weight: 400; color: var(--color-mid); }
+html.ao-new .pl-empty-note { grid-column: 1 / -1; margin: 0 0 var(--s2, 8px); font-size: var(--fs-small); }
+html.ao-new #photo-sheet.is-asking .pl-final { display: none; }
+html.ao-new .preg-seedf__alt { margin: 2px 0 0; text-align: right; }
+html.ao-new .preg-seedf__alt:empty { display: none; }
+html.ao-new .preg-mhint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 4px 4px 12px; }
