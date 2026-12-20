@@ -1606,3 +1606,6 @@ html.ao-new #page-cultivar .detail-colophon { margin: var(--s3) 4px 0; padding: 
 html.ao-new #page-cultivar .detail-standard .ao-namestatus { margin-left: 8px; vertical-align: middle; }
 html.ao-new #page-cultivar #add-origin-section { margin-top: 0; }
 /* ==== 名前のページ 下半分 END ==== */
+
+/* オーナー 12-20「背景のベージュの色をプロフィールや自分の株の背景に合わせて」: 新しい見た目はどのページも同じ淡い緑の地 */
+html.ao-new, html.ao-new body, html.ao-new:has(#page-plant.active) body, html.ao-new #topbar { background: #EDF1EC; }

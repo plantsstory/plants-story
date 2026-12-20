@@ -60,6 +60,8 @@
     var want = newUiWanted(u), root = document.documentElement;
     if (!root || !root.classList) return;
     root.classList.toggle('ao-new', want);
+    // owner 12-20: the new look's ground is pale green on every page; the phone's top bar (theme-color) follows it
+    try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) { if (!tc.dataset.aoOld) tc.dataset.aoOld = tc.content; tc.content = want ? '#EDF1EC' : tc.dataset.aoOld; } } catch (e) { /* no meta */ }
     try { if (want) localStorage.setItem('ao-new-ui', '1'); else localStorage.removeItem('ao-new-ui'); } catch (e) {}
   }
   function isNew() { var root = document.documentElement; return on() && !!(root && root.classList && root.classList.contains('ao-new')); }
