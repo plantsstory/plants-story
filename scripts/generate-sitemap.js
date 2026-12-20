@@ -62,7 +62,6 @@ async function main() {
     { loc: '/contact/', changefreq: 'monthly', priority: '0.3' },
     { loc: '/glossary/', changefreq: 'monthly', priority: '0.5' },
     { loc: '/explore/', changefreq: 'weekly', priority: '0.6' },
-    { loc: '/wanted/', changefreq: 'daily', priority: '0.5' },
     { loc: '/pricing/', changefreq: 'monthly', priority: '0.6' },
   ];
   for (const p of staticPages) {

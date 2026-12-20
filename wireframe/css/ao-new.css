@@ -1392,7 +1392,7 @@ html.ao-new #page-top .story__tomorrow { display: none; }
 html.ao-new #page-top .story__share { margin: 0; flex: 0 0 auto; }
 html.ao-new #page-top .story__copy { min-height: var(--ao-tap); padding: 0 12px; border: 0; background: none; font: inherit; font-size: var(--fs-small); font-weight: 600; color: var(--color-primary-dark); text-decoration: none; cursor: pointer; }
 
-/* ---- H4 名前を探す: six tiles (mark, number, words), then 写真を募集中 as one row ---- */
+/* ---- H4 名前を探す: six tiles (mark, number, words) ---- */
 html.ao-new #page-top .label-ways > h2.sec, html.ao-new #page-top .front-new > h2.section-title {
   margin: 0 0 var(--s2); padding: 0; border: 0; font-family: var(--font-heading); font-size: var(--ao-fs-title); font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--color-ink);
 }
@@ -1407,14 +1407,8 @@ html.ao-new.pv-label #page-top .label-ways .way > span:first-of-type { grid-area
 html.ao-new.pv-label #page-top .label-ways .way .n { grid-area: n; justify-self: end; align-self: start; font-family: var(--font-primary); font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; color: var(--color-ink); font-variant-numeric: tabular-nums; text-align: right; }
 html.ao-new.pv-label #page-top .label-ways .way .n__sub { display: block; font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
 html.ao-new.pv-label #page-top .label-ways .way .chev { display: none; }
-html.ao-new.pv-label #page-top .label-ways .way--wanted {
-  grid-column: 1 / -1; grid-template-columns: 1fr auto auto; grid-template-areas: "t n go"; min-height: 64px; background: transparent; box-shadow: none; border: 1.5px dashed var(--color-rule-strong) !important;
-}
-html.ao-new.pv-label #page-top .label-ways .way--wanted > span:first-child { padding: 0; }
-html.ao-new.pv-label #page-top .label-ways .way--wanted .n { align-self: center; font-size: var(--fs-body); color: var(--color-accent-warm); }
-html.ao-new.pv-label #page-top .label-ways .way--wanted .chev { display: block; grid-area: go; align-self: center; color: var(--color-mid); }
 @media (hover: none) { html.ao-new #page-top .label-ways .way:active { transform: scale(0.985); } }
-@media (hover: hover) { html.ao-new #page-top .label-ways .way:not(.way--wanted):hover { box-shadow: var(--ao-shadow-2); } }
+@media (hover: hover) { html.ao-new #page-top .label-ways .way:hover { box-shadow: var(--ao-shadow-2); } }
 html.ao-new #page-top .label-ways .way:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* ---- H5 最近更新された名前: cards you swipe yourself (no moving band) ---- */

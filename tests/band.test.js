@@ -43,8 +43,9 @@ test('the band: newest names, photos and origins, the ones with a photo first', 
   assert.match(band.jp, /<b data-i18n="strip_move_photo">写真追加<\/b> 原種/);
   assert.match(band.jp, /<b data-i18n="strip_move_origin">由来追加<\/b>/);
   assert.match(band.en, /<b data-i18n="strip_move_post">New<\/b>/);
-  assert.match(band.jp, /写真募集中/);
-  assert.match(band.en, /Photo wanted/);
+  // 写真募集中 was given up on 12-20 (Yuta): a card without a photo carries no call for one
+  assert.doesNotMatch(band.jp, /写真募集中|nstrip__wanted/);
+  assert.doesNotMatch(band.en, /Photo wanted|nstrip__wanted/);
   assert.equal(band.jp.indexOf('<div class="nstrip" style="--nstrip-time:'), 0);
   // every plant is read out once, the copies are not
   assert.equal((band.jp.match(/data-key="Anthurium old"(?! aria-hidden)/g) || []).length, 1);
@@ -90,12 +91,13 @@ test("the card's kind word matches archive.js kindWord", () => {
   });
 });
 
-test('the markup: one band whose halves match, a card with no photo asks for one', () => {
+test('the markup: one band whose halves match, a card with no photo shows the leaf alone', () => {
   var cards = [{ href: '/anthurium/a/', key: 'Anthurium a', src: '', nameHtml: '<i>A. a</i>', move: 'post', moveWord: '新規', kindWord: '原種' }];
-  var html = AoBand.html(cards, '写真募集中');
+  var html = AoBand.html(cards);
   assert.equal((html.match(/class="nstrip__card"/g) || []).length, 20);   // 10 for each half
   assert.match(html, /--nstrip-time:45s/);
-  assert.match(html, /nstrip__img--none"><svg[^]*<span class="nstrip__wanted">写真募集中<\/span>/);
-  assert.equal(AoBand.html([], 'x'), '');
+  assert.match(html, /nstrip__img--none"><svg[^<]*<path[^]*?<\/svg><\/span>/);
+  assert.doesNotMatch(html, /nstrip__wanted|写真募集中/);
+  assert.equal(AoBand.html([]), '');
   assert.equal(AoBand.shortGenus("Anthurium papillilaminum 'Ree garden's'"), "A. papillilaminum 'Ree garden's'");
 });

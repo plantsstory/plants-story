@@ -98,7 +98,7 @@ async function main() {
   (ig.status === 200 && /noindex/.test(ig.text) ? ok : ng)('/ig/ — ' + ig.status + (/noindex/.test(ig.text) ? '・noindex' : '・noindex がない'));
   const plates = (ig.text.match(/<li id="p\d+"/g) || []).length;
   (plates > 0 ? ok : ng)('/ig/ の図版 ' + plates + ' 枚がページに書き出されている');
-  for (const p of ['/terms/', '/privacy/', '/tokushoho/', '/contact/', '/pricing/', '/about/', '/wanted/']) {
+  for (const p of ['/terms/', '/privacy/', '/tokushoho/', '/contact/', '/pricing/', '/about/']) {
     const r = await head(SITE + p);
     (r.status === 200 ? ok : ng)(p + ' — ' + r.status);
   }

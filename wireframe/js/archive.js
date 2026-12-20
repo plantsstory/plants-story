@@ -476,17 +476,15 @@ function aoEntryHref(name) {
   document.addEventListener('ao:lang', function () { weekLine(); });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(weekLine, 300); });
   waitForData(function () { setTimeout(weekLine, 300); });
-  // /wanted/: recorded entries with no photo yet, the most searched first (board 9 D10)
-  var WANTED_FIRST = ['Anthurium clarinervium', 'Anthurium luxurians', 'Anthurium regale', "Anthurium 'Dark Mama'", 'Anthurium antolakii'];
-  // only the genera the site shows (Anthurium for now): hidden genera stay out of /wanted/ and /ig/ (board 11)
+  // only the genera the site shows (Anthurium for now): hidden genera stay out of /ig/ and the counts (board 11)
   var shownGenus = function (d) { var gs = window._generaData || []; return !gs.length || gs.some(function (g) { return g.name === d.genus; }); };
   // the site's counts, the same on every screen (board 17 T212): recorded entries of the shown genera, without
-  // seedlings. Individuals (原種・Clone) are counted since 11-25, but add no people or places and ask for no photo. A synonym is not one more species and asks for no photo (its photos go to the
-  // accepted name); its people and places are those of the accepted name anyway.
+  // seedlings. Individuals (原種・Clone) are counted since 11-25, but add no people or places. A synonym is not one
+  // more species; its people and places are those of the accepted name anyway. (写真を募集中 and its count were
+  // given up on 12-20, Yuta: a name without a photo is simply a name.)
   function siteCounts() {
     var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
-    var thumbs = window._thumbMap || {};
-    var seen = {}, n = { species: 0, undescribed: 0, synonyms: 0, cultivar: 0, hybrid: 0, unknown: 0, clone: 0, wanted: 0, seedling: 0 }, people = {}, places = {};
+    var seen = {}, n = { species: 0, undescribed: 0, synonyms: 0, cultivar: 0, hybrid: 0, unknown: 0, clone: 0, seedling: 0 }, people = {}, places = {};
     Object.keys(store).forEach(function (k) {
       var e = store[k]; if (!e || seen[e._id || k] || !listedEntry(e)) return;
       // 「実生記録を見る」 counts the seedlings of the shown genera that this reader can see (owner, 12-01)
@@ -504,65 +502,11 @@ function aoEntryHref(name) {
         if (par === 'hybrid') n.hybrid++; else if (par === 'unknown') n.unknown++;
         if (d.type === 'clone') n.clone++;
       }
-      if (!thumbs[d.displayName] && !d.isIndividual) n.wanted++;
     });
     n.people = Object.keys(people).length; n.locality = Object.keys(places).length;
     return n;
   }
   window.aoSiteCounts = siteCounts;
-  // the recorded names still without a photo, the ones most people are likely to own first
-  function wantedList() {
-    var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
-    var thumbs = window._thumbMap || {};
-    var seen = {}, list = [];
-    Object.keys(store).forEach(function (k) {
-      var e = store[k];
-      if (!e || seen[e._id || k] || e._type === 'seedling' || / \[Seedling\]$/.test(k) || !listedEntry(e)) return;
-      seen[e._id || k] = true;
-      var d;
-      try { d = describe(k, e, e._type); } catch (er) { return; }
-      if (d.state !== 'ok' || d.isIndividual || d.isSynonym || thumbs[d.displayName] || !shownGenus(d)) return;
-      list.push(d);
-    });
-    list.sort(function (a, b) {
-      var ia = WANTED_FIRST.indexOf(a.fullName), ib = WANTED_FIRST.indexOf(b.fullName);
-      if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-      return a.displayName.localeCompare(b.displayName);
-    });
-    return list;
-  }
-  // on the home: one more row of 「名前を探す」 — 写真を募集中, the first three names, the count (board 16 C6 / G3)
-  function drawWantedRow() {
-    var ways = document.querySelector('.label-ways .ways');
-    if (!ways || !window._dataFullyLoaded || !window._photoTimes) return;   // not before the photo list is in
-    var list = wantedList(), row = ways.querySelector('.way--wanted');
-    if (!list.length) { if (row) row.remove(); return; }
-    if (!row) {
-      row = document.createElement('a');
-      row.className = 'way way--wanted'; row.href = base + 'wanted/'; row.setAttribute('data-nav', 'wanted');
-      ways.appendChild(row);
-    }
-    var names = list.slice(0, 3).map(function (d) { return d.shownName.replace(/^\S+\s+/, ''); }).join(lang() === 'en' ? ', ' : '、');
-    row.innerHTML = '<span>' + esc(T('front_wanted_row')) + '<small class="way__sub">' + esc(names) + (list.length > 3 ? ' ' + esc(T('country_more').trim()) : '') + '</small></span><span class="n">' + list.length + '</span><span class="chev">›</span>';
-  }
-  document.addEventListener('ao:thumbs', function () { setTimeout(drawWantedRow, 0); });
-  document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(drawWantedRow, 120); });
-  document.addEventListener('ao:lang', function () { drawWantedRow(); });
-  window.renderWantedPage = function () {
-    var body = document.getElementById('wanted-body');
-    if (!body) return;
-    waitForData(function () {
-      var list = wantedList();
-      if (!list.length) { body.innerHTML = '<p class="people__intro">いまは写真のない名前はありません。</p>'; return; }
-      var html = '<p class="mypost-counts">' + (lang() === 'en' ? 'Photos wanted: <span class="num">' + list.length + '</span>' : '写真を募集中 <span class="num">' + list.length + '</span> 件') + '</p><ol class="entries">';
-      list.forEach(function (d) {
-        var line = window.entryLine(d, { noPerson: true });
-        line = line.replace(/<\/li>$/, '<p class="mypost-acts"><button type="button" data-wanted-pick="' + esc(d.fullName) + '">写真を追加</button></p></li>');
-        html += line;
-      });
-      body.innerHTML = html + '</ol>';
-    });
-  };
   // /ig/: every recorded entry as a plate, newest first, 「図版 n」 = the entry's id (board 11 T147)
   window.igPlateNo = function (fullName) {
     var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
@@ -591,7 +535,7 @@ function aoEntryHref(name) {
         if (d.state !== 'ok' || d.isIndividual || !shownGenus(d)) return;
         list.push({ d: d, no: e._id });
       });
-      // the plates with a photo first (newest first), then the ones still waiting for a photo
+      // the plates with a photo first (newest first), then the ones without one
       list.forEach(function (x) { x.photo = !!thumbs[x.d.displayName]; });
       list.sort(function (a, b) { return (b.photo - a.photo) || (b.no - a.no); });
       var html = '<form class="ig-find" id="ig-find"><label for="ig-find-no">図版の番号</label><input type="number" inputmode="numeric" id="ig-find-no" min="1"><button type="submit" class="btn btn--primary">開く</button></form><ol class="ig-grid">';
@@ -635,7 +579,7 @@ function aoEntryHref(name) {
       set('hybrid', n.hybrid); set('clone', n.clone);
       var spEl = page.querySelector('[data-count="species"]');
       // the new look's tile puts 未記載 on its own line: no 「、」 before it (12-20 便2, as the Home's tiles)
-      if (spEl) spEl.innerHTML = speciesCountHtml(n.species, n.undescribed, aoNew()); set('people', n.people); set('places', n.locality); set('wanted', n.wanted);
+      if (spEl) spEl.innerHTML = speciesCountHtml(n.species, n.undescribed, aoNew()); set('people', n.people); set('places', n.locality);
       // the explore search box behaves like the top one
       var inp = page.querySelector('.search-bar__input');
       var go = function (ev) { if (ev) ev.preventDefault(); if (inp.value.trim() && typeof globalSearch === 'function') globalSearch(inp.value.trim()); };
@@ -972,15 +916,6 @@ function aoEntryHref(name) {
       if (newSec) ways2.insertAdjacentElement('afterend', newSec);
       // the four ways read as rows with counts
       ways.querySelectorAll('.way').forEach(function (w) { if (!w.querySelector('.n')) w.insertAdjacentHTML('beforeend', '<span class="n" data-wcount></span><span class="chev">›</span>'); });
-      // 写真を募集中 keeps its place from the start (it was added once the photos were in and pushed the rest down, 11-26);
-      // drawWantedRow fills it, or takes it away when every name has a photo
-      if (!ways.querySelector('.way--wanted')) {
-        var lbl = T('front_wanted_row'); if (!lbl || lbl === 'front_wanted_row') lbl = '写真を募集中';
-        var row = document.createElement('a');
-        row.className = 'way way--wanted'; row.href = base + 'wanted/'; row.setAttribute('data-nav', 'wanted');
-        row.innerHTML = '<span>' + esc(lbl) + '<small class="way__sub">&nbsp;</small></span><span class="n"></span><span class="chev">›</span>';
-        ways.appendChild(row);
-      }
     }
     // the home takes its final order at once, not when the records are in (it changed under the reader, 11-26)
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrangeHome); else arrangeHome();
@@ -1251,10 +1186,9 @@ function aoEntryHref(name) {
       sec.classList.remove('d-none');
     });
   }
-  // /wanted/ and /ig/ depend on which entries have a photo: draw them again once the photo list is in
+  // /ig/ depends on which entries have a photo: draw it again once the photo list is in
   document.addEventListener('ao:thumbs', function () {
-    var w = document.getElementById('page-wanted'), g = document.getElementById('page-ig');
-    if (w && w.classList.contains('active')) window.renderWantedPage();
+    var g = document.getElementById('page-ig');
     if (g && g.classList.contains('active')) window.renderIgPage();
     var x = document.getElementById('page-explore');
     if (x && x.classList.contains('active')) window.renderExplorePage();
@@ -1702,8 +1636,6 @@ function aoEntryHref(name) {
     var en = typeof currentLang !== 'undefined' && currentLang === 'en';
     var moveWords = { post: ['新規', 'New'], photo: ['写真追加', 'Photo'], origin: ['由来追加', 'Origin'] };
     function moveWord(kind) { var k = 'strip_move_' + kind, t = T(k); return t !== k ? t : moveWords[kind][en ? 1 : 0]; }
-    var wantedWord = T('strip_photo_wanted');
-    if (wantedWord === 'strip_photo_wanted') wantedWord = en ? 'Photo wanted' : '写真募集中';
     function thumbOf(name, mv) {
       var k = String(name || '').replace(' [Seedling]', '');
       return thumbMap[k] || (window._thumbMap && window._thumbMap[k]) || (mv && mv.photo) || '';
@@ -1720,7 +1652,7 @@ function aoEntryHref(name) {
       var src = path && baseUrl ? (window.galleryImg ? window.galleryImg(path, 240) : baseUrl + '/storage/v1/object/public/gallery-images/' + path) : '';
       return { href: d.href, key: d.fullName, src: src, nameHtml: sciNameHtml(window.AoBand.shortGenus(d.shownName)), move: mv.kind, moveWord: moveWord(mv.kind), kindWord: kindWord(d) };
     });
-    var html = window.AoBand.html(cards, wantedWord);
+    var html = window.AoBand.html(cards);
     if (early) {
       if (html === early) {
         // the deploy's band is this band: keep it moving where it is
@@ -1749,7 +1681,7 @@ function aoEntryHref(name) {
   };
   // a photo that arrives later fills its card
   document.addEventListener('ao:thumbs', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
-  // the cards' words (写真募集中, 未記載, 不明・Clone…) follow a switch of language (owner, 12-08)
+  // the cards' words (未記載, 不明・Clone…) follow a switch of language (owner, 12-08)
   document.addEventListener('ao:lang', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
   /* the band is moved by script, so a finger can drag it either way: left and right move it back and forth, a
      flick lets it glide a little, and once let go it flows on (owner, 12-02). A drag is not a tap: the card under
@@ -2189,12 +2121,10 @@ function aoEntryHref(name) {
     var IG_FOLLOW_BAND = '<p class="ig-follow ig-follow--band"><a class="ig-follow__link" href="https://www.instagram.com/aroidorigins/" target="_blank" rel="noopener" data-ig-follow="band-' + kind + '"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"17.5\" cy=\"6.5\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/></svg><span>Instagramでフォロー</span></a><span class="ig-follow__note">植物の由来を1株ずつ紹介しています</span></p>';
     if (kind === 'photo') {
       var nPh = document.querySelectorAll('#page-cultivar #gallery-carousel .gallery__item[data-user-upload]').length;
-      var left = siteCounts().wanted;
       var me = window._currentUser;
       var nextLine = nPh <= 1
         ? '<p class="share-band__next">この名前の 1 枚目になりました。' + (me ? ' <a href="' + esc(base + 'profile/' + me.id) + '" data-nav="profile" data-userid="' + esc(me.id) + '">あなたのページ</a>に並びます。' : '') + '</p>'
         : '<p class="share-band__next">この名前の写真は ' + nPh + ' 枚目です。</p>';
-      if (left) nextLine += '<p class="share-band__next">写真のない名前があと <span class="num">' + left + '</span> あります → <a href="' + esc(base + 'wanted/') + '" data-nav="wanted">写真を募集中</a></p>';
       el.innerHTML = '<p class="share-band__title">' + esc(T('share_band_photo_title')) + '</p>' + nextLine
         + '<p class="share-band__actions">'
         + '<button type="button" class="share-band__btn share-band__btn--main" id="share-band-share">共有</button>'
@@ -5085,15 +5015,6 @@ function aoEntryHref(name) {
   hookMyPosts();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookMyPosts);
   var _pickFor = '';
-  // /wanted/ rows: log in first (a file chosen before the login would be lost), then the picker, inside the tap
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-wanted-pick]');
-    if (!b) return;
-    var key = b.getAttribute('data-wanted-pick');
-    if (window.requireLogin && !window.requireLogin({ a: 'photo', k: key, path: location.pathname })) return;
-    _pickFor = key;
-    var inp = $('sheet-pick-input'); if (inp) inp.click();
-  });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-my]');
     if (!b) return;
@@ -5331,7 +5252,7 @@ function aoEntryHref(name) {
       var ex = document.querySelector('#page-cultivar .related__exit a[data-genus]');
       a.setAttribute('data-nav', 'genus'); a.setAttribute('data-genus', ex ? ex.getAttribute('data-genus') : 'anthurium');
     } else if ((cur === 'people' && sub('people')) || (cur === 'locality' && sub('locality')) || (cur === 'tools' && sub('tools'))) a.setAttribute('data-nav', cur);
-    else a.setAttribute('data-nav', { genus: 1, people: 1, locality: 1, search: 1, glossary: 1, names: 1, wanted: 1, ig: 1, tools: 1, reading: 1, nurseries: 1 }[cur] ? 'explore' : 'top');
+    else a.setAttribute('data-nav', { genus: 1, people: 1, locality: 1, search: 1, glossary: 1, names: 1, ig: 1, tools: 1, reading: 1, nurseries: 1 }[cur] ? 'explore' : 'top');
     document.body.appendChild(a); a.click(); a.remove();
   });
   document.addEventListener('ao:page', function (e) {

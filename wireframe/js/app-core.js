@@ -532,7 +532,6 @@ var AO_PAGE_TITLES_EN = {
   search: 'Search results | Aroid Origins',
   contribute: 'Add a plant | Aroid Origins',
   mypost: 'My plants | Aroid Origins',
-  wanted: 'Photos wanted — Anthurium without a photo | Aroid Origins',
   explore: 'Explore — species, crosses, people and places | Aroid Origins',
   people: 'People | Aroid Origins',
   locality: 'Places of origin | Aroid Origins',
@@ -803,7 +802,7 @@ function showGenus(genusName) {
 // ---- Path-based routing (History API) ----
 // Known simple pages (no sub-parameters)
 var noStubPages = ['search', 'contribute', 'mypost'];   // no static stub, so no trailing slash
-var simplePages = ['search', 'contribute', 'about', 'terms', 'privacy', 'contact', 'tokushoho', 'mypost', 'guide', 'glossary', 'pricing', 'wanted', 'ig', 'reading', 'nurseries', 'explore'];
+var simplePages = ['search', 'contribute', 'about', 'terms', 'privacy', 'contact', 'tokushoho', 'mypost', 'guide', 'glossary', 'pricing', 'ig', 'reading', 'nurseries', 'explore'];
 // Known genus names for URL mapping
 var knownGenera = []; // Populated dynamically from genera table
 // The site's root: '/' on custom domain, '/plants-story/' on GitHub Pages. Files (images/, data/, icons/,
@@ -1016,6 +1015,11 @@ function parseRoute() {
     try { history.replaceState(null, '', _basePath + 'explore'); } catch (e) {}
     return { page: 'explore' };
   }
+  // /wanted/ (写真を募集中) was given up on 12-20 (Yuta): old links and the installed app's shortcut arrive at 調べる
+  if (first === 'wanted') {
+    try { history.replaceState(null, '', _basePath + 'explore'); } catch (e) {}
+    return { page: 'explore' };
+  }
   // /named (12-01, a separate page for an hour): 原種Clone（ネームド個体） is entered in the main form now
   if (first === 'named') {
     window._openNamed = true;
@@ -1080,7 +1084,6 @@ function navigateTo(page, options, pushHistory) {
   if (page === 'people' && typeof window.renderPeoplePage === 'function') window.renderPeoplePage(options.person || '');
   if (page === 'locality' && typeof window.renderLocalityPage === 'function') window.renderLocalityPage(options.place || '');
   if (page === 'names' && typeof window.renderNamesPage === 'function') window.renderNamesPage(options.nameSlug || '');
-  if (page === 'wanted' && typeof window.renderWantedPage === 'function') window.renderWantedPage();
   if (page === 'ig' && typeof window.renderIgPage === 'function') window.renderIgPage();
   if (page === 'reading' && typeof window.renderReadingPage === 'function') window.renderReadingPage();
   if (page === 'nurseries' && typeof window.renderNurseriesPage === 'function') window.renderNurseriesPage();
@@ -1134,7 +1137,6 @@ function navigateTo(page, options, pushHistory) {
       contact: 'お問い合わせ - ' + _defaultTitle,
       search: '検索結果 - ' + _defaultTitle,
       mypost: '自分の株 - ' + _defaultTitle,
-      wanted: '写真を募集中 — 写真のないアンスリウム | Aroid Origins',
       ig: 'Instagram の図版 | Aroid Origins',
       reading: '読みもの — アンスリウムの分類・交配・現地の記事 | Aroid Origins',
       nurseries: 'ナーセリー — アンスリウムの販売サイト一覧 | Aroid Origins',
@@ -1159,7 +1161,6 @@ function navigateTo(page, options, pushHistory) {
       contact: 'Aroid Originsへのお問い合わせ',
       search: 'アロイド植物の品種名で検索 - Anthurium, Monstera, Philodendronなど',
       mypost: 'あなたが記録した品種',
-      wanted: '由来は記録されているのに、写真がまだない品種の一覧です。自分で撮った写真を 1 枚から載せられます。',
       ig: 'Instagram の投稿の「図版」の番号から、その植物の由来のページへ。',
       nurseries: 'アンスリウムを扱うナーセリー（株を育てて販売している園芸店）の販売サイトの一覧。',
       reading: '分類・交配・現地・栽培について、経験のある人が書いた記事の索引。紹介文は編集部、本文は各サイトで。',
@@ -2921,14 +2922,6 @@ if (false) {
         // ＋投稿 → 写真を追加 before the login: the name chooser opens again (12-01)
         if (typeof window.aoOpenPhotoPick === 'function') window.aoOpenPhotoPick();
         showToast('ログインしました。写真を載せる名前を選んでください');
-        return;
-      }
-      var wantedBtn = ri.a === 'photo' && ri.k && /\/wanted\/?$/.test(location.pathname)
-        ? [].filter.call(document.querySelectorAll('[data-wanted-pick]'), function(b) { return b.getAttribute('data-wanted-pick') === ri.k; })[0] : null;
-      if (ri.a === 'photo' && /\/wanted\/?$/.test(location.pathname)) {
-        // the 写真を募集中 list: it waited for a plant page that never came, so nothing said the login worked (11-28)
-        if (!wantedBtn) { if (tries < 40) setTimeout(step, 250); return; }
-        showToast('ログインしました', false, { sticky: true, action: { label: '写真を選ぶ', fn: function() { wantedBtn.click(); } } });
         return;
       }
       if (ri.a === 'record' || ri.a === 'photo') {
