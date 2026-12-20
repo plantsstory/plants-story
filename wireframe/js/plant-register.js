@@ -629,7 +629,7 @@
         : opt('other', L('それ以外（交配・名前の付いた株・わからない）', 'Other (a cross, a named plant, or not sure)'), L('例: \'○○\'、○○ × ○○', 'e.g. a name in quotes, or A × B')))
       + seedOpt()
       + '</div>'
-      + '<p class="form-hint preg-note">' + (seedOn ? L('\' \' の付く名前があれば「それ以外」、なければ「実生」。細かい区分と由来は運営が確かめます。', 'A name in \' \': "Other". No such name: "Seedling". The team checks the finer kind and the origin.')
+      + '<p class="form-hint preg-note">' + (seedOn ? L('名前（\'Galaxy\' など）が付いていれば「それ以外」、なければ「実生」。\' \' は自動で付きます。細かい区分と由来は運営が確かめます。', 'A name in \' \': "Other". No such name: "Seedling". The team checks the finer kind and the origin.')
         : L('わからないときは「それ以外」で大丈夫です。細かい区分と由来は運営が確かめます。', 'Not sure? Choose "Other". The team checks the finer kind and the origin.')) + '</p>'
       + actions;
     $('preg-s3').innerHTML = html;
@@ -729,7 +729,7 @@
     dlg.innerHTML = '<p class="preg-lead">' + L('名前と写真だけで、あなたの株のページができます。', 'A name and a photo are all your plant page needs.') + '</p>'
       // owner 12-20 「実生がせんたくできなくなった」: the two ways in are a choice at the top, not a small link at the end
       + '<div class="preg-way" role="group" aria-label="' + L('何を追加するか', 'What to add') + '">'
-      +   '<button type="button" class="preg-way__b is-on" aria-pressed="true" id="preg-way-plant">' + L('名前のある株', 'A named plant') + '<small>' + L('原種・\' \' の付いた名前', 'A species or a name in \' \'') + '</small></button>'
+      +   '<button type="button" class="preg-way__b is-on" aria-pressed="true" id="preg-way-plant">' + L('名前のある株', 'A named plant') + '<small>' + L('原種・名前の付いた交配種や株', 'A species, or a named hybrid or plant') + '</small></button>'
       +   '<button type="button" class="preg-way__b" aria-pressed="false" id="preg-seed">' + L('名前のない実生', 'An unnamed seedling') + '<small>' + L('交配式・種から', 'A cross or from seed') + '</small></button></div>'
       + '<div id="preg-s1"><p class="preg-q" id="preg-q-l">' + L('① 名前', '1. Name') + '</p>'
       + '<input type="search" id="preg-q" aria-labelledby="preg-q-l" aria-controls="preg-list" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('名前で探す（例: crystallinum、クリスタ）', 'Search a name (e.g. crystallinum)') + '">'
