@@ -150,6 +150,19 @@
     <a href="/contact/" data-nav="contact" data-i18n="footer_contact">お問い合わせ</a>
     <a href="#" data-nav="contribute" class="nav-dup" data-i18n="nav_contribute_mobile">新しい種・品種を登録</a>
     <a href="#" data-nav="mypost" id="nav-mypost" class="d-none nav-dup">自分の株</a>
+    <!-- 12-20 便3 (SPEC §4.1): rows only the new look's menu has (html.ao-new, the admin's trial). They start hidden
+         for everyone else; js/archive.js 「12-20 メニュー」 shows them and gathers the links above into cards -->
+    <p class="mnav__login ao-only" hidden>ログインすると、自分の株を記録できます</p>
+    <p class="mnav__h ao-only" data-mnav-h="read" hidden>図鑑を読む</p>
+    <p class="mnav__h ao-only" data-mnav-h="site" hidden>このサイト</p>
+    <p class="mnav__h ao-only" data-mnav-h="set" hidden>設定</p>
+    <div class="mnav__more ao-only" hidden><a href="/names/" data-nav="names" data-name-slug="" data-i18n="names_title">名前の違い</a></div>
+    <div class="mnav__legal ao-only" hidden>
+      <a href="/terms/" data-nav="terms" data-i18n="footer_terms">利用規約</a>
+      <a href="/privacy/" data-nav="privacy" data-i18n="footer_privacy">プライバシー</a>
+      <a href="/tokushoho/" data-nav="tokushoho" data-i18n="footer_tokushoho">特定商取引法</a>
+      <a href="/pricing/" data-nav="pricing" data-i18n="pricing_title">料金とサービス内容</a>
+    </div>
     <div class="mt-sm mobile-nav__divider">
       <div class="textsize textsize--nav" role="group" aria-label="文字サイズ">
         <span class="textsize__label mono" data-i18n="textsize_label">文字サイズ</span>
@@ -157,6 +170,7 @@
         <button type="button" class="textsize__btn textsize__btn--2" data-size="large" aria-pressed="false" title="大"><span aria-hidden="true">A</span><span class="visually-hidden" data-i18n="textsize_large">大</span></button>
         <button type="button" class="textsize__btn textsize__btn--3" data-size="xlarge" aria-pressed="false" title="特大"><span aria-hidden="true">A</span><span class="visually-hidden" data-i18n="textsize_xlarge">特大</span></button>
       </div>
+      <span class="mnav__lab ao-only" hidden>言語</span>
       <button class="header__lang mt-sm" data-i18n="lang_toggle">EN / JP</button>
     </div>
     <p class="donate-slot" data-donate-slot="menu" hidden></p>
