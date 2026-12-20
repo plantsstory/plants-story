@@ -476,7 +476,7 @@
     var d = document.createElement('div');
     d.id = 'pl-roots'; d.className = 'pl-roots d-none';
     d.innerHTML = '<label class="form-label" for="pl-quick-roots">' + L('この株のルーツ・メモ（任意）', 'Roots and notes (optional)') + '</label>'
-      + '<textarea class="form-textarea form-input" id="pl-quick-roots" rows="3" maxlength="2000" placeholder="' + L('例: 2024 年の春、○○さんの実生から分けてもらった株', 'e.g. Spring 2024, a seedling shared by a friend') + '"></textarea>'
+      + '<textarea class="form-textarea form-input" id="pl-quick-roots" rows="3" maxlength="2000" placeholder="' + L('例: ○○さんから譲ってもらった株。○○さんは △△ナーセリーの No.3 を株分けして育てていた', 'e.g. Shared by ○○, who had divided it from No. 3 at △△ Nursery') + '"></textarea>'
       + '<p class="form-hint">' + L('入手したときの話など。あとから直せます', 'How it came to you. You can edit it later.') + '</p>'
       + '<div class="pl-roots__link d-none" id="pl-roots-link"><label class="form-label" for="pl-quick-link">' + L('この株の関連リンク（任意）', 'A link about this plant (optional)') + '</label>'
       + '<input type="url" class="form-input" id="pl-quick-link" maxlength="500" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/○○">'
@@ -881,9 +881,9 @@
   }
   // job: { files, captions, dates, note, link, extra, choice, imageIds? }; plantId known.
   // imageIds[i]: a 図鑑 photo already uploaded on an earlier try (a retry only links it, never uploads it twice)
-  // the plant pages are open to the admin only during the trial: a shared /plant/ link would show others 「見つかりません」,
-  // so 共有 waits for the opening (set true together with plants_open() and aoPlantsOn)
-  var PLANTS_PUBLIC = false;
+  // the plant pages are open to everyone (plants_open() and aoPlantsOn, 12-21): a public plant's page shows 共有 (its
+  // address) to anyone, and 「画像で共有」 puts the plant page's address on the picture (Yuta さん 12-21 「出す」)
+  var PLANTS_PUBLIC = true;
   var _sendingTo = null;   // the plant whose photos are on their way (its empty cover says so)
   function sendToPlant(plantId, job, made) {
     var total = job.files.length, done = 0, archived = 0;
@@ -1157,7 +1157,7 @@
       +   '</div><p class="form-hint">' + L('選ばなくても大丈夫です。もう一度押すと外せます。組織培養は、茎から増やしたものだけが Clone です', 'You can leave it blank; tap again to clear. Tissue culture is a clone only when it started from a stem.') + '</p></div>'
       + '<div class="form-group d-none" id="plant-sheet-lineage"></div>'
       + '<div class="form-group"><label class="form-label" for="plant-sheet-memo">' + L('この株のルーツ・メモ（任意）', 'This plant\'s roots and notes (optional)') + '</label>'
-      +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('例: 2024 年の春、○○さんの実生から分けてもらった株', 'e.g. Spring 2024, shared from a friend\'s seedlings') + '"></textarea></div>'
+      +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('例: ○○さんから譲ってもらった株。○○さんは △△ナーセリーの No.3 を株分けして育てていた', 'e.g. Shared by ○○, who had divided it from No. 3 at △△ Nursery') + '"></textarea></div>'
       + '<div class="form-group d-none" id="plant-sheet-link-g"><label class="form-label" for="plant-sheet-link">' + L('この株の関連リンク（任意）', 'A link about this plant (optional)') + '</label>'
       +   '<input type="url" class="form-input" id="plant-sheet-link" maxlength="500" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/○○">'
       +   '<p class="form-hint">' + L('この株を載せた Instagram の投稿など。https:// で始まるアドレスを入れると、株のページに出ます', 'e.g. your Instagram post of this plant. An address starting with https:// shows on the plant page.') + '</p></div>'
@@ -2291,7 +2291,7 @@
       + (NEWL ? askHtml : '')
       + '<div class="pl-head"><p class="pl-kicker">' + kicker
       +   ((p.mine && p.visibility === 'public') || (PLANTS_PUBLIC && p.visibility === 'public') ? '<span class="pl-kicker__acts">'
-            // 画像で共有 (12-19): the owner's own public plant; shown to the admin now, as the whole page is
+            // 画像で共有 (12-19, A 名札 12-21): the owner's own public plant; 共有 (the address): any public plant
             + (p.mine && p.visibility === 'public' ? '<button type="button" class="pl-share pl-share--img" data-pl-go="card">' + L('画像で共有', 'Share as image') + '</button>' : '')
             + (PLANTS_PUBLIC && p.visibility === 'public' ? '<button type="button" class="pl-share" data-pl-go="share">' + L('共有', 'Share') + '</button>' : '') + '</span>' : '') + '</p>'
       + (isNew()
@@ -2391,29 +2391,32 @@
     if (h1f && document.activeElement === document.body) { h1f.tabIndex = -1; try { h1f.focus({ preventScroll: true }); } catch (e) {} }
   }
 
-  // ---------- 画像で共有 (12-19): the plant as a picture for Instagram (stories 1080×1920, posts 1080×1080) ----------
+  // ---------- 画像で共有 (12-19; design A 名札 12-21): the plant as a picture for Instagram (stories 1080×1920, posts 1080×1080) ----------
   // Roles' talk (設計・利用者・デザイン・確認, 12-19): hobbyists share on Instagram, so a public plant of one's own can
   // be saved or sent as an image. The owner's own plant only: the photos on it are theirs, while someone else's
-  // photos stay on that person's page (their page keeps the link 共有 once the pages open). The photo goes in whole,
-  // never cut, in a frame of its own shape (制作ガイド 6: 「写真は切らずに元の比率で」「葉を切らない」); paper, ink
-  // and the green of the site's own Instagram slides; the name in botanical style (sciNameHtml); the 由来の1行 only
-  // from a sourced record (originText), never the AI draft. The address at the foot is the plant page once the pages
-  // are open (PLANTS_PUBLIC); until then the 図鑑 page, so a picture shared during the trial never leads to
-  // 「見つかりません」. A photo that cannot be drawn (no CORS answer, a tainted canvas) gives a card with the words only.
-  // The picture is made when the dialog opens; 共有する then calls the share sheet at once from the tap (Safari
-  // refuses a share that waited on loading).
-  var CARD_C = { paper: '#F4F1EA', plate: '#EDE9E0', ink: '#1E2622', mid: '#454E49', gray: '#8E958F', acc: '#2F5D4A', rule: '#B9B1A0' };
-  var F_JA = '"Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif';
-  var F_NAME = '"Cormorant Garamond", ' + F_JA;
-  var F_MONO = '"IBM Plex Mono", ui-monospace, monospace';
-  function fText() { return en() ? F_NAME : F_JA; }   // the plain lines: Cormorant for English, Mincho for Japanese
+  // photos stay on that person's page (their page keeps the link 共有). The photo goes in whole, never cut
+  // (制作ガイド 6: 「写真は切らずに元の比率で」「葉を切らない」); the name in botanical style (sciNameHtml); the line under
+  // it only from a sourced record (originText), never the AI draft. A photo that cannot be drawn (no CORS answer, a
+  // tainted canvas) gives the tag alone. The picture is made when the dialog opens; 共有する then calls the share sheet
+  // at once from the tap (Safari refuses a share that waited on loading).
+  // Design A 名札 (Yuta さん 12-21): the cover photo edge to edge on the new look's pale green-grey (a story crops a
+  // photo taller than 3:4 to 1440 px high, from the middle; nothing else is cut); a paper tag with the site's green
+  // band and a soft shadow laid over the photo's foot: 株／実生 and the owner, the name in the plant page's own bold
+  // sans (--font-name), the nickname, one line of date or 由来, a hairline, the plant page's address. Story: the tag's
+  // foot at y 1580 (Instagram's safe zone is about 250–1650), over the photo by 100 px or more, the wordmark below.
+  // Square: a portrait photo (≤ 0.8) at full height on the left with a 480 px tag on its lower right; any other
+  // photo fitted above a full-width tag; the wordmark inside the tag. No photo: the tag alone in the middle.
+  // Japanese in the system gothic; nothing essential under 32 px on a story or 26 px on a square.
+  var CARD_C = { ground: '#EDF1EC', tag: '#FBF9F4', ink: '#1E2622', mid: '#5B655F', acc: '#2F5D4A', rule: '#D9D3C5' };
+  var F_SANS = '-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif';
+  var F_JA = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "BIZ UDPGothic", Meiryo, sans-serif';
+  var F_MARK = '"Cormorant Garamond", "Hiragino Mincho ProN", "Yu Mincho", serif';
   var CARD_KINDS = { story: { w: 1080, h: 1920 }, square: { w: 1080, h: 1080 } };
   function cardFonts() {
     var fs = document.fonts;
     if (!fs || typeof fs.load !== 'function') return Promise.resolve();
-    var want = ['700 40px "Cormorant Garamond"', '600 40px "Cormorant Garamond"', 'italic 600 40px "Cormorant Garamond"', '400 20px "IBM Plex Mono"', '500 20px "IBM Plex Mono"'];
-    var all = Promise.all(want.map(function (f) { return fs.load(f, 'Anthurium aroidorigins.com').catch(function () { return null; }); }))
-      .then(function () { return fs.ready; });
+    // the wordmark's Cormorant only: everything else is the system's own
+    var all = fs.load('600 40px "Cormorant Garamond"', 'Aroid Origins').catch(function () { return null; }).then(function () { return fs.ready; });
     return Promise.race([all, new Promise(function (r) { setTimeout(r, 4000); })]);   // a font that never comes does not hold the card
   }
   function loadCardImg(u) {
@@ -2458,6 +2461,12 @@
     if (tags.indexOf('breeder_unconfirmed') !== -1) { d.breederSaid = d.breeder; d.breeder = ''; }
     return d;
   }
+  function nameRuns(p) {
+    var e = entryOf(p.cultivar_name), n = shown(p.cultivar_name);
+    try { if (e && window.EntryMeta && window.EntryMeta.name) n = window.EntryMeta.name({ cultivar_name: n, type: e._type, origins: e.origins || [], species_qualifier: e._qualifier }); } catch (x) { /* keep the stored name */ }
+    return runsOf(typeof sciNameHtml === 'function' ? sciNameHtml(n) : esc(n));
+  }
+  // --- card text (tests/share-card.test.js reads this block) ---
   // <i>…</i> from sciNameHtml / italicizeSciNames → [{ t, i }]
   function runsOf(html) {
     var out = [], it = false, un = function (x) { return x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'); };
@@ -2469,145 +2478,241 @@
     });
     return out;
   }
-  function nameRuns(p) {
-    var e = entryOf(p.cultivar_name), n = shown(p.cultivar_name);
-    try { if (e && window.EntryMeta && window.EntryMeta.name) n = window.EntryMeta.name({ cultivar_name: n, type: e._type, origins: e.origins || [], species_qualifier: e._qualifier }); } catch (x) { /* keep the stored name */ }
-    return runsOf(typeof sciNameHtml === 'function' ? sciNameHtml(n) : esc(n));
+  // the spaces a line never breaks at (12-21): after × (a line may start with ×, never end with it), between an
+  // abbreviated genus and its epithet (A. crystallinum), and inside a quoted name ('Dark Form'); they become U+00A0
+  function glueRuns(runs) {
+    var text = runs.map(function (r) { return r.t; }).join(''), keep = {}, m, re;
+    var mark = function (from, s) { for (var k = 0; k < s.length; k++) if (/[ \t]/.test(s.charAt(k))) keep[from + k] = true; };
+    re = /×[ \t]+/g;
+    while ((m = re.exec(text))) mark(m.index, m[0]);
+    re = /(^|[^A-Za-z])([A-Z]\.)([ \t]+)(?=[a-z])/g;
+    while ((m = re.exec(text))) mark(m.index + m[1].length + m[2].length, m[3]);
+    re = /(^|[\s(])('[^'\n]*'(?:[A-Za-z]+')?|‘[^’\n]*’|"[^"\n]*"|“[^”\n]*”)/g;
+    while ((m = re.exec(text))) mark(m.index + m[1].length, m[2]);
+    var at = 0;
+    return runs.map(function (r) {
+      var t = '';
+      for (var k = 0; k < r.t.length; k++) t += keep[at + k] ? '\u00a0' : r.t.charAt(k);
+      at += r.t.length;
+      return { t: t, i: r.i };
+    });
   }
-  // a text style: { size, weight, fam, color, lh }; a run's own italic goes on top
-  function fontOf(st, it) { return (it ? 'italic ' + (st.famI ? 600 : st.weight || 400) : st.weight || 400) + ' ' + st.size + 'px ' + (it && st.famI ? st.famI : st.fam); }
-  function runsW(ctx, runs, st) { var w = 0; runs.forEach(function (r) { ctx.font = fontOf(st, r.i); w += ctx.measureText(r.t).width; }); return w; }
-  // greedy lines: a Latin word stays whole, Japanese breaks anywhere but before 、。）」; the last line ends in … when cut
+  var CARD_CJK = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+  var CARD_NO_START = /^[、。，．,.:;!?)\]）」』】！？・ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…]/, CARD_NO_END = /[(\[（「『【]$/;
+  // a text style: { size, weight, fam, color, lh, ls (em) }; a run's own italic goes on top
+  function fontOf(st, it) { return (it ? 'italic ' : '') + (st.weight || 400) + ' ' + st.size + 'px ' + st.fam; }
+  function setFont(ctx, st, it) {
+    ctx.font = fontOf(st, it);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = st.ls ? (st.ls * st.size).toFixed(2) + 'px' : '0px';
+  }
+  function runsW(ctx, runs, st) { var w = 0; runs.forEach(function (r) { setFont(ctx, st, r.i); w += ctx.measureText(r.t).width; }); return w; }
+  // greedy lines: a line breaks at a space, or between two Japanese characters but not before 、。）」 and the like;
+  // the glued spaces above hold. A piece wider than the line on its own is broken at its glued spaces, never the one
+  // after × (lines.split says so; fitBlock takes a smaller size first).
+  // The last line ends in … when cut.
   function wrapRuns(ctx, runs, st, maxW, maxLines) {
-    var toks = [];
-    runs.forEach(function (r) { (r.t.match(/[A-Za-zÀ-ÿ0-9'’.&\-]+|\s+|[\s\S]/g) || []).forEach(function (t) { toks.push({ t: t, i: r.i }); }); });
+    var units = [], prev = null, split = false;
+    glueRuns(runs).forEach(function (r) {
+      (r.t.match(/[ \t\n]+|[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]|[^ \t\n\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+/g) || []).forEach(function (t) {
+        setFont(ctx, st, r.i);
+        var tk = { t: t, i: r.i, w: ctx.measureText(t).width }, sp = /^[ \t\n]+$/.test(t), u = units[units.length - 1];
+        var joins = u && !u.sp && !sp && prev && !(CARD_CJK.test(t.charAt(0)) || CARD_CJK.test(prev.t.charAt(prev.t.length - 1))
+          ? !CARD_NO_START.test(t) && !CARD_NO_END.test(prev.t) : false);
+        if (joins) { u.toks.push(tk); u.w += tk.w; } else units.push({ toks: [tk], w: tk.w, sp: sp });
+        prev = tk;
+      });
+    });
     var lines = [[]], w = 0;
-    toks.forEach(function (tk) {
-      ctx.font = fontOf(st, tk.i);
-      var tw = ctx.measureText(tk.t).width, line = lines[lines.length - 1];
-      if (w + tw > maxW && line.length && !/^\s+$/.test(tk.t) && !/^[、。，．）」』！？・]/.test(tk.t)) {
-        while (line.length && /^\s+$/.test(line[line.length - 1].t)) line.pop();
+    var put = function (u) {
+      var line = lines[lines.length - 1];
+      if (u.sp) { if (line.length) { line.push(u); w += u.w; } return; }
+      if (w + u.w > maxW && line.length) {
+        while (line.length && line[line.length - 1].sp) line.pop();
         lines.push(line = []); w = 0;
       }
-      if (!line.length && /^\s+$/.test(tk.t)) return;
-      line.push(tk); w += tw;
-    });
+      if (u.w > maxW) {
+        var parts = [], hold = false;
+        u.toks.forEach(function (tk) {
+          (tk.t.match(/[^\u00a0]*\u00a0|[^\u00a0]+/g) || []).forEach(function (t) {
+            setFont(ctx, st, tk.i);
+            var pc = { t: t, i: tk.i, w: ctx.measureText(t).width }, last = parts[parts.length - 1];
+            if (hold && last) { last.toks.push(pc); last.w += pc.w; } else parts.push({ toks: [pc], w: pc.w, sp: false });
+            hold = !(/\u00a0$/.test(t) && !/×\u00a0$/.test(t));   // a new piece only after a glued space that is not the one after ×
+          });
+        });
+        if (parts.length > 1) { split = true; parts.forEach(put); return; }
+      }
+      line.push(u); w += u.w;
+    };
+    units.forEach(put);
     var cut = lines.length > maxLines;
     lines = lines.slice(0, maxLines).map(function (l) {
       var o = [];
-      l.forEach(function (tk) { var last = o[o.length - 1]; if (last && last.i === tk.i) last.t += tk.t; else o.push({ t: tk.t, i: tk.i }); });
+      l.forEach(function (u) { u.toks.forEach(function (tk) { var last = o[o.length - 1]; if (last && last.i === tk.i) last.t += tk.t; else o.push({ t: tk.t, i: tk.i }); }); });
+      var e = o[o.length - 1];
+      if (e) { e.t = e.t.replace(/[\s\u00a0]+$/, ''); if (!e.t) o.pop(); }   // a glued space left at a line's end
       return o;
     });
     if (cut) {
       var l = lines[lines.length - 1];
       var fits = function () { return runsW(ctx, l.concat([{ t: '…', i: false }]), st) <= maxW; };
-      while (l.length && !fits()) { var r = l[l.length - 1]; r.t = r.t.slice(0, -1).replace(/\s+$/, ''); if (!r.t) l.pop(); }
+      while (l.length && !fits()) { var r = l[l.length - 1]; r.t = r.t.slice(0, -1).replace(/[\s\u00a0]+$/, ''); if (!r.t) l.pop(); }
       l.push({ t: '…', i: false });
     }
+    lines.split = split;
     return lines;
   }
-  // one block of text: the largest size from st.sizes that keeps it within maxLines lines
+  // one block of text at the largest size from st.sizes that keeps it within maxLines lines, … only after the smallest.
+  // st.oneLine: one line at any of the sizes first (「窓辺のクリス / タ」 reads worse than a smaller 「窓辺のクリスタ」).
+  // st.balance: then the narrowest width that keeps the same number of lines, so the lines come out even.
   function fitBlock(ctx, runs, st, maxW, maxLines) {
     var sizes = st.sizes || [st.size], s, lines, k;
-    // one line at any of the sizes first (「窓辺のクリス / タ」 reads worse than a smaller 「窓辺のクリスタ」), then the fewest lines
-    for (k = 0; k < sizes.length; k++) {
-      s = Object.assign({}, st, { size: sizes[k] });
-      lines = wrapRuns(ctx, runs, s, maxW, 99);
-      if (lines.length === 1) return { st: s, lines: lines, h: Math.round(s.size * (s.lh || 1.3)) };
+    var ok = function (ls, s2) { return !ls.split && ls.every(function (l) { return runsW(ctx, l, s2) <= maxW + 0.5; }); };
+    var res = function (s2, ls) { return { st: s2, lines: ls, h: ls.length * Math.round(s2.size * (s2.lh || 1.3)) }; };
+    if (st.oneLine) {
+      for (k = 0; k < sizes.length; k++) {
+        s = Object.assign({}, st, { size: sizes[k] });
+        lines = wrapRuns(ctx, runs, s, maxW, 99);
+        if (lines.length === 1 && ok(lines, s)) return res(s, lines);
+      }
     }
     for (k = 0; k < sizes.length; k++) {
       s = Object.assign({}, st, { size: sizes[k] });
       lines = wrapRuns(ctx, runs, s, maxW, 99);
-      if (lines.length <= maxLines) break;
+      if (lines.length <= maxLines && ok(lines, s)) break;
     }
-    if (lines.length > maxLines) lines = wrapRuns(ctx, runs, s, maxW, maxLines);
-    return { st: s, lines: lines, h: lines.length * Math.round(s.size * (s.lh || 1.3)) };
+    if (lines.length > maxLines) return res(s, wrapRuns(ctx, runs, s, maxW, maxLines));
+    if (st.balance && lines.length > 1) {
+      var n = lines.length, step = Math.max(4, Math.round(s.size / 10)), bw = maxW;
+      while (bw - step > maxW * 0.45) {
+        var t = wrapRuns(ctx, runs, s, bw - step, 99);
+        if (t.length > n || t.split) break;
+        bw -= step; lines = t;
+      }
+    }
+    return res(s, lines);
   }
-  function drawBlock(ctx, b, x, y, align, w) {
+  // --- end card text ---
+  function drawBlock(ctx, b, x, y) {
     var lh = Math.round(b.st.size * (b.st.lh || 1.3));
     b.lines.forEach(function (l, k) {
-      var lx = align === 'center' ? x + (w - runsW(ctx, l, b.st)) / 2 : x, by = y + k * lh + Math.round(b.st.size * 0.95);
+      var lx = x, by = y + k * lh + Math.round((lh - b.st.size) / 2 + b.st.size * 0.86);
       ctx.fillStyle = b.st.color;
-      l.forEach(function (r) { ctx.font = fontOf(b.st, r.i); ctx.fillText(r.t, lx, by); lx += ctx.measureText(r.t).width; });
+      l.forEach(function (r) { setFont(ctx, b.st, r.i); ctx.fillText(r.t, lx, by); lx += ctx.measureText(r.t).width; });
     });
+    setFont(ctx, { size: 10, fam: F_SANS }, false);
   }
-  function spaced(ctx, t, x, y, gap, right) {
-    var w = 0, chars = String(t).split('');
-    chars.forEach(function (c) { w += ctx.measureText(c).width + gap; });
-    var cx = right ? x - (w - gap) : x;
-    chars.forEach(function (c) { ctx.fillText(c, cx, y); cx += ctx.measureText(c).width + gap; });
+  function cardRound(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
-  // info: { name: runs, nick, owner, origin, addr }; im: a loaded photo or null
+  // a single line cut with … to fit
+  function cardClip(ctx, t, maxW) {
+    t = String(t || '');
+    if (ctx.measureText(t).width <= maxW) return t;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t.replace(/\s+$/, '') + '…';
+  }
+  // the photo into a box, from the middle when the box's shape differs (only a story's tall photo does)
+  function cardPhotoAt(ctx, im, x, y, w, h) {
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, sx = 0, sy = 0, sw = iw, sh = ih;
+    if (iw / ih > w / h) { sw = Math.round(ih * w / h); sx = Math.round((iw - sw) / 2); }
+    else if (iw / ih < w / h - 0.001) { sh = Math.round(iw * h / w); sy = Math.round((ih - sh) / 2); }
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  }
+  // info: { name: runs, nick, owner, seed, since, origin, addr }; im: a loaded photo or null
   function drawCard(kind, info, im) {
     var K = CARD_KINDS[kind], W = K.w, H = K.h, story = kind === 'story';
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = CARD_C.paper; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = CARD_C.ink; ctx.lineWidth = 1;
-    ctx.strokeRect(32.5, 32.5, W - 65, H - 65);
-    ctx.strokeRect(40.5, 40.5, W - 81, H - 81);
-    var X = 80, CW = W - 160;
-    // the foot: the address, and the site's name (the header carries it on a story)
-    var footY = story ? 1640 : 952;
-    ctx.strokeStyle = CARD_C.ink; ctx.beginPath(); ctx.moveTo(X, footY + 0.5); ctx.lineTo(X + CW, footY + 0.5); ctx.stroke();
-    ctx.fillStyle = CARD_C.acc; ctx.font = '400 ' + (story ? 30 : 26) + 'px ' + F_MONO;
-    var addr = info.addr;
-    while (ctx.measureText(addr).width > CW - (story ? 0 : 250) && addr.length > 20) addr = addr.slice(0, -2) + '…';
-    ctx.fillText(addr, X, footY + (story ? 56 : 50));
-    ctx.fillStyle = CARD_C.gray; ctx.font = '500 ' + (story ? 24 : 22) + 'px ' + F_MONO;
-    if (story) {
-      spaced(ctx, 'AROID ORIGINS', X + CW, 236, 4, true);
-      ctx.fillStyle = CARD_C.mid; ctx.font = (en() ? '600 32px ' : '400 30px ') + fText();
-      ctx.fillText(L('株の記録', 'Plant record'), X, 236);
-    } else spaced(ctx, 'AROID ORIGINS', X + CW, footY + 50, 3, true);
-    // the words, measured first; the photo takes the room that is left
-    var side = !story && im && im.naturalWidth / im.naturalHeight < 0.9;
-    var tw = CW, blocks = [];
-    var pw = 0, ph = 0;
-    var top = story ? 290 : 80, bottom = story ? footY - 64 : footY - 40;
-    if (side) {
-      // a tall photo on a square: photo left at full height, the words beside it
-      ph = bottom - top; pw = Math.round(ph * im.naturalWidth / im.naturalHeight);
-      if (pw > 540) { pw = 540; ph = Math.round(pw * im.naturalHeight / im.naturalWidth); }
-      tw = CW - pw - 52;
-    }
-    // words only: larger, on a plate
-    var z = im ? 1 : story ? 1.35 : 1.25, pad = story ? 64 : 48, zs = function (a) { return a.map(function (v) { return Math.round(v * z); }); };
-    if (!im) tw = CW - pad * 2;
-    var big = zs(story ? [76, 68, 60, 54] : side ? [50, 44, 40, 36] : [56, 50, 44, 40]);
-    var nick = info.nick ? [{ t: info.nick, i: false }] : null;
-    if (nick) {
-      blocks.push(fitBlock(ctx, nick, { fam: F_JA, weight: 600, color: CARD_C.ink, sizes: big, lh: 1.25 }, tw, 2));
-      blocks.push(fitBlock(ctx, info.name, { fam: F_NAME, weight: 600, color: CARD_C.ink, sizes: zs(story ? [48, 42, 38] : [38, 34, 30]), lh: 1.2 }, tw, 2));
-    } else blocks.push(fitBlock(ctx, info.name, { fam: F_NAME, weight: 700, color: CARD_C.ink, sizes: story ? zs([84, 72, 64, 56]) : big.map(function (v) { return v + 4; }), lh: 1.15 }, tw, side ? 3 : 2));
-    if (info.origin) blocks.push(fitBlock(ctx, runsOf(sci(info.origin)), { fam: fText(), famI: F_NAME, weight: 400, color: CARD_C.mid, size: Math.round((story ? 30 : 25) * z), lh: 1.45 }, tw, story || side ? 2 : 1));
-    blocks.push(fitBlock(ctx, [{ t: info.owner, i: false }], { fam: fText(), weight: 400, color: CARD_C.mid, size: Math.round((story ? 30 : 25) * z), lh: 1.4 }, tw, 1));
-    var gaps = blocks.map(function (b, k) { return k === 0 ? 0 : k === 1 && nick ? (story ? 10 : 6) : (story ? 26 : 16); });
-    var textH = blocks.reduce(function (a, b, k) { return a + b.h + gaps[k]; }, 0);
-    var drawText = function (x, y, w) { var yy = y; blocks.forEach(function (b, k) { yy += gaps[k]; drawBlock(ctx, b, x, yy, 'left', w); yy += b.h; }); };
-    var frame = function (x, y, w, h) {
-      ctx.drawImage(im, x, y, w, h);
-      ctx.strokeStyle = CARD_C.ink; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    };
-    if (side) {
-      var py = top + Math.round((bottom - top - ph) / 2);
-      frame(X, py, pw, ph);
-      drawText(X + pw + 52, Math.max(top, py + Math.round((ph - textH) / 2)), tw);
-    } else if (im) {
-      var gap = story ? 56 : 36, room = bottom - top - textH - gap;
-      ph = room; pw = Math.round(ph * im.naturalWidth / im.naturalHeight);
-      if (pw > CW) { pw = CW; ph = Math.round(pw * im.naturalHeight / im.naturalWidth); }
-      var y0 = top + Math.round((room - ph) / 2);   // the photo and its words sit in the middle together
-      frame(X + Math.round((CW - pw) / 2), y0, pw, ph);
-      drawText(X, y0 + ph + gap, CW);
+    ctx.fillStyle = CARD_C.ground; ctx.fillRect(0, 0, W, H);
+    var r = im ? (im.naturalWidth || im.width) / (im.naturalHeight || im.height) : 1;
+    var side = !story && !!im && r <= 0.8;
+    // the tag, measured first
+    var tw = side ? 480 : 960, pl = side ? 54 : 68, pr = side ? 34 : 48, pt = side ? 34 : 42, pb = side ? 32 : 38, iw = tw - pl - pr;
+    var ks = side ? 28 : 34, chipPad = side ? 12 : 16, rowGap = side ? 12 : 16, chipH = Math.round(ks * 1.3) + 8;
+    setFont(ctx, { size: ks, weight: 700, fam: F_JA });
+    var chip = info.seed ? L('実生', 'Seedling') : L('株', 'Plant'), chipW = Math.round(ctx.measureText(chip).width) + chipPad * 2;
+    setFont(ctx, { size: ks, weight: 600, fam: F_JA });
+    var owner = cardClip(ctx, info.owner, iw - chipW - rowGap);
+    var name = fitBlock(ctx, info.name, { fam: F_SANS, weight: 700, color: CARD_C.ink, ls: -0.01, lh: 1.16, balance: true,
+      sizes: story ? [76, 68, 60, 52, 46] : side ? [50, 44, 40, 36] : [60, 54, 48, 42] }, iw, side ? 4 : 3);
+    var nick = info.nick ? fitBlock(ctx, [{ t: info.nick, i: false }], { fam: F_JA, weight: 700, color: CARD_C.mid, lh: 1.3, oneLine: true,
+      sizes: side ? [32, 28, 26] : [42, 36, 32] }, iw, 2) : null;
+    var subT = info.since || info.origin || '';
+    var sub = subT ? fitBlock(ctx, info.since ? [{ t: subT, i: false }] : runsOf(sci(subT)), { fam: F_JA, weight: 400, color: CARD_C.mid, lh: 1.45,
+      size: side ? 26 : 32 }, iw, 2) : null;
+    var addrSize = side ? 26 : 32, addrLh = Math.round(addrSize * 1.3), markSize = side ? 30 : 36, markLh = Math.round(markSize * 1.25);
+    setFont(ctx, { size: addrSize, weight: 600, fam: F_SANS });
+    var addr = cardClip(ctx, info.addr, iw), addrW = ctx.measureText(addr).width;
+    setFont(ctx, { size: markSize, weight: 600, fam: F_MARK });
+    var markW = ctx.measureText('Aroid Origins').width;
+    var markBeside = !story && addrW + 16 + markW <= iw;
+    var footH = story ? addrLh : markBeside ? Math.max(addrLh, markLh) : addrLh + 16 + markLh;
+    var y = pt, at = {};
+    at.row = y; y += chipH;
+    y += side ? 18 : 22; at.name = y; y += name.h;
+    if (nick) { y += 10; at.nick = y; y += nick.h; }
+    if (sub) { y += side ? 12 : 14; at.sub = y; y += sub.h; }
+    y += side ? 22 : 28; at.rule = y; y += 2;
+    y += side ? 16 : 22; at.foot = y; y += footH;
+    var th = y + pb, tx, ty;
+    // where the photo and the tag go
+    if (!im) {
+      tx = Math.round((W - tw) / 2); ty = Math.round((H - th) / 2);
+    } else if (story) {
+      var ph = Math.min(Math.round(W / r), 1440), bottom = 1580, over = 100;
+      ty = bottom - th;
+      cardPhotoAt(ctx, im, 0, Math.max(0, ty + over - ph), W, ph);
+    } else if (side) {
+      cardPhotoAt(ctx, im, 0, 0, Math.round(H * r), H);
+      tx = W - 40 - tw; ty = H - 40 - th;
     } else {
-      // no photo: the words alone, in the middle of a plate
-      var plateH = textH + pad * 2, py2 = top + Math.round((bottom - top - plateH) / 2);
-      ctx.fillStyle = CARD_C.plate; ctx.fillRect(X, py2, CW, plateH);
-      drawText(X + pad, py2 + pad, CW - pad * 2);
+      var bh = H - 40 - th + 90, bw = W;
+      if (Math.round(bw / r) > bh) bw = Math.round(bh * r); else bh = Math.round(bw / r);
+      cardPhotoAt(ctx, im, Math.round((W - bw) / 2), 0, bw, bh);
+      tx = 60; ty = H - 40 - th;
     }
+    if (tx == null) tx = 60;
+    // the tag: a soft shadow, paper, the green band
+    ctx.save();
+    ctx.fillStyle = CARD_C.tag;
+    ctx.shadowColor = 'rgba(30,38,34,.20)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14;
+    cardRound(ctx, tx, ty, tw, th, 26); ctx.fill();
+    ctx.shadowColor = 'rgba(30,38,34,.10)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    cardRound(ctx, tx, ty, tw, th, 26); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    cardRound(ctx, tx, ty, tw, th, 26); ctx.clip();
+    ctx.fillStyle = CARD_C.acc; ctx.fillRect(tx, ty, 20, th);
+    ctx.restore();
+    var X = tx + pl;
+    // 株／実生 and the owner
+    var cy = ty + at.row + chipH / 2;
+    ctx.fillStyle = CARD_C.acc; cardRound(ctx, X, ty + at.row, chipW, chipH, 8); ctx.fill();
+    setFont(ctx, { size: ks, weight: 700, fam: F_JA });
+    ctx.fillStyle = '#fff'; ctx.fillText(chip, X + chipPad, Math.round(cy + ks * 0.36));
+    setFont(ctx, { size: ks, weight: 600, fam: F_JA });
+    ctx.fillStyle = CARD_C.ink; ctx.fillText(owner, X + chipW + rowGap, Math.round(cy + ks * 0.36));
+    drawBlock(ctx, name, X, ty + at.name);
+    if (nick) drawBlock(ctx, nick, X, ty + at.nick);
+    if (sub) drawBlock(ctx, sub, X, ty + at.sub);
+    ctx.fillStyle = CARD_C.rule; ctx.fillRect(X, ty + at.rule, iw, 2);
+    // the address, and on a square the wordmark beside or under it
+    var fy = ty + at.foot, abase = fy + Math.round((addrLh - addrSize) / 2 + addrSize * 0.86);
+    setFont(ctx, { size: addrSize, weight: 600, fam: F_SANS });
+    ctx.fillStyle = CARD_C.acc; ctx.fillText(addr, X, abase);
+    setFont(ctx, { size: markSize, weight: 600, fam: F_MARK });
+    ctx.fillStyle = CARD_C.ink;
+    if (story) {
+      var my = Math.round((ty + th + H) / 2 - 30);
+      setFont(ctx, { size: 46, weight: 600, fam: F_MARK });
+      ctx.textAlign = 'center'; ctx.fillText('Aroid Origins', W / 2, my + Math.round(7 + 46 * 0.86)); ctx.textAlign = 'left';
+    } else if (markBeside) ctx.fillText('Aroid Origins', X + iw - markW, abase);
+    else ctx.fillText('Aroid Origins', X, fy + addrLh + 16 + Math.round((markLh - markSize) / 2 + markSize * 0.86));
     return cv;
   }
   function canvasBlob(cv) {
@@ -2615,11 +2720,12 @@
       try { cv.toBlob(function (b) { if (b) res(b); else rej(new Error('blob')); }, 'image/jpeg', 0.92); } catch (e) { rej(e); }   // a tainted canvas throws here
     });
   }
+  // the tag's words: 株／実生 (isSeedPlant), the owner, the name, the nickname, since when (入手した時期) or else the
+  // sourced 由来 line, and the plant page's address (the pages are open to everyone since 12-21)
   function cardInfo(p) {
-    var o = p.owner || {}, who = o.display_name || L('名前のない人', 'Someone');
-    var addr = PLANTS_PUBLIC ? 'aroidorigins.com/plant/' + p.id
-      : (p.cultivar_id && typeof entryPathOf === 'function' ? 'aroidorigins.com/' + entryPathOf(p.cultivar_name) : 'aroidorigins.com');
-    return { name: nameRuns(p), nick: p.nickname || '', owner: L(who + ' の株', 'Grown by ' + who), origin: originText(specOf(p.cultivar_name)), addr: addr };
+    var o = p.owner || {}, who = o.display_name || L('名前のない人', 'Someone'), ym = ymText(p.acquired_ym);
+    return { name: nameRuns(p), nick: p.nickname || '', owner: who, seed: isSeedPlant(p),
+      since: ym ? L(ym + 'から', 'Since ' + ym) : '', origin: originText(specOf(p.cultivar_name)), addr: 'aroidorigins.com/plant/' + p.id };
   }
   // → Promise<{ blob, photo: drawn or not }>; test hook: window.aoPlantCard
   function makeCard(p, kind, opts) {
@@ -2669,8 +2775,7 @@
       img.src = m.url;
       img.alt = L(title + ' の画像（' + (kind === 'story' ? 'ストーリーズ用' : '投稿用') + '）', 'Image of ' + title + ' (' + (kind === 'story' ? 'story' : 'post') + ')');
       var n = [];
-      if (!m.photo) n.push(L('写真を読み込めなかったため、文字だけの画像です', 'The photo could not be loaded, so this image has the words only.'));
-      if (!PLANTS_PUBLIC) n.push(L('株のページをみんなに公開するまでは、画像のアドレスは図鑑のページです', 'Until plant pages open to everyone, the address on the image is the archive page.'));
+      if (!m.photo) n.push(L('写真を読み込めなかったため、名札だけの画像です', 'The photo could not be loaded, so this image has the name tag only.'));
       note.textContent = n.join('\n');
     }
     function build(k) {
