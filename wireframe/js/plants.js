@@ -223,7 +223,7 @@
     var d = document.createElement('div');
     d.id = 'pl-indiv'; d.className = 'pl-indiv d-none';
     // SPEC 3-7: a row of the 名札 (plant-register.js drawChip; mountTag moves it in), no （任意） — the pale No.1 says it
-    d.innerHTML = '<label class="form-label" for="pl-quick-nick">' + L('個体名・番号', 'Plant name or number') + '</label>'
+    d.innerHTML = '<label class="form-label" for="pl-quick-nick">' + L('個体名・番号（任意）', 'Plant name or number (optional)') + '</label>'
       + '<div class="pl-indiv__q"><span aria-hidden="true">\'</span><input type="text" class="form-input" id="pl-quick-nick" maxlength="40" autocomplete="off" placeholder="No.1"><span aria-hidden="true">\'</span></div>';
     var tr = $('preg-tag-rows');
     if (tr) tr.appendChild(d); else sec.parentNode.insertBefore(d, sec);
@@ -2622,6 +2622,10 @@
     ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
   }
   // info: { name: runs, nick, owner, seed, since, origin, addr }; im: a loaded photo or null
+  // 12-21 (Yuta さん): the photo sits in the site's own 3:4 frame and the words go ONLY in the room the frame leaves
+  // (a story: the 480 px band under a 1080×1440 photo; a square: the 270 px column beside an 810×1080 photo), so no
+  // word lies on a leaf. A story keeps its last 160 px empty (Instagram's reply bar). A wide photo (wider than 1.1) on a
+  // square sits on top at full width with the words under it; a photo wider than 3:4 on a story is fitted, not cut.
   function drawCard(kind, info, im) {
     var K = CARD_KINDS[kind], W = K.w, H = K.h, story = kind === 'story';
     var cv = document.createElement('canvas');
@@ -2629,90 +2633,101 @@
     var ctx = cv.getContext('2d');
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = CARD_C.ground; ctx.fillRect(0, 0, W, H);
-    var r = im ? (im.naturalWidth || im.width) / (im.naturalHeight || im.height) : 1;
-    var side = !story && !!im && r <= 0.8;
-    // the tag, measured first
-    var tw = side ? 480 : 960, pl = side ? 54 : 68, pr = side ? 34 : 48, pt = side ? 34 : 42, pb = side ? 32 : 38, iw = tw - pl - pr;
-    var ks = side ? 28 : 34, chipPad = side ? 12 : 16, rowGap = side ? 12 : 16, chipH = Math.round(ks * 1.3) + 8;
+    var r = im ? (im.naturalWidth || im.width) / (im.naturalHeight || im.height) : 0.75;
+    var box, band = null;
+    if (story) {
+      if (im) {
+        if (r > 1.1) { var fh = Math.round(W / r); cardPhotoAt(ctx, im, 0, 1440 - fh, W, fh); }   // a wide photo: fitted, its foot on the band
+        else cardPhotoAt(ctx, im, 0, 0, W, 1440);                                                    // 3:4 from the middle, as the site's frame
+        band = { x: 0, y: 1440, w: W, h: H - 1440 };
+        box = { x: 76, y: 1440 + 40, w: W - 76 - 56, h: H - 1440 - 40 - 160 };
+      } else box = { x: 100, y: 620, w: W - 200, h: 560 };
+    } else if (im && r < 1.1) {
+      cardPhotoAt(ctx, im, 0, 0, 810, H);
+      band = { x: 810, y: 0, w: W - 810, h: H };
+      box = { x: 810 + 34, y: 44, w: W - 810 - 34 - 26, h: H - 44 - 40 };
+    } else if (im) {
+      var ph = Math.min(Math.round(W / r), 740);
+      cardPhotoAt(ctx, im, 0, 0, W, ph);
+      band = { x: 0, y: ph, w: W, h: H - ph };
+      box = { x: 76, y: ph + 34, w: W - 76 - 56, h: H - ph - 34 - 36 };
+    } else box = { x: 100, y: 220, w: W - 200, h: 640 };
+    var narrow = box.w < 400;
+    // the band: paper, with the site's green rule along its photo side (the 名札's band)
+    if (band) {
+      ctx.fillStyle = CARD_C.tag; ctx.fillRect(band.x, band.y, band.w, band.h);
+      ctx.fillStyle = CARD_C.acc;
+      if (narrow) ctx.fillRect(band.x, band.y, 10, band.h); else ctx.fillRect(band.x, band.y, band.w, 10);
+    }
+    var X = box.x, iw = box.w;
+    // 株／実生 and the owner (side by side; one under the other in the narrow column)
+    var ks = narrow ? 26 : 34, chipPad = narrow ? 10 : 16, rowGap = narrow ? 10 : 16, chipH = Math.round(ks * 1.3) + 8;
     setFont(ctx, { size: ks, weight: 700, fam: F_JA });
     var chip = info.seed ? L('実生', 'Seedling') : L('株', 'Plant'), chipW = Math.round(ctx.measureText(chip).width) + chipPad * 2;
-    setFont(ctx, { size: ks, weight: 600, fam: F_JA });
-    var owner = cardClip(ctx, info.owner, iw - chipW - rowGap);
-    var name = fitBlock(ctx, info.name, { fam: F_SANS, weight: 700, color: CARD_C.ink, ls: -0.01, lh: 1.16, balance: true,
-      sizes: story ? [76, 68, 60, 52, 46] : side ? [50, 44, 40, 36] : [60, 54, 48, 42] }, iw, side ? 4 : 3);
-    var nick = info.nick ? fitBlock(ctx, [{ t: info.nick, i: false }], { fam: F_JA, weight: 700, color: CARD_C.mid, lh: 1.3, oneLine: true,
-      sizes: side ? [32, 28, 26] : [42, 36, 32] }, iw, 2) : null;
-    var subT = info.since || info.origin || '';
-    var sub = subT ? fitBlock(ctx, info.since ? [{ t: subT, i: false }] : runsOf(sci(subT)), { fam: F_JA, weight: 400, color: CARD_C.mid, lh: 1.45,
-      size: side ? 26 : 32 }, iw, 2) : null;
-    var addrSize = side ? 26 : 32, addrLh = Math.round(addrSize * 1.3), markSize = side ? 30 : 36, markLh = Math.round(markSize * 1.25);
+    var os = narrow ? 24 : ks;
+    setFont(ctx, { size: os, weight: 600, fam: F_JA });
+    var owner = cardClip(ctx, info.owner, narrow ? iw : iw - chipW - rowGap), ownerLh = Math.round(os * 1.35);
+    var headH = narrow ? chipH + 8 + ownerLh : chipH;
+    // the foot: the address and the wordmark (beside it on a wide band; the narrow column has the address on two lines)
+    var addrSize = narrow ? 24 : 32, addrLh = Math.round(addrSize * 1.3), markSize = narrow ? 30 : 36, markLh = Math.round(markSize * 1.25);
     setFont(ctx, { size: addrSize, weight: 600, fam: F_SANS });
-    var addr = cardClip(ctx, info.addr, iw), addrW = ctx.measureText(addr).width;
+    var addrLines = narrow ? [String(info.addr || '').replace(/\/.*$/, ''), String(info.addr || '').replace(/^[^/]*/, '')].filter(Boolean)
+      : [cardClip(ctx, info.addr, iw)];
+    if (narrow) addrLines = addrLines.map(function (t) { return cardClip(ctx, t, iw); });
+    var addrW = ctx.measureText(addrLines[0] || '').width;
     setFont(ctx, { size: markSize, weight: 600, fam: F_MARK });
     var markW = ctx.measureText('Aroid Origins').width;
-    var markBeside = !story && addrW + 16 + markW <= iw;
-    var footH = story ? addrLh : markBeside ? Math.max(addrLh, markLh) : addrLh + 16 + markLh;
-    var y = pt, at = {};
-    at.row = y; y += chipH;
-    y += side ? 18 : 22; at.name = y; y += name.h;
-    if (nick) { y += 10; at.nick = y; y += nick.h; }
-    if (sub) { y += side ? 12 : 14; at.sub = y; y += sub.h; }
-    y += side ? 22 : 28; at.rule = y; y += 2;
-    y += side ? 16 : 22; at.foot = y; y += footH;
-    var th = y + pb, tx, ty;
-    // where the photo and the tag go
-    if (!im) {
-      tx = Math.round((W - tw) / 2); ty = Math.round((H - th) / 2);
-    } else if (story) {
-      var ph = Math.min(Math.round(W / r), 1440), bottom = 1580, over = 100;
-      ty = bottom - th;
-      cardPhotoAt(ctx, im, 0, Math.max(0, ty + over - ph), W, ph);
-    } else if (side) {
-      cardPhotoAt(ctx, im, 0, 0, Math.round(H * r), H);
-      tx = W - 40 - tw; ty = H - 40 - th;
-    } else {
-      var bh = H - 40 - th + 90, bw = W;
-      if (Math.round(bw / r) > bh) bw = Math.round(bh * r); else bh = Math.round(bw / r);
-      cardPhotoAt(ctx, im, Math.round((W - bw) / 2), 0, bw, bh);
-      tx = 60; ty = H - 40 - th;
+    var markBeside = !narrow && addrW + 24 + markW <= iw;
+    var footH = markBeside ? Math.max(addrLh, markLh) : markLh + 10 + addrLines.length * addrLh;
+    // the name, then the nickname and the date or 由来 line while there is room (they go first when it is short)
+    var gapA = narrow ? 18 : 18, gapB = narrow ? 10 : 8, gapF = narrow ? 20 : 22;
+    var avail = box.h - headH - gapA - gapF - footH;
+    // the whole name before any …: the largest size whose lines all fit (3 at most on a wide band); … only past the smallest
+    var nameSizes = story ? [68, 62, 56, 50, 46, 42] : narrow ? [40, 36, 32, 30, 28] : [60, 54, 48, 44, 40, 36];
+    var maxL = narrow ? 6 : 3;
+    var nick = info.nick ? fitBlock(ctx, [{ t: info.nick, i: false }], { fam: F_JA, weight: 700, color: CARD_C.mid, lh: 1.3, oneLine: !narrow,
+      sizes: narrow ? [28, 26] : [38, 34, 32] }, iw, narrow ? 2 : 1) : null;
+    var subT = info.since || info.origin || '';
+    var sub = subT ? fitBlock(ctx, info.since ? [{ t: subT, i: false }] : runsOf(sci(subT)), { fam: F_JA, weight: 400, color: CARD_C.mid, lh: 1.4,
+      size: narrow ? 24 : 30 }, iw, narrow ? 4 : 1) : null;
+    var name = null, k;
+    var nameSt = function (sz) { return { fam: F_SANS, weight: 700, color: CARD_C.ink, ls: -0.01, lh: 1.14, balance: true, sizes: [sz] }; };
+    for (k = 0; k < nameSizes.length; k++) {
+      name = fitBlock(ctx, info.name, nameSt(nameSizes[k]), iw, 99);
+      if (name.lines.length <= maxL && name.h <= avail) break;
+      name = null;
     }
-    if (tx == null) tx = 60;
-    // the tag: a soft shadow, paper, the green band
-    ctx.save();
-    ctx.fillStyle = CARD_C.tag;
-    ctx.shadowColor = 'rgba(30,38,34,.20)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 14;
-    cardRound(ctx, tx, ty, tw, th, 26); ctx.fill();
-    ctx.shadowColor = 'rgba(30,38,34,.10)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-    cardRound(ctx, tx, ty, tw, th, 26); ctx.fill();
-    ctx.restore();
-    ctx.save();
-    cardRound(ctx, tx, ty, tw, th, 26); ctx.clip();
-    ctx.fillStyle = CARD_C.acc; ctx.fillRect(tx, ty, 20, th);
-    ctx.restore();
-    var X = tx + pl;
-    // 株／実生 and the owner
-    var cy = ty + at.row + chipH / 2;
-    ctx.fillStyle = CARD_C.acc; cardRound(ctx, X, ty + at.row, chipW, chipH, 8); ctx.fill();
+    if (!name) name = fitBlock(ctx, info.name, nameSt(nameSizes[nameSizes.length - 1]), iw, maxL);
+    var rest = avail - name.h;
+    if (nick && nick.h + gapB > rest) nick = null; else if (nick) rest -= nick.h + gapB;
+    if (sub && sub.h + gapB > rest) sub = null;
+    // draw
+    var y = box.y;
+    var cy = y + chipH / 2;
+    ctx.fillStyle = CARD_C.acc; cardRound(ctx, X, y, chipW, chipH, 8); ctx.fill();
     setFont(ctx, { size: ks, weight: 700, fam: F_JA });
     ctx.fillStyle = '#fff'; ctx.fillText(chip, X + chipPad, Math.round(cy + ks * 0.36));
-    setFont(ctx, { size: ks, weight: 600, fam: F_JA });
-    ctx.fillStyle = CARD_C.ink; ctx.fillText(owner, X + chipW + rowGap, Math.round(cy + ks * 0.36));
-    drawBlock(ctx, name, X, ty + at.name);
-    if (nick) drawBlock(ctx, nick, X, ty + at.nick);
-    if (sub) drawBlock(ctx, sub, X, ty + at.sub);
-    ctx.fillStyle = CARD_C.rule; ctx.fillRect(X, ty + at.rule, iw, 2);
-    // the address, and on a square the wordmark beside or under it
-    var fy = ty + at.foot, abase = fy + Math.round((addrLh - addrSize) / 2 + addrSize * 0.86);
-    setFont(ctx, { size: addrSize, weight: 600, fam: F_SANS });
-    ctx.fillStyle = CARD_C.acc; ctx.fillText(addr, X, abase);
-    setFont(ctx, { size: markSize, weight: 600, fam: F_MARK });
+    setFont(ctx, { size: os, weight: 600, fam: F_JA });
     ctx.fillStyle = CARD_C.ink;
-    if (story) {
-      var my = Math.round((ty + th + H) / 2 - 30);
-      setFont(ctx, { size: 46, weight: 600, fam: F_MARK });
-      ctx.textAlign = 'center'; ctx.fillText('Aroid Origins', W / 2, my + Math.round(7 + 46 * 0.86)); ctx.textAlign = 'left';
-    } else if (markBeside) ctx.fillText('Aroid Origins', X + iw - markW, abase);
-    else ctx.fillText('Aroid Origins', X, fy + addrLh + 16 + Math.round((markLh - markSize) / 2 + markSize * 0.86));
+    if (narrow) ctx.fillText(owner, X, Math.round(y + chipH + 8 + ownerLh / 2 + os * 0.36));
+    else ctx.fillText(owner, X + chipW + rowGap, Math.round(cy + ks * 0.36));
+    y += headH + gapA;
+    drawBlock(ctx, name, X, y); y += name.h;
+    if (nick) { y += gapB; drawBlock(ctx, nick, X, y); y += nick.h; }
+    if (sub) { y += gapB; drawBlock(ctx, sub, X, y); y += sub.h; }
+    // the foot, pinned to the box's bottom
+    var fy = box.y + box.h - footH;
+    if (!band) fy = Math.min(fy, y + gapF + 20);
+    if (markBeside) {
+      var base = fy + Math.round((Math.max(addrLh, markLh) + addrSize * 0.72) / 2);
+      setFont(ctx, { size: addrSize, weight: 600, fam: F_SANS }); ctx.fillStyle = CARD_C.acc; ctx.fillText(addrLines[0], X, base);
+      setFont(ctx, { size: markSize, weight: 600, fam: F_MARK }); ctx.fillStyle = CARD_C.ink; ctx.fillText('Aroid Origins', X + iw - markW, base);
+    } else {
+      setFont(ctx, { size: markSize, weight: 600, fam: F_MARK }); ctx.fillStyle = CARD_C.ink;
+      ctx.fillText('Aroid Origins', X, fy + Math.round((markLh - markSize) / 2 + markSize * 0.86));
+      setFont(ctx, { size: addrSize, weight: 600, fam: F_SANS }); ctx.fillStyle = CARD_C.acc;
+      addrLines.forEach(function (t, i) { ctx.fillText(t, X, fy + markLh + 10 + i * addrLh + Math.round((addrLh - addrSize) / 2 + addrSize * 0.86)); });
+    }
     return cv;
   }
   function canvasBlob(cv) {

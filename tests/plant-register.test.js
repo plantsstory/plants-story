@@ -488,7 +488,7 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
   const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
   assert.ok(P.includes("if (opts && opts.seedling && opts.rename && _pick && _pick.loose && _pick.seedEntry && isNew()) { _pick.name = shown(cultivarName); syncPreview(); return; }"), 'typing keeps what was chosen below');
   // the hem: self / S2 / F2 fill the field (owner 12-20); 個体名・番号 without （任意）
-  assert.ok(P.includes("['self', 'S2', 'F2'].map(") && P.includes('data-pl-markset') && P.includes("L('個体名・番号', 'Plant name or number')"));
+  assert.ok(P.includes("['self', 'S2', 'F2'].map(") && P.includes('data-pl-markset') && P.includes("L('個体名・番号（任意）', 'Plant name or number (optional)')"));
   assert.ok(P.includes('mountTag: mountTag,') && P.includes('parkTag: parkTag,'));
   // こう登録します: the name and 直す only
   const F = P.slice(P.indexOf('function syncPreview'), P.indexOf('var _tagShown'));
