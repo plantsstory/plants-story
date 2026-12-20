@@ -786,9 +786,6 @@ html.ao-new .preg .preg-q { margin: var(--s2, 12px) 0 var(--s1, 6px); font-size:
 html.ao-new .preg .preg-input { width: 100%; font-size: 16px; min-height: var(--ao-tap, 44px); }
 html.ao-new .preg .photo-pick__rows button { min-height: var(--ao-tap, 44px); }
 html.ao-new .preg .pl-ph--none img { display: none; }
-html.ao-new .preg-new { display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--ao-tap, 44px); margin: var(--s3, 16px) 0 0; padding: 8px 12px; border: 1px dashed var(--color-rule-strong); border-radius: var(--ao-r-md, 14px); background: none; font: inherit; font-size: var(--fs-body); color: var(--color-ink); cursor: pointer; text-align: center; }
-html.ao-new .preg-new.d-none { display: none; }
-html.ao-new .preg-new[aria-busy="true"] { opacity: .6; }
 html.ao-new .preg-seed { margin: var(--s3, 16px) 0 0; text-align: center; }
 html.ao-new .preg-link { min-height: var(--ao-tap, 44px); padding: 0 6px; border: 0; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 html.ao-new .preg-opts { display: grid; gap: 10px; margin: var(--s2, 12px) 0 0; }
@@ -988,8 +985,6 @@ html.ao-new #photo-sheet.is-named .preg-lead, html.ao-new #photo-sheet.photo-she
 html.ao-new .preg-newrow { justify-content: flex-start; gap: var(--s2); padding: 10px 0 0; border: 0; border-top: 1px solid var(--color-rule); border-radius: 0; text-align: left; }
 html.ao-new .preg-newrow .photo-pick__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 html.ao-new .preg-newtile > span { font-size: var(--fs-body); font-weight: 700; color: var(--color-primary-dark); }
-html.ao-new .preg-new-h { margin-top: var(--s3); }
-html.ao-new .preg-new-h:not(.d-none) + .preg-newrow { margin-top: 6px; }
 html.ao-new .preg-opt__err { color: var(--color-mid); }
 html.ao-new .photo-sheet__why { text-align: left; }
 #photo-sheet:not(.photo-sheet--reg) #preg-admin { display: none; }
@@ -1030,9 +1025,6 @@ html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-caption + .form-hint { di
 
 /* ==== 12-19 夜 2 (owner + Fable): name rows without photos, 個体名 before the photos, one row per photo with its own
    撮影日・一言・関連リンク, この株のルーツ ==== */
-html.ao-new .preg-mark { flex: 0 0 48px; display: flex; justify-content: flex-start; align-items: center; }
-html.ao-new .preg-mark .pl-zukan, html.ao-new .preg-mark .pl-kabu { margin-right: 0; }
-html.ao-new .preg-newmark { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px dashed var(--color-primary); border-radius: 4px; font-size: var(--fs-label); font-weight: 700; color: var(--color-primary-dark); }
 html.ao-new .pl-indiv { margin: 0 0 var(--s3); padding: 0 0 var(--s3); border-bottom: 1px solid var(--color-rule); }
 html.ao-new .pl-indiv.d-none, html.ao-new .pl-roots.d-none { display: none; }
 html.ao-new .pl-indiv__q { display: flex; align-items: center; gap: 6px; }
@@ -2063,7 +2055,7 @@ html.ao-new .preg #preg-s1 > .preg-q { display: block; margin: 0 0 8px; font-siz
 html.ao-new .preg .preg-input { min-height: 48px; border-radius: var(--ao-r-sm); }
 html.ao-new .preg #preg-s1.is-asked { margin: 0 0 16px; padding: 0 0 20px; border-bottom: 1px solid var(--color-rule); }
 html.ao-new .preg #preg-s1.is-asked > :not(#preg-q-l):not(#preg-q) { display: none; }
-html.ao-new .preg #preg-s2 > .preg-q, html.ao-new .preg #preg-s3 > .preg-q { margin: 0 0 10px; font-size: var(--fs-body); font-weight: 700; }
+html.ao-new .preg #preg-s3 > .preg-q { margin: 0 0 10px; font-size: var(--fs-body); font-weight: 700; }
 html.ao-new .preg .preg-seed { margin: 8px 0 0; text-align: left; }
 html.ao-new .preg .preg-seed .preg-link { padding: 0 4px; color: var(--color-ink); }
 /* 書き方の例: a quiet link; open, a white card of four */
@@ -2082,52 +2074,24 @@ html.ao-new .preg-howto__ex { display: inline-block; margin: 0 0 6px; padding: 4
 /* the candidates: rows of one white card, 選ぶ at the right; the new name its last row */
 html.ao-new .preg #preg-list .photo-pick__head { margin: 14px 4px 6px; font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
 html.ao-new .preg #preg-list .photo-pick__none { margin: 14px 4px 0; font-size: var(--fs-small); color: var(--color-mid); }
-html.ao-new .preg #preg-list .photo-pick__rows, html.ao-new .preg .preg-cand { margin: 0; padding: 0; list-style: none; border-radius: var(--ao-r-md); background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
-html.ao-new .preg .preg-cand .photo-pick__rows { margin: 0; padding: 0; list-style: none; }
-html.ao-new .preg .preg-cand .photo-pick__rows + .photo-pick__rows, html.ao-new .preg #preg-list .photo-pick__rows li + li, html.ao-new .preg .preg-cand li + li { border-top: 1px solid var(--color-rule); }
-html.ao-new .preg #preg-list .photo-pick__rows button, html.ao-new .preg .preg-cand .photo-pick__rows button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 0; background: none; font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
-html.ao-new .preg #preg-list .photo-pick__txt, html.ao-new .preg .preg-cand .photo-pick__txt, html.ao-new .preg .preg-newrow .photo-pick__txt { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
-html.ao-new .preg #preg-list .sheet-rows__t, html.ao-new .preg .preg-cand .sheet-rows__t { font-family: var(--font-name); font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
+html.ao-new .preg #preg-list .photo-pick__rows { margin: 0; padding: 0; list-style: none; border-radius: var(--ao-r-md); background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new .preg #preg-list .photo-pick__rows li + li { border-top: 1px solid var(--color-rule); }
+html.ao-new .preg #preg-list .photo-pick__rows button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 0; background: none; font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
+html.ao-new .preg #preg-list .photo-pick__txt, html.ao-new .preg .preg-newrow .photo-pick__txt { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+html.ao-new .preg #preg-list .sheet-rows__t { font-family: var(--font-name); font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
 html.ao-new .preg .sheet-rows__d { font-size: var(--fs-label); color: var(--color-mid); }
 html.ao-new .preg .photo-pick__go { flex: 0 0 auto; font-size: var(--fs-small); font-weight: 700; color: var(--color-primary-dark); text-decoration: none; }
 html.ao-new .preg .preg-newrow { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 60px; margin: 12px 0 0; padding: 8px 14px; border: 0; border-radius: var(--ao-r-md); background: #fff; box-shadow: var(--ao-shadow-1); text-align: left; }
 html.ao-new .preg .preg-newrow.d-none { display: none; }
-html.ao-new .preg #preg-list.is-joined .photo-pick__rows:last-child { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-html.ao-new .preg .preg-newrow.is-joined { margin-top: 0; border-top: 1px dashed var(--color-rule-strong); border-radius: 0 0 var(--ao-r-md) var(--ao-r-md); background: var(--color-paper-2); }
-html.ao-new .preg .preg-cand .preg-newrow.is-joined { border-radius: 0; box-shadow: none; }
 html.ao-new .preg .preg-newrow .sheet-rows__t { font-size: var(--fs-body); font-weight: 600; }
 html.ao-new .preg .preg-plus { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: var(--fs-h3); line-height: 28px; text-align: center; }
-html.ao-new .preg #preg-list button:focus-visible, html.ao-new .preg .preg-newrow:focus-visible, html.ao-new .preg .preg-cand button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
-/* 図鑑にない名前: two cards with the name each would become (side by side from 641px); one it cannot be is dashed */
-html.ao-new .preg-kinds { display: grid; gap: 10px; }
-html.ao-new .preg-kind { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 72px; padding: 12px 14px; border: 1.5px solid var(--color-rule-strong); border-radius: var(--ao-r-md); background: #fff; font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
-html.ao-new .preg-kind__t { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
-html.ao-new .preg-kind__k { font-size: var(--fs-small); color: var(--color-mid); }
-html.ao-new .preg-kind__n { font-family: var(--font-name); font-size: var(--fs-h3); font-weight: 600; overflow-wrap: anywhere; }
-html.ao-new .preg-kind__why { font-size: var(--fs-small); color: var(--color-mid); }
-html.ao-new .preg-kind__go { flex: 0 0 auto; font-size: var(--fs-small); font-weight: 700; color: var(--color-primary-dark); }
-html.ao-new .preg-kind.is-off { border-style: dashed; background: none; cursor: default; }
-/* the species-name dictionary (owner 12-20): the card it points to, and the small line on the 原種 card */
-html.ao-new .preg-kind.is-rec { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
-html.ao-new .preg-kind__note { font-size: var(--fs-label); color: var(--color-mid); }
-html.ao-new .preg-kind.is-rec .preg-kind__note { color: var(--color-primary-dark); font-weight: 600; }
-/* a 原種 name not in Kew's list: asked once, under the cards (owner 12-20) */
-html.ao-new .preg .preg-warn.preg-spconf { display: block; }
-html.ao-new .preg-spconf p { margin: 0; }
-html.ao-new .preg-spconf .preg-spconf__q { font-weight: 600; }
-html.ao-new .preg-spconf .preg-spconf__a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0 0; }
-html.ao-new .preg-spconf .preg-spconf__a .preg-btn { min-height: var(--ao-tap, 44px); padding: 0 18px; }
-html.ao-new .preg-spconf .preg-spconf__sp { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--color-rule); color: var(--color-mid); }
-html.ao-new .preg-spconf .preg-spconf__sp .preg-link { min-height: 36px; padding: 0 2px; color: var(--color-ink); font-weight: 600; }
-html.ao-new .preg-kind:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
-@media (hover: hover) { html.ao-new .preg-kind:not(.is-off):hover { border-color: var(--color-primary); } }
-@media (min-width: 641px) { html.ao-new .preg-kinds:not(.preg-kinds--named) { grid-template-columns: 1fr 1fr; } }
+html.ao-new .preg #preg-list button:focus-visible, html.ao-new .preg .preg-newrow:focus-visible, html.ao-new .preg .preg-recent button:focus-visible, html.ao-new .preg .preg-sug button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
 /* one notice: a tint line with its one action */
 html.ao-new .preg .preg-warn, html.ao-new .preg .preg-band { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 12px 0 0; padding: 12px 14px; border: 0; border-radius: var(--ao-r-md); background: var(--ao-tint); font-size: var(--fs-small); line-height: 1.6; color: var(--color-ink); }
 html.ao-new .preg .preg-warn .preg-link, html.ao-new .preg .preg-band .preg-link { flex: 0 0 auto; min-height: 36px; padding: 0 4px; color: var(--color-ink); }
 html.ao-new .preg .preg-band { margin: 0; min-height: 44px; padding: 2px 6px 2px 16px; border-radius: 0; }
-html.ao-new .preg [data-sdl-hint] .preg-band .preg-link { font-weight: 700; text-decoration: none; }
-html.ao-new .preg [data-sdl-hint]:empty, html.ao-new .preg #preg-seed-to:empty { display: none; }
+html.ao-new .preg [data-sdl-hint] .preg-band .preg-link, html.ao-new .preg [data-sdl-hint-f] .preg-band .preg-link { font-weight: 700; text-decoration: none; }
+html.ao-new .preg [data-sdl-hint]:empty, html.ao-new .preg [data-sdl-hint-f]:empty, html.ao-new .preg #preg-seed-to:empty { display: none; }
 /* the 名札: name, small line, 変える; 個体名・番号 as a row; the hem under an ink line, ink 2px at its foot */
 html.ao-new .preg-tag { border-bottom: 2px solid var(--color-ink); border-radius: var(--ao-r-md) var(--ao-r-md) 4px 4px; background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
 html.ao-new .preg-tag__head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 6px 12px 16px; }
@@ -2214,3 +2178,23 @@ html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-send { flex: 1 1 auto; }
   html.ao-new #photo-sheet.photo-sheet--reg .dialog-actions { justify-content: flex-end; }
   html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-send { flex: 0 0 240px; }
 }
+/* 株を追加 第2版 (Fable 5.2 SPEC2, owner 12-20): one list — 図鑑の名前, 図鑑にまだない原種, and the names that would be
+   made (＋, paper ground, dotted between). The 2nd step, the two cards and the Kew box are gone */
+html.ao-new .preg .preg-by { font-family: var(--font-name); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .preg #preg-list .preg-more { padding: 10px 14px; border-top: 1px solid var(--color-rule); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .preg #preg-new:empty { display: none; }
+html.ao-new .preg .preg-make { margin: 12px 0 0; border-radius: var(--ao-r-md); background: var(--color-paper-2); box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new .preg .preg-make .preg-newrow { margin: 0; border-radius: 0; background: none; box-shadow: none; }
+html.ao-new .preg .preg-make .preg-newrow + .preg-newrow { border-top: 1px dashed var(--color-rule-strong); }
+html.ao-new .preg .preg-make .preg-newrow[aria-expanded="true"] .preg-plus { background: var(--color-mid); }
+html.ao-new .preg .preg-make__lead { margin: 14px 4px 0; }
+html.ao-new .preg .preg-make__lead b, html.ao-new .preg #preg-list .photo-pick__none b { font-family: var(--font-name); font-weight: 600; color: var(--color-ink); }
+html.ao-new .preg .preg-recent { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+html.ao-new .preg .preg-recent button, html.ao-new .preg .preg-sug button { min-height: 44px; padding: 0 16px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: #fff; font: inherit; font-family: var(--font-name); font-size: var(--fs-small); color: var(--color-ink); cursor: pointer; }
+html.ao-new .preg .preg-sug { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+html.ao-new .preg .preg-sug:empty, html.ao-new .preg .preg-fixline:empty { display: none; }
+html.ao-new .preg .preg-sug button { min-height: 40px; padding: 0 12px; }
+html.ao-new .preg .preg-sug small { margin-left: 6px; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .preg .preg-fixline { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 8px 0 0; font-size: var(--fs-small); color: var(--color-ink); }
+html.ao-new .preg .preg-fixline .preg-link { flex: 0 0 auto; min-height: 36px; padding: 0 4px; color: var(--color-ink); font-weight: 700; }
+html.ao-new .preg #preg-carry .preg-band { margin: 8px 0 0; border-radius: var(--ao-r-sm); }

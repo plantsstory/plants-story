@@ -87,66 +87,124 @@ test('the English about page gets the English credit line (its links kept)', () 
   assert.ok(!html.includes('種名の照合'));
 });
 
-// what the new-name step does with an answer (plant-register.js dictAdvice)
+// 株を追加 第2版 (Fable 5.2 SPEC2, owner 12-20 「全部それでお願いします」): one list, each row the name it registers
 function reg() {
   const w = { currentLang: 'ja' };
   const document = { getElementById() { return null; }, createElement() { return {}; }, addEventListener() {}, body: { appendChild() {} } };
   vm.runInContext(read('wireframe/js/plant-register.js'), vm.createContext({ window: w, document, console, Promise, Date, String, Math, Object, Array, JSON, setTimeout, clearTimeout }));
   return w.aoPlantRegister;
 }
-test('the new-name step: 原種 recommended, a synonym, a near miss, a hybrid, not in the list', () => {
-  const r = reg(), A = q => JSON.parse(JSON.stringify(r._dictAdvice(D.lookup(IX, q))));
-  assert.deepStrictEqual(A('pedatoradiatum'), { rec: 'species', name: 'pedatoradiatum', note: 'in' });
-  assert.deepStrictEqual(A('acutifolium var herrerae'), { rec: 'species', name: 'acutifolium var. herrerae', note: 'in' }, 'written as the list writes it');
-  assert.deepStrictEqual(A('olim'), { rec: 'species', name: 'olim', note: 'in' }, 'held: still a 原種');
-  assert.deepStrictEqual(A('ambirubrum'), { rec: 'species', name: 'ambirubrum', note: 'in' }, 'IPNI new');
-  assert.deepStrictEqual(A('angamarcanum'), { to: 'dolichostachyum', toName: 'Anthurium dolichostachyum' });
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._dictAdvice({ kind: 'synonym', n: 'gloriosum', to: 'Philodendron gloriosum' }))), { to: '', toName: 'Philodendron gloriosum' }, 'now in another genus: said, not offered');
-  assert.deepStrictEqual(A('crystalinum'), { suggest: ['crystallinum', 'crystallinus'], note: 'out' });
-  assert.deepStrictEqual(A('× hero'), { rec: 'other', hybrid: 'hero', formula: 'A. crystallinum × A. veitchii' });
-  assert.deepStrictEqual(A('moonlight'), { note: 'out' }, 'not in the list: said, not blocked');
-  assert.deepStrictEqual(A('sp. Peru'), {}, 'sp. / aff. / cf.: nothing said');
-  assert.deepStrictEqual(A('albanense'), {}, 'unplaced: nothing said');
-  assert.strictEqual(r._dictAdvice(null), null, 'no dictionary');
-  const R = read('wireframe/js/plant-register.js');
-  for (const s of ["L('Kew の一覧にある原種名'", "L('Kew の一覧にない名前です'", "L('今の正しい名前は ' + sci(syn) + ' です'", "L('Kew の一覧では交配種です'", "L('これにする'", "'」のまま登録'"])
-    assert.ok(R.includes(s), s);
-  // a hybrid is a 交配種 written with ×, never a 原種 and never moved to 自分の実生 as a cross
-  assert.ok(R.includes("if (adv && adv.hybrid) { _st.kind = ''; drawNew(); show('s3'); return; }"));
-  assert.ok(R.includes("var d = hy ? { name: GENUS + ' × ' + hy } : shownAs(_st.newRaw, k);") && R.includes("if (hy && k === 'species') return;"));
-  // GBIF only when the list could not be read
-  assert.ok(R.includes("if (w && !exact && _dictState === 'failed') _st.gt = setTimeout"));
-  assert.ok(R.includes("if (_dictState === 'ok') { go(null, dictAdvice(dictFind(q))); return; }"));
-  // read when the sheet opens, with the build's ?v=, never kept ahead by the service worker
-  assert.ok(R.includes("    dictLoad();\n"));
-  assert.ok(R.includes("src.replace('plant-register.js', 'species-dict.js')"));
-  const S = read('wireframe/js/species-dict.js');
-  assert.ok(S.includes("new URL('../data/anthurium-species.json' + ver, me)"));
-  assert.ok(!read('wireframe/sw.js').includes('anthurium-species') && !read('wireframe/sw.js').includes('species-dict'));
-  assert.ok(!read('wireframe/index.html').includes('species-dict.js'), 'not loaded for every visitor');
-  // the marked card's style, new look only
-  const css = read('wireframe/css/ao-new.css');
-  assert.ok(css.includes('html.ao-new .preg-kind.is-rec {') && css.includes('html.ao-new .preg-kind__note {'));
+const plain = x => JSON.parse(JSON.stringify(x));
+
+test('search: names starting with what was typed — 原種 first, a hybrid from 3 letters, an old name from 4', () => {
+  const S = (q, n) => plain(D.search(IX, q, n || 9));
+  assert.deepStrictEqual(S('cr').rows.map(r => r.n), ['crystallinum', 'crystallinus']);
+  assert.deepStrictEqual(S('crystallinus').rows.map(r => [r.n, r.exact]), [['crystallinus', true]]);
+  assert.deepStrictEqual(S('crystallin').rows.map(r => [r.n, r.exact]), [['crystallinum', false], ['crystallinus', false]], 'in name order');
+  assert.deepStrictEqual(S('he').rows, [], 'a hybrid from 3 letters');
+  assert.deepStrictEqual(S('her').rows.map(r => [r.kind, r.n, r.f]), [['hybrid', 'hero', 'A. crystallinum × A. veitchii']]);
+  assert.deepStrictEqual(S('ang').rows, [], 'an old name from 4 letters');
+  assert.deepStrictEqual(S('anga').rows.map(r => [r.kind, r.to]), [['synonym', 'Anthurium dolichostachyum']]);
+  assert.deepStrictEqual(S('pedatoradiatum').rows.map(r => r.kind), ['accepted'], 'a synonym that is also an accepted name is left out');
+  assert.deepStrictEqual(S('acutifolium var herrerae').rows.map(r => r.n), ['acutifolium var. herrerae'], 'var. as the list writes it');
+  assert.deepStrictEqual(S('albanense').rows, [], 'unplaced: nothing');
+  assert.deepStrictEqual(S("'Galaxy'").rows, [], "a ' ' name is not looked up");
+  assert.ok(S('a').rows.every(r => r.kind !== 'synonym' && r.kind !== 'hybrid'), 'one letter: 原種 only');
+  const lim = plain(D.search(IX, 'cr', 1)); assert.deepStrictEqual([lim.rows.length, lim.more], [1, 1], '「ほか n 件」');
 });
 
-test('a 原種 name not in the Kew list: asked once, with sp. "…" offered (owner 12-20)', () => {
-  const r = reg(), W = (raw, q) => r._spConfirmWord(raw, r._dictAdvice(D.lookup(IX, q || raw)));
-  assert.strictEqual(W('moonglow'), 'moonglow');
-  assert.strictEqual(W('crystalinum'), 'crystalinum', 'a near miss kept as typed is asked too');
-  assert.strictEqual(W('pedatoradiatum'), '', 'in the list: no question');
-  assert.strictEqual(W('acutifolium var. herrerae', 'acutifolium var herrerae'), '', 'infraspecific: no question');
-  assert.strictEqual(W('ambirubrum'), '', 'IPNI new: no question');
-  assert.strictEqual(W('olim'), '', 'held: no question');
-  assert.strictEqual(W('angamarcanum'), '', 'a synonym: the notice came before, no second question');
-  assert.strictEqual(W('hero'), '', 'a hybrid is not a 原種');
-  assert.strictEqual(W('Moon Glow'), '', 'not a 原種 form at all');
-  assert.strictEqual(r._spConfirmWord('moonglow', null), '', 'no dictionary: as before');
+test('kana: the consonants of a katakana name meet the Latin ones (SPEC2 3-4)', () => {
+  assert.strictEqual(D.kanaKey('クリスタリナム'), 'krstrnm'); assert.strictEqual(D.latinKey('crystallinum'), 'krstrnm');
+  assert.strictEqual(D.kanaKey('くりすたりなむ'), 'krstrnm', 'hiragana too');
+  assert.strictEqual(D.latinKey('warocqueanum'), D.kanaKey('ワロッキアナム'));
+  assert.deepStrictEqual(D.kana(IX, 'クリスタリナム', 3), ['crystallinum'], 'crystallinus reads krstrns');
+  assert.deepStrictEqual(D.kana(IX, 'crystallinum', 3), [], 'Latin letters: not this way');
+  // the real list: the owner's test words (Fable's trial, 18 words / 16 hits)
+  const ix = D.makeIndex(JSON.parse(read('wireframe/data/anthurium-species.json')));
+  for (const [k, n] of [['クリスタリナム', 'crystallinum'], ['マグニフィカム', 'magnificum'], ['パピリラミナム', 'papillilaminum'], ['ワロクアナム', 'warocqueanum'], ['ワロッキアナム', 'warocqueanum'],
+    ['クラリネルビウム', 'clarinervium'], ['ルクスリアンス', 'luxurians'], ['ペダトラディアタム', 'pedatoradiatum'], ['ルグロサム', 'rugulosum']]) assert.ok(D.kana(ix, k, 3).includes(n), k);
+  const re = D.kana(ix, 'レガレ', 3); assert.ok(re.includes('regale') && re.length <= 3, re.join());
+});
+
+test('newOptions: the names a new name can become, in order (SPEC2 3-5・3-6・3-9)', () => {
+  const r = reg(), sh = (raw, k) => r._displayFor(raw, k, null, true);
+  const O = (q, look) => plain(r._newOptions(q, look === undefined ? D.lookup(IX, q) : look, sh)).map(o => o.k + ':' + o.name + (o.dict ? ':' + o.dict : ''));
+  assert.deepStrictEqual(O('moonlight'), ["other:Anthurium 'Moonlight'", 'species:Anthurium moonlight:out', 'sp:Anthurium sp. "moonlight"'], '交配種 first, 原種, sp. "…"');
+  assert.deepStrictEqual(O('crystalinum'), ["other:Anthurium 'Crystalinum'", 'species:Anthurium crystalinum:out', 'sp:Anthurium sp. "crystalinum"'], 'a near miss kept as typed');
+  assert.deepStrictEqual(O('moonlight', null), ["other:Anthurium 'Moonlight'", 'species:Anthurium moonlight'], 'no list: two rows, no sp.');
+  assert.deepStrictEqual(O('luna verde'), ["other:Anthurium 'Luna verde'"], 'two words: a 交配種 name only (its capitals offered on the 名札)');
+  assert.strictEqual(r._newOptions('luna verde', null, sh)[0].fix.name, "Anthurium 'Luna Verde'");
+  assert.deepStrictEqual(O('Moonlight'), ["other:Anthurium 'Moonlight'"], 'a capital: 交配種 only');
+  assert.deepStrictEqual(O("'Ralph Lynam'"), ["other:Anthurium 'Ralph Lynam'"]);
+  assert.deepStrictEqual(O('sp. Peru'), ['species:Anthurium sp. peru', 'other:Anthurium sp. Peru'], "sp.: a 原種's way first (lower case as before; sp. \"Peru\" keeps it)");
+  for (const q of ['pedatoradiatum', 'ambirubrum', 'olim', 'hero', '× hero', 'acutifolium var herrerae']) assert.deepStrictEqual(O(q), [], q + ': the list has it, its own row');
+  assert.deepStrictEqual(O('クリスタ'), [], 'kana: no new name');
+  assert.deepStrictEqual(O('m'), [], 'too short');
+  assert.deepStrictEqual(O('angamarcanum'), ["other:Anthurium 'Angamarcanum'", 'species:Anthurium angamarcanum:out', 'sp:Anthurium sp. "angamarcanum"'], 'an old name kept as typed: the three rows (「のまま登録」)');
+});
+
+test('splitTyped and dictRows (SPEC2 3-7・3-2)', () => {
+  const r = reg(), sp = h => ({ papillilaminum: 'papillilaminum', crystallinum: 'crystallinum', rugulosum: 'rugulosum' })[h] || '';
+  assert.deepStrictEqual(plain(r._splitTyped("papillilaminum 'Ralph Lynam' self", sp)), { head: 'papillilaminum', ep: 'papillilaminum', nick: 'Ralph Lynam', mark: 'self' });
+  assert.deepStrictEqual(plain(r._splitTyped('crystallinum No.3', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: 'No.3', mark: '' });
+  assert.deepStrictEqual(plain(r._splitTyped("Anthurium rugulosum ‘Big’ S1", sp)), { head: 'rugulosum', ep: 'rugulosum', nick: 'Big', mark: 'self' });
+  for (const q of ['crystallinum self', "'Ralph Lynam' self", "moonlight 'Big'", 'crystallinum', "crystallinum × 'Ace'", 'crystallinum F2']) assert.strictEqual(r._splitTyped(q, sp), null, q);
+  const zuk = n => (n === 'Anthurium crystallinum' ? { key: 'Anthurium crystallinum' } : null);
+  const d = plain(r._dictRows(D.search(IX, 'cr', 9), zuk));
+  assert.deepStrictEqual(d.sp.map(e => e.n), ['crystallinus'], 'the 図鑑 has crystallinum: its own row says it');
+  assert.strictEqual(plain(r._dictRows(D.search(IX, 'crystallinum', 9), zuk)).exact, 'zukan');
+  assert.strictEqual(plain(r._dictRows(D.search(IX, 'pedatoradiatum', 9), zuk)).exact, 'species');
+  assert.strictEqual(plain(r._dictRows(D.search(IX, 'hero', 9), zuk)).exact, 'hybrid');
+  const syn = plain(r._dictRows(D.search(IX, 'angamarcanum', 9), n => (n === 'Anthurium dolichostachyum' ? { key: 'd' } : null)));
+  assert.deepStrictEqual([syn.exact, syn.syn[0].ep, !!syn.syn[0].hit], ['synonym', 'dolichostachyum', true]);
+  assert.deepStrictEqual(plain(r._dictRows(null, zuk)), { sp: [], spMore: 0, hy: [], syn: [], exact: '' }, 'no list');
+});
+
+test('自分の実生: 続きの候補 and 綴り (SPEC2 4-A・B)', () => {
+  const r = reg(), src = { mine: ['magnificum', "'Galaxy'"], zukan: ['magnificum', 'crystallinum', "'Galaxy'", "'Gala Night'"], dict: p => ['magdae', 'magnificum', 'magnifolium'].filter(n => n.indexOf(p) === 0) };
+  const G = (t, c) => plain(r._seedSuggest(t, c, src));
+  assert.deepStrictEqual(G('crystallinum × mag'), { start: 15, end: 18, word: 'mag', items: [{ ins: 'magnificum', mine: true }, { ins: 'magdae', mine: false }, { ins: 'magnifolium', mine: false }] }, 'mine first, no repeats');
+  assert.deepStrictEqual(G('gal').items.map(i => i.ins), ["'Galaxy'", "'Gala Night'"], "a 交配種 in ' '");
+  assert.strictEqual(G('crystallinum F'), null, 'one letter');
+  assert.strictEqual(G('crystallinum self'), null, 'a mark');
+  assert.strictEqual(G('crystallinum F2'), null);
+  assert.strictEqual(G('magnificum'), null, 'the word is a name already');
+  assert.strictEqual(G("'Galaxy' "), null, 'nothing at the caret');
+  assert.deepStrictEqual(plain(r._seedWordAt('ab cd', 4)), { start: 3, end: 5, word: 'cd' }, 'the whole word at the caret');
+  const known = w => ['crystallinum', 'magnificum'].includes(w), near = w => ({ magnifcum: 'magnificum', crystalinum: 'crystallinum' })[w] || '';
+  assert.deepStrictEqual(plain(r._seedFix('crystallinum × magnifcum', known, near)), { start: 15, end: 24, word: 'magnifcum', to: 'magnificum' });
+  assert.strictEqual(r._seedFix("crystallinum × 'Magnifcum'", known, near), null, "not inside ' '");
+  assert.strictEqual(r._seedFix('crystallinum self', known, near), null);
+  assert.strictEqual(r._seedFix('crystalinum × magnifcum', known, near).word, 'crystalinum', 'one word at a time');
+});
+
+test('the sheet: one list, no second step, no GBIF, no Kew box (SPEC2 2)', () => {
   const R = read('wireframe/js/plant-register.js');
-  for (const s of ["</i> は原種名の一覧（Kew）にない名前です。原種として登録しますか？'", "L('原種として登録する'", "L('名前を直す'", "L('まだ発表されていない種なら sp. \"○○\" の形も使えます'", "L(sp + ' にする'"])
-    assert.ok(R.includes(s), s);
-  assert.ok(R.includes("if (k === 'species' && !sure && spConfirmWord()) { _st.spConfirm = true; drawNew(); show('s3'); return; }"));
-  assert.ok(R.includes("if (t.closest('[data-preg-spyes]')) { chooseKind('species', true); return; }"));
-  assert.ok(R.includes("_st.newRaw = 'sp. \"' + spw + '\"'; _st.adv = {}; chooseKind('species', true);"));
+  for (const gone of ['preg-s2', 'drawNear', 'startNew', 'api.gbif.org', 'gbifWord', 'kindCard', 'spConfirm', 'data-preg-spyes', 'data-preg-spsp', 'preg-back2', 'preg-back3', 'dictAdvice', "L('名前を確かめています…'", "L('もしかして、これですか？'", "L('ちがう・「'", "show('s2')"])
+    assert.ok(!R.includes(gone), gone);
+  for (const t of ["L('図鑑の名前', 'Names in the archive')", "L('図鑑にまだない原種', 'Species not in the archive yet')", "L('図鑑にまだない名前', 'Names not in the archive yet')", "L('もしかして', 'Did you mean')", "L('今の正しい名前', 'The current name')",
+    "L(' は図鑑にも原種名の一覧（Kew）にもない名前です'", "L('交配種の名前として登録'", "L('原種として登録'", "L('まだ発表されていない種として登録'", "L('新しい交配種の名前で登録・運営が確かめます'", "L('この中にないとき・新しい交配種の名前'",
+    "L('前に登録した名前', 'Names you added before')", "L('ないときは、ラベルのアルファベットで打ってください'", "L('原種名（例 papillilaminum）'", "L('原種・図鑑にはまだページがありません'", "L('父に自分の ' + sci(stripGenus(hn)) + ' を選びますか？'",
+    'data-preg-dict="', 'data-preg-make="', 'data-preg-open aria-expanded="', 'data-preg-recent="', 'data-preg-typed', 'data-preg-sug="', 'data-preg-segfix', 'data-preg-father'])
+    assert.ok(R.includes(t), t);
+  // a 原種 from the list: chosen as it is, not asked; a hybrid of the list a 交配種
+  assert.ok(R.includes("var spTarget = function (n) { return { pending: { name: GENUS + ' ' + n, kind: 'species', dict: 'in' } }; };"));
+  assert.ok(R.includes("return dRow({ pending: { name: GENUS + ' × ' + e.n, kind: 'other', dict: 'in' } }"));
+  // read when the sheet opens, with the build's ?v=, never kept ahead by the service worker
+  assert.ok(R.includes("    dictLoad();\n") && R.includes("src.replace('plant-register.js', 'species-dict.js')"));
+  assert.ok(read('wireframe/js/species-dict.js').includes("new URL('../data/anthurium-species.json' + ver, me)"));
+  assert.ok(!read('wireframe/sw.js').includes('anthurium-species') && !read('wireframe/sw.js').includes('species-dict'));
+  assert.ok(!read('wireframe/index.html').includes('species-dict.js'), 'not loaded for every visitor');
+  // plants.js: 父 as 母, a 個体名 for a 原種 only in the list
+  const P = read('wireframe/js/plants.js');
+  assert.ok(P.includes("seedPickFather: function (name) { seedPickParent('father', name); },") && P.includes("'<div data-sdl-hint-f></div></div>'"));
+  assert.ok(P.includes('preparePending(cultivarName, files, opts.pending, opts.mark, opts.nick)'));
+  // the look: new look only, the cards and the Kew box gone
+  const css = read('wireframe/css/ao-new.css');
+  assert.ok(!/\.preg-kind|\.preg-spconf|\.preg-cand\b/.test(css));
+  for (const t of ['html.ao-new .preg .preg-by {', 'html.ao-new .preg #preg-list .preg-more {', 'html.ao-new .preg .preg-make {', 'html.ao-new .preg .preg-recent {', 'html.ao-new .preg .preg-sug {', 'html.ao-new .preg .preg-fixline {']) assert.ok(css.includes(t), t);
+  const block = css.slice(css.indexOf('/* 株を追加 第2版'));
+  for (const line of block.split('\n')) if (/\{/.test(line)) { assert.ok(/^html\.ao-new /.test(line), line); assert.ok(!/font-size:\s*\d/.test(line), line); }
 });
 
 test('the monthly refresh: script, workflow, admin card', () => {

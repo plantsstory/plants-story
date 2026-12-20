@@ -29,11 +29,73 @@
     (dict.unplaced || []).forEach(function (e) { put('unplaced', e); });
     // spelling suggestions only from names a person should end up with (one word)
     var seen = Object.create(null), words = [];
+    // the reading of a one-word name (kana → its consonants, SPEC2 3-4), for names typed in katakana
+    var byKey = Object.create(null);
     (dict.accepted || []).concat(dict.ipniNew || []).forEach(function (e) {
       var n = String(e.n || '').toLowerCase();
-      if (n && n.indexOf(' ') === -1 && !seen[n]) { seen[n] = 1; words.push(n); }
+      if (n && n.indexOf(' ') === -1 && !seen[n]) {
+        seen[n] = 1; words.push(n);
+        var k = latinKey(n);
+        if (k) (byKey[k] = byKey[k] || []).push(n);
+      }
     });
-    return { idx: idx, words: words };
+    // every name in name order, for 「打った字で始まる」 (SPEC2 3-2; 2,000 names, a straight walk is enough)
+    var list = [];
+    Object.keys(idx).forEach(function (k) {
+      var es = idx[k], sp = es.some(function (e) { return /^(accepted|held|new)$/.test(e.kind); });
+      es.forEach(function (e) { if (e.kind !== 'unplaced' && !(e.kind === 'synonym' && sp)) list.push({ key: k, e: e }); });
+    });
+    list.sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+    return { idx: idx, words: words, list: list, byKey: byKey };
+  }
+
+  // a name's consonants, as katakana gives them (SPEC2 3-4): クリスタリナム → krstrnm, crystallinum → krstrnm
+  var KANA = { k: 'カキクケコ', g: 'ガギグゲゴジヂ', s: 'サシスセソザズゼゾヅ', t: 'タチツテト', d: 'ダデド', n: 'ナニヌネノン', b: 'バビブベボヴ', p: 'パピプペポ', m: 'マミムメモ', r: 'ラリルレロ', w: 'ワヲ' };
+  var KANA_OF = Object.create(null);
+  Object.keys(KANA).forEach(function (c) { KANA[c].split('').forEach(function (ch) { KANA_OF[ch] = c; }); });
+  function squeeze(s) { return s.replace(/(.)\1+/g, '$1'); }
+  function kanaKey(s) {
+    s = String(s == null ? '' : s);
+    try { s = s.normalize('NFKC'); } catch (e) { /* old browser */ }
+    s = s.replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); })   // hiragana → katakana
+      .replace(/^(?:アンスリウム|アンスリューム|アンスリュウム)\s*/, '');
+    var out = '';
+    for (var i = 0; i < s.length; i++) out += KANA_OF[s[i]] || '';   // ア行・ヤ行・ハ行・小さい字・ー・ッ: nothing
+    return squeeze(out);
+  }
+  function latinKey(s) {
+    s = String(s == null ? '' : s).toLowerCase().replace(/[^a-z]/g, '')
+      .replace(/ph/g, '').replace(/qu/g, 'k').replace(/ck/g, 'k').replace(/tch/g, 't').replace(/ch/g, 'k')
+      .replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/x/g, 'ks').replace(/l/g, 'r').replace(/v/g, 'b')
+      .replace(/th/g, 't').replace(/j/g, 'g').replace(/z/g, 's').replace(/[aeiouyhf]/g, '');
+    return squeeze(s);
+  }
+  // a name typed in kana: the one-word names that read the same (up to limit)
+  function kana(index, q, limit) {
+    var s = String(q == null ? '' : q);
+    if (/[A-Za-z]/.test(s)) return [];
+    var k = kanaKey(s);
+    return k.length < 2 ? [] : (index.byKey[k] || []).slice(0, limit || 3);
+  }
+  // the names that start with what was typed (SPEC2 3-2): 原種 (accepted / held / new) first, then a named hybrid
+  // (from 3 letters), then an old name (synonym, from 4 letters); one written exactly so comes first in its group.
+  // → { rows: [{ kind, n, a, y, to, f, exact }], more }
+  var GROUP = { accepted: 0, held: 0, 'new': 0, hybrid: 1, synonym: 2 };
+  function search(index, q, limit) {
+    var s = norm(q), out = { rows: [], more: 0 };
+    if (!s || outside(s)) return out;
+    var all = [];
+    index.list.forEach(function (x) {
+      if (x.key.indexOf(s) !== 0) return;
+      var ex = x.key === s, g = GROUP[x.e.kind];
+      if (!ex && ((g === 1 && s.length < 3) || (g === 2 && s.length < 4))) return;
+      all.push({ g: g, ex: ex, x: x });
+    });
+    all.sort(function (a, b) { return a.g - b.g || (b.ex ? 1 : 0) - (a.ex ? 1 : 0); });   // the walk is in name order already
+    var lim = limit || 4;
+    out.rows = all.slice(0, lim).map(function (a) { var e = a.x.e; return { kind: e.kind, n: e.n, a: e.a || '', y: e.y || '', to: e.to || '', f: e.f || '', exact: a.ex }; });
+    out.more = Math.max(0, all.length - lim);
+    return out;
   }
 
   // the typed name as the dictionary writes it: no genus, no ×, lower case, ranks as 'var.' / 'subsp.' / 'f.'
@@ -84,7 +146,7 @@
     return suggest.length ? { kind: 'maybe', suggest: suggest } : { kind: 'unknown' };
   }
 
-  var api = { GENUS: GENUS, makeIndex: makeIndex, norm: norm, lookup: lookup, _dist: dist };
+  var api = { GENUS: GENUS, makeIndex: makeIndex, norm: norm, lookup: lookup, search: search, kana: kana, kanaKey: kanaKey, latinKey: latinKey, _dist: dist };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ---------- in the page: read the list once, with the build's ?v= (the service worker does not keep it ahead) ----------
@@ -101,6 +163,9 @@
     .catch(function () { return false; });
   // null until the list is in (or when it could not be read)
   api.find = function (q) { return index ? lookup(index, q) : null; };
+  // in the page the list is bound (the node module keeps search(index, q, limit) / kana(index, q, limit) for the tests)
+  api.search = function (q, limit) { return index ? search(index, q, limit) : null; };
+  api.kana = function (q, limit) { return index ? kana(index, q, limit) : []; };
   api.meta = function () { return meta; };
   root.aoSpeciesDict = api;
 })(typeof window !== 'undefined' ? window : this);

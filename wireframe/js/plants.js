@@ -387,17 +387,19 @@
     return _sdlOwnP.then(function (list) { return list.filter(function (q) { return shown(q.cultivar_name) === shown(name); }); });
   }
   function seedHasMother() { return !!_sdl.mother; }
-  // [選ぶ]: one plant of that name is the 母 at once; several open the picker with only them
-  function seedPickMother(name) {
+  function seedHas(role) { return !!_sdl[role]; }
+  // [選ぶ]: one plant of that name is the 母 (or 父, SPEC2 4-C) at once; several open the picker with only them
+  function seedPickMother(name) { seedPickParent('mother', name); }
+  function seedPickParent(role, name) {
     var changed = function () { if (_sdlBox) sdlDraw(_sdlBox, _sdlOn); if (_sdlOn) _sdlOn(); syncPreview(); };
     seedOwnOf(name).then(function (list) {
       if (!list.length) return;
-      if (list.length > 1) { openLinkPicker('mother', { lin: _sdl, name: L('自分の実生', 'My seedling'), only: name, done: changed }); return; }
+      if (list.length > 1) { openLinkPicker(role, { lin: _sdl, name: L('自分の実生', 'My seedling'), only: name, done: changed }); return; }
       var q = list[0];
       coversOf([q.id]).then(function (cv) {
         var l = cv[q.id] || [], ch = l.filter(function (z) { return z.id === q.cover_photo_id; })[0];
         q.cover_path = ch ? ch.path : (l.length ? l[l.length - 1].path : '');
-        _sdl.mother = { id: q.id, card: q, state: 'ok' };
+        _sdl[role] = { id: q.id, card: q, state: 'ok' };
         changed();
       });
     });
@@ -423,7 +425,7 @@
     return '<div class="pl-sdl__row" data-sdl-row="' + role + '"><span class="pl-sdl__lab">' + lab[0] + '<small>' + lab[1] + '</small></span>' + v + '</div>';
   }
   function sdlDraw(box, onChange) {
-    box.innerHTML = '<p class="pl-sdl__cap">' + L('親株（任意）', 'Parents (optional)') + '</p><div class="pl-sdl">' + sdlRowHtml('mother') + '<div data-sdl-hint></div>' + sdlRowHtml('father') + '</div>';
+    box.innerHTML = '<p class="pl-sdl__cap">' + L('親株（任意）', 'Parents (optional)') + '</p><div class="pl-sdl">' + sdlRowHtml('mother') + '<div data-sdl-hint></div>' + sdlRowHtml('father') + '<div data-sdl-hint-f></div></div>';
     box.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
     box.onclick = function (ev) {
       var changed = function () { sdlDraw(box, onChange); if (onChange) onChange(); syncPreview(); };
@@ -627,7 +629,7 @@
     opts = opts || {};
     // 「自分の株を登録」 (plant-register.js) with a name the 図鑑 does not have yet: nothing is written until
     // 株のページを作る, then the name and the plant are made in one step (register_plant, quickCreate)
-    if (opts.pending) { preparePending(cultivarName, files, opts.pending, opts.mark); return; }
+    if (opts.pending) { preparePending(cultivarName, files, opts.pending, opts.mark, opts.nick); return; }
     // the 実生 entrance (no 図鑑 name), or more photos for a plant that has none: the plant page only
     if (opts.seedling) { prepareLoose(cultivarName, files, null); return; }
     var e = entryOf(cultivarName);
@@ -726,7 +728,7 @@
   function sheetPhotos() { if (!_pick) return; pubBoxes(); syncSheet(); }
   // a new name (not in the 図鑑 yet): only 「新しい株のページを作る」; for それ以外 the sheet's 「写っている株」 is asked, so a
   // 実生 can still be 自分だけ (Yuta 12-19); a 原種 name is asked nothing more, like an existing species' sheet
-  function preparePending(cultivarName, files, pending, mark) {
+  function preparePending(cultivarName, files, pending, mark, nick) {
     if (!isNew()) return;
     var b = sheetBlock();
     if (!b) return;
@@ -736,7 +738,8 @@
               isPrivate: false, seedEntry: false, plants: [], pub: files.map(function () { return true; }), value: 'new', ready: true, specimen: '', intent: true, archiveOnly: false, startPath: location.pathname,
               // fix A: a new 原種 is asked once its 個体名 is typed, a new 交配種 not (the team decides its kind); a mark typed
               // with the name ('Ralph Lynam' self, plant-register.js fix B) comes as 種から + the mark
-              ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: mark != null ? 'seed' : '', markPreset: mark != null ? String(mark) : null };
+              // SPEC2 3-7: a 原種 only in the species list comes with its 個体名 too (rugulosum 'Big' S2)
+              ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: mark != null ? 'seed' : '', markPreset: mark != null ? String(mark) : null, nickPreset: nick || '' };
     pubBoxes(_pick);
     setLegend();
     // 「この株は」 (ensureMark) is asked for both kinds in the one form; the old radio stays out of it
@@ -4365,7 +4368,9 @@
     seedToggleF1: seedToggleF1,
     seedOwnOf: seedOwnOf,
     seedHasMother: seedHasMother,
+    seedHas: seedHas,
     seedPickMother: seedPickMother,
+    seedPickFather: function (name) { seedPickParent('father', name); },
     syncFinal: function () { syncPreview(); },
     mountTag: mountTag,
     parkTag: parkTag,

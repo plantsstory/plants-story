@@ -261,8 +261,8 @@
     if (e._type === 'clone' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) return 'always';
     return e._type === 'species' ? 'nick' : 'never';
   }
-  // a species epithet as typed, for the GBIF check: one plain word (or word var. word)
-  function gbifWord(q) {
+  // a species epithet as typed (the posting form's 種小名): one plain word (or word var. word)
+  function epithetWord(q) {
     var s = stripGenus(q).replace(/^['"]+|['"]+$/g, '');
     return /^[A-Za-z][a-z-]{3,}(?:\s+(?:var|subsp)\.\s+[a-z][a-z-]{2,})?$/.test(s) ? s.toLowerCase() : '';
   }
@@ -271,6 +271,104 @@
   function isAbbr(q) {
     var s = stripGenus(q).replace(/^['"]+|['"]+$/g, '').trim();
     return /^[A-Z]{2,5}$/.test(s);
+  }
+
+  // ---------- 第2版 (Fable 5.2 SPEC2, owner 12-20 「全部それでお願いします」): one list, each row the name it registers ----------
+  // 3-7: 「papillilaminum 'Ralph Lynam' self」「crystallinum No.3」「rugulosum 'Big' S2」 → the 原種, its 個体名 and its mark.
+  // spOf(head) → the 原種's epithet (the 図鑑's, or the species list's) or ''. → { head, ep, nick, mark } or null
+  function splitTyped(raw, spOf) {
+    var b = stripGenus(raw || '').replace(/[‘’]/g, "'").trim();
+    var m = /^([a-z][a-z-]+(?:\s+(?:var|subsp)\.\s+[a-z][a-z-]+)?)\s+(.+)$/.exec(b), r, nick = '', mark = '';
+    if (!m) return null;
+    var rest = m[2].trim();
+    if ((r = /^'([^']+)'(?:\s+(.+))?$/.exec(rest))) { nick = r[1].trim(); mark = (r[2] || '').trim(); }
+    else if ((r = /^((?:no\.?\s*|#)\d+[a-z]?)(?:\s+(.+))?$/i.exec(rest))) { nick = r[1]; mark = (r[2] || '').trim(); }
+    else return null;
+    if (!nick || (mark && (mark.length > 20 || /[<>\[\]{}\\×'"]/.test(mark)))) return null;
+    if (/^(?:s1|self)$/i.test(mark)) mark = 'self';
+    var ep = spOf(m[1]);
+    return ep ? { head: m[1], ep: ep, nick: nick, mark: mark } : null;
+  }
+  // 3-5・3-6・3-9: the names a new name can become, in the order shown. look: the species list's answer (null = no
+  // list); shownFn = displayFor's way of writing a kind. → [{ k: 'other' | 'species' | 'sp', name, fix, dict }]
+  function newOptions(raw, look, shownFn) {
+    var b = stripGenus(raw || '').replace(/[‘’]/g, "'").trim(), k = look && look.kind;
+    if (!/[A-Za-z]/.test(b) || b.replace(/['"\s]/g, '').length < 2) return [];
+    if (k === 'accepted' || k === 'held' || k === 'new' || k === 'hybrid') return [];   // the list's own row is the name
+    var o = shownFn(b, 'other'), s = shownFn(b, 'species'), res = [];
+    var oOk = !o.error ? { k: 'other', name: o.name, fix: o.fix || null } : null;
+    // 小文字 1 語 (moonlight): 交配種の名前 first (most names not in the list are), then 原種, then sp. "…"
+    if (/^[a-z][a-z-]+$/.test(b) && !s.error) {
+      if (oOk) res.push(oOk);
+      res.push({ k: 'species', name: s.name, dict: look ? 'out' : '' });
+      if (look) res.push({ k: 'sp', name: GENUS + ' sp. "' + b + '"' });
+      return res;
+    }
+    // sp. "Peru" / aff. / var.: a 原種's way of writing first
+    var spForm = !s.error && /(^|\s)(?:sp|aff|cf)\.|\s(?:var|subsp|ssp|f)\.\s/i.test(b);
+    if (spForm) res.push({ k: 'species', name: s.fix ? s.fix.name : s.name, dict: '' });
+    if (oOk) res.push(oOk);
+    // two words, capitals, ' ', digits: a 交配種's name only (Moonlight, Luna Verde); a 原種 only when it cannot be one
+    if (!res.length && !s.error) res.push({ k: 'species', name: s.fix ? s.fix.name : s.name, dict: '' });
+    return res;
+  }
+  // 3-2・3-4: the list's rows for what was typed, without the names the 図鑑 has (zukanOf(name) → its row or null).
+  // res: aoSpeciesDict.search(). → { sp: [原種], spMore, hy: [named hybrids], syn: [{ n, to, ep, hit }], exact }
+  function dictRows(res, zukanOf) {
+    var out = { sp: [], spMore: 0, hy: [], syn: [], exact: '' };
+    if (!res) return out;
+    res.rows.forEach(function (e) {
+      if (e.kind === 'synonym') {
+        var to = String(e.to || ''), an = /^Anthurium\s+/.test(to);
+        out.syn.push({ n: e.n, to: to, ep: an ? to.replace(/^Anthurium\s+/, '') : '', hit: an ? zukanOf(to) : null, exact: e.exact });
+        if (e.exact && !out.exact) out.exact = 'synonym';
+        return;
+      }
+      var hy = e.kind === 'hybrid';
+      if (zukanOf(GENUS + (hy ? ' × ' : ' ') + e.n)) { if (e.exact) out.exact = 'zukan'; return; }
+      (hy ? out.hy : out.sp).push(e);
+      if (e.exact && (!out.exact || out.exact === 'synonym')) out.exact = hy ? 'hybrid' : 'species';
+    });
+    out.spMore = res.more;
+    return out;
+  }
+  // 4-A・4-B (自分の実生's name field): the word at the caret (split at spaces, × and brackets)
+  var MARK_ONLY = /^(?:self(?:ing|ed)?|sibs?|f\d{1,2}|s\d{1,2}|x)$/i;
+  function seedWordAt(text, caret) {
+    var t = String(text || ''), c = caret == null ? t.length : Math.min(caret, t.length);
+    var a = /[^\s×✕()]*$/.exec(t.slice(0, c))[0], z = /^[^\s×✕()]*/.exec(t.slice(c))[0];
+    return { start: c - a.length, end: c + z.length, word: a + z };
+  }
+  // 続きの候補: up to 3 names starting with the word — your plants' (mine), the 図鑑's, the species list's. Each as it is
+  // put in: a 原種 lower case, a 交配種・Clone in ' ', no genus. src: { mine: [], zukan: [], dict(prefix) → [] }
+  function seedSuggest(text, caret, src) {
+    var w = seedWordAt(text, caret), word = w.word.replace(/^'/, '');
+    if (word.length < 2 || MARK_ONLY.test(word) || /'/.test(word)) return null;
+    var lw = word.toLowerCase(), items = [], seen = {}, same = false;
+    var bare = function (s) { return String(s).replace(/^'|'$/g, '').toLowerCase(); };
+    var add = function (ins, mine) {
+      var k = bare(ins);
+      if (k.indexOf(lw) !== 0) return;
+      if (k === lw) same = true;
+      if (seen[k] || items.length >= 3) return;
+      seen[k] = 1; items.push({ ins: ins, mine: !!mine });
+    };
+    (src.mine || []).forEach(function (s) { add(s, true); });
+    (src.zukan || []).forEach(function (s) { add(s); });
+    (src.dict ? src.dict(lw) : []).forEach(function (s) { add(s); });
+    return same || !items.length ? null : { start: w.start, end: w.end, word: w.word, items: items };
+  }
+  // 綴り: the first lower-case word (not in ' ', not a mark) that neither the 図鑑 nor the list has and the list has a
+  // near spelling of. known(word) → true when it is a name; near(word) → the list's spelling or ''
+  function seedFix(text, known, near) {
+    var t = String(text || ''), re = /'[^']*'?|[^\s×✕()']+/g, m;
+    while ((m = re.exec(t))) {
+      var w = m[0];
+      if (/^'/.test(w) || !/^[a-z][a-z-]{3,}$/.test(w) || MARK_ONLY.test(w) || known(w)) continue;
+      var to = near(w);
+      if (to && to !== w) return { start: m.index, end: m.index + w.length, word: w, to: to };
+    }
+    return null;
   }
 
   // ---------- the last name typed, kept a few minutes (closing the sheet by mistake does not lose it) ----------
@@ -293,10 +391,9 @@
   function clearDraft() { try { sessionStorage.removeItem(DRAFT); } catch (e) { /* private mode */ } }
 
   // ---------- the sheet ----------
-  var _st = null;   // { q, rows, plants, plantsReady, plantsMissing, step, near, pend, kind, gbif }
-  var _gbif = {};
+  var _st = null;   // { q, rows (図鑑), drows (the list), nrows (names to make), typed, plants, plantsMissing, step, carry, newOpen }
   // the species-name dictionary (js/species-dict.js + data/anthurium-species.json, owner 12-20): read when this
-  // sheet first opens. 'loading' / 'ok' / 'failed' (then GBIF is asked, as before)
+  // sheet first opens. 'loading' / 'ok' / 'failed' (SPEC2 3-9: then the list has no 原種 rows, and GBIF is not asked)
   var _dict = null, _dictState = '';
   function dictLoad() {
     if (_dict) return _dict;
@@ -308,25 +405,13 @@
       s.onload = function () { resolve(window.aoSpeciesDict ? window.aoSpeciesDict.ready : false); };
       s.onerror = function () { resolve(false); };
       document.body.appendChild(s);
-    }).then(function (ok) { _dictState = ok ? 'ok' : 'failed'; if (!ok) _dict = null; return !!ok; });
+    }).then(function (ok) { _dictState = ok ? 'ok' : 'failed'; if (!ok) _dict = null; redraw(); return !!ok; });
     return _dict;
   }
-  function dictFind(q) { return _dictState === 'ok' && window.aoSpeciesDict ? window.aoSpeciesDict.find(q) : null; }
-  // what the new-name step does with the dictionary's answer (pure: tests). null = no dictionary
-  //   rec      the kind card to recommend      name  the list's spelling of a 原種 ('acutifolium var. herrerae')
-  //   note     'in' 「Kew の一覧にある原種名」 / 'out' 「Kew の一覧にない名前です」 on the 原種 card (it stays selectable)
-  //   toName   a synonym's current name (to: its epithet, an Anthurium)   suggest  near spellings   hybrid  × hero: 交配種
-  function dictAdvice(res) {
-    if (!res) return null;
-    var k = res.kind;
-    if (k === 'accepted' || k === 'held' || k === 'new') return { rec: 'species', name: res.n, note: 'in' };
-    if (k === 'hybrid') return { rec: 'other', hybrid: res.n, formula: res.f || '' };
-    // a synonym: its current name (toName); to = the epithet when it is still an Anthurium (gloriosum → Philodendron gloriosum is not)
-    if (k === 'synonym') { var tn = String(res.to || ''); return { to: /^Anthurium\s+/.test(tn) ? tn.replace(/^Anthurium\s+/, '') : '', toName: tn }; }
-    if (k === 'maybe') return { suggest: (res.suggest || []).slice(0, 3), note: 'out' };
-    if (k === 'unknown') return { note: 'out' };
-    return {};   // unplaced, sp. / aff. / cf., a ' ' name, a cross: nothing is said
-  }
+  function dictOn() { return _dictState === 'ok' && !!window.aoSpeciesDict; }
+  function dictFind(q) { return dictOn() ? window.aoSpeciesDict.find(q) : null; }
+  function dictSearch(q, n) { return dictOn() && window.aoSpeciesDict.search ? window.aoSpeciesDict.search(q, n || 400) : null; }
+  function isSpKind(k) { return k === 'accepted' || k === 'held' || k === 'new'; }
   function isOn() { return !!(window.aoNewUi && window.aoNewUi()); }
   function data() { return (typeof cultivarData !== 'undefined' && cultivarData) || window.cultivarData || {}; }
   var _idx = null, _idxN = -1;
@@ -385,12 +470,8 @@
     // a name registered from a plant whose kind the team has not decided yet
     return tags.indexOf('needs_kind') !== -1 ? L('区分の確認待ち', 'Kind not checked yet') : k;
   }
-  function thumbHtml(name) {
-    var p = window._thumbMap && window._thumbMap[name];
-    var src = p && window.galleryImg ? window.galleryImg(p, 120) : '';
-    return '<span class="photo-pick__thumb">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span>' + (window._thumbsReady ? L('写真なし', 'No photo') : '…') + '</span>') + '</span>';
-  }
-  function nameRow(x, i, act) {
+  function nameRow(x, i, o) {
+    o = o || {};
     var sub = [kindText(x.e)], mine = ownCount(x.name);
     // owner 12-20 (おすすめ): a seedling says whose it is (someone's public seedling can be one you were given or bought)
     if (x.e && x.e._type === 'seedling' && sub[0]) {
@@ -401,44 +482,40 @@
     if (mine) sub.push(L('自分の株 ' + mine, 'Mine: ' + mine));
     if (x.accepted) sub.push(L('今の学名 ', 'Current name ') + x.accepted);
     else if (x.alias) sub.push(L('別名 ', 'Also called ') + x.alias);
-    return '<li><button type="button" data-preg-' + (act || 'pick') + '="' + i + '">'
-      + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(x.name) + '</span><span class="sheet-rows__d">' + esc(sub.filter(Boolean).join(L('・', ' · '))) + '</span></span>'
-      + '<span class="photo-pick__go">' + (act === 'yes' ? L('これです', 'This one') : L('選ぶ', 'Choose')) + '</span></button></li>';
+    return rowHtml('data-preg-pick="' + i + '"', sci(x.name) + (o.suffix || ''), o.sub != null ? o.sub : esc(sub.filter(Boolean).join(L('・', ' · '))));
   }
-  // owner 12-19: no photos in the rows (a photo made a row look like someone else's page); black 図鑑 / green 株 instead
-  function markHtml(k) {
-    return '<span class="preg-mark" aria-hidden="true">' + (k === 'kabu' ? '<span class="pl-kabu">' + L('株', 'Plant') + '</span>' : k === 'seed' ? '<span class="preg-newmark">' + L('実生', 'Seedling') + '</span>' : k === 'new' ? '<span class="preg-newmark">' + L('新', 'New') + '</span>' : '<span class="pl-zukan">' + L('図鑑', 'Archive') + '</span>') + '</span>';
+  // one row of the list: the name it registers, a small line, 選ぶ at the right (SPEC2 3-2)
+  function rowHtml(attr, nameHtml, subHtml, go) {
+    return '<li><button type="button" ' + attr + '><span class="photo-pick__txt"><span class="sheet-rows__t">' + nameHtml + '</span>'
+      + (subHtml ? '<span class="sheet-rows__d">' + subHtml + '</span>' : '') + '</span><span class="photo-pick__go">' + (go || L('選ぶ', 'Choose')) + '</span></button></li>';
   }
-  function ymShort(ym) { var m = /^(\d{4})-(\d{2})/.exec(ym || ''); return m ? L(m[1] + '年' + (+m[2]) + '月', m[1] + '-' + m[2]) : ''; }
-  function plantRow(p, i) {
-    var title = p.nickname ? esc(p.nickname) : sci(shown(p.cultivar_name));
-    var sub = [p.nickname ? sci(shown(p.cultivar_name)) : '', p.acquired_ym ? esc(L('入手 ', 'Got ') + ymShort(p.acquired_ym)) : '', esc(L('自分の株', 'My plant'))].filter(Boolean).join(L('・', ' · '));
-    return '<li><button type="button" data-preg-plant="' + i + '">' + markHtml('kabu')
-      + '<span class="photo-pick__txt"><span class="sheet-rows__t">' + title + '</span><span class="sheet-rows__d">' + sub + '</span></span>'
-      + '<span class="photo-pick__go">' + L('写真を追加', 'Add photos') + '</span></button></li>';
+  // a small heading said once, then the white card of rows; 「ほか 11 件」 at its foot
+  function listHtml(head, rows, more) {
+    return (head ? '<p class="photo-pick__head">' + head + '</p>' : '') + '<ul class="sheet-rows photo-pick__rows">' + rows + (more ? '<li class="preg-more">' + more + '</li>' : '') + '</ul>';
   }
+  // 「Sodiro, 1901」 in the names' face; 「Croat, 2026 年発表」 for a name only IPNI has so far (not in Kew's list yet)
+  function byHtml(e) {
+    var y = e.y ? (e.kind === 'new' ? L(e.y + ' 年発表', 'published ' + e.y) : String(e.y)) : '', by = [e.a, y].filter(Boolean).join(', ');
+    return by ? '<span class="preg-by">' + esc(by) + '</span>' : '';
+  }
+  // a name without 「Anthurium」, its epithet in italics (前に登録した名前, 続きの候補)
+  function bareSci(name) { return sci(name).replace(/^<i>Anthurium ([^<]*)<\/i>/, '<i>$1</i>').replace(/^Anthurium /, ''); }
+  // 「A. crystallinum × A. veitchii」 → crystallinum × veitchii, in italics
+  function formulaHtml(f) { return esc(String(f || '').replace(/\bA\.\s+/g, '')).replace(/\b([a-z][a-z-]{2,})\b/g, '<i>$1</i>'); }
   function ownCount(name) {
     var n = shown(name);
     return (_st && _st.plants || []).filter(function (p) { return p.status !== 'gone' && shown(p.cultivar_name) === n; }).length;
   }
-  function myPlantsFor(q) {
-    var list = (_st.plants || []).filter(function (p) { return p.status !== 'gone'; });
-    var fq = foldQ(q);
-    if (!fq) return list.slice(0, 6);
-    return list.filter(function (p) {
-      return fold(shown(p.cultivar_name)).indexOf(fq) !== -1 || (p.nickname && fold(p.nickname).indexOf(fq) !== -1);
-    }).slice(0, 5);
-  }
-  // the name part lives in the one form (#photo-sheet, 12-19 owner): searching (s1), これですか？ (s2), 原種/それ以外 (s3),
-  // or the name chosen (chip). Each replaces the one before in place; the photos below stay as they are.
+  // the name part lives in the one form (#photo-sheet, 12-19 owner): the list (s1), 自分の実生 (s3), or the name chosen
+  // (chip). Each replaces the one before in place; the photos below stay as they are.
   function host() { return $('photo-sheet'); }
   function hostOpen() { var h = host(), r = $('plant-reg'); return !!(h && h.open && r && !r.hidden); }
   function show(step) {
     var moved = _st.step !== step;
     _st.step = step;
-    ['s1', 's2', 's3', 'chip'].forEach(function (k) { var el = $('preg-' + k); if (el) el.hidden = k !== step; });
+    ['s1', 's3', 'chip'].forEach(function (k) { var el = $('preg-' + k); if (el) el.hidden = k !== step; });
     // SPEC mock 4・9・10: the name as typed stays in view above the question about it (typing in it goes back to the list)
-    var s1 = $('preg-s1'), asked = (step === 's2' || step === 's3') && !_st.fromWay;
+    var s1 = $('preg-s1'), asked = step === 's3' && !_st.fromWay;
     if (s1) { s1.hidden = step !== 's1' && !asked; s1.classList.toggle('is-asked', asked); }
     var admF = $('preg-admin'); if (admF) admF.classList.toggle('d-none', step !== 's1');
     var seedWay = (step === 's3' && !!_st.fromWay) || (step === 'chip' && !!(_st.target && _st.target.seedling)), wp = $('preg-way-plant'), ws = $('preg-seed');
@@ -458,232 +535,219 @@
     clearTimeout(_sayT);
     _sayT = setTimeout(function () {
       var st = $('preg-status'); if (!st) return;
-      st.textContent = n < 0 ? '' : n ? L(n + ' 件見つかりました', n + (n === 1 ? ' match' : ' matches')) : L('図鑑にまだない名前です', 'Not in the archive yet');
+      st.textContent = n < 0 ? '' : n ? L(n + ' 件見つかりました', n + (n === 1 ? ' match' : ' matches')) : L('図鑑にも原種の一覧にもない名前です', 'Not in the archive or the species list');
     }, 700);
+  }
+  // the 図鑑's row for a name written exactly so (not a 実生 record), or null
+  function zukanHit(name) { return searchIndex(index(), name, 3).filter(function (r) { return r.rank === 0 && r.e._type !== 'seedling'; })[0] || null; }
+  // SPEC2 3-7: what was typed as 原種名・個体名・印 in one go → the row's target, or null. A 図鑑 name + its mark
+  // ('Angels dream' self, papillilaminum 'Ralph Lynam' S2: redirectOf) first, then a 原種 (the 図鑑's or the list's)
+  // with its 個体名 (crystallinum No.3, rugulosum 'Big' S2)
+  function typedOf(q) {
+    var rd = redirectOf(q);
+    if (!rd && _st.seedOk && shownAs(q, 'other').error === 'self') { var sp = selfParent(q), hn = sp ? exactName(GENUS + ' ' + sp) : ''; if (hn && /'/.test(hn)) rd = { name: hn, nick: '', mark: 'self' }; }
+    if (rd) return { name: rd.name, nick: rd.nick, mark: rd.mark, e: data()[rd.name] || null };
+    var t = splitTyped(q, function (h) { var ep = speciesEp(h); if (ep) return ep; var d = dictFind(h); return d && isSpKind(d.kind) ? d.n : ''; });
+    if (!t) return null;
+    if (speciesEp(t.head)) { var zn = GENUS + ' ' + t.ep; return { name: zn, nick: t.nick, mark: t.mark, e: data()[zn] || null }; }
+    return { pending: { name: GENUS + ' ' + t.ep, kind: 'species', dict: 'in' }, nick: t.nick, mark: t.mark };
+  }
+  // 「'Ralph Lynam' self」 as the row shows it
+  function tailOf(nick, mark) { return (nick ? " '" + esc(nick) + "'" : '') + (mark ? ' ' + esc(mark) : ''); }
+  function tailSub(nick, mark) {
+    return [nick ? L('個体名 \'' + esc(nick) + '\'', 'plant name \'' + esc(nick) + '\'') : '', mark ? L('種から ' + esc(mark), 'from seed ' + esc(mark)) : ''].filter(Boolean).join(L('・', ' · '));
+  }
+  // SPEC2 3-1: the names of your plants, newest first, three at most (one tap: the second plant of a name)
+  function recentHtml() {
+    var seen = {}, list = [];
+    (_st.plants || []).filter(function (p) { return p.status !== 'gone' && p.cultivar_id; }).slice()
+      .sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); })
+      .forEach(function (p) {
+        var nm = shown(p.cultivar_name || ''), e = data()[nm];
+        if (seen[nm] || list.length >= 3 || !e || e._type === 'seedling') return;
+        seen[nm] = 1; list.push({ name: nm, e: e });
+      });
+    _st.recent = list;
+    return list.length ? '<p class="photo-pick__head">' + L('前に登録した名前', 'Names you added before') + '</p><div class="preg-recent">'
+      + list.map(function (x, i) { return '<button type="button" data-preg-recent="' + i + '">' + bareSci(x.name) + '</button>'; }).join('') + '</div>' : '';
+  }
+  // the rows that make a name (＋ at the left): o.attr, o.name (html), o.sub
+  function makeHtml(items) {
+    return '<div class="preg-make">' + items.map(function (o) { return '<button type="button" class="preg-newrow preg-make__row" ' + o.attr + '>' + newRowHtml(o.name, o.sub) + '</button>'; }).join('') + '</div>';
+  }
+  function makeSub(o, joined, only) {
+    if (o.k === 'sp') return L('まだ発表されていない種として登録', 'Add as a species not yet published');
+    if (o.k === 'species') return L('原種として登録', 'Add as a species');
+    if (only) return joined ? L('この中にないとき・新しい交配種の名前', 'Not in this list · a new hybrid name') : L('新しい交配種の名前で登録・運営が確かめます', 'Add as a new hybrid name · the team checks it');
+    return L('交配種の名前として登録', 'Add as a hybrid name');
   }
   function draw() {
     if (!_st) return;
-    var q = $('preg-q').value, box = $('preg-list'), html = '';
+    var q = $('preg-q').value, box = $('preg-list'), mk = $('preg-new'), html = '';
     _st.q = q;
     if (q !== _st.preQ) saveDraft(q);   // a plant page's own name (＋投稿 there) is not kept as typed
+    _st.rows = []; _st.drows = []; _st.nrows = []; _st.typed = null; _st.recent = [];
+    mk.innerHTML = '';
+    var cb = $('preg-carry'); if (cb) cb.innerHTML = carryHtml();
+    $('preg-q').placeholder = _st.carry ? L('原種名（例 papillilaminum）', 'The species (e.g. papillilaminum)') : L('ラベルのとおりに（例 crystallinum）', 'As on the label (e.g. crystallinum)');
     if (!window._dataFullyLoaded && Date.now() - (_st.t0 || 0) < 8000) {
       box.innerHTML = foldQ(q) ? '<p class="photo-pick__none">' + L('図鑑を読み込んでいます…', 'Loading the archive…') + '</p>' : '';
-      $('preg-new').classList.add('d-none'); var nh0 = $('preg-new-h'); if (nh0) nh0.classList.add('d-none'); sayCount(-1);
+      sayCount(-1);
       clearTimeout(_st.dt); _st.dt = setTimeout(function () { if (_st && hostOpen() && _st.step === 's1') draw(); }, 400);
       return;
     }
     var fq = foldQ(q), latin = /[A-Za-z]/.test(stripGenusX(q));
-    // owner 12-19 夜 3: the search lists 図鑑 names only (not each plant); a person's own plants of a name are chosen
-    // after the name (「どの株に入れますか」, plants.js), and a name row says how many they have
-    var plants = [];
-    _st.shownPlants = plants;
-    _st.rows = fq ? searchIndex(index(), q, 20) : [];
-    if (plants.length) html += '<p class="photo-pick__head">' + L('自分の株（写真を追加）', 'My plants (add photos)') + '</p><ul class="sheet-rows photo-pick__rows">' + plants.map(plantRow).join('') + '</ul>';
-    // ＋投稿 opens here (12-19): with nothing typed, say how a new plant starts as well as how photos are added
-    if (!fq && plants.length) html += '<p class="photo-pick__none preg-start">' + L('新しく追加する株は、上の欄で名前を探してください。', 'For a new plant, search its name above.') + '</p>';
-    if (_st.rows.length) html += '<p class="photo-pick__head">' + L('図鑑の名前', 'Names in the archive') + '</p><ul class="sheet-rows photo-pick__rows">' + _st.rows.map(function (x, i) { return nameRow(x, i); }).join('') + '</ul>';
-    // 「Anthurium」 alone (or 「A.」 on the way to a name) is not a name yet
-    // plan B: 「ラベルのとおりに打ってください」 above the box says it
-    if (!fq && !plants.length) html = '';
-    if (fq && !plants.length && !_st.rows.length) html = '<p class="photo-pick__none">' + L('図鑑にまだない名前です', 'Not in the archive yet') + '</p>';
-    // a new name is written in the Latin alphabet: katakana finds names, but cannot become one
-    if (fq && !latin && !_st.rows.some(function (x) { return x.rank === 0; })) html += '<p class="preg-warn preg-kana">' + L('新しい名前は、ラベルのアルファベットで打ってください', 'Type a new name in the Latin alphabet, as on the label') + '</p>';
+    // SPEC2 3-1: nothing typed — the names you added before
+    if (!fq) { box.innerHTML = _st.carry ? '' : recentHtml(); sayCount(-1); return; }
+    var zrows = searchIndex(index(), q, 20), exact = zrows.some(function (x) { return x.rank === 0; });
+    var ZH = L('図鑑の名前', 'Names in the archive'), KH = L('図鑑にまだない原種', 'Species not in the archive yet');
+    var dRow = function (t, nameHtml, sub) { _st.drows.push(t); return rowHtml('data-preg-dict="' + (_st.drows.length - 1) + '"', nameHtml, sub); };
+    var zRow = function (x, o) { _st.rows.push(x); return nameRow(x, _st.rows.length - 1, o); };
+    var spTarget = function (n) { return { pending: { name: GENUS + ' ' + n, kind: 'species', dict: 'in' } }; };
+    // SPEC2 3-7: a 個体名 waiting for its 原種 — 原種 rows only, each as the name it becomes
+    if (_st.carry) {
+      var c = _st.carry, suf = tailOf(c.nick, c.mark);
+      var zs = zrows.filter(function (x) { return x.rank < 3 && kabuAsk(x.accepted ? data()[x.accepted] : x.e) === 'nick'; }).slice(0, 6);
+      var ds = latin ? dictRows(dictSearch(q), zukanHit).sp.slice(0, 4) : [];
+      if (zs.length) html += listHtml(ZH, zs.map(function (x) { return zRow(x, { suffix: suf }); }).join(''));
+      if (ds.length) html += listHtml(KH, ds.map(function (e) { var t = spTarget(e.n); t.nick = c.nick; t.mark = c.mark; return dRow(t, sci(GENUS + ' ' + e.n) + suf, byHtml(e)); }).join(''));
+      box.innerHTML = html || (fq.length >= 2 ? '<p class="photo-pick__none">' + L('原種名が見つかりません', 'No species found') + '</p>' : '');
+      sayCount(_st.rows.length + _st.drows.length);
+      return;
+    }
+    var look = latin ? dictFind(q) : null, dr = dictRows(latin ? dictSearch(q) : null, zukanHit);
+    var typed = latin && !exact ? typedOf(q) : null, zmain = zrows.filter(function (x) { return x.rank < 3; }), near = [];
+    var abbr = !exact && isAbbr(q) && _st.abbrOk !== fq, lead = '', notice = '';
+    if (typed) {
+      // SPEC2 3-7: one row, the whole name; a 図鑑 name before one only in the species list
+      _st.typed = typed;
+      var tName = (typed.pending ? typed.pending.name : typed.name), tSub = [typed.e ? kindText(typed.e) : L('原種', 'Species'), tailSub(typed.nick, typed.mark)].filter(Boolean).join(L('・', ' · '));
+      html += listHtml(typed.pending ? KH : ZH, '<li><button type="button" data-preg-typed><span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(tName) + tailOf(typed.nick, typed.mark)
+        + '</span><span class="sheet-rows__d">' + tSub + '</span></span><span class="photo-pick__go">' + L('選ぶ', 'Choose') + '</span></button></li>');
+      if (zmain.length) html += listHtml('', zmain.slice(0, 6).map(function (x) { return zRow(x); }).join(''));
+    } else if (dr.exact === 'species') {
+      // SPEC2 3-2 (mock 3): typed to the end — the list's name alone, the 図鑑's 「含む」 under it
+      var e0 = dr.sp.filter(function (e) { return e.exact; })[0];
+      html += listHtml(KH, dRow(spTarget(e0.n), sci(GENUS + ' ' + e0.n), byHtml(e0)));
+      if (zmain.length) html += listHtml(ZH, zmain.slice(0, 6).map(function (x) { return zRow(x); }).join(''));
+    } else {
+      var sps = dr.sp.filter(function (e) { return !e.exact; }).slice(0, 4), more = dr.sp.length - sps.length + dr.spMore;
+      if (zmain.length) html += listHtml(ZH, zmain.slice(0, sps.length || dr.hy.length ? 6 : 20).map(function (x) { return zRow(x); }).join(''));
+      if (sps.length) html += listHtml(KH, sps.map(function (e) { return dRow(spTarget(e.n), sci(GENUS + ' ' + e.n), byHtml(e)); }).join(''), more > 0 ? esc(L('ほか ' + more + ' 件', more + ' more')) : '');
+      // a named hybrid of the list (× hero): a 交配種, never a 原種
+      if (dr.hy.length) html += listHtml(L('図鑑にまだない名前', 'Names not in the archive yet'), dr.hy.slice(0, 3).map(function (e) {
+        return dRow({ pending: { name: GENUS + ' × ' + e.n, kind: 'other', dict: 'in' } }, '<i>' + GENUS + '</i> × <i>' + esc(e.n) + '</i>', esc(L('交配種', 'Hybrid')) + (e.f ? L('・', ' · ') + formulaHtml(e.f) : ''));
+      }).join(''));
+      // SPEC2 3-4: an old name (synonym) — the current one; one now in another genus is only said
+      var syn = dr.syn.filter(function (x) { return x.exact || (!zmain.length && !sps.length); }).slice(0, 3), sh = '';
+      syn.forEach(function (x) {
+        var why = '<i>' + esc(x.n) + '</i>' + esc(L(' は古い名前（異名）です・原種', ' is an old name (synonym) · species'));
+        if (x.hit) { if (!_st.rows.some(function (r) { return r.key === x.hit.key; })) sh += zRow(x.hit, { sub: why }); }
+        else if (x.ep) sh += dRow(spTarget(x.ep), sci(x.to), why);
+        else if (x.exact) notice = '<i>' + esc(x.n) + '</i>' + L(' は今は ', ' is now ') + sci(x.to) + L(' の名前です', '');
+      });
+      if (sh) html += listHtml(L('今の正しい名前', 'The current name'), sh);
+      if (notice) html += '<p class="photo-pick__none">' + notice + '</p>';
+      // SPEC2 3-3: nothing starts with it — the near spellings (the 図鑑's, then the list's)
+      if (!zmain.length && !sps.length && !dr.hy.length && !sh) {
+        zrows.filter(function (x) { return x.rank === 3; }).forEach(function (x) { if (near.length < 3) near.push(zRow(x)); });
+        if (look && look.kind === 'maybe') look.suggest.forEach(function (n) {
+          if (near.length >= 3) return;
+          var hit = zukanHit(GENUS + ' ' + n);
+          if (hit) { if (!_st.rows.some(function (r) { return r.key === hit.key; })) near.push(zRow(hit)); }
+          else near.push(dRow(spTarget(n), sci(GENUS + ' ' + n), byHtml(dictFind(n) || {})));
+        });
+        if (near.length) html += listHtml(L('もしかして', 'Did you mean'), near.join(''));
+      }
+      // SPEC2 3-4: katakana — the 図鑑's other names found it already; the list's 原種 by their reading
+      if (!latin && !exact) {
+        var kn = dictOn() && window.aoSpeciesDict.kana ? window.aoSpeciesDict.kana(q, 3) : [], kr = '';
+        kn.forEach(function (n) {
+          var hit = zukanHit(GENUS + ' ' + n);
+          if (hit) { if (!_st.rows.some(function (r) { return r.key === hit.key; })) kr += zRow(hit); }
+          else kr += dRow(spTarget(n), sci(GENUS + ' ' + n), byHtml(dictFind(n) || {}));
+        });
+        if (kr) html += listHtml(L('もしかして', 'Did you mean'), kr, esc(L('ないときは、ラベルのアルファベットで打ってください', 'If it is not here, type it in the Latin alphabet, as on the label')));
+        else html += '<p class="preg-warn preg-kana">' + L('新しい名前は、ラベルのアルファベットで打ってください', 'Type a new name in the Latin alphabet, as on the label') + '</p>';
+      }
+    }
     // 「KOS」 and nothing here is exactly it: most likely a short form, so the full name on the label is asked for first
     // (a name really written that way can still be added: 略していない名前です)
-    var exact = _st.rows.some(function (x) { return x.rank === 0; });
-    var abbr = !exact && isAbbr(q) && _st.abbrOk !== fq;
     if (abbr) {
       var ab = esc(stripGenus(q).replace(/^['"]+|['"]+$/g, '').trim());
       html += '<p class="preg-warn preg-abbr"><span>' + L('略さない名前で打ってください', 'Please type the full name, not "' + ab + '"') + '</span><button type="button" class="preg-link" id="preg-abbr-ok">' + L('略していません', 'It is the full name') + '</button></p>';
     }
-    box.innerHTML = carryHtml() + html;
-    sayCount(fq ? plants.length + _st.rows.length : -1);
-    // the new-name button: whenever a name is typed and nothing is exactly it
-    var nb = $('preg-new');
-    nb.classList.toggle('d-none', fq.length < 2 || !latin || exact || abbr);
-    nb.disabled = false; nb.removeAttribute('aria-busy');
-    // SPEC 3-4: the last row of the candidates' card (its own heading is not shown)
-    nb.innerHTML = newRowHtml(L('「' + esc(stripGenus(q)) + '」を新しい名前で登録', 'Add "' + esc(stripGenus(q)) + '" as a new name'), _st.rows.length ? L('この中にないとき', 'Not in this list') : '');
-    nb.classList.toggle('is-joined', !!_st.rows.length);
-    box.classList.toggle('is-joined', !!_st.rows.length && !nb.classList.contains('d-none'));
-    var nh = $('preg-new-h'); if (nh) nh.classList.add('d-none');
-    // a species epithet with nothing exact here and no dictionary: ask GBIF in the background, for 「これですか？」
-    var w = gbifWord(q);
-    clearTimeout(_st.gt);
-    if (w && !exact && _dictState === 'failed') _st.gt = setTimeout(function () { gbif(w); }, 600);
+    var cands = !!(_st.rows.length || _st.drows.length || notice);
+    // the names a new name can become (SPEC2 3-5・3-6・3-9; a cross or a seedling's mark goes to 自分の実生 as before)
+    if (latin && fq.length >= 2 && !exact && !abbr && !typed && dr.exact !== 'species' && dr.exact !== 'hybrid') {
+      var typedQ = esc(stripGenus(q)), named = false;
+      if (_st.unauto !== fq && crossText(q, exactName) && (_st.seedOk || shownAs(q, 'other').error === 'self')) {
+        if (_st.seedOk && namedSeedText(q)) { html += namedRowsHtml(q); named = true; }
+        else _st.nrows = [{ k: 'seedway' }];
+      } else _st.nrows = newOptions(q, look || (dictOn() ? { kind: 'unknown' } : null), shownAs);
+      var nr = _st.nrows, open = !cands || nr.length < 2 || _st.newOpen === fq;
+      if (!named && nr.length) {
+        if (!cands) lead = nr[0].k === 'seedway' ? '' : nr.some(function (o) { return o.k === 'sp'; }) ? '<b>' + esc(stripGenus(q)) + '</b>' + L(' は図鑑にも原種名の一覧（Kew）にもない名前です', ' is not in the archive or the list of species names (Kew)')
+          : dictOn() ? L('図鑑にも原種の一覧にもない名前です', 'Not in the archive or the species list') : L('図鑑にまだない名前です', 'Not in the archive yet');
+        var items = [];
+        // more than one way and something above: folded into 「「mag」を新しい名前で登録」 until pressed (SPEC2 3-6)
+        if (cands && nr.length > 1) {
+          var synKeep = dr.exact === 'synonym';
+          items.push({ attr: 'data-preg-open aria-expanded="' + open + '" aria-controls="preg-new"', name: synKeep ? L('「' + typedQ + '」のまま登録', 'Keep "' + typedQ + '"') : L('「' + typedQ + '」を新しい名前で登録', 'Add "' + typedQ + '" as a new name'),
+            sub: synKeep ? L('古い名前で登録するとき', 'To add it by the old name') : near.length ? L('ちがうとき', 'When it is none of these') : L('この中にないとき', 'Not in this list') });
+        }
+        if (open) nr.forEach(function (o, i) {
+          items.push(o.k === 'seedway' ? { attr: 'data-preg-make="' + i + '"', name: L('「' + typedQ + '」を新しい名前で登録', 'Add "' + typedQ + '" as a new name'), sub: cands ? L('この中にないとき', 'Not in this list') : '' }
+            : { attr: 'data-preg-make="' + i + '"', name: sci(o.name), sub: makeSub(o, cands, nr.length === 1) });
+        });
+        mk.innerHTML = (lead ? '<p class="photo-pick__none preg-make__lead">' + lead + '</p>' : '') + makeHtml(items);
+      }
+    }
+    if (!html && !mk.innerHTML && fq && latin && !abbr) html = '<p class="photo-pick__none">' + L('図鑑にまだない名前です', 'Not in the archive yet') + '</p>';
+    box.innerHTML = html;
+    sayCount(_st.rows.length + _st.drows.length + (_st.typed ? 1 : 0));
   }
   var _redrawT = 0;
   function redraw() { clearTimeout(_redrawT); _redrawT = setTimeout(function () { var d = host(); if (hostOpen() && _st && _st.step === 's1') { var y = d.scrollTop; draw(); d.scrollTop = y; } }, 40); }
   document.addEventListener('ao:thumbs', function () { window._thumbsReady = true; redraw(); });
 
-  // GBIF's list of scientific names: EXACT / a synonym (with its current name) / the nearest spelling (FUZZY)
-  function gbif(word) {
-    if (_gbif[word]) return _gbif[word];
-    var ctl = window.AbortController ? new AbortController() : null;
-    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 5000);
-    _gbif[word] = fetch('https://api.gbif.org/v1/species/match?kingdom=Plantae&genus=' + GENUS + '&name=' + encodeURIComponent(GENUS + ' ' + word), ctl ? { signal: ctl.signal } : {})
-      .then(function (r) { if (!r.ok) throw new Error('gbif ' + r.status); return r.json(); })   // a busy GBIF is asked again next time
-      .then(function (d) {
-        clearTimeout(to);
-        if (!d || d.genus !== GENUS || !d.canonicalName || !/^(SPECIES|SUBSPECIES|VARIETY)$/.test(d.rank || '')) return { status: 'none' };
-        var name = d.canonicalName.replace(/ (var|subsp)\. /, ' $1. ');
-        if (d.status === 'SYNONYM' && d.species) return { status: 'synonym', name: name, accepted: d.species };
-        if (d.matchType === 'EXACT') return { status: 'exact', name: name };
-        if (d.matchType === 'FUZZY') return { status: 'fuzzy', name: name };
-        return { status: 'none' };
-      })
-      .catch(function () { clearTimeout(to); delete _gbif[word]; return { status: 'none' }; });
-    return _gbif[word];
-  }
-
-  // ---------- 2. これですか？ ----------
-  function nearFor(q) {
-    var fq = foldQ(q);
-    var rows = searchIndex(index(), q, 20).filter(function (x) { return x.rank === 3 || (x.rank === 1 && fq.length >= 3 && x.e._type !== 'seedling'); });
-    return rows.slice(0, 3);
-  }
-  function startNew() {
-    var q = $('preg-q').value, st = _st, my = ++st.seq;
-    st.carry = null;
-    var near = nearFor(q);
-    var w = gbifWord(q);
-    var nb = $('preg-new');
-    var go = function (g, adv) {
-      // only the last press counts, and only while the sheet is still on this name (not closed, retyped or a row
-      // chosen meanwhile)
-      if (_st !== st || st.seq !== my || st.q !== q || st.step !== 's1' || !hostOpen()) return;
-      nb.disabled = false; nb.removeAttribute('aria-busy');
-      _st.gbifRes = g || null;
-      _st.adv = adv || null;
-      var extra = [];
-      // the dictionary: a synonym's current name, or the near spellings — a 図鑑 row when the 図鑑 has it
-      if (adv && (adv.to || (!adv.toName && adv.suggest && adv.suggest.length))) {
-        (adv.to ? [adv.to] : adv.suggest).forEach(function (n) {
-          var hit = searchIndex(index(), GENUS + ' ' + n, 3).filter(function (x) { return x.rank === 0; })[0];
-          if (hit) { if (!near.some(function (x) { return x.key === hit.key; })) near.unshift(hit); }
-          else extra.push({ gbif: n, why: adv.to ? 'synonym' : 'fuzzy', kew: true });
-        });
-      } else if (!adv && g && (g.status === 'fuzzy' || g.status === 'synonym')) {
-        var want = g.status === 'synonym' ? g.accepted : g.name;
-        var hit = searchIndex(index(), want, 3).filter(function (x) { return x.rank === 0; })[0];
-        if (hit && !near.some(function (x) { return x.key === hit.key; })) near.unshift(hit);
-        if (!hit && fold(stripGenus(want)) !== foldQ(q)) extra.push({ gbif: stripGenus(want), why: g.status });
-      }
-      _st.near = near.slice(0, 3); _st.extra = extra;
-      if (!_st.near.length && !extra.length && !(adv && adv.toName)) { openNew(q, g); return; }
-      drawNear(q);
-      show('s2');
-    };
-    var withGbif = function () {
-      if (!w) { go(null); return; }
-      // GBIF answers in time, or the question goes on without it (2.5 s)
-      var late = setTimeout(function () { late = null; go(null); }, 2500);
-      gbif(w).then(function (g) { if (late) { clearTimeout(late); late = null; go(g); } });
-    };
-    if (_dictState === 'ok') { go(null, dictAdvice(dictFind(q))); return; }
-    if (_dictState === 'failed' && !w) { go(null); return; }
-    nb.disabled = true; nb.setAttribute('aria-busy', 'true');
-    nb.textContent = L('名前を確かめています…', 'Checking the name…');
-    if (_dictState === 'failed') { withGbif(); return; }
-    // the dictionary on its way: wait for it a little (2.5 s), then GBIF as before
-    var late = setTimeout(function () { late = null; withGbif(); }, 2500);
-    dictLoad().then(function (ok) { if (!late) return; clearTimeout(late); late = null; if (ok) go(null, dictAdvice(dictFind(q))); else withGbif(); });
-  }
-  function drawNear(q) {
-    // SPEC 3-5: one card — the near names, GBIF's, and 「ちがう」 as its last row
-    // a synonym (the dictionary): one notice, 「今の正しい名前は ○○ です」, and the name as typed stays possible
-    var syn = _st.adv && _st.adv.toName, typed = esc(stripGenus(q));
-    var html = '<p class="preg-q">' + (syn ? L('今の正しい名前は ' + sci(syn) + ' です', 'The current name is ' + sci(syn)) : L('もしかして、これですか？', 'Did you mean this?')) + '</p><div class="preg-cand">'
-      + (_st.near.length ? '<ul class="sheet-rows photo-pick__rows">' + _st.near.map(function (x, i) { return nameRow(x, i, 'yes'); }).join('') + '</ul>' : '')
-      + _st.extra.map(function (x, i) {
-        var d = x.kew ? (x.why === 'synonym' ? L('Kew の一覧の今の名前・図鑑にはまだありません', 'Current name (Kew list) · not in the archive yet') : L('Kew の一覧の綴り・図鑑にはまだありません', 'Spelling in the Kew list · not in the archive yet'))
-          : x.why === 'synonym' ? L('今の学名（GBIF）・図鑑にはまだありません', 'Current name (GBIF) · not in the archive yet') : L('GBIF の綴り・図鑑にはまだありません', 'GBIF spelling · not in the archive yet');
-        return '<ul class="sheet-rows photo-pick__rows"><li><button type="button" data-preg-gbif="' + i + '"><span class="photo-pick__txt"><span class="sheet-rows__t">' + sci(GENUS + ' ' + x.gbif) + '</span><span class="sheet-rows__d">'
-          + esc(d) + '</span></span><span class="photo-pick__go">' + (x.kew ? L('これにする', 'Use this') : L('これです', 'This one')) + '</span></button></li></ul>';
-      }).join('')
-      // linking is what keeps the 図鑑 in one place, so the new name is the quieter row
-      + '<button type="button" class="preg-new preg-newrow is-joined" id="preg-not">' + (syn
-        ? newRowHtml(L('「' + typed + '」のまま登録', 'Keep "' + typed + '"'), L('Kew の一覧では異名（古い名前）です', 'A synonym (older name) in the Kew list'))
-        : newRowHtml(L('ちがう・「' + typed + '」で登録', 'No, add "' + typed + '"'), L('図鑑にまだない名前のとき', 'When the name is not in the archive yet'))) + '</button></div>'
-      + '<p class="preg-seed"><button type="button" class="preg-link" id="preg-back2">' + L('名前を打ち直す', 'Type the name again') + '</button></p>';
-    $('preg-s2').innerHTML = html;
-  }
-
-  // ---------- 3. a new name: 原種 or それ以外 ----------
-  function openNew(q, g, kind) {
-    // whether the plant tables are there is known from the first read of your plants: wait for it (a few seconds at
-    // most) so that a quick tap does not make a name with no plant page
+  // a new name needs the plant tables (known from the first read of your plants): wait for it, a few seconds at most,
+  // so that a quick tap does not make a name with no plant page; before tonight's SQL a new name goes to the posting form
+  function whenPlants(fn) {
     var st = _st;
     if (!st.plantsKnown && st.plantsRead) {
-      var nb = $('preg-new');
-      if (st.step === 's1' && nb) { nb.disabled = true; nb.setAttribute('aria-busy', 'true'); nb.textContent = L('名前を確かめています…', 'Checking the name…'); }
-      // still the same name and step when the answer comes (not retyped, closed or another row chosen)
-      var at = st.q + '\n' + st.step + '\n' + st.seq;
-      var still = function () { return _st === st && hostOpen() && st.q + '\n' + st.step + '\n' + st.seq === at; };
-      var wait = setTimeout(function () { wait = null; st.plantsKnown = true; if (still()) openNew(q, g, kind); }, 4000);
-      st.plantsRead.then(function () { if (wait) { clearTimeout(wait); wait = null; if (still()) openNew(q, g, kind); } });
+      var at = st.q, still = function () { return _st === st && hostOpen() && st.q === at && st.step === 's1'; };
+      var wait = setTimeout(function () { wait = null; st.plantsKnown = true; if (still()) whenPlants(fn); }, 4000);
+      st.plantsRead.then(function () { if (wait) { clearTimeout(wait); wait = null; if (still()) whenPlants(fn); } });
       return;
     }
-    // the plant tables are not there yet (before tonight's SQL): a new name cannot become a plant page, so it goes to
-    // the posting form, as 写真を追加 did
-    if (_st.plantsMissing) { leave(goContribute); return; }
+    if (st.plantsMissing) { leave(goContribute); return; }
+    fn();
+  }
+  // a cross or a seedling's mark typed under 名前のある株: to 自分の実生 with the text (plan B); before the 実生
+  // entrance (SQL 20261220120000), self is told it is not part of a name
+  function openNew(q) {
     _st.newRaw = stripGenus(q);
-    _st.kind = kind || '';
     _st.seedText = _st.newRaw;
     _st.fromWay = false;
     _st.auto = false;
-    _st.selfGuide = false;
-    _st.named = null;
-    _st.spConfirm = false;
-    // the dictionary on the name now being added: a 原種 in Kew's list is written as the list writes it
-    // ('acutifolium var herrerae' → var.), and a named hybrid (× hero) is a 交配種, not a cross of two plants
-    var adv = _st.adv = dictAdvice(dictFind(q));
-    if (adv && adv.name) _st.newRaw = adv.name;
-    if (adv && adv.hybrid) { _st.kind = ''; drawNew(); show('s3'); return; }
-    // plan B: a cross or a seedling's mark. A 図鑑 name + its mark ('Angels dream' self, papillilaminum 'Ralph Lynam'
-    // S2) is that name with 種から and the mark (plants.js); a named plant the 図鑑 does not have ('Ralph Lynam' self) is
-    // told how; anything else is 自分の実生, with the text carried over
-    if (_st.seedOk && /[A-Za-z]/.test(_st.newRaw) && crossText(_st.newRaw, exactName)) {
-      var rd = redirectOf(_st.newRaw);
-      if (!rd && shownAs(_st.newRaw, 'other').error === 'self') { var sp = selfParent(_st.newRaw), hn = sp ? exactName(GENUS + ' ' + sp) : ''; if (hn && /'/.test(hn)) rd = { name: hn, nick: '', mark: 'self' }; }
-      if (rd) { setTarget({ name: rd.name, nick: rd.nick, mark: rd.mark }); return; }
-      if (namedSeedText(_st.newRaw)) { _st.selfGuide = true; drawNew(); show('s3'); return; }
-      _st.autoWhy = autoWhyOf(_st.newRaw);
-      openSeedWay(_st.newRaw, true);
-      return;
-    }
-    // a name that can be one kind only ('Luckyleaf' in ' ' is not a 原種): that kind straight away (「こう登録します」 and
-    // 直す are there to change it)
-    if (kind && !shownAs(_st.newRaw, kind).error) { chooseKind(kind); return; }
-    if (/[A-Za-z]/.test(_st.newRaw) && !(!_st.seedOk && shownAs(_st.newRaw, 'other').error === 'self')) {
-      var ok = ['species', 'other'].filter(function (k) { return !shownAs(_st.newRaw, k).error; });
-      if (ok.length === 1) { chooseKind(ok[0]); return; }
-    }
-    _st.gbifRes = g || _st.gbifRes || null;
+    if (_st.seedOk) { _st.autoWhy = autoWhyOf(_st.newRaw); openSeedWay(_st.newRaw, true); return; }
     drawNew();
     show('s3');
   }
-  // 原種 / 交配種（名前あり） chosen: the name as the 図鑑 will show it. A 原種 is always lower case; for a 交配種 the
-  // capitals are offered under the chip. A kind the name cannot be says why under the chips
-  function chooseKind(k, sure) {
-    var hy = _st.adv && _st.adv.hybrid;
-    if (hy && k === 'species') return;
-    // owner 12-20: a 原種 name Kew's list does not have stays possible (unpublished names exist), asked once
-    if (k === 'species' && !sure && spConfirmWord()) { _st.spConfirm = true; drawNew(); show('s3'); return; }
-    _st.spConfirm = false;
-    var d = hy ? { name: GENUS + ' × ' + hy } : shownAs(_st.newRaw, k);
-    _st.kind = k;
-    if (d.error) { drawNew(); show('s3'); return; }
-    var name = d.name, fix = d.fix;
-    if (k === 'species' && fix) { name = fix.name; fix = null; }
-    // the name this page shows already (typed again in another way): that one, not a second row
-    var same = searchIndex(index(), name, 3).filter(function (r) { return r.rank === 0; })[0];
-    if (same) { setTarget({ name: same.accepted || same.name }); return; }
-    setTarget({ pending: { name: name, kind: k }, fix: fix ? { name: fix.name, label: fix.label } : null });
+  // a row that makes a name (SPEC2 3-5・3-6): the name as the row showed it. sp. "…" is a 原種's way of writing; for a
+  // 交配種 the capitals are offered on the 名札 (displayFor's fix). A name this page has already: that one
+  function makeChoose(o) {
+    whenPlants(function () {
+      if (o.k === 'seedway') { openNew(_st.q); return; }
+      var same = zukanHit(o.name);
+      if (same) { setTarget({ name: same.accepted || same.name }); return; }
+      var fix = o.k === 'other' && o.fix ? { name: o.fix.name, label: o.fix.label } : null;
+      setTarget({ pending: { name: o.name, kind: o.k === 'other' ? 'other' : 'species', dict: o.dict || '' }, fix: fix });
+    });
   }
   function drawNew() {
     var raw = _st.newRaw;
-    var latin = /[A-Za-z]/.test(raw), seedOn = !!_st.seedOk;
     // 自分の実生 (owner 12-20 「実生←交配式で管理しているもの」「自分の実生のメリットは親を紐付け出来ること」): 母・父 first
     // (optional, they fill the name), then one free field after a fixed 「Anthurium」, kept as written; no 図鑑 name
     if (_st.fromWay) {
@@ -693,6 +757,8 @@
         + '<div class="preg-par" id="preg-par"></div>'
         + '<div class="preg-seedf"><label class="form-label" for="preg-seed-name">' + L('名前', 'Name') + '</label>'
         + '<div class="preg-seedf__row"><i class="preg-seedf__g">' + GENUS + '</i><input type="text" id="preg-seed-name" class="form-input" maxlength="' + SEED_MAX + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="preg-seed-err" placeholder="forgetii × \'Titanium\'" value="' + esc(_st.seedText || '') + '"></div>'
+        + '<div class="preg-sug" id="preg-seed-sug" role="group" aria-label="' + L('続きの候補', 'Suggestions') + '"></div>'
+        + '<p class="preg-fixline" id="preg-seed-fix" aria-live="polite"></p>'
         + '<p class="preg-seedf__alt" id="preg-seed-alt"></p>'
         + '<p class="preg-opt__err" id="preg-seed-err" aria-live="polite">' + esc(seedErr(seedName(_st.seedText || '').error)) + '</p>'
         + '<div id="preg-seed-to" aria-live="polite"></div></div>'
@@ -702,71 +768,25 @@
       seedAux();
       return;
     }
-    var back = '<p class="preg-seed"><button type="button" class="preg-link" id="preg-back3">' + L('名前を打ち直す', 'Type the name again') + '</button></p>';
-    // fix B (owner 12-20): 「'Ralph Lynam' self」 and the 図鑑 has no 'Ralph Lynam': a species' plant or a hybrid — asked
-    if (_st.selfGuide) { $('preg-s3').innerHTML = namedHtml(raw) + back; return; }
     // before the SQL 20261220120000 (no 自分の実生): self goes to the 実生 form, as it did
-    if (!seedOn && latin && shownAs(raw, 'other').error === 'self') {
-      $('preg-s3').innerHTML = '<p class="preg-q">' + L('self は名前には入れません', 'self is not part of a name') + '</p>'
-        + '<p class="preg-warn">' + L('self（同じ株の花粉で受粉）の株は、実生として追加します。名前は「' + esc((_st.selfParent = selfParent(raw)) || '○○') + ' self」になり、図鑑の一覧ではなく実生記録に並びます。ほかの人がまいた実生なら、作出者の欄にその人の名前を入れてください。', 'A self (its own pollen) is added as a seedling, named "' + esc(_st.selfParent || '...') + ' self". It is listed under seedlings, not in the archive lists. If someone else sowed it, put their name as the breeder.') + '</p>'
-        + '<div class="preg-actions">' + (_st.selfParent ? '<button type="button" class="btn btn--primary preg-btn" id="preg-selfseed">' + L('実生として追加（母 ' + esc(_st.selfParent) + '・父 self）', 'Add as a seedling (' + esc(_st.selfParent) + ' × self)') + '</button>' : '')
-        + '<button type="button" class="btn btn--secondary preg-btn" id="preg-back3">' + L('名前を直す', 'Fix the name') + '</button></div>';
-      return;
-    }
-    if (!latin) { $('preg-s3').innerHTML = '<p class="preg-warn">' + L('名前はアルファベットで入れてください', 'Please type the name in the Latin alphabet') + '</p>' + back; return; }
-    // SPEC 3-6: two cards, each with the name it would become; one the name cannot be is dashed, with why
-    // the species-name dictionary: the card it points to is marked, and the 原種 card says whether Kew's list has the
-    // name (a name not there stays selectable: new names are published every month)
-    var adv = _st.adv || {};
-    var card = function (k, t) {
-      var d = adv.hybrid ? (k === 'species' ? { error: 'hybrid' } : { name: GENUS + ' × ' + adv.hybrid }) : shownAs(raw, k), nm = k === 'species' && d.fix ? d.fix.name : d.name;
-      var w = !d.error ? '' : d.error === 'hybrid' ? L('Kew の一覧では交配種です', 'A hybrid in the Kew list') + (adv.formula ? '（' + adv.formula + '）' : '')
-        : d.error === 'self' ? (seedOn ? L('self の付いた名前は「自分の実生」から', 'A name with self goes under "My seedling"') : L('self は名前には入れません', 'self is not part of a name'))
-        : d.error === 'species_marks' ? L('\' \' の付いた名前は交配種です', 'A name in quotes is a hybrid')
-        : d.error === 'species_form' ? L('原種は小文字の 1 語です', 'A species is one lower-case word') : L('この形では登録できません', 'This can\'t be registered as it is');
-      var note = w || k !== 'species' ? '' : adv.note === 'in' ? L('Kew の一覧にある原種名', 'A species name in the Kew list') : adv.note === 'out' ? L('Kew の一覧にない名前です', 'Not in the Kew list') : '';
-      return kindCard('data-preg-kind="' + k + '"', t, w ? '' : sci(nm), w, { rec: !w && adv.rec === k, note: note });
-    };
-    $('preg-s3').innerHTML = '<p class="preg-q">' + L('図鑑にない名前です。どちらですか？', 'Not in the archive. Which is it?') + '</p>'
-      + '<div class="preg-kinds" role="group" aria-label="' + L('名前の区分', 'Kind of name') + '">' + card('species', L('原種', 'Species')) + card('other', L('交配種（名前あり）', 'Hybrid (named)')) + '</div>'
-      + (_st.spConfirm ? spConfirmHtml() : '') + back;
+    $('preg-s3').innerHTML = '<p class="preg-q">' + L('self は名前には入れません', 'self is not part of a name') + '</p>'
+      + '<p class="preg-warn">' + L('self（同じ株の花粉で受粉）の株は、実生として追加します。名前は「' + esc((_st.selfParent = selfParent(raw)) || '○○') + ' self」になり、図鑑の一覧ではなく実生記録に並びます。ほかの人がまいた実生なら、作出者の欄にその人の名前を入れてください。', 'A self (its own pollen) is added as a seedling, named "' + esc(_st.selfParent || '...') + ' self". It is listed under seedlings, not in the archive lists. If someone else sowed it, put their name as the breeder.') + '</p>'
+      + '<div class="preg-actions">' + (_st.selfParent ? '<button type="button" class="btn btn--primary preg-btn" id="preg-selfseed">' + L('実生として追加（母 ' + esc(_st.selfParent) + '・父 self）', 'Add as a seedling (' + esc(_st.selfParent) + ' × self)') + '</button>' : '')
+      + '<button type="button" class="btn btn--secondary preg-btn" data-preg-back>' + L('名前を直す', 'Fix the name') + '</button></div>';
   }
-  // one card of 「どちらですか？」: the kind, the name it becomes (or why it cannot), 選ぶ
-  // the 原種 card for a name Kew's list does not have (owner 12-20): the epithet asked about, or '' when nothing is asked
-  // (in the list, a synonym, a hybrid, sp. / aff. / cf., or no dictionary)
-  function spConfirmWord() {
-    if (!_st.adv || _st.adv.note !== 'out' || _st.adv.hybrid) return '';
-    var d = shownAs(_st.newRaw, 'species');
-    return d.error ? '' : (d.fix ? d.fix.body : d.body);
-  }
-  function spConfirmHtml() {
-    var w = esc(spConfirmWord()), sp = 'sp. &quot;' + w + '&quot;';
-    return '<div class="preg-warn preg-spconf" id="preg-spconf" role="group" aria-live="polite">'
-      + '<p class="preg-spconf__q">' + L('<i>' + w + '</i> は原種名の一覧（Kew）にない名前です。原種として登録しますか？', '<i>' + w + '</i> is not in the list of species names (Kew). Add it as a species?') + '</p>'
-      + '<p class="preg-spconf__a"><button type="button" class="btn btn--primary preg-btn" data-preg-spyes>' + L('原種として登録する', 'Add as a species') + '</button>'
-      + '<button type="button" class="preg-link" data-preg-spfix>' + L('名前を直す', 'Fix the name') + '</button></p>'
-      + '<p class="preg-spconf__sp">' + L('まだ発表されていない種なら sp. "○○" の形も使えます', 'For a species not yet published, sp. "…" can be used') + ' <button type="button" class="preg-link" data-preg-spsp>' + L(sp + ' にする', 'Use ' + sp) + '</button></p></div>';
-  }
-  // o.rec: the one the species-name dictionary points to; o.note: a small line under the name
-  function kindCard(attr, k, name, off, o) {
-    o = o || {};
-    return '<button type="button" class="preg-kind' + (off ? ' is-off' : '') + (o.rec ? ' is-rec' : '') + '" ' + attr + (off ? ' aria-disabled="true"' : '') + '><span class="preg-kind__t"><span class="preg-kind__k">' + k + '</span>'
-      + (off ? '<span class="preg-kind__why">' + esc(off) + '</span>' : '<span class="preg-kind__n">' + name + '</span>')
-      + (o.note ? '<span class="preg-kind__note">' + esc(o.note) + '</span>' : '') + '</span>' + (off ? '' : '<span class="preg-kind__go">' + L('選ぶ', 'Choose') + '</span>') + '</button>';
-  }
-  // fix B: 「'Ralph Lynam' は図鑑にない名前です。どちらですか？」 — 原種の個体名 (choose the species; 個体名 and the mark come
-  // with it) or 交配種の名前 (a new name, 種から + the mark). A 'Ralph Lynam' already known here comes first
-  function namedHtml(raw) {
+  // fix B (owner 12-20), SPEC2 3-7: 「'Ralph Lynam' self」 and the 図鑑 has no 'Ralph Lynam' — in the list: one line, then
+  // 原種の個体名 (原種名を足す) and the 交配種 name it would be. A 'Ralph Lynam' already known here comes first
+  function namedRowsHtml(raw) {
     var np = namedSeedParts(raw);
     _st.named = np;
     if (!np) return guideHtml(raw);
     var hy = shownAs("'" + np.nick + "'", 'other'), g = namedGuess(np.nick), mk = ' ' + esc(np.mark);
     _st.namedGuess = g;
-    return '<p class="preg-q">' + L('\'' + esc(np.nick) + '\' は図鑑にない名前です。どちらですか？', '\'' + esc(np.nick) + '\' is not in the archive. Which is it?') + '</p><div class="preg-kinds preg-kinds--named">'
-      + (g ? kindCard('data-preg-named="guess"', L('これですか？', 'Is it this one?'), sci(g.name + (g.nick ? " '" + g.nick + "'" : '')) + mk, '') : '')
-      + kindCard('data-preg-named="species"', L('原種の個体名', 'A species plant\'s own name'), L('原種を選ぶ → ', 'Choose the species → ') + '\'' + esc(np.nick) + '\'' + mk, '')
-      + kindCard('data-preg-named="other"', L('交配種の名前', 'A hybrid name'), hy.error ? '' : sci(hy.name) + mk, hy.error ? L('この形では登録できません', 'This can\'t be registered as it is') : '')
-      + '</div>';
+    var rows = (g ? rowHtml('data-preg-named="guess"', sci(g.name + (g.nick ? " '" + g.nick + "'" : '')) + mk, esc(kindText(data()[g.name]))) : '')
+      + rowHtml('data-preg-named="species"', L('原種の個体名', 'A species plant\'s own name'), L('例 ', 'e.g. ') + '<i>papillilaminum</i> \'' + esc(np.nick) + '\'' + mk, L('原種名を足す', 'Add the species'));
+    var h = '<p class="photo-pick__none"><b>\'' + esc(np.nick) + '\'</b>' + L(' は図鑑にない名前です', ' is not in the archive') + '</p>' + listHtml('', rows);
+    if (!hy.error) h += makeHtml([{ attr: 'data-preg-named="other"', name: sci(hy.name) + mk, sub: L('交配種の名前として登録', 'Add as a hybrid name') }]);
+    return h;
   }
   // the same 'Ralph Lynam' already here (nothing is asked of the server): a 図鑑 name that ends in it, or one of the
   // person's own plants with that 個体名 on a 原種
@@ -779,7 +799,7 @@
     });
     if (hit) return { name: hit, nick: '' };
     var p = (_st.plants || []).filter(function (x) { return x.nickname && String(x.nickname).replace(/^['‘’]+|['‘’]+$/g, '').trim().toLowerCase() === String(nick).toLowerCase(); })[0];
-    var e2 = p ? (d[shown(p.cultivar_name)] || null) : null;
+    var e2 = p ? (data()[shown(p.cultivar_name)] || null) : null;
     return e2 && kabuAsk(e2) === 'nick' ? { name: shown(p.cultivar_name), nick: nick } : null;
   }
   function namedChoose(which) {
@@ -788,20 +808,20 @@
     if (which === 'other') {
       var hy = shownAs("'" + np.nick + "'", 'other');
       if (hy.error) return;
-      var same = searchIndex(index(), hy.name, 3).filter(function (r) { return r.rank === 0; })[0];
-      setTarget(same ? { name: same.accepted || same.name, nick: '', mark: np.mark } : { pending: { name: hy.name, kind: 'other' }, mark: np.mark });
+      var same = zukanHit(hy.name);
+      if (same) { setTarget({ name: same.accepted || same.name, nick: '', mark: np.mark }); return; }
+      whenPlants(function () { setTarget({ pending: { name: hy.name, kind: 'other' }, mark: np.mark }); });
       return;
     }
-    // 原種の個体名: to the search; the 原種 chosen there comes with the 個体名 and 種から + the mark (pickName)
-    _st.selfGuide = false;
+    // 原種の個体名: the field asks for the 原種 only; the 原種 chosen comes with the 個体名 and 種から + the mark (pickName)
     back('');
     _st.carry = { nick: np.nick, mark: np.mark };
     draw();
   }
-  // over the list while the 個体名 waits for its 原種
+  // under the field while the 個体名 waits for its 原種 (SPEC2 3-7)
   function carryHtml() {
     var c = _st && _st.carry;
-    return c ? '<p class="preg-warn preg-carry"><span>' + L('原種を選ぶと、個体名 \'' + esc(c.nick) + '\' と 種から ' + esc(c.mark) + ' が入ります', 'Choose the species: \'' + esc(c.nick) + '\' and from seed ' + esc(c.mark) + ' come with it') + '</span><button type="button" class="preg-link" data-preg-uncarry>' + L('やめる', 'Cancel') + '</button></p>' : '';
+    return c ? '<p class="preg-band preg-carry"><span>' + L('<b>' + tailOf(c.nick, c.mark).trim() + '</b> を付けます', 'Adds <b>' + tailOf(c.nick, c.mark).trim() + '</b>') + '</span><button type="button" class="preg-link" data-preg-uncarry>' + L('やめる', 'Cancel') + '</button></p>' : '';
   }
   // a 図鑑 name chosen in the list: with the waiting 個体名 and mark when it is a 原種
   function pickName(name, e) {
@@ -821,9 +841,10 @@
     if (window.aoPhotoSheet && window.aoPlants && window.aoPlants.syncFinal) window.aoPlants.syncFinal();
   }
   // under the 自分の実生 field: 「母 × 父 で書く」/「F1 で書く」 while the name is the one the parents gave, and
-  // 「母に自分の 'Galaxy' を選びますか？」 when the text starts with a 図鑑 name the person has a plant of (no 母 yet)
+  // 「母に自分の 'Galaxy' を選びますか？」 when the text starts with a 図鑑 name the person has a plant of (no 母 yet);
+  // SPEC2 4-C: 「父に自分の magnificum を選びますか？」 for the name after ×, the same way (no 父 yet)
   function seedAux() {
-    var ap = window.aoPlants, alt = $('preg-seed-alt'), to = $('preg-seed-to'), inp = $('preg-seed-name');
+    var ap = window.aoPlants, alt = $('preg-seed-alt'), inp = $('preg-seed-name');
     if (!ap || !inp) return;
     var a = ap.seedFormulaAlt ? ap.seedFormulaAlt() : '';
     // F1 | 母 × 父 (SPEC 3-9): both in view, the one in use lit ('cross' = F1 now, 母 × 父 offered)
@@ -831,18 +852,65 @@
     if (alt) alt.innerHTML = a && inp.value.trim() === _st.parFill ? '<span class="preg-two" role="group" aria-label="' + L('名前の書き方', 'How the name is written') + '">'
       + '<button type="button"' + (f1 ? ' class="is-on"' : '') + ' aria-pressed="' + f1 + '" data-preg-f1>F1</button>'
       + '<button type="button"' + (f1 ? '' : ' class="is-on"') + ' aria-pressed="' + !f1 + '" data-preg-f1>' + L('母 × 父', 'Mother × father') + '</button></span>' : '';
-    var hn = ap.seedHasMother && ap.seedHasMother() ? '' : headName(inp.value);
-    to = document.querySelector('#preg-par [data-sdl-hint]') || to;
-    if (hn === _st.hintFor) return;
-    _st.hintFor = hn;
-    if (to) to.innerHTML = '';
-    if (!hn || !ap.seedOwnOf) return;
+    var has = function (r) { return ap.seedHas ? ap.seedHas(r) : r === 'mother' && ap.seedHasMother && ap.seedHasMother(); };
+    var mn = has('mother') ? '' : headName(inp.value), fn = has('father') ? '' : tailName(inp.value), key = mn + '\n' + fn;
+    if (key === _st.hintFor) return;
+    _st.hintFor = key;
     var st = _st;
-    ap.seedOwnOf(hn).then(function (list) {
-      var box = document.querySelector('#preg-par [data-sdl-hint]') || $('preg-seed-to');
-      if (_st !== st || st.hintFor !== hn || !list.length || !box) return;
-      box.innerHTML = '<p class="preg-band"><span>' + L('母に自分の ' + sci(stripGenus(hn)) + ' を選びますか？', 'Use your ' + sci(stripGenus(hn)) + ' as the mother?') + '</span><button type="button" class="preg-link" data-preg-mother="' + esc(hn) + '">' + L('選ぶ', 'Choose') + '</button></p>';
-    });
+    var put = function (role, hn) {
+      var at = function () { return document.querySelector(role === 'mother' ? '#preg-par [data-sdl-hint]' : '#preg-par [data-sdl-hint-f]') || (role === 'mother' ? $('preg-seed-to') : null); };
+      var b0 = at(); if (b0) b0.innerHTML = '';
+      if (!hn || !ap.seedOwnOf) return;
+      ap.seedOwnOf(hn).then(function (list) {
+        var box = at();
+        if (_st !== st || st.hintFor !== key || !list.length || !box) return;
+        box.innerHTML = '<p class="preg-band"><span>' + (role === 'mother' ? L('母に自分の ' + sci(stripGenus(hn)) + ' を選びますか？', 'Use your ' + sci(stripGenus(hn)) + ' as the mother?')
+          : L('父に自分の ' + sci(stripGenus(hn)) + ' を選びますか？', 'Use your ' + sci(stripGenus(hn)) + ' as the father?'))
+          + '</span><button type="button" class="preg-link" data-preg-' + role + '="' + esc(hn) + '">' + L('選ぶ', 'Choose') + '</button></p>';
+      });
+    };
+    put('mother', mn);
+    put('father', fn);
+  }
+  // the 図鑑 name after the last × of the 自分の実生 text (crystallinum × magnificum → Anthurium magnificum)
+  function tailName(t) {
+    var parts = stripGenus(t || '').split(/\s*[×✕✖]\s*|\s+[xX]\s+/);
+    return parts.length > 1 ? headName(parts[parts.length - 1]) : '';
+  }
+  // SPEC2 4-A: what 続きの候補 draws from (read once a form): your plants' names, the 図鑑's, the species list's
+  function seedSources() {
+    if (_st.seedSrc) return _st.seedSrc;
+    var ins = function (n) { var b = stripGenus(shown(n)); return b && !/[×✕]/.test(b) ? b : ''; };
+    var mine = (_st.plants || []).filter(function (p) { return p.cultivar_id && p.status !== 'gone'; }).map(function (p) { return ins(p.cultivar_name); }).filter(Boolean);
+    var zukan = index().filter(function (x) { return x.e._type !== 'seedling' && !x.accepted; }).map(function (x) { return ins(x.name); }).filter(Boolean);
+    _st.seedSrc = { mine: mine, zukan: zukan, dict: function (p) { var r = dictSearch(p, 8); return r ? r.rows.filter(function (e) { return isSpKind(e.kind) && e.n.indexOf(' ') === -1; }).map(function (e) { return e.n; }) : []; } };
+    return _st.seedSrc;
+  }
+  function seedSug() {
+    var box = $('preg-seed-sug'), inp = $('preg-seed-name');
+    if (!box || !inp) return;
+    var r = _st.sug = seedSuggest(inp.value, inp.selectionStart, seedSources());
+    box.innerHTML = r ? r.items.map(function (it, i) { return '<button type="button" data-preg-sug="' + i + '">' + bareSci(GENUS + ' ' + it.ins) + (it.mine ? '<small>' + L('自分の株', 'Mine') + '</small>' : '') + '</button>'; }).join('') : '';
+  }
+  // SPEC2 4-B: once typing pauses, one word the list spells differently (an old name is left as the label has it)
+  function seedFixDraw() {
+    var box = $('preg-seed-fix'), inp = $('preg-seed-name');
+    if (!_st || !box || !inp || !_st.fromWay) return;
+    var r = _st.fix1 = dictOn() ? seedFix(inp.value, function (w) {
+      if (speciesEp(w) || exactName(GENUS + ' ' + w)) return true;
+      var d = dictFind(w); return !!(d && d.kind !== 'maybe' && d.kind !== 'unknown');
+    }, function (w) { var d = dictFind(w); return d && d.kind === 'maybe' ? d.suggest[0] : ''; }) : null;
+    box.innerHTML = r ? '<span>' + L('もしかして ', 'Did you mean ') + '<b><i>' + esc(r.to) + '</i></b>' + L('？', '?') + '</span><button type="button" class="preg-link" data-preg-segfix>' + L('直す', 'Fix') + '</button>' : '';
+  }
+  // one word of the field replaced (a suggestion, a spelling); the caret after it
+  function seedPut(start, end, text) {
+    var inp = $('preg-seed-name');
+    if (!inp) return;
+    var v = inp.value, head = v.slice(0, start) + text, tail = v.slice(end);
+    if (/ $/.test(text)) tail = tail.replace(/^\s+/, '');
+    inp.value = head + tail;
+    try { inp.focus({ preventScroll: true }); inp.setSelectionRange(head.length, head.length); } catch (e) { /* not focusable */ }
+    seedInput(inp.value);
   }
   function seedErr(code) {
     return code === 'long' ? L(SEED_MAX + ' 文字までです', 'Up to ' + SEED_MAX + ' characters')
@@ -864,6 +932,9 @@
     var sn = seedName(v), er = $('preg-seed-err');
     if (er) er.textContent = seedErr(sn.error);
     seedAux();
+    seedSug();
+    var fx = $('preg-seed-fix'); if (fx) fx.innerHTML = '';
+    clearTimeout(_st.ft); _st.ft = setTimeout(seedFixDraw, 600);
     clearTimeout(_st.lt); _st.lt = setTimeout(liveSeed, 250);
   }
   // 自分の実生 (design pass 12-20 「この名前にする」 was an extra step): the field is the name. A name that can be kept
@@ -883,30 +954,25 @@
   // 自分の実生 (owner 12-20 「友人から頂いた種子を育てた時の記録には名前がないので実生から登録して欲しい」「自分の実生は分けたい」):
   // its own way in, with what was typed. auto: sent here from 名前のある株 because the name is a cross (戻す undoes it)
   function openSeedWay(text, auto) {
-    _st.seq++;
     _st.newRaw = stripGenus(text || '');
     _st.seedText = _st.newRaw;
-    _st.kind = 'seed';
     _st.fromWay = true;
     _st.auto = !!auto;
-    _st.selfGuide = false;
     drawNew();
     show('s3');
     liveSeed();
     var f = $('preg-seed-name'); if (f && !auto) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
   }
-  // 直す (「こう登録します」, plants.js): back to where the name was made — 自分の実生's field, the two chips, or the search
+  // 直す (「こう登録します」, plants.js): back to where the name was made — 自分の実生's field, or the list with what was typed
   function fixName() {
     var t = _st && _st.target;
     if (!t || !hostOpen()) return;
     if (t.seedling) { var sf = $('preg-seed-name'); if (sf) { sf.scrollIntoView({ block: 'center' }); try { sf.focus({ preventScroll: true }); } catch (e) { sf.focus(); } } return; }
-    if (t.pending && _st.newRaw) { dropTarget(); _st.fromWay = false; _st.selfGuide = !!(t.mark != null && _st.named); drawNew(); show('s3'); return; }
     unsetTarget();
   }
 
     // ---------- the name chosen: shown as a chip in the one form, the photos stay (12-19 owner: no jump to a chooser) ----------
   function setTarget(t) {
-    _st.seq++;   // a 「これですか？」 still on its way is not wanted any more
     _st.target = t;
     if (typeof gtag === 'function') gtag('event', 'plant_register_choice', { kind: t.pending ? 'new' : t.seedling ? 'seedling' : t.plantId ? 'mine' : 'archive' });
     // a 図鑑 name or a new one starts a new plant page (your plants of that name are still listed to pick)
@@ -915,7 +981,7 @@
     show('chip');
     var name = t.pending ? t.pending.name : t.seedling ? t.seedling.name : t.name;
     // a 実生 from the 実生 entrance has no 図鑑 name; 'X' self typed in comes with 「この株は」 on self (plants.js)
-    var opts = t.pending ? { pending: t.pending, mark: t.mark != null ? t.mark : null } : t.seedling ? { seedling: true } : t.plantId ? { plantId: t.plantId, cultivarId: t.cultivarId, isPrivate: t.isPrivate } : t.mark ? { mark: t.mark, nick: t.nick || '' } : null;
+    var opts = t.pending ? { pending: t.pending, mark: t.mark ? t.mark : null, nick: t.nick || '' } : t.seedling ? { seedling: true } : t.plantId ? { plantId: t.plantId, cultivarId: t.cultivarId, isPrivate: t.isPrivate } : t.mark || t.nick ? { mark: t.mark || null, nick: t.nick || '' } : null;
     if (window.aoPhotoSheet) window.aoPhotoSheet.setName(name, opts);
     if (window.aoPlants && window.aoPlants.mountTag) window.aoPlants.mountTag();
     var ch = $('preg-chip-change'); if (ch) { try { ch.focus({ preventScroll: true }); } catch (e) { ch.focus(); } }
@@ -927,7 +993,7 @@
   // small line and 変える; 個体名・番号 under it and 「その株そのもの？ 種から？」 in its hem (plants.js mountTag moves them in)
   function drawChip(t) {
     var name = t.pending ? t.pending.name : t.seedling ? t.seedling.name : t.name, e = t.pending || t.seedling ? null : (data()[name] || data()[name + ' [Seedling]']);
-    var sub = t.pending ? (t.pending.kind === 'species' ? L('新しい名前', 'A new name') : L('新しい名前・運営が確かめます', 'A new name · the team checks it')) : t.seedling ? L('実生', 'Seedling')
+    var sub = t.pending ? (t.pending.kind === 'species' && t.pending.dict === 'in' ? L('原種・図鑑にはまだページがありません', 'Species · no page in the archive yet') : L('新しい名前・運営が確かめます', 'A new name · the team checks it')) : t.seedling ? L('実生', 'Seedling')
       : t.plantId ? (t.nickname ? t.nickname + L('・', ' · ') : '') + L('自分の株に写真を追加', 'Add photos to my plant') : L('図鑑の名前・', 'In the archive · ') + kindText(e);
     // 個体名 and the hem keep what was typed while the 名札 is drawn again
     if (window.aoPlants && window.aoPlants.parkTag) window.aoPlants.parkTag();
@@ -954,9 +1020,9 @@
     if (window.aoPhotoSheet && window.aoPhotoSheet.askClose) window.aoPhotoSheet.askClose(then);
     else { var h = host(); if (h && h.open) h.close(); then(); }
   }
-  // Esc on これですか？ or 原種/それ以外 goes back to the name, not out of the form (forms.js asks this first)
+  // Esc on 自分の実生 goes back to the name, not out of the form (forms.js asks this first)
   function back(q) { if (_st.target) dropTarget(); _st.fromWay = false; _st.auto = false; if (q != null) $('preg-q').value = q; show('s1'); draw(); setTimeout(function () { $('preg-q').focus(); }, 0); }
-  function stepBack() { if (_st && hostOpen() && (_st.step === 's2' || _st.step === 's3')) { back(); return true; } return false; }
+  function stepBack() { if (_st && hostOpen() && _st.step === 's3') { back(); return true; } return false; }
 
   // 書き方の例 (owner 12-20; SPEC 3-3): 「書き方の例」 opens a white card of 4 rows, each opening on its own: the
   // example as typed (a green rule at its left), then two short sentences, the second on its own line
@@ -965,7 +1031,7 @@
     return '<details class="preg-howto" id="preg-howto"><summary>' + L('書き方の例', 'Examples') + '</summary><div class="preg-howto__list">'
       + row(L('原種の場合', 'A species'), 'crystallinum', L('原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', 'Type the species and choose it.<br>A number or plant name goes in the box after.'))
       + row(L('交配種・Clone 名の場合', 'A hybrid or clone name'), 'Galaxy', L('名前だけ打ちます。<br>\' \' は自動で付きます。', 'Type the name only.<br>The \' \' are added for you.'))
-      + row(L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), "'Ralph Lynam' self", L('名前を選んで「種から」を押します。<br>self・S2 などを付けられます。', 'Choose the name, then "From seed".<br>Add self, S2 and so on.'))
+      + row(L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), "papillilaminum 'Ralph Lynam' self", L('ラベルのとおりに続けて打ちます。<br>self・S2 などは、選んだあとでも付けられます。', 'Type it as on the label, all in one go.<br>self, S2 and so on can be added after choosing too.'))
       + row(L('交配式・名前のない実生', 'A cross, a seedling with no name'), "forgetii × 'Titanium'", L('「自分の実生」から入ります。<br>母・父を選ぶと名前も入ります。', 'Use "My seedling".<br>Choosing the mother and father fills in the name.'))
       + '</div></details>';
   }
@@ -985,17 +1051,17 @@
       // plan B: one box; the site sorts what is typed
       + '<div id="preg-s1"><label class="preg-q" id="preg-q-l" for="preg-q">' + L('① この株を何と呼んでいますか？', '1. What do you call this plant?') + '</label>'
       + '<p class="pl-sr" id="preg-q-d">' + L('ラベルのとおりに打ってください', 'Type it as on the label') + '</p>'
-      + '<input type="search" id="preg-q" aria-describedby="preg-q-d" aria-controls="preg-list" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('ラベルのとおりに（例 crystallinum）', 'As on the label (e.g. crystallinum)') + '">'
+      + '<input type="search" id="preg-q" aria-describedby="preg-q-d" aria-controls="preg-list preg-new" class="form-input preg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + L('ラベルのとおりに（例 crystallinum）', 'As on the label (e.g. crystallinum)') + '">'
+      + '<div id="preg-carry"></div>'
       + howtoHtml()
       + '<p class="pl-sr" id="preg-status" role="status" aria-live="polite"></p><div id="preg-list" class="photo-pick__list"></div>'
-      + '<p class="photo-pick__head preg-new-h d-none" id="preg-new-h">' + L('この中にないとき', 'Not in this list') + '</p>'
-      + '<button type="button" class="preg-new preg-newrow d-none" id="preg-new"></button>'
+      + '<div id="preg-new"></div>'
       // the team's tools, folded (admin only; ＋投稿 opens this form in the new look, 12-19)
       + '<details class="preg-admin" id="preg-admin" hidden><summary><span class="preg-admin__lab" aria-hidden="true">' + L('運営', 'Admin') + '</span>' + L('運営だけの登録', 'Admin-only forms') + '</summary>'
       + '<p class="preg-admin__d">' + L('入れた名前を引き継いで開きます。この枠は運営にだけ見えています。', 'Opens with the name typed above. Only the admin sees this.') + '</p>'
       + '<button type="button" class="preg-link" id="preg-adm-new">' + L('図鑑に名前を登録（由来つきの入力）', 'Register a name with its origin') + '</button>'
       + '<button type="button" class="preg-link" id="preg-adm-ind">' + L('原種Clone（ネームド個体）を登録', 'Register a named species clone') + '</button></details></div>'
-      + '<div id="preg-s2" hidden></div><div id="preg-s3" hidden></div><div id="preg-chip" hidden></div>';
+      + '<div id="preg-s3" hidden></div><div id="preg-chip" hidden></div>';
     // under the form's title, above the photos
     var after = $('photo-sheet-name') || h.firstElementChild;
     after.parentNode.insertBefore(dlg, after.nextSibling);
@@ -1008,8 +1074,8 @@
       else if (e.target.closest('#preg-adm-ind')) leave(function () { adminIndividual(q0); });
     });
     $('preg-q').addEventListener('input', function () {
-      // retyped under これですか／どちらですか: back to the list
-      if (_st && (_st.step === 's2' || _st.step === 's3') && !_st.fromWay) { _st.seq++; _st.auto = false; _st.selfGuide = false; show('s1'); }
+      // retyped under the 実生 form's self notice: back to the list
+      if (_st && _st.step === 's3' && !_st.fromWay) { _st.auto = false; show('s1'); }
       draw();
     });
     dlg.addEventListener('input', function (e) { if (e.target && e.target.id === 'preg-seed-name' && _st) seedInput(e.target.value); });
@@ -1021,36 +1087,32 @@
     $('preg-q').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.isComposing) return;
       e.preventDefault();
-      var nb = $('preg-new');
-      if (!nb.classList.contains('d-none') && !nb.disabled) startNew();
+      // one row only: Enter chooses it (or opens the folded new names)
+      var bs = document.querySelectorAll('#preg-list button[data-preg-pick], #preg-list button[data-preg-dict], #preg-list button[data-preg-typed], #preg-new button');
+      if (bs.length === 1) bs[0].click();
     });
     dlg.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target : null;
       if (!t || !_st) return;
       var b;
-      if ((b = t.closest('[data-preg-plant]'))) {
-        var p = _st.shownPlants[+b.getAttribute('data-preg-plant')];
-        var ent = p && (data()[shown(p.cultivar_name)] || data()[shown(p.cultivar_name) + ' [Seedling]']);
-        if (p) setTarget({ name: shown(p.cultivar_name), plantId: p.id, cultivarId: p.cultivar_id, isPrivate: !!(ent && ent._isPrivate), nickname: p.nickname || '', cover: p.cover_path || '' });
-        return;
-      }
       if ((b = t.closest('[data-preg-pick]'))) { var x = _st.rows[+b.getAttribute('data-preg-pick')]; if (x) pickName(x.accepted || x.name, x.accepted ? data()[x.accepted] : x.e); return; }
-      if ((b = t.closest('[data-preg-yes]'))) { var y = _st.near[+b.getAttribute('data-preg-yes')]; if (y) pickName(y.accepted || y.name, y.accepted ? data()[y.accepted] : y.e); return; }
-      if ((b = t.closest('[data-preg-named]'))) { if (b.getAttribute('aria-disabled') !== 'true') namedChoose(b.getAttribute('data-preg-named')); return; }
+      if ((b = t.closest('[data-preg-dict]'))) { var dt = _st.drows[+b.getAttribute('data-preg-dict')]; if (dt) { _st.carry = null; whenPlants(function () { setTarget(dt); }); } return; }
+      if (t.closest('[data-preg-typed]') && _st.typed) { var ty = _st.typed; if (ty.pending) whenPlants(function () { setTarget(ty); }); else setTarget({ name: ty.name, nick: ty.nick, mark: ty.mark }); return; }
+      if ((b = t.closest('[data-preg-make]'))) { var mo = _st.nrows[+b.getAttribute('data-preg-make')]; if (mo) makeChoose(mo); return; }
+      if (t.closest('[data-preg-open]')) { _st.newOpen = _st.newOpen === foldQ(_st.q) ? null : foldQ(_st.q); draw(); var op = document.querySelector('#preg-new [data-preg-open]'); if (op) op.focus(); return; }
+      if ((b = t.closest('[data-preg-recent]'))) { var rc = _st.recent[+b.getAttribute('data-preg-recent')]; if (rc) pickName(rc.name, rc.e); return; }
+      if ((b = t.closest('[data-preg-named]'))) { namedChoose(b.getAttribute('data-preg-named')); return; }
       if (t.closest('[data-preg-uncarry]')) { _st.carry = null; draw(); return; }
-      if ((b = t.closest('[data-preg-gbif]'))) { var gx = _st.extra[+b.getAttribute('data-preg-gbif')]; if (gx) openNew(gx.gbif, { status: 'exact', name: gx.gbif }, 'species'); return; }
-      if (t.closest('[data-preg-spyes]')) { chooseKind('species', true); return; }
-      if (t.closest('[data-preg-spfix]')) { _st.spConfirm = false; back(); return; }
-      if (t.closest('[data-preg-spsp]')) { var spw = spConfirmWord(); if (spw) { _st.newRaw = 'sp. "' + spw + '"'; _st.adv = {}; chooseKind('species', true); } return; }
-      if ((b = t.closest('[data-preg-kind]'))) { if (b.getAttribute('aria-disabled') !== 'true') chooseKind(b.getAttribute('data-preg-kind')); return; }
+      if ((b = t.closest('[data-preg-sug]')) && _st.sug) { var it = _st.sug.items[+b.getAttribute('data-preg-sug')]; if (it) seedPut(_st.sug.start, _st.sug.end, it.ins + ' '); return; }
+      if (t.closest('[data-preg-segfix]') && _st.fix1) { seedPut(_st.fix1.start, _st.fix1.end, _st.fix1.to); return; }
+      if ((b = t.closest('[data-preg-father]')) && window.aoPlants && window.aoPlants.seedPickFather) { window.aoPlants.seedPickFather(b.getAttribute('data-preg-father')); return; }
+      if (t.closest('[data-preg-back]')) { back(); return; }
       if (t.closest('[data-preg-refix]') && _st.target && _st.target.fix) { var tf = _st.target; setTarget({ pending: { name: tf.fix.name, kind: tf.pending.kind }, mark: tf.mark }); return; }
-      if (t.closest('[data-preg-unauto]')) { if (_st.target) dropTarget(); _st.fromWay = false; _st.auto = false; _st.newRaw = stripGenus(_st.seedText || _st.newRaw); _st.kind = ''; drawNew(); show('s3'); return; }
+      // 戻す: back to the list with the text, taken as a name this time (a 交配種 named with ×)
+      if (t.closest('[data-preg-unauto]')) { var ut = stripGenus(_st.seedText || _st.newRaw); _st.unauto = foldQ(ut); back(ut); return; }
       if (t.closest('#preg-way-plant')) { if (_st.step !== 's1' || _st.target) back(); return; }
       if (t.closest('#preg-chip-change')) { unsetTarget(); return; }
-      if (t.closest('#preg-abbr-ok')) { _st.abbrOk = foldQ($('preg-q').value); draw(); var nb2 = $('preg-new'); if (nb2 && !nb2.classList.contains('d-none')) nb2.focus(); return; }
-      if (t.closest('#preg-new')) { startNew(); return; }
-      if (t.closest('#preg-not')) { openNew(_st.q, _st.gbifRes); return; }
-      if (t.closest('#preg-back2') || t.closest('#preg-back3')) { _st.carry = null; back(); return; }
+      if (t.closest('#preg-abbr-ok')) { _st.abbrOk = foldQ($('preg-q').value); draw(); var nb2 = document.querySelector('#preg-new button'); if (nb2) nb2.focus(); return; }
       if ((b = t.closest('[data-preg-mother]')) && window.aoPlants && window.aoPlants.seedPickMother) { window.aoPlants.seedPickMother(b.getAttribute('data-preg-mother')); return; }
       if ((b = t.closest('[data-preg-f1]')) && window.aoPlants && window.aoPlants.seedToggleF1) { if (!b.classList.contains('is-on')) { window.aoPlants.seedToggleF1(); parentsChanged(); } return; }
       var q0 = _st.q;
@@ -1092,7 +1154,7 @@
   function contributeSeed(raw) {
     var s = stripGenusX(raw || '');
     if (!s || !/[A-Za-z]/.test(s)) return null;
-    if (gbifWord(s) && !/['"]/.test(s) && s === s.toLowerCase()) return { type: 'species', epithet: s.replace(/\s+(var|subsp)\.\s+.*$/, ''), infra: (s.match(/\s(?:var|subsp)\.\s+(\S+)$/) || [])[1] || '' };
+    if (epithetWord(s) && !/['"]/.test(s) && s === s.toLowerCase()) return { type: 'species', epithet: s.replace(/\s+(var|subsp)\.\s+.*$/, ''), infra: (s.match(/\s(?:var|subsp)\.\s+(\S+)$/) || [])[1] || '' };
     var cp = crossOf(s);
     if (cp) return { type: 'hybrid', cultivar: cp[0] + ' × ' + cp[1] };
     if (/^[^'"]*$|^'[^']+'$|^"[^"]+"$/.test(s) && !/(^|\s)(?:sp|aff|cf)\./.test(s)) return { type: '', cultivar: s.replace(/^['"]+|['"]+$/g, '') };
@@ -1160,7 +1222,7 @@
     if (window.requireLogin && !window.requireLogin({ a: 'photo-pick', path: location.pathname })) return;
     var dlg = build();
     if (!dlg || !window.openPhotoSheet || !window.aoPhotoSheet) return;
-    _st = { q: '', rows: [], plants: [], shownPlants: [], near: [], extra: [], step: '', seq: 0, t0: Date.now() };
+    _st = { q: '', rows: [], drows: [], nrows: [], plants: [], step: '', t0: Date.now() };
     dictLoad();
     if (window.aoPlants && window.aoPlants.seedParentsReset) window.aoPlants.seedParentsReset();
     loadPlants(_st);
@@ -1187,8 +1249,8 @@
     fix: fixName,
     // for the tests
     _stripGenus: stripGenus, _foldQ: foldQ, _rankKey: rankKey, _buildIndex: buildIndex, _search: searchIndex,
-    _displayFor: displayFor, _selfParent: selfParent, _crossOf: crossOf, _gbifWord: gbifWord,
-    _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft, _contributeSeed: contributeSeed, _seedName: seedName, _seedRedirect: seedRedirectAny, _namedSeedText: namedSeedText, _crossText: crossText, _autoWhy: autoWhyOf, _namedSeedParts: namedSeedParts, _dictAdvice: dictAdvice, _spConfirmWord: function (raw, adv) { var o = _st; _st = { newRaw: raw, adv: adv }; try { return spConfirmWord(); } finally { _st = o; } },
+    _displayFor: displayFor, _selfParent: selfParent, _crossOf: crossOf, _epithetWord: epithetWord,
+    _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft, _contributeSeed: contributeSeed, _seedName: seedName, _seedRedirect: seedRedirectAny, _namedSeedText: namedSeedText, _crossText: crossText, _autoWhy: autoWhyOf, _namedSeedParts: namedSeedParts, _splitTyped: splitTyped, _newOptions: newOptions, _dictRows: dictRows, _seedSuggest: seedSuggest, _seedFix: seedFix, _seedWordAt: seedWordAt,
     // plants.js asks it which names get 「その株そのもの？ 種から？」
     kabuAsk: kabuAsk
   };
