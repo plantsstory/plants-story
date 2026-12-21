@@ -175,7 +175,8 @@
     var c = sb(), id = cur && cur.id; if (!c || !id) return;
     c.from('ask_comments').select('id, user_id, body, created_at').eq('cultivar_id', id).order('created_at', { ascending: true }).then(function (r) {
       if (!cur || cur.id !== id) return;
-      var list = (r && !r.error && r.data) || [];
+      // ブロック (12-22): comments by a person hidden from me are left out
+      var list = ((r && !r.error && r.data) || []).filter(function (x) { return !(window.aoBlocks && window.aoBlocks.hides(x.user_id)); });
       counts[id] = list.length;
       var need = list.map(function (x) { return x.user_id; }).filter(function (u, i, arr) { return u && !names[u] && arr.indexOf(u) === i; });
       var done = function () { if (cur && cur.id === id) drawBox(list); };

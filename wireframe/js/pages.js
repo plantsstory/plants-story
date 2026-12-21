@@ -155,7 +155,9 @@
     var sb = window._supabaseClient;
     if (!sb) return;
     _currentProfileUserId = userId;
-    window._aoProfileUid = userId;   // plants-lazy.js draws 「株」 with it when plants.js comes in later
+    window._aoProfileUid = userId;
+    // ブロック (12-22): a person I blocked shows one line; a person who blocked me, the header only
+    var _blk = window.aoBlocks && window.aoBlocks.hides(userId) && !(window._currentUser && window._currentUser.id === userId);   // plants-lazy.js draws 「株」 with it when plants.js comes in later
     // 個人の株ページ (12-19, plants.js): 「株」, admin only during the trial
     if (window.aoPlants) { try { window.aoPlants.drawProfileSection(userId); } catch (e) { console.warn(e); } }
 
@@ -200,6 +202,8 @@
     }
     var reportLink = document.getElementById('profile-report-link');
     if (reportLink) reportLink.classList.toggle('d-none', !!isOwn);
+    if (window.aoBlocks) window.aoBlocks.profileGate(userId);
+    if (_blk) return;
 
     // Fetch subscription status for the profile
     var subBadge = document.getElementById('profile-sub-badge');
@@ -331,6 +335,7 @@
       navigateTo('top');
       return;
     }
+    if (window.aoBlocks) window.aoBlocks.drawSettings();
     var sb = window._supabaseClient;
     var userId = window._currentUser.id;
 
@@ -797,7 +802,7 @@ function loadCultivarThumbnails() {
   // each plant's first photo in its page's order: a photo added later goes first (12-02), so the lists change
   _thumbMapLoading = true;
   sb.from('cultivar_images')
-    .select('cultivar_name, storage_path, created_at')
+    .select('cultivar_name, storage_path, created_at, user_id')
     .order('display_order', { ascending: true })
     .order('created_at', { ascending: false })
     .then(function(res) {
@@ -808,7 +813,7 @@ function loadCultivarThumbnails() {
       var shownG = (window._generaData || []).map(function(g) { return g.name; });
       window._photoTimes = res.data.filter(function(img) { return !shownG.length || shownG.indexOf(String(img.cultivar_name || '').split(' ')[0]) !== -1; }).map(function(img) { return img.created_at; });
       res.data.forEach(function(img) {
-        if (!_thumbMap[img.cultivar_name] && !/^pv:/.test(img.storage_path || '')) {
+        if (!_thumbMap[img.cultivar_name] && !/^pv:/.test(img.storage_path || '') && !(window.aoBlocks && window.aoBlocks.hides(img.user_id))) {
           _thumbMap[img.cultivar_name] = img.storage_path;
         }
       });
@@ -1333,6 +1338,9 @@ function renderOriginsInner(cultivarName, container) {
   origins.forEach(function(origin, i) {
     // the cross formula is drawn above; a record with no words, fields or sources is not drawn (board 11)
     if (!origin || origin._type === 'formula') return;
+    // ブロック (12-22): a record written by a person hidden from me is not drawn
+    var _bw = recordWriter(origin, data);
+    if (_bw && _bw.uid && window.aoBlocks && window.aoBlocks.hides(_bw.uid)) return;
     var rawIdx = data.origins.indexOf(origin);
     if (!String(origin.body || '').trim() && !String(origin.body_en || '').trim() && !origin.structured && !(origin.sources || []).length) return;
     var rh = '';
@@ -2039,6 +2047,7 @@ function searchUsers(query, cb) {
       (r && r.data || []).forEach(function(p) {
         if (!p || !p.id || seen[p.id]) return;
         if (!(p.display_name || '').trim() && !p.username) return;
+        if (window.aoBlocks && window.aoBlocks.blocked(p.id)) return;   // a person I blocked is not found (12-22)
         seen[p.id] = true; rows.push(p);
       });
     });

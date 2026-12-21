@@ -2294,3 +2294,12 @@ html.ao-new .pl-promote .pl-admin__d { margin: 0 0 10px; font-size: var(--fs-sma
 html.ao-new .pl-promote .pl-admin__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 html.ao-new .pl-promote .btn { min-height: var(--ao-tap, 44px); }
 html.ao-new .pl-promote__f { margin: 0 0 10px; }
+
+/* 12-22 ブロック（設定の一覧・株のページの下・プロフィール） */
+html.ao-new .block-list { list-style: none; margin: 0; padding: 0; }
+html.ao-new .block-list__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-rule); }
+html.ao-new .block-list__row:first-child { border-top: 0; }
+html.ao-new .block-list__name { min-width: 0; overflow-wrap: anywhere; }
+html.ao-new .pl-report { display: flex; justify-content: flex-end; gap: 16px; flex-wrap: wrap; }
+html.ao-new #profile-report-link { display: flex; justify-content: flex-end; gap: 16px; }
+html.ao-new #profile-report-link.d-none { display: none; }

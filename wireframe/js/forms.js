@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261222e')
+var _translationsReady = fetch('i18n/translations.json?v=20261222f')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1740,7 +1740,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       .order('created_at', { ascending: false })
       .then(function(res) {
         if (res.error) throw res.error;
-        return res.data || [];
+        // ブロック (12-22): photos by a person hidden from me are left out
+        return (res.data || []).filter(function(img) { return !(window.aoBlocks && window.aoBlocks.hides(img.user_id)); });
       });
   }
 

@@ -145,12 +145,15 @@
         return r.data || [];
       }, function () { return null; });
   }
+  // ブロック (12-22, blocks.js): a person hidden from me (I blocked them, or they blocked me)
+  function hid(uid) { return !!(window.aoBlocks && uid && window.aoBlocks.hides(uid)); }
   function getPlant(id) {
     var c = sb();
     if (!c) return Promise.resolve(null);
     return c.rpc('get_plant', { p_id: id }).then(function (r) {
       if (r.error) { noteMissing(r.error); throw r.error; }
-      return r.data || null;
+      var p = r.data || null;
+      return p && hid(p.user_id) ? null : p;
     });
   }
   function genusShown(name) { var g = String(name || '').split(' ')[0], gs = window._generaData || []; return gs.length ? gs.some(function (x) { return x.name === g; }) : g === 'Anthurium'; }
@@ -160,7 +163,7 @@
     return c.rpc('list_plants', { p_cultivar_id: opts.cultivarId || null, p_user_id: opts.userId || null, p_limit: opts.limit || 60 }).then(function (r) {
       if (r.error) { return noteMissing(r.error) ? null : false; }
       // owner 12-20: only the genera the site shows (genera.is_visible; Anthurium for now), as the profile's posts do
-      return Array.isArray(r.data) ? r.data.filter(function (p) { return genusShown(p.cultivar_name); }) : [];
+      return Array.isArray(r.data) ? r.data.filter(function (p) { return genusShown(p.cultivar_name) && !hid(p.user_id); }) : [];
     }, function () { return false; });   // false = could not load (not "no plants")
   }
   // the covers of a list of plants, for the photo sheet rows
@@ -2309,6 +2312,7 @@
     _current = id;
     if (!id) { notFound(); return; }
     var seen = _plantSeen[id], seenJson = seen ? JSON.stringify(seen) : '';
+    if (seen && hid(seen.user_id)) { delete _plantSeen[id]; seen = null; }
     if (seen) drawPlant(s, seen);
     else { seen = null; s.innerHTML = '<div class="container container--narrow pl-page"><p class="text-muted">' + L('読み込み中…', 'Loading…') + '</p></div>'; }
     whenAuth().then(function (u) {
@@ -2688,10 +2692,10 @@
   function kinHtml(p) {
     if (!Array.isArray(p.parents)) return '';   // the database has no links yet (before the phase-2 SQL)
     // 「この株から増えた株」 lists and counts no one else's 自分だけ (実生) plant
-    var notOthersPrivate = function (x) { return x && !othersPrivate(x.card); };
+    var notOthersPrivate = function (x) { return x && !othersPrivate(x.card) && !(x.card && hid(x.card.user_id)); };
     var parents = p.parents || [], kids = (p.children || []).filter(notOthersPrivate), pend = p.mine ? (p.pending_children || []).filter(notOthersPrivate) : [];
     var by = {}; parents.forEach(function (x) { if (x && x.role) by[x.role] = x; });
-    var one = function (x) { return x.hidden ? kinHidden(x) : othersPrivate(x.card) ? kinPrivate(x) : kinCard(x, p); };
+    var one = function (x) { return x.hidden || (x.card && hid(x.card.user_id)) ? kinHidden(x) : othersPrivate(x.card) ? kinPrivate(x) : kinCard(x, p); };
     var up = '';
     if (by.from) up = '<div class="pl-kin-one">' + one(by.from) + '</div>';
     else if (by.mother || by.father) {
@@ -2811,7 +2815,7 @@
               // まだなら: a private 「育ててみたい」 (the owner is not told; SQL 20261219960000)
               + wishBtnHtml(p.cultivar_id, p.visibility === 'public' ? p.id : null) + '</div>' : '') : '')
       // 報告 (通報, 12-19): someone else's page only, quiet, at the very bottom
-      + (!p.mine && isNew() ? '<p class="pl-report"><button type="button" class="pl-report__btn" data-pl-go="report">' + L('このページを報告', 'Report this page') + '</button></p>' : '')
+      + (!p.mine && isNew() ? '<p class="pl-report">' + (me() ? '<button type="button" class="pl-report__btn" data-pl-go="block">' + L('ブロック', 'Block') + '</button>' : '') + '<button type="button" class="pl-report__btn" data-pl-go="report">' + L('このページを報告', 'Report this page') + '</button></p>' : '')
       + '</div>'
       + '<input type="file" class="d-none" id="pl-add-input" accept="image/jpeg,image/png,image/webp" multiple>'
       + '</div>';
@@ -2864,6 +2868,7 @@
       if (a === 'from-archive') { openFromArchive(p); return; }
       if (a === 'ev-add') { openEventSheet(p, null); return; }
       if (a === 'report') { if (!p.mine) openPlantReport(p, name); return; }
+      if (a === 'block') { if (!p.mine && window.aoBlocks) window.aoBlocks.block(p.user_id, (p.owner && p.owner.display_name) || ''); return; }
       if (a === 'add') {
         if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) { toast(L('「運営として投稿」の間は、株のページに写真を追加できません', 'You can\'t add photos to a plant page while posting as Aroid Origins.'), true); return; }
         var inp = $('pl-add-input'); inp.value = ''; inp.click(); return;
@@ -3887,7 +3892,7 @@
   function drawProfileSection(userId) {
     var old = $('profile-plants-section');
     drawFollowBox(userId);
-    if (!on() || !userId) { if (old) old.remove(); profileStat(null); return; }
+    if (!on() || !userId || (hid(userId) && !(me() && me().id === userId))) { if (old) old.remove(); profileStat(null); return; }
     _profFor = userId;
     var NEW = isNew();
     profileStat(null);
@@ -4043,7 +4048,7 @@
   function drawFollowBox(userId) {
     var old = $('pl-follow-box'); if (old) old.remove();
     _followFor = userId;
-    if (!on() || !isNew() || !userId || !me()) return;
+    if (!on() || !isNew() || !userId || !me() || hid(userId)) return;   // no follow either way while a block stands
     var head = document.querySelector('#page-profile .profile-header');
     if (!head) return;
     followState(userId).then(function (st) {
