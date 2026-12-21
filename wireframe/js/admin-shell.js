@@ -18,7 +18,7 @@
     ['todo', 'やること', [['inbox', 'やること'], ['new-posts', '新しい投稿'], ['delete-requests', '報告・お問い合わせ'], ['verify', '新しい名前'],
       ['ai-suggest', 'AI の提案・翻訳'], ['research-requests', '依頼']],
       ['post-checks', 'contact', 'translations', 'genus-requests'], ['inbox-badge']],
-    ['zukan', '図鑑', [['cultivars', '記録の一覧'], ['gate', '未収録・点検'], ['official-post', '運営として載せる']],
+    ['zukan', '図鑑', [['cultivars', '図鑑の一覧'], ['gate', '未収録・点検'], ['official-post', '運営として載せる']],
       ['entry', 'name-checks', 'photo-permissions'], []],
     ['kabu', '株', [['plants', '株ページ'], ['images', '写真']], ['photo-owners'], []],
     ['hito', '人', [['users', 'ユーザー'], ['cases', '受付簿・利用停止']], ['poster', 'suspensions', 'person'], ['grp-badge-cases']],

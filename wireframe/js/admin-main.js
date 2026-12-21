@@ -637,7 +637,40 @@ function renderCultivarTable() {
     html += '</tr>';
   });
   document.getElementById('cultivar-tbody').innerHTML = html || '<tr><td colspan="10" class="adm-text-center-gray">データなし</td></tr>';
+  // cards (redesign 12-22): a photo, the name, the kind and counts, and blue marks for what visitors don't see
+  var chips = document.getElementById('cultivar-chips');
+  if (chips) {
+    chips.innerHTML = Array.prototype.map.call(document.getElementById('cultivar-state-filter').options, function(o) {
+      var on = o.value === stateFilter;
+      return '<button type="button" class="adm-page' + (on ? ' is-on' : '') + '" data-cult-chip="' + escapeHtml(o.value) + '"' + (on ? ' aria-current="true"' : '') + '>' + escapeHtml(o.textContent) + '</button>';
+    }).join('');
+  }
+  var cards = document.getElementById('cultivar-cards');
+  if (cards) {
+    cards.innerHTML = filtered.length ? filtered.map(function(c) {
+      var ph = photosOf(c), st = gateState(c);
+      var reCheck = String(c.verification_note || '').indexOf('[要再確認]') === 0;
+      var nRec = (c.origins || []).filter(function(o) { return o && !o._type; }).length;
+      var marks = [];
+      if (c.is_private) marks.push('非公開');
+      if (st && st !== 'ok') marks.push(st === 'unrecorded' ? '記録不足' : (GATE_LABEL[st] || st));
+      if (c.type !== 'seedling') marks.push(reCheck ? '要再確認' : c.verified_at ? '検証済' : '未検証');
+      return '<a href="#" class="adm-card" data-open-entry="' + c.id + '">'
+        + (ph.length ? imgTag(ph[0].storage_path, 'adm-card__pic') : '<span class="adm-card__pic adm-card__pic--none">写真なし</span>')
+        + '<span class="adm-card__t"><span class="adm-card__name">' + escapeHtml(c.cultivar_name) + '</span>'
+        + '<span class="adm-card__sub">' + escapeHtml(window.EntryMeta ? window.EntryMeta.kind(c) : c.type) + ' · 記録 ' + nRec + ' · 写真 ' + ph.length + ' · ' + escapeHtml(personName(c.user_id)) + ' · ' + escapeHtml(fmtDate(c.created_at)) + '</span>'
+        + (marks.length ? '<span class="adm-card__marks">' + marks.map(function(m) { return '<span class="adm-state__v">' + escapeHtml(m) + '</span>'; }).join('') + '</span>' : '')
+        + '</span></a>';
+    }).join('') : '<p class="desc-text">この絞り込みに当たる名前はありません。</p>';
+    fillPrivateImages(cards);
+  }
 }
+document.addEventListener('click', function(e) {
+  var b = e.target.closest && e.target.closest('[data-cult-chip]');
+  if (!b) return;
+  document.getElementById('cultivar-state-filter').value = b.getAttribute('data-cult-chip');
+  renderCultivarTable();
+});
 
 document.getElementById('cultivar-search').addEventListener('input', renderCultivarTable);
 document.getElementById('cultivar-genus-filter').addEventListener('change', renderCultivarTable);

@@ -1083,3 +1083,19 @@ a.adm-set__row:hover { background: #fff; }
 .adm-person__t { min-width: 0; }
 .adm-person__name { margin: 0; font-size: var(--fs-h2); font-weight: 700; overflow-wrap: anywhere; }
 .adm-person__sub { margin: 2px 0 0; font-size: var(--fs-small); color: var(--color-mid); overflow-wrap: anywhere; }
+
+/* ---- 図鑑の一覧 (redesign step 8, 12-22, admin-main.js renderCultivarTable): cards + filter chips ---- */
+.adm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+#cultivar-state-filter { display: none; }
+.adm-cards { display: grid; gap: 10px; }
+@media (min-width: 900px) { .adm-cards { grid-template-columns: 1fr 1fr; } }
+.adm-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px; background: #FBF8F2; border: 1px solid var(--color-rule); border-radius: 12px; color: inherit; text-decoration: none; }
+.adm-card:hover { background: #fff; }
+.adm-card__pic { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--color-rule); }
+.adm-card__pic--none { display: flex; align-items: center; justify-content: center; font-size: var(--fs-label); color: var(--color-mid); }
+.adm-card__t { min-width: 0; }
+.adm-card__name { display: block; font-size: var(--fs-body); font-weight: 700; font-style: italic; overflow-wrap: anywhere; }
+.adm-card__sub { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--color-mid); }
+.adm-card__marks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.adm-card__marks .adm-state__v { margin-left: 0; color: var(--adm-pencil); }
+@media (max-width: 768px) { .adm-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 12px; padding: 0 12px; scrollbar-width: none; } .adm-chips .adm-page { flex: 0 0 auto; white-space: nowrap; } }
