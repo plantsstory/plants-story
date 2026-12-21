@@ -95,14 +95,27 @@
     var reCheck = String(c.verification_note || '').indexOf('[要再確認]') === 0;
     // the name, the kind and the records are drawn as the public page draws them, and edited in place
     // (admin-record-edit.js); the facts nobody types stay as one small line above
-    var html = '<div class="item-actions entry-top" style="margin-bottom:var(--space-sm);">'
-      + (c.is_private ? '' : '<a class="btn btn-outline btn-sm" href="' + esc(entryUrl(c.cultivar_name)) + '" target="_blank" rel="noopener">公開ページ ↗</a>')
-      + '<button class="btn btn-outline btn-sm" id="rr-btn-' + c.id + '" data-entry-act="research">AI再調査</button>'
-      + '<button class="btn btn-danger btn-sm" data-entry-act="delete">記録ごと削除</button></div>'
-      + '<div class="item-meta entry-meta-line">#' + c.id + ' · ' + (c.is_private ? '非公開' : '公開') + ' · ' + esc(GATE_LABEL[st] || st || '')
-      + ' · 投稿 ' + esc(personName(c.user_id)) + ' · 登録 ' + esc(fmtDate(c.created_at)) + ' · 更新 ' + esc(fmtDate(c.changed_at || c.updated_at))
+    // the blue band (redesign 12-22): whether visitors see this name, what it lacks, and the rest of the actions
+    var MISS = { record: '記録', locality: '産地', context: '手がかり', author: '記載者', year: '発表年', place: '分布', publication: '原記載', source: '公的な出典',
+      parents: '親', person: '作った人', evidence: '出典か説明' };
+    var miss = window.RecordGate && RecordGate.gate ? (RecordGate.gate(c).missing || []) : [];
+    var seen = c.is_private ? '<b>来た人には出ていません</b>: 非公開の名前'
+      : st === 'ok' ? '<b>来た人に見えています</b>'
+      : st === 'researching' ? '<b>来た人に見えています</b>: いま AI が調べています'
+      : st === 'failed' ? '<b>来た人に見えています</b>: AI の調査が止まっています'
+      : '<b>来た人に見えています</b>（「記録不足」の印つき）' + (miss.length ? ': 足りないもの ' + miss.map(function (k) { return MISS[k] || k; }).join('・') : '');
+    var verified = c.type === 'seedling' ? '' : c.verified_at ? (reCheck ? '要再確認' : '検証済') : '未検証';
+    var html = '<div class="adm-state">'
+      + '<span class="adm-state__t">' + seen + (verified ? '<span class="adm-state__v">' + verified + '</span>' : '') + '</span>'
+      + '<span class="adm-state__acts">'
+      + (c.is_private ? '' : '<a class="adm-btn" href="' + esc(entryUrl(c.cultivar_name)) + '" target="_blank" rel="noopener">公開ページ ↗</a>')
+      + '<details class="adm-more"><summary>その他の操作</summary><div class="adm-more__in">'
+      + '<div class="adm-acts"><button class="adm-btn" id="rr-btn-' + c.id + '" data-entry-act="research">AI で調べ直す</button>'
+      + '<button class="adm-btn adm-btn--danger" data-entry-act="delete">この名前を消す</button></div>'
+      + '<p class="adm-facts">#' + c.id + ' · 投稿 ' + esc(personName(c.user_id)) + ' · 登録 ' + esc(fmtDate(c.created_at)) + ' · 更新 ' + esc(fmtDate(c.changed_at || c.updated_at))
       + ' · 写真 ' + photos.length + ' 枚' + (c.ai_status ? ' · AI 調査 ' + esc(c.ai_status) : '')
-      + ((c.tags || []).length ? ' · タグ ' + esc((c.tags || []).join(' · ')) : '') + '</div>';
+      + ((c.tags || []).length ? ' · タグ ' + esc((c.tags || []).join(' · ')) : '') + '</p>'
+      + '</div></details></span></div>';
     html += '<div class="entry-block" id="entry-reports"></div>';
     html += '<div class="entry-block" id="entry-suggest"></div>';
     html += window.recordEditHtml ? window.recordEditHtml(c) : '<div class="entry-block"><h3>由来</h3>' + originsTableHtml([c]) + '</div>';

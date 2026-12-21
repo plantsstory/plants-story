@@ -1042,3 +1042,12 @@ a.inbox-status__item { color: var(--color-primary-dark); }
 .adm-more__row { font-size: var(--fs-small); }
 .adm-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-fold > summary { color: var(--adm-pencil); }
+
+/* ---- 図鑑の 1 件の上の青い帯 (redesign step 4, 12-22, admin-entry.js) ---- */
+.adm-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 10px 12px; border: 1px dashed var(--adm-pencil); border-radius: 10px; background: var(--adm-pencil-tint); color: var(--adm-pencil); font-size: var(--fs-small); line-height: 1.6; }
+.adm-state__t { flex: 1 1 240px; min-width: 0; }
+.adm-state__v { display: inline-block; margin-left: 10px; padding: 0 8px; border: 1px solid var(--adm-pencil); border-radius: 4px; font-size: var(--fs-label); }
+.adm-state__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-state__acts .adm-more[open] { flex: 1 1 100%; }
+.adm-facts { margin: 0; font-size: var(--fs-label); color: var(--color-mid); overflow-wrap: anywhere; }
+a.adm-btn { text-decoration: none; }
