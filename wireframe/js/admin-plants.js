@@ -78,6 +78,66 @@
   }
   // --- end plant fields
 
+  // --- 図鑑に上げる候補 (12-21): the 個体名 people wrote on their public 原種 plants that the 図鑑 has no
+  // 原種Clone（ネームド個体） for yet, most people first: a name many people write on their own is a known one.
+  // The same name means the same letters (case, curly quotes and spaces aside); never a part of a name.
+  // Each plant link opens the plant page, where 「図鑑に上げる」 (運営だけ) makes the entry.
+  var _candsRead = false;
+  function nickKey(s) { return String(s || '').replace(/[‘’]/g, "'").replace(/^['"\s]+|['"\s]+$/g, '').replace(/\s+/g, ' ').toLowerCase(); }
+  function nickShown(s) { return String(s || '').replace(/[‘’]/g, "'").replace(/^['"\s]+|['"\s]+$/g, '').replace(/\s+/g, ' '); }
+  async function loadCands() {
+    var body = $('pl-cand-body'), nEl = $('pl-cand-n');
+    if (!body) return;
+    body.innerHTML = '<p class="desc-text">読み込み中…</p>';
+    var r = await sb.from('plants').select('id, user_id, cultivar_id, cultivar_name, nickname, visibility')
+      .eq('visibility', 'public').not('nickname', 'is', null).not('cultivar_id', 'is', null).limit(5000);
+    if (r.error) { body.innerHTML = missing(r.error) ? NO_SQL : '<p class="pl-adm-err">読み込みエラー: ' + esc(r.error.message) + '</p>'; return; }
+    var ps = (r.data || []).filter(function (p) { return nickKey(p.nickname); });
+    var cids = Array.from(new Set(ps.map(function (p) { return Number(p.cultivar_id); })));
+    var sp = {}, made = {};
+    for (var i = 0; i < cids.length; i += 200) {
+      var part = cids.slice(i, i + 200);
+      var c = await sb.from('cultivars').select('id, cultivar_name, type, tags, selected_from_id').in('id', part);
+      if (c.error) { body.innerHTML = '<p class="pl-adm-err">読み込みエラー: ' + esc(c.error.message) + '</p>'; return; }
+      (c.data || []).forEach(function (x) {
+        if (x.type === 'species' && !x.selected_from_id && (x.tags || []).indexOf('individual') === -1) sp[x.id] = x;
+      });
+      var spIds = part.filter(function (id) { return sp[id]; });
+      if (spIds.length) {
+        var k = await sb.from('cultivars').select('cultivar_name, selected_from_id').in('selected_from_id', spIds);
+        ((k && !k.error && k.data) || []).forEach(function (x) {
+          var m = /'(.+)'/.exec(String(x.cultivar_name || '').replace(/[‘’]/g, "'"));
+          if (m) made[x.selected_from_id + '|' + nickKey(m[1])] = true;
+        });
+      }
+    }
+    var groups = {};
+    ps.forEach(function (p) {
+      var s = sp[p.cultivar_id]; if (!s) return;
+      var key = s.id + '|' + nickKey(p.nickname);
+      if (made[key]) return;
+      var g = groups[key] || (groups[key] = { name: s.cultivar_name + " '" + nickShown(p.nickname) + "'", users: {}, plants: [] });
+      g.users[p.user_id] = true;
+      g.plants.push(p);
+    });
+    var list = Object.keys(groups).map(function (k) { var g = groups[k]; g.people = Object.keys(g.users).length; return g; })
+      .sort(function (a, b) { return b.people - a.people || b.plants.length - a.plants.length || a.name.localeCompare(b.name); });
+    if (nEl) nEl.textContent = '（' + list.length + '）';
+    if (!list.length) { body.innerHTML = '<p class="desc-text">いまは候補がありません。原種の株に個体名が書かれると、ここに並びます。</p>'; return; }
+    var uids = Array.from(new Set(ps.map(function (p) { return p.user_id; })));
+    var names = {};
+    var pr = await sb.from('profiles').select('id, display_name, username').in('id', uids.slice(0, 500));
+    ((pr && !pr.error && pr.data) || []).forEach(function (x) { names[x.id] = x.display_name || (x.username ? '@' + x.username : ''); });
+    body.innerHTML = '<p class="desc-text">原種の株に書かれた個体名のうち、まだ図鑑にないもの。書いた人の多い順です。株のページを開き、いちばん下の「図鑑に上げる」から載せます。</p>'
+      + '<table class="data-table pl-cand__t"><thead><tr><th>名前</th><th>人</th><th>株のページ</th></tr></thead><tbody>'
+      + list.map(function (g) {
+        return '<tr><td>' + esc(g.name) + '</td><td style="white-space:nowrap;">' + g.people + ' 人' + (g.plants.length > g.people ? '<div class="pl-adm-sub">' + g.plants.length + ' 株</div>' : '') + '</td><td>'
+          + g.plants.slice(0, 8).map(function (p) { return '<a href="/plant/' + esc(p.id) + '/" target="_blank" rel="noopener">' + esc(names[p.user_id] || (window.personName ? personName(p.user_id) : '') || ('No. ' + p.id)) + '</a>'; }).join('、')
+          + (g.plants.length > 8 ? ' ほか ' + (g.plants.length - 8) : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  // --- end 図鑑に上げる候補
+
   function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? ' ' + p.seed_mark : ''); }
   function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
   function shown(p) {
@@ -93,15 +153,18 @@
         + ' <select class="form-input" id="pl-adm-filter" aria-label="絞り込み" style="max-width:200px;">' + FILTERS.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select>'
         + ' <button class="btn btn-outline btn-sm" id="pl-adm-refresh">更新</button> <span class="desc-text" id="pl-adm-count"></span></div>'
         + '<div id="pl-adm-list" class="mt-md"></div>';
+      root.insertAdjacentHTML('afterbegin', '<details class="pl-cand" id="pl-cand"><summary>図鑑に上げる候補 <span class="desc-text" id="pl-cand-n"></span></summary><div id="pl-cand-body" class="mt-md"></div></details>');
+      $('pl-cand').addEventListener('toggle', function () { if (this.open) loadCands(); });
       $('pl-adm-q').addEventListener('input', function () {
         clearTimeout(timer);
         var v = this.value;
         timer = setTimeout(function () { q = v.trim(); window.loadPlantsAdmin(); }, 300);
       });
-      $('pl-adm-refresh').addEventListener('click', function () { window.loadPlantsAdmin(); });
+      $('pl-adm-refresh').addEventListener('click', function () { window.loadPlantsAdmin(); if ($('pl-cand').open) loadCands(); });
       $('pl-adm-filter').addEventListener('change', function () { filt = this.value; render(); });
     }
     if ($('pl-adm-q').value !== q && document.activeElement !== $('pl-adm-q')) $('pl-adm-q').value = q;
+    if (!_candsRead) { _candsRead = true; loadCands(); }
     var list = $('pl-adm-list');
     list.innerHTML = '<p class="desc-text">読み込み中…</p>';
     var r = await sb.rpc('admin_list_plants', { p_search: q || null, p_limit: 300, p_offset: 0 });
