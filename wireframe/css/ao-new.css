@@ -2229,3 +2229,18 @@ html.ao-new #plant-sheet .pl-mark__m { display: flex; align-items: center; gap: 
 html.ao-new #plant-sheet .pl-mark__m .pl-mark__other { flex: 1 1 auto; min-width: 0; margin: 0; }
 /* the switch is for a 実生 only: hidden (● 公開されます) for any other plant in ＋投稿's form (the rule above outweighed d-none) */
 html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__vis.d-none { display: none; }
+
+/* 12-21 〈名前〉の由来 (Yuta さん): the name's own story goes to the 図鑑 — its own ground and a green rule, apart from ③ */
+html.ao-new .pl-origin { margin: var(--s3) 0; padding: 14px 14px 16px; background: var(--ao-tint); border-left: 4px solid var(--color-primary); border-radius: var(--ao-r-md); }
+html.ao-new .pl-origin.d-none { display: none; }
+html.ao-new .pl-origin__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
+html.ao-new .pl-origin__h { flex: 1 1 100%; margin: 0; }
+html.ao-new .pl-origin__tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--color-primary); color: var(--color-paper, #fff); font-size: var(--fs-label); font-weight: 700; }
+html.ao-new .pl-origin__more { font-size: var(--fs-small); color: var(--color-primary); text-decoration: underline; min-height: 32px; display: inline-flex; align-items: center; }
+html.ao-new .pl-origin textarea { width: 100%; min-height: 88px; resize: vertical; background: #fff; }
+html.ao-new .pl-origin .form-label + .form-input, html.ao-new .pl-origin textarea + .form-label { margin-top: 10px; }
+html.ao-new .pl-origin .form-input { width: 100%; background: #fff; }
+html.ao-new .pl-final__more { flex: 1 1 100%; font-size: var(--fs-small); color: var(--color-primary); font-weight: 600; }
+html.ao-new .pl-origin-sent { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 var(--s3); padding: 10px 14px; background: var(--ao-tint); border-left: 4px solid var(--color-primary); border-radius: var(--ao-r-md); font-size: var(--fs-small); }
+html.ao-new .pl-origin-sent a { color: var(--color-primary); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; }
+html.ao-new .pl-final:has(.pl-final__more) { flex-wrap: wrap; }

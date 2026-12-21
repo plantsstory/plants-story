@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261221m')
+var _translationsReady = fetch('i18n/translations.json?v=20261221n')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1052,6 +1052,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           var ch0 = window.aoPlants && window.aoPlants.sheetChoice && window.aoPlants.sheetChoice();
           if (ch0 && ch0.invalid) return;   // a field of the form is off: plants.js said which (12-21)
           if (!ch0) { showToast('株を追加できませんでした。もう一度お試しください', true); return; }
+          // 〈名前〉の由来 written: the 図鑑 form's gates (display name, 15 s) before the plant is made, so nothing is left half done
+          if (ch0.quick && ch0.quick.origin && window.aoPlants.originGate && !window.aoPlants.originGate()) return;
           // each photo's own date and 一言, in the photos' order
           perPhoto = { dates: [], notes: [] };
           var bad = null, today = todayStr();
@@ -1215,7 +1217,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     dlg.classList.remove('is-named', 'is-asking', 'is-tuning-any');
     var reg = document.getElementById('plant-reg'); if (reg) reg.hidden = !on;
     // 個体名 and ルーツ (plants.js) belong to one form: empty when it opens, gone for the usual sheet
-    ['pl-indiv', 'pl-roots'].forEach(function(id) {
+    ['pl-indiv', 'pl-roots', 'pl-quick-origin'].forEach(function(id) {
       var n = document.getElementById(id); if (!n) return;
       if (!on) { n.remove(); return; }
       n.querySelectorAll('input, textarea, select').forEach(function(x) { x.value = ''; });
@@ -1293,7 +1295,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   function composeDirty() {
     var v = function(id) { var el = document.getElementById(id); return !!(el && el.value.trim()); };
-    return !!(_sheetName || _sheetFiles.length || v('photo-sheet-caption') || v('photo-sheet-link') || v('pl-quick-nick') || v('pl-quick-roots') || v('pl-quick-link') || v('pl-quick-year') || v('pl-quick-month'));
+    return !!(_sheetName || _sheetFiles.length || v('photo-sheet-caption') || v('photo-sheet-link') || v('pl-quick-nick') || v('pl-quick-roots') || v('pl-quick-link') || v('pl-quick-year') || v('pl-quick-month') || v('pl-quick-origin-body') || v('pl-quick-origin-src'));
   }
   // close the form, or (with something in it) ask first; then: what to do after closing (a link out of the form)
   function askClose(then) {

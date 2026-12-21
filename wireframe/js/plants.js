@@ -333,7 +333,8 @@
     var mark = markText();
     // SPEC 3-10: the name only (Clone / 種から, the parents and 図鑑に載るか are said in the 名札 and the 実生 card)
     p.innerHTML = '<span class="pl-final__lab">' + L('こう登録します', 'Saved as') + '</span><b class="pl-final__name">' + sci(plantName(_pick.name, nick, mark)) + '</b>'
-      + '<button type="button" class="preg-link pl-final__fix" data-pl-fix>' + L('直す', 'Fix') + '</button>';
+      + '<button type="button" class="preg-link pl-final__fix" data-pl-fix>' + L('直す', 'Fix') + '</button>'
+      + (originHasText('pl-quick') ? '<span class="pl-final__more">' + L('図鑑に由来の説も載せます', 'An origin account goes in the archive too') + '</span>' : '');
     // the 名札's name as it will be made, the mark lit once as it changes (SPEC 3-7)
     var tn = $('preg-tag-name');
     if (tn && !_pick.loose) {
@@ -558,6 +559,77 @@
     b.insertBefore(d, rows);
     wireLinkField('pl-quick');
   }
+  // ---------- 〈名前〉の由来 (owner 12-21): what is known about the name itself, a 由来の説 in the 図鑑 — a thing apart from
+  // this plant's roots (its own ground, a green rule, 「図鑑に載ります」). Sent only when written, after the plant ----------
+  function originCount(name) {
+    var e = entryOf(name);
+    return e && Array.isArray(e.origins) ? e.origins.filter(function (o) { return o && o._type !== 'formula'; }).length : 0;
+  }
+  function bareNameHtml(name) { return sci(shown(name)).replace(/^<i>Anthurium ([^<]*)<\/i>/, '<i>$1</i>').replace(/^Anthurium /, ''); }
+  function originHeadHtml(pfx, name) {
+    var n = originCount(name), href = typeof entryPathOf === 'function' ? base() + entryPathOf(shown(name)) + '/#origins-container' : '';
+    return '<label class="form-label pl-origin__h" for="' + pfx + '-origin-body">' + L(bareNameHtml(name) + ' の由来（任意）', 'Origin of ' + bareNameHtml(name) + ' (optional)') + '</label>'
+      + '<span class="pl-origin__tag">' + L('図鑑に載ります', 'Goes in the archive') + '</span>'
+      + (n > 0 && href ? '<a class="pl-origin__more" href="' + esc(href) + '" target="_blank" rel="noopener">' + L('いまの説 ' + n + ' 件を見る ›', 'Read the ' + n + (n === 1 ? ' account' : ' accounts') + ' so far ›') + '</a>' : '');
+  }
+  function originBlockHtml(pfx, name) {
+    return '<div class="pl-origin__head" id="' + pfx + '-origin-head">' + originHeadHtml(pfx, name) + '</div>'
+      + '<textarea class="form-textarea form-input" id="' + pfx + '-origin-body" rows="3" maxlength="2000" placeholder="' + L('誰が・いつ・どこで。分かっていることだけ', 'Who, when, where. Only what is known') + '"></textarea>'
+      + '<label class="form-label" for="' + pfx + '-origin-src">' + L('出典（任意）', 'Source (optional)') + '</label>'
+      + '<input type="url" class="form-input" id="' + pfx + '-origin-src" maxlength="500" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://">';
+  }
+  // draw (or hide) the block in place; its words stay while the name changes, the heading follows the name
+  function drawOrigin(pfx, at, name, want) {
+    var box = $(pfx + '-origin');
+    if (!want) { if (box) box.classList.add('d-none'); return; }
+    if (!box) {
+      if (!at || !at.parentNode) return;
+      box = document.createElement('div');
+      box.id = pfx + '-origin'; box.className = 'pl-origin';
+      box.innerHTML = originBlockHtml(pfx, name);
+      at.parentNode.insertBefore(box, at.nextSibling);
+      box.dataset.name = name;
+      var b = $(pfx + '-origin-body'); if (b) b.addEventListener('input', function () { syncPreview(); });
+    } else if (box.dataset.name !== name) { $(pfx + '-origin-head').innerHTML = originHeadHtml(pfx, name); box.dataset.name = name; }
+    box.classList.remove('d-none');
+  }
+  // → { body, source } (body '' = nothing to send) or null (a source that is not a web address: said and focused)
+  function readOriginBlock(pfx) {
+    var box = $(pfx + '-origin'), b = $(pfx + '-origin-body'), sr = $(pfx + '-origin-src');
+    if (!box || box.classList.contains('d-none') || !b) return { body: '', source: '' };
+    var body = b.value.trim(), src = sr ? webLink(sr.value) : '';
+    if (!body) return { body: '', source: '' };
+    if (src === null) return bad(sr, L('出典は https:// で始まるアドレスを入れてください', 'The source must be a web address (https://…).'));
+    return { body: body.slice(0, 2000), source: src || '' };
+  }
+  function originHasText(pfx) { var box = $(pfx + '-origin'), b = $(pfx + '-origin-body'); return !!(box && !box.classList.contains('d-none') && b && b.value.trim()); }
+  // the 図鑑 form's own gates, before anything is written: the display name, then the 15 s limit
+  function originGate() {
+    if (window.aoNameGate && window.aoNameGate()) return false;
+    if (typeof rateLimit === 'function' && !rateLimit('add_origin', 15000)) { toast(L('しばらくお待ちください', 'Please wait a moment'), true); return false; }
+    return true;
+  }
+  var _originSent = {};   // plant id → the name a 由来の説 went to in this visit (the one line on the plant page)
+  function saveOriginFor(name, o, plantId) {
+    var e = entryOf(name);
+    var structured = { origin_type: (e && e._type) || 'clone', notes: o.body };
+    if (o.source) structured.citation_links = [{ url: o.source }];
+    var ready = window.aoSaveOrigin ? Promise.resolve() : (window.aoPost && window.aoPost.load ? window.aoPost.load() : Promise.reject(new Error('no post bundle')));
+    ready.then(function () {
+      if (!window.aoSaveOrigin) throw new Error('no aoSaveOrigin');
+      return window.aoSaveOrigin(shown(name), { body: o.body, bodyGenerated: false, structured: structured, sources: o.source ? [o.source] : [] });
+    }).then(function () {
+      _originSent[plantId] = shown(name);
+      refreshIfShown(plantId);
+    }).catch(function (err) {
+      console.warn('origin from the plant form failed', err);
+      toast(L('由来の説を載せられませんでした。図鑑のページから書けます', 'The origin account could not be saved. You can write it on the archive page.'), true,
+        { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { saveOriginFor(name, o, plantId); } } });
+    });
+  }
+  function pickOriginWanted() {
+    return !!(_pick && isNew() && composing() && _pick.value === 'new' && originWanted({ pending: _pick.pending, loose: _pick.loose, isPrivate: _pick.isPrivate, entry: _pick.pending ? null : entryOf(_pick.name) }));
+  }
   function syncIndiv() {
     var show = !!(_pick && isNew() && _pick.value === 'new' && composing());
     if (show) { ensureIndiv(); ensureRoots(); setFieldsSeed('pl-quick', !!_pick.loose); }
@@ -597,7 +669,7 @@
   function drawQuick() {
     var box = $('pl-quick');
     syncIndiv();
-    if (!_pick || !isNew() || _pick.value !== 'new') { if (box) box.classList.add('d-none'); return; }
+    if (!_pick || !isNew() || _pick.value !== 'new') { if (box) box.classList.add('d-none'); drawOrigin('pl-quick', null, '', false); return; }
     var rows = $('photo-sheet-plant-rows');
     if (!box) {
       box = document.createElement('div');
@@ -631,6 +703,7 @@
       : composing() ? L('この株のページは、あなただけが見られます。「図鑑の写真にも使う」にチェックした写真は、図鑑ではだれでも見られます', 'Only you can see this plant page. Photos ticked "Also use in the archive photos" can be seen by anyone there.')
       : L('あなただけが見られます', 'Only you can see it.');
     // the one form: no choice, so one plain line instead of a paragraph (Fable 12-19)
+    drawOrigin('pl-quick', $('photo-sheet-plant'), _pick.name, pickOriginWanted());
     if (comp && seedOnly && !_pick.isPrivate) $('pl-quick-vis-note').innerHTML = '<span class="pl-quick__pub">' + L('● 公開されます', '● Public') + '</span><small>' + L('自分だけにできるのは実生（種から育てた株）だけです', 'Only plants grown from seed (seedlings) can be made private.') + '</small>';
     box.classList.remove('d-none');
   }
@@ -663,7 +736,7 @@
   }
   function clearSheet() {
     kindHome();
-    ['pl-indiv', 'pl-roots', 'pl-mark'].forEach(function (id) { var n = $(id); if (n) n.classList.add('d-none'); });
+    ['pl-indiv', 'pl-roots', 'pl-mark', 'pl-quick-origin'].forEach(function (id) { var n = $(id); if (n) n.classList.add('d-none'); });
     var pf = $('pl-final'); if (pf) { pf.hidden = true; pf.innerHTML = ''; }
     var ph = $('pl-pub-hint'); if (ph) ph.remove();
     var b = $('photo-sheet-plant');
@@ -883,7 +956,9 @@
       // the fields block (入手日・ルーツ・関連リンク), checked; a bad value is said there and the send stops
       var rb = $('pl-roots'), pf = rb && !rb.classList.contains('d-none') ? readPlantFields('pl-quick', { seed: !!_pick.loose }) : { acquired_ym: null, memo: null };
       if (!pf) return { invalid: true };
-      quick = { nickname: _pick.namedClone || _pick.loose ? '' : bareName(qn.value).slice(0, 40), vis: quickVis(), prop: quickProp(), memo: pf.memo || '', link: pf.link_url || '', acquired_ym: pf.acquired_ym || '' };
+      var og = readOriginBlock('pl-quick');
+      if (!og) return { invalid: true };
+      quick = { nickname: _pick.namedClone || _pick.loose ? '' : bareName(qn.value).slice(0, 40), vis: quickVis(), prop: quickProp(), memo: pf.memo || '', link: pf.link_url || '', acquired_ym: pf.acquired_ym || '', origin: og.body ? og : null };
     }
     // 「この株は」: what was chosen, its mark (self / S2 …), and whether the old radio would have been asked (a Clone /
     // Hybrid name, or a new それ以外 name): only then does it go on to the 図鑑 photos as 写っている株, as the radio did
@@ -1065,6 +1140,7 @@
       _sendingTo = r.data.id;
       clearRegDraft();
       if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }
+      if (q.origin) saveOriginFor(job.choice.name, q.origin, r.data.id);   // the 由来 block: a second write, the plant stays
       try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
@@ -1143,6 +1219,8 @@
       if (mk) after.seed_mark = mk;
       if (q.acquired_ym) after.acquired_ym = q.acquired_ym;
       if (Object.keys(after).length) saveRoots(d.plant_id, after);
+      // a new 交配種 name's 由来: published at once, while the name waits for the team (owner 12-21)
+      if (q.origin) saveOriginFor(d.cultivar_name, q.origin, d.plant_id);
       try { sessionStorage.setItem('ao-pl-ask-acq', String(d.plant_id)); } catch (e) { /* ignore */ }
       openPlant(d.plant_id);
       sendToPlant(d.plant_id, job, true);
@@ -1237,7 +1315,7 @@
       + '<p class="photo-sheet__sec pl-sheet__sec" id="plant-sheet-sec3">' + L('③ この株について', '3. About this plant') + '</p>'
       + '<div class="pl-fields" id="plant-sheet-fields">' + plantFieldsHtml('plant-sheet', {}) + '</div>'
       + '<div class="form-group d-none" id="plant-sheet-lineage"></div>'
-      + '<div class="form-group pl-sheet-vis"><span class="form-label">' + L('見せる相手', 'Who sees it') + '</span>' + VIS_BAR + '</div>'
+      + '<div class="form-group pl-sheet-vis" id="plant-sheet-vis-g"><span class="form-label">' + L('見せる相手', 'Who sees it') + '</span>' + VIS_BAR + '</div>'
       + '<div class="form-group d-none" id="plant-sheet-state"><span class="form-label" id="plant-sheet-state-l">' + L('いまの株', 'This plant now') + '</span>'
       +   '<div class="pv-switch pl-state-switch" role="group" aria-labelledby="plant-sheet-state-l"><button type="button" data-pl-st="growing" aria-pressed="true">' + L('育てている', 'Growing') + '</button><button type="button" data-pl-st="gone" aria-pressed="false">' + L('手放した', 'No longer kept') + '</button></div>'
       +   '<p class="form-hint">' + L('売った・譲った・枯れた株も「手放した」で残せます。理由は書きません', 'Sold, given away or lost: keep the page as "No longer kept". No reason is asked.') + '</p>'
@@ -1391,6 +1469,9 @@
     var fromKind = opts.mode === 'new' && opts.job && opts.job.extra ? ({ original: 'clone', f_seedling: 'seed' })[opts.job.extra.specimen_kind] || null : null;
     setProp(dr ? dr.prop : (p.propagation || fromKind));
     d.querySelectorAll('.pl-edit-only').forEach(function (n) { n.classList.toggle('d-none', opts.mode !== 'edit'); });
+    // 〈名前〉の由来: the same rule as the add form; empty each time (writing adds one more 説)
+    drawOrigin('plant-sheet', $('plant-sheet-vis-g'), _form.name, opts.mode === 'edit' && isNew() && originWanted({ entry: entryOf(_form.name), loose: !_form.cultivarId, isPrivate: _form.isPrivate }));
+    ['plant-sheet-origin-body', 'plant-sheet-origin-src'].forEach(function (id) { var x = $(id); if (x) x.value = ''; });
     d.querySelector('[data-pl="back"]').textContent = opts.mode === 'new' ? L('写真に戻る', 'Back to photos') : L('やめる', 'Cancel');
     saveLabel(false);
     if (opts.mode === 'edit') drawEditPhotos(p);
@@ -1435,6 +1516,9 @@
     if (!_form || _form.busy) return;
     var v = readForm();
     if (!v) return;
+    var og = _form.mode === 'edit' ? readOriginBlock('plant-sheet') : { body: '' };
+    if (!og) return;
+    if (og.body && !originGate()) return;
     var c = sb(), f = _form, d = $('plant-sheet');
     if (!c) return;
     f.busy = true; saveLabel(true);
@@ -1474,6 +1558,7 @@
           }
           d.close();
           toast(L('保存しました', 'Saved'));
+          if (og.body) saveOriginFor(f.name, og, f.plant.id);
           refreshIfShown(f.plant.id);
         });
       }, function (err) {
@@ -2417,6 +2502,7 @@
       + '<dl class="pl-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>' : '')
       // the question about 入手の記録 sits right under it (通し確認 12-19: under 系統 it read as a question about the parents)
       + (NEWL ? '' : askHtml)
+      + (p.mine && _originSent[p.id] ? '<p class="pl-origin-sent">' + L('図鑑に由来の説を載せました', 'Your origin account is in the archive.') + '<a href="' + esc(entryHref) + '" data-pl-go="entry">' + L('見る ›', 'See it ›') + '</a></p>' : '')
       + kinHtml(p)
       + (memo ? (NEWL ? '<section class="pl-memo-wrap"><h2 class="section-title">' + L('ルーツ', 'Roots') + '</h2><div class="seedling-memo pl-memo">' + memo + '</div></section>' : '<div class="seedling-memo pl-memo">' + memo + '</div>')
           : '')
@@ -4648,6 +4734,7 @@
     seedPickMother: seedPickMother,
     seedPickFather: function (name) { seedPickParent('father', name); },
     syncFinal: function () { syncPreview(); },
+    originGate: originGate,
     mountTag: mountTag,
     drawMineSample: drawMineSample,
     parkTag: parkTag,

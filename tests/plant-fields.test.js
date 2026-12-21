@@ -81,3 +81,25 @@ test('the old fields and words are gone from the forms', () => {
   assert.ok(SRC.includes("plantFieldsHtml('plant-sheet', {})"), '編集 uses the same block');
   assert.ok(SRC.includes("d.innerHTML = plantFieldsHtml('pl-quick'"), '＋投稿 uses the same block');
 });
+
+test('the 由来 block sends what the 図鑑 form sends (forms-post.js originPayload)', () => {
+  const FP = fs.readFileSync(path.join(W, 'js', 'forms-post.js'), 'utf8');
+  const block = FP.slice(FP.indexOf('  // --- origin payload'), FP.indexOf('  // --- end origin payload'));
+  const originPayload = new Function(block + '\n; return originPayload;')();
+  const o = originPayload({ body: '1990 年代にタイで', bodyGenerated: false, structured: { origin_type: 'clone', notes: '1990 年代にタイで', citation_links: [{ url: 'https://example.org/a' }] }, sources: ['https://example.org/a'] }, { id: 'u1', name: 'てすと' }, '2026-12-21');
+  assert.deepStrictEqual(Object.keys(o).sort(), ['author', 'body', 'body_generated', 'source_type', 'sources', 'structured', 'trust', 'trustClass', 'votes']);
+  assert.strictEqual(o.trust, 25);
+  assert.strictEqual(o.trustClass, 'trust--low');
+  assert.strictEqual(o.source_type, 'manual');
+  assert.strictEqual(o.body_generated, false);
+  assert.deepStrictEqual(o.sources, [{ icon: '\u{1F310}', text: 'https://example.org/a' }]);
+  assert.deepStrictEqual(o.author, { isAI: false, name: 'てすと', user_id: 'u1', date: '2026-12-21' });
+  assert.deepStrictEqual(o.votes, { agree: 0, disagree: 0 });
+  // the 図鑑 form's handler goes through the same save
+  assert.ok(FP.includes('window.aoSaveOrigin(cultivarName, { body: autoBody, bodyGenerated: aoBodyGenerated, structured: aoStructured, sources: originSources.slice() })'));
+  // the plant form: only with text, only after the plant was written, the gates before
+  assert.ok(SRC.includes("if (q.origin) saveOriginFor(job.choice.name, q.origin, r.data.id);"));
+  assert.ok(SRC.includes("if (q.origin) saveOriginFor(d.cultivar_name, q.origin, d.plant_id);"));
+  assert.ok(SRC.includes("if (window.aoNameGate && window.aoNameGate()) return false;"));
+  assert.ok(SRC.includes("rateLimit('add_origin', 15000)"));
+});

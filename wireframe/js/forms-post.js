@@ -1780,6 +1780,41 @@
     });
   }
 
+  // --- origin payload
+  // one 由来の説 as the 図鑑 form has always built it (12-21: the plant form's 由来 block sends the same, plants.js).
+  // o: { body, bodyGenerated, structured, sources: [url] }; who: { id, name }
+  function originPayload(o, who, day) {
+    return {
+      trust: 25, trustClass: 'trust--low',
+      body: o.body,
+      body_generated: !!o.bodyGenerated,
+      structured: o.structured,
+      source_type: 'manual',
+      sources: (o.sources || []).map(function(url) { return { icon: '\u{1F310}', text: url }; }),
+      author: { isAI: false, name: who.name || 'User', user_id: who.id, date: day },
+      votes: { agree: 0, disagree: 0 }
+    };
+  }
+  // --- end origin payload
+  // saves one 由来の説 for a name (append_origin; the server's 30 per hour and can_add_to_entry apply) and puts it in
+  // the page's list. → Promise of { origin, ip }; rejects when it was not saved. The caller checks the sign-in, the
+  // display name (aoNameGate) and the 15 s limit first
+  window.aoSaveOrigin = function(cultivarName, o) {
+    var _sb = window._supabaseClient, _me = window._currentUser;
+    if (!_sb || !_me) return Promise.reject(new Error('not signed in'));
+    var newOrigin = originPayload(o, { id: _me.id, name: window._profileCache && window._profileCache[_me.id] }, new Date().toISOString().slice(0, 10));
+    var originToSave = JSON.parse(JSON.stringify(newOrigin));
+    return getUserIp().then(function(userIp) {
+      return _sb.rpc('append_origin', { p_cultivar_name: cultivarName, p_origin: originToSave, p_ip: userIp }).then(function(r) {
+        if (r.error || (r.data && r.data.success === false)) throw (r.error || new Error(r.data.error || 'append_origin failed'));
+        if (r.data && r.data.origin_id) newOrigin.id = r.data.origin_id;
+        var cData = (typeof cultivarData !== 'undefined' && cultivarData) ? (cultivarData[cultivarName] || cultivarData[cultivarName + ' [Seedling]']) : null;
+        if (cData) { if (!Array.isArray(cData.origins)) cData.origins = []; cData.origins.push(newOrigin); }
+        return { origin: newOrigin, ip: userIp };
+      });
+    });
+  };
+
   // Submit origin
   if (submitOriginBtn) {
     submitOriginBtn.addEventListener('click', function(e) {
@@ -1857,17 +1892,6 @@
       if (window.aoNameGate && window.aoNameGate()) return;
       var _sb = window._supabaseClient;
       if (!_sb) { showToast(t('toast_db_save_failed'), true); return; }
-      var _me = window._currentUser;
-      var newOrigin = {
-        trust: 25, trustClass: 'trust--low',
-        body: autoBody,
-        body_generated: aoBodyGenerated,
-        structured: aoStructured,
-        source_type: 'manual',
-        sources: originSources.map(function(url) { return { icon: '\u{1F310}', text: url }; }),
-        author: { isAI: false, name: (window._profileCache && window._profileCache[_me.id]) || 'User', user_id: _me.id, date: new Date().toISOString().slice(0, 10) },
-        votes: { agree: 0, disagree: 0 }
-      };
 
       // Disable submit to prevent double submission
       var _btnText = submitOriginBtn.textContent;
@@ -1880,22 +1904,16 @@
         showToast('保存できませんでした。入力は残っています', true, { sticky: true, action: { label: 'もう一度', fn: function() { submitOriginBtn.click(); } } });
       }
 
-      // Persist via RPC first; the page shows the record only once the database has it
-      var originToSave = JSON.parse(JSON.stringify(newOrigin));
-      getUserIp().then(function(userIp) {
-        return _sb.rpc('append_origin', { p_cultivar_name: cultivarName, p_origin: originToSave, p_ip: userIp }).then(function(r) {
-          if (r.error || (r.data && r.data.success === false)) throw (r.error || new Error(r.data.error || 'append_origin failed'));
-          if (r.data && r.data.origin_id) newOrigin.id = r.data.origin_id;
-          // the formula is a second, optional row; a failure there does not undo the record
-          if (pA && pB) {
-            return _sb.rpc('append_origin', { p_cultivar_name: cultivarName, p_origin: { _type: 'formula', formula: { parentA: pA, parentB: pB } }, p_ip: userIp }).then(function(r2) {
-              if (r2.error || (r2.data && r2.data.success === false)) console.warn('formula append failed', r2.error || r2.data);
-            });
-          }
-        });
+      // Persist via RPC first; the page shows the record only once the database has it (aoSaveOrigin puts it in the list)
+      window.aoSaveOrigin(cultivarName, { body: autoBody, bodyGenerated: aoBodyGenerated, structured: aoStructured, sources: originSources.slice() }).then(function(saved) {
+        // the formula is a second, optional row; a failure there does not undo the record
+        if (pA && pB) {
+          return _sb.rpc('append_origin', { p_cultivar_name: cultivarName, p_origin: { _type: 'formula', formula: { parentA: pA, parentB: pB } }, p_ip: saved.ip }).then(function(r2) {
+            if (r2.error || (r2.data && r2.data.success === false)) console.warn('formula append failed', r2.error || r2.data);
+          });
+        }
       }).then(function() {
         done();
-        cData.origins.push(newOrigin);
         if (pA && pB && !cData.formula) cData.formula = { parentA: pA, parentB: pB };
         renderOrigins(cultivarName);
 
