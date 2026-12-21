@@ -30,6 +30,54 @@
     return true;
   }
 
+  // --- the plant form's fields (12-21, owner: 株の追加と編集は同じ項目): 入手日／播種日・ルーツ・関連リンク, and 入手元
+  // where an older plant has one. Read with the plain table (admin_list_plants does not answer them), 200 ids a time;
+  // a database without link_url yet is read without it
+  var _linkOk = true;
+  async function loadDetails(list) {
+    var ids = (list || []).filter(function (p) { return p && !p._d; }).map(function (p) { return Number(p.id); });
+    for (var i = 0; i < ids.length; i += 200) {
+      var part = ids.slice(i, i + 200);
+      var cols = 'id, acquired_ym, memo, source' + (_linkOk ? ', link_url' : '');
+      var r = await sb.from('plants').select(cols).in('id', part);
+      if (r.error && _linkOk) { _linkOk = false; r = await sb.from('plants').select('id, acquired_ym, memo, source').in('id', part); }
+      if (r.error) return;
+      (r.data || []).forEach(function (d) { var p = byId[String(d.id)]; if (p) p._d = d; });
+    }
+  }
+  function hostOf(u) { var m = /^https?:\/\/([^\/?#]+)/i.exec(String(u || '')); return m ? m[1].replace(/^www\./, '') : ''; }
+  function ymText(ym) { var m = /^(\d{4})(?:-(\d{2}))?$/.exec(String(ym || '')); return m ? m[1] + ' 年' + (m[2] ? ' ' + Number(m[2]) + ' 月' : '') : String(ym || ''); }
+  function fieldsHtml(p) {
+    var d = p._d;
+    if (!d) return '';
+    var out = '', sown = !p.cultivar_id && p.propagation === 'seed';
+    if (d.acquired_ym) out += '<div class="pl-adm-sub">' + (sown ? '播種日' : '入手日') + ' ' + esc(ymText(d.acquired_ym)) + '</div>';
+    if (d.memo) {
+      var full = String(d.memo), cut = full.length > 60 ? full.slice(0, 60) + '…' : full;
+      out += '<div class="pl-adm-sub pl-adm-roots">ルーツ <span data-pl-roots="' + esc(p.id) + '" data-full="0">' + esc(cut) + '</span>'
+        + (full.length > 60 ? ' <button type="button" class="pl-adm-link" data-pl-act="roots" data-pl-id="' + esc(p.id) + '">全文</button>' : '') + '</div>';
+    }
+    var h = hostOf(d.link_url);
+    if (h) out += '<div class="pl-adm-sub">関連リンク <a href="' + esc(d.link_url) + '" target="_blank" rel="noopener noreferrer">' + esc(h) + '</a></div>';
+    if (d.source) out += '<div class="pl-adm-sub">入手元（前の項目） ' + esc(d.source) + '</div>';
+    return out;
+  }
+  function toggleRoots(id, btn) {
+    var sp = document.querySelector('[data-pl-roots="' + id + '"]'), p = byId[id];
+    if (!sp || !p || !p._d) return;
+    var open = sp.getAttribute('data-full') === '1', full = String(p._d.memo || '');
+    sp.textContent = open ? full.slice(0, 60) + '…' : full;
+    sp.setAttribute('data-full', open ? '0' : '1');
+    btn.textContent = open ? '全文' : '短く';
+  }
+  // the words searched are also looked for in ルーツ (admin_list_plants searches the names and the owner)
+  async function rootsHits(word) {
+    if (!word) return [];
+    var r = await sb.from('plants').select('id').ilike('memo', '%' + word.replace(/[\\%_]/g, '\\$&') + '%').order('created_at', { ascending: false }).limit(20);
+    return (r && !r.error && r.data) ? r.data.map(function (x) { return String(x.id); }) : [];
+  }
+  // --- end plant fields
+
   function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? ' ' + p.seed_mark : ''); }
   function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
   function shown(p) {
@@ -41,7 +89,7 @@
     var root = $('plants-admin-root');
     if (!root) return;
     if (!$('pl-adm-q')) {
-      root.innerHTML = '<div class="toolbar"><input type="text" class="form-input" id="pl-adm-q" inputmode="search" autocomplete="off" placeholder="品種名・呼び名・持ち主で探す" style="flex:1;max-width:340px;">'
+      root.innerHTML = '<div class="toolbar"><input type="text" class="form-input" id="pl-adm-q" inputmode="search" autocomplete="off" placeholder="品種名・呼び名・持ち主・ルーツで探す" style="flex:1;max-width:340px;">'
         + ' <select class="form-input" id="pl-adm-filter" aria-label="絞り込み" style="max-width:200px;">' + FILTERS.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select>'
         + ' <button class="btn btn-outline btn-sm" id="pl-adm-refresh">更新</button> <span class="desc-text" id="pl-adm-count"></span></div>'
         + '<div id="pl-adm-list" class="mt-md"></div>';
@@ -69,6 +117,14 @@
     ((rq && !rq.error && rq.data) || []).forEach(function (x) { reportsN[String(x.target_id)] = (reportsN[String(x.target_id)] || 0) + 1; });
     byId = {};
     rows.forEach(function (p) { byId[String(p.id)] = p; });
+    if (q) {
+      var more = (await rootsHits(q)).filter(function (id) { return !byId[id]; });
+      for (var mi = 0; mi < more.length; mi++) {
+        var mp = await fetchPlant(more[mi]);
+        if (mp && !mp.error) { mp._rootsHit = true; rows.push(mp); byId[String(mp.id)] = mp; }
+      }
+    }
+    await loadDetails(rows);
     // 名前を付け替える (20261219800000_plants_register.sql): shown once the function is there
     if (relinkOk === null) { var pr = await sb.rpc('admin_relink_plant', { p_plant_id: 0, p_cultivar_id: 0 }); relinkOk = !pr.error; }
     // each choice says how many it holds
@@ -94,7 +150,9 @@
           + (p.status === 'gone' ? ' <span class="pl-adm-sub">手放した</span>' : '')
           + (reportsN[String(p.id)] ? ' <a href="#" class="pl-adm-tag pl-adm-tag--hidden" data-goto="delete-requests" data-dr-go="plant" title="報告の一覧を開く">報告 ' + esc(reportsN[String(p.id)]) + '</a>' : '')
           + (p.entry_gone ? '<div class="pl-adm-sub">' + (p.propagation === 'seed' ? '自分の実生（図鑑には載せない株）' : '図鑑の記録は削除済み') + '</div>' : '')
-          + (p.link_count ? '<div class="pl-adm-sub">親株などのつながり ' + esc(p.link_count) + '</div>' : '') + '</td>'
+          + (p.link_count ? '<div class="pl-adm-sub">親株などのつながり ' + esc(p.link_count) + '</div>' : '')
+          + (p._rootsHit ? '<div class="pl-adm-sub">ルーツに「' + esc(q) + '」</div>' : '')
+          + fieldsHtml(p) + '</td>'
           + '<td>' + esc(owner(p)) + '</td>'
           + '<td>' + shown(p) + '</td>'
           + '<td>' + esc(p.photo_count || 0) + ' 枚' + (p.archive_photo_count ? '<div class="pl-adm-sub">うち図鑑にも ' + esc(p.archive_photo_count) + '</div>' : '')
@@ -180,7 +238,7 @@
   async function fetchPlant(id) {
     id = String(id);
     if (byId[id]) return byId[id];
-    var r = await sb.from('plants').select('id, user_id, cultivar_name, nickname, visibility, hidden_by_admin, status, created_at').eq('id', Number(id)).maybeSingle();
+    var r = await sb.from('plants').select('id, user_id, cultivar_id, cultivar_name, nickname, propagation, visibility, hidden_by_admin, status, created_at').eq('id', Number(id)).maybeSingle();
     if (r.error) return { error: missing(r.error) ? '株の表がまだデータベースにありません' : r.error.message };
     if (!r.data) return { error: '株ページが見つかりません（もう削除されたかもしれません）' };
     var p = r.data;
@@ -222,6 +280,7 @@
     else if (act === 'unhide') hide(p, false, b);
     else if (act === 'delete') remove(p, b);
     else if (act === 'relink') relink(p, b);
+    else if (act === 'roots') toggleRoots(id, b);
   });
 
   // a plant registered under the wrong name goes to another 図鑑 name (the name exactly as the 図鑑 shows it)

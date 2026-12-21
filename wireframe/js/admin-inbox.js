@@ -224,7 +224,7 @@
   // with a thumbnail and a link to /plant/{id}/. Answers the people to name, and the html once their names are in.
   async function newPlantsHtml(since, prevSeen) {
     var iso = since.toISOString();
-    var pl = await sb.from('plants').select('id, user_id, cultivar_id, cultivar_name, nickname, seed_mark, propagation, visibility, hidden_by_admin, cover_photo_id, created_at')
+    var pl = await sb.from('plants').select('id, user_id, cultivar_id, cultivar_name, nickname, seed_mark, propagation, visibility, hidden_by_admin, cover_photo_id, created_at, acquired_ym, memo')
       .neq('user_id', OWNER_ID).gte('created_at', iso).order('created_at', { ascending: false }).limit(300);
     if (pl.error) {
       var msg = missing(pl.error) ? '' : '<p class="desc-text">株ページを読めませんでした（' + esc(pl.error.message) + '）</p>';
@@ -268,7 +268,11 @@
         h += plants.length ? plants.map(function (p) {
           return '<div class="item-card np-row">' + link(p.id, thumb[p.id] ? imgTag(thumb[p.id], 'np-thumb') : '<span class="np-thumb np-thumb--none">写真なし</span>', 'np-thumb-link')
             + '<div class="np-body">' + link(p.id, esc(plantLabel(p)), 'np-name') + isNew(p.created_at)
-            + '<div class="item-meta">' + esc(personName(p.user_id)) + ' · ' + esc(shownAs(p)) + (p.propagation === 'seed' && !p.cultivar_id ? ' · 自分の実生' : '') + ' · ' + esc(fmtDate(p.created_at)) + '</div></div></div>';
+            + '<div class="item-meta">' + esc(personName(p.user_id)) + ' · ' + esc(shownAs(p)) + (p.propagation === 'seed' && !p.cultivar_id ? ' · 自分の実生' : '') + ' · ' + esc(fmtDate(p.created_at)) + '</div>'
+            // the plant form's fields (12-21): 入手日／播種日 and the start of ルーツ
+            + (p.acquired_ym ? '<div class="item-meta">' + (p.propagation === 'seed' && !p.cultivar_id ? '播種日 ' : '入手日 ') + esc(p.acquired_ym) + '</div>' : '')
+            + (p.memo ? '<div class="item-meta">ルーツ ' + esc(String(p.memo).length > 60 ? String(p.memo).slice(0, 60) + '…' : p.memo) + '</div>' : '')
+            + '</div></div>';
         }).join('') : '<p class="desc-text">この期間に作られた株ページはありません。</p>';
         h += '<h3 style="font-size:var(--font-size-md);" class="mt-lg">株ページだけの写真（' + pphotos.length + '）</h3>'
           + '<p class="desc-text">図鑑にも載せた写真は、上の「写真」に出ます。</p>';
