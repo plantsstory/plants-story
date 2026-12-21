@@ -22,7 +22,7 @@
       ['entry', 'name-checks', 'photo-permissions'], []],
     ['kabu', '株', [['plants', '株ページ'], ['images', '写真']], ['photo-owners'], []],
     ['hito', '人', [['users', 'ユーザー'], ['cases', '受付簿・利用停止']], ['poster', 'suspensions'], ['grp-badge-cases']],
-    ['settei', '設定', [['genera', '属の公開'], ['dashboard', 'サイトの状況'], ['ai-usage', 'AI'], ['error-logs', 'エラー'],
+    ['settei', '設定', [['settings', '設定'], ['genera', '属の公開'], ['dashboard', 'サイトの状況'], ['ai-usage', 'AI'], ['error-logs', 'エラー'],
       ['affiliates', '道具'], ['articles', '読みもの'], ['nurseries', 'ナーセリー'], ['actions', '操作記録'], ['bulk', '書き出し'], ['external', 'リンク集']],
       ['visits', 'shops'], []]
   ];
@@ -78,10 +78,56 @@
     drawRow(tab, section);
   }
 
+  // ---- 設定 (step 6): the settings in one page, each row opening the page that changes it ----
+  var SET = [
+    ['公開の切り替え', [
+      ['plants', '株ページ', null, '全員への公開は、変えるときは Claude に頼みます（データベースの切り替え）'],
+      ['genera', '属ごとの公開', 'genera', 'どの属を来た人に見せるか。スイッチは属の画面にあります']]],
+    ['通知', [['push', 'この端末に通知を受け取る', null, '']]],
+    ['AI', [['ai', 'AI の利用と費用', 'ai-usage', '今月の回数と費用（月の予算 12,000 円）。使う AI を変えるときは Claude に頼みます']]],
+    ['図鑑のほかに載せているもの', [
+      ['tools', '道具', 'affiliates', '公開している道具・候補・部門・自動リサーチ'],
+      ['reading', '読みもの', 'articles', '有識者の記事'],
+      ['nursery', 'ナーセリー', 'nurseries', 'まだ登録はありません'],
+      ['official', '運営として載せる・許可の記録', 'official-post', 'お話を聞いて運営が載せる記録と、その許可']]],
+    ['点検と控え', [
+      ['status', 'サイトの状況・アクセス数', 'dashboard', ''],
+      ['errors', 'エラー', 'error-logs', 'サイトで起きた不具合の記録'],
+      ['checks', '名前と文の自動点検', 'name-checks', ''],
+      ['bulk', '控えをダウンロード（書き出し）', 'bulk', ''],
+      ['actions', '運営の操作の記録', 'actions', ''],
+      ['external', 'リンク集（外のサービス）', 'external', '']]],
+    ['止めているもの', [
+      ['paid', '有料会員・取扱店', null, '休止中です（11-10 から すべて無料）']]]
+  ];
+  async function drawSettings() {
+    var root = document.getElementById('settings-root');
+    if (!root) return;
+    if (!root.firstChild) {
+      root.innerHTML = SET.map(function (g) {
+        return '<h3 class="adm-h2">' + g[0] + '</h3><ul class="adm-set">' + g[1].map(function (r) {
+          var inner = '<span class="adm-set__t"><span class="adm-set__k">' + r[1] + '</span>' + (r[3] ? '<span class="adm-set__s">' + r[3] + '</span>' : '') + '</span>'
+            + (r[0] === 'plants' ? '<span class="adm-set__v" id="set-plants-open">…</span>' : r[2] ? '<span class="adm-set__go" aria-hidden="true">›</span>' : '');
+          if (r[0] === 'push') return '<li class="adm-set__push" id="set-push"></li>';
+          return '<li' + (r[0] === 'paid' ? ' class="adm-set--off"' : '') + '>' + (r[2] ? '<a href="#" class="adm-set__row" data-goto="' + r[2] + '">' + inner + '</a>' : '<div class="adm-set__row">' + inner + '</div>') + '</li>';
+        }).join('') + '</ul>';
+      }).join('');
+    }
+    // the push card lives here now (admin-push.js draws into #push-root wherever it is)
+    var push = document.getElementById('push-root'), slot = document.getElementById('set-push');
+    if (push && slot && push.parentNode !== slot) slot.appendChild(push);
+    var v = document.getElementById('set-plants-open');
+    if (v && window.sb) {
+      var r = await sb.rpc('plants_open');
+      v.textContent = r.error ? 'わかりません' : r.data === true ? '全員に公開中' : '準備中（運営だけ）';
+    }
+  }
+
   var base = window.showSection;
   window.showSection = function (section, navKey) {
     base(section, navKey);
     if (document.getElementById('sec-' + section)) mark(section);
+    if (section === 'settings') drawSettings();
   };
   try { showSection = window.showSection; } catch (e) { /* not reassignable */ }
 

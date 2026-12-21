@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css?v=20261219a">
-  <link rel="stylesheet" href="css/admin.css?v=20261222o">
+  <link rel="stylesheet" href="css/admin.css?v=20261222p">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="js/vendor/supabase-js-2.99.1.js"></script>
@@ -118,6 +118,12 @@
         <div class="toolbar"><button class="btn btn-outline btn-sm" id="btn-refresh-inbox">更新</button> <span class="desc-text" id="inbox-updated"></span></div>
         <div id="inbox-grid" class="inbox-grid"></div>
         <div id="push-root" class="stat-card" style="margin-top:var(--space-md);"></div>
+      </section>
+
+      <!-- ---- 設定 (redesign 12-22, admin-shell.js draws it) ---- -->
+      <section id="sec-settings" class="hidden">
+        <h2 class="section-title">設定</h2>
+        <div id="settings-root"></div>
       </section>
 
       <!-- ---- NEW POSTS ---- -->
@@ -901,6 +907,6 @@
 <script src="js/admin-record-edit.js?v=20261222m"></script>
 <script src="js/admin-plants.js?v=20261222o"></script>
 <script src="js/admin-push.js?v=20261222j"></script>
-<script src="js/admin-shell.js?v=20261222l"></script>
+<script src="js/admin-shell.js?v=20261222p"></script>
 </body>
 </html>

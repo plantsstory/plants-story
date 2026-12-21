@@ -1062,3 +1062,17 @@ a.adm-btn { text-decoration: none; }
 .adm-plant .adm-note a { color: inherit; font-weight: 700; }
 .adm-plant__photos { margin-top: 10px; }
 @media (min-width: 900px) { .adm-plants { grid-template-columns: 1fr 1fr; } }
+
+/* ---- 設定 (redesign step 6, 12-22, admin-shell.js) ---- */
+.adm-set { margin: 0; padding: 0; list-style: none; background: #FBF8F2; border: 1px solid var(--color-rule); border-radius: 14px; overflow: hidden; }
+.adm-set > li + li { border-top: 1px solid var(--color-rule); }
+.adm-set__row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; color: inherit; text-decoration: none; }
+a.adm-set__row:hover { background: #fff; }
+.adm-set__t { flex: 1 1 auto; min-width: 0; }
+.adm-set__k { display: block; font-size: var(--fs-body); font-weight: 700; }
+.adm-set__s { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.5; }
+.adm-set__v { font-size: var(--fs-small); font-weight: 700; color: var(--color-primary-dark); white-space: nowrap; }
+.adm-set__go { color: var(--color-mid); }
+.adm-set--off { opacity: .55; }
+.adm-set__push { padding: 4px 6px; }
+.adm-set__push #push-root { margin: 0 !important; border: 0; background: transparent; }
