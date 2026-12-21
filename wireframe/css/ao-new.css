@@ -2305,5 +2305,5 @@ html.ao-new #profile-report-link { display: flex; justify-content: flex-end; gap
 html.ao-new #profile-report-link.d-none { display: none; }
 
 /* 12-22 出典のリンクが長いときも画面の幅で折り返す（yetlense が横に揺れていた） */
-html.ao-new #page-cultivar #origins-container .record__source { max-width: 100%; min-width: 0; }
+html.ao-new #page-cultivar #origins-container .record__source { max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 html.ao-new #page-cultivar #origins-container .record__source a { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
