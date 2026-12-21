@@ -970,3 +970,31 @@ a.inbox-status__item { color: var(--color-primary-dark); }
 .pl-cand__n { margin: 0 0 4px; }
 .pl-cand__ps { list-style: none; margin: 0 0 8px; padding: 0; }
 .pl-cand__ps li { padding: 3px 0; }
+
+/* ---- Five entrances (redesign 2026-12-22, admin-shell.js): やること / 図鑑 / 株 / 人 / 設定.
+   A bar along the bottom on a phone, a band under the header on a PC; the old side menu is hidden. ---- */
+:root { --adm-pencil: #2C4A86; --adm-pencil-tint: #E8EDF6; --adm-bar-h: 60px; }
+.adm-shell .admin-nav, .adm-shell .nav-overlay, .adm-shell .hamburger-btn { display: none !important; }
+.adm-shell .admin-body { display: block; }
+.adm-tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: #FBF8F2; border-bottom: 1px solid var(--color-rule); position: sticky; top: 0; z-index: 40; }
+.adm-tabs a { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; font-size: var(--fs-small); text-decoration: none; color: var(--color-mid); }
+.adm-tabs a[aria-current] { color: var(--color-primary-dark); font-weight: 700; }
+.adm-tabs a[aria-current]::after { content: ""; position: absolute; bottom: 0; left: 22%; right: 22%; height: 3px; border-radius: 3px 3px 0 0; background: var(--color-primary); }
+.adm-tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.adm-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--adm-pencil); color: #fff; font-size: var(--fs-label); font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-n[hidden] { display: none; }
+.adm-pages { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.adm-pages[hidden] { display: none; }
+.adm-page { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: #fff; color: var(--color-ink, #1F2420); font-size: var(--fs-small); font-family: inherit; cursor: pointer; }
+.adm-page.is-on { border-color: var(--adm-pencil); background: var(--adm-pencil); color: #fff; font-weight: 700; }
+.adm-page--quiet { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; color: var(--color-mid); }
+.adm-shell .admin-content { max-width: 1100px; margin: 0 auto; }
+@media (max-width: 768px) {
+  .adm-tabs { position: fixed; top: auto; left: 0; right: 0; bottom: 0; height: calc(var(--adm-bar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--color-rule); }
+  .adm-tabs a { flex-direction: column; gap: 2px; min-height: 0; font-size: var(--fs-label); }
+  .adm-tabs a[aria-current]::after { top: 0; bottom: auto; border-radius: 0 0 3px 3px; }
+  .adm-tabs .adm-n { position: absolute; top: 4px; left: calc(50% + 6px); }
+  .adm-shell .admin-content { padding-bottom: calc(var(--adm-bar-h) + 40px + env(safe-area-inset-bottom, 0px)); }
+  .adm-pages { flex-wrap: nowrap; overflow-x: auto; margin: -4px -12px 14px; padding: 4px 12px; scrollbar-width: none; }
+  .adm-page { flex: 0 0 auto; white-space: nowrap; }
+}

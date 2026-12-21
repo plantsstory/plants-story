@@ -15,10 +15,10 @@
     requests: [['research-requests', '再調査の依頼', 'rr-badge'], ['genus-requests', '収録の依頼', 'gr-badge']],
     gatecheck: [['gate', '未収録', null], ['name-checks', 'データ点検', null]],
     official: [['official-post', '載せる', null], ['photo-permissions', '許可の記録', null]],
-    photos: [['images', '写真', null], ['photo-owners', '写真の持ち主', null]],
+    photos: [['images', '写真', null]],   // 写真の持ち主 left the menu 12-22 (job finished; the page stays)
     people: [['users', 'ユーザー', null], ['poster', '投稿者を調べる', null]],
     cases: [['cases', '受付簿', 'cases-badge'], ['suspensions', '利用停止', null]],
-    stores: [['nurseries', 'ナーセリー', null], ['shops', '取扱店', null]],
+    stores: [['nurseries', 'ナーセリー', null]],   // 取扱店 left the menu 12-22 (paid listing, paused)
     stats: [['dashboard', 'サイトの状況', null], ['visits', 'アクセス数', null]]
   };
   var groupOf = {}, strips = {};
