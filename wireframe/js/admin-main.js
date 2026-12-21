@@ -1142,6 +1142,37 @@ function editOrigin(cultivarId, originIndex) {
   showModal(html);
 }
 
+// ---- the records as they are now (12-22): the screen holds the records as they were when it was opened. An AI run,
+// the database look-up or a vote can land in between (yetlense 12-21: deleting a record 3 seconds after 再調査 took
+// the new IPNI record with it). Before a save the records are read again and merged by their id:
+//   - a record the admin did not touch is taken as it is now (new votes kept; gone if it was removed meanwhile);
+//   - a record the admin changed, added or removed is the admin's;
+//   - a record added meanwhile (not on the screen) is kept, at the end.
+// The cross formula (_type) counts as one record of its own.
+function originKey(o) { return !o || typeof o !== 'object' ? null : o._type ? '_type:' + o._type : (o.id ? 'id:' + o.id : null); }
+function originSame(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+async function latestOrigins(cultivarId) {
+  var r = await sb.from('cultivars').select('origins').eq('id', cultivarId).single();
+  if (r.error || !r.data) return null;
+  return Array.isArray(r.data.origins) ? r.data.origins : [];
+}
+function mergeOrigins(snap, edited, now) {
+  var snapBy = {}, nowBy = {}, seen = {};
+  (snap || []).forEach(function(o) { var k = originKey(o); if (k) snapBy[k] = o; });
+  (now || []).forEach(function(o) { var k = originKey(o); if (k) nowBy[k] = o; });
+  var out = [];
+  (edited || []).forEach(function(e) {
+    var k = originKey(e);
+    if (k) seen[k] = true;
+    if (k && snapBy[k] && originSame(e, snapBy[k])) { if (nowBy[k]) out.push(nowBy[k]); return; }
+    out.push(e);
+  });
+  (now || []).forEach(function(o) { var k = originKey(o); if (k && !snapBy[k] && !seen[k]) out.push(o); });
+  return out;
+}
+window.aoLatestOrigins = latestOrigins;
+window.aoMergeOrigins = mergeOrigins;
+
 async function saveOrigin(cultivarId, originIndex) {
   var c = allCultivars.find(function(x) { return x.id === cultivarId; });
   if (!c) return;
@@ -1215,6 +1246,8 @@ async function saveOrigin(cultivarId, originIndex) {
     o.sources = JSON.parse(sourcesStr);
   } catch (e) { /* keep existing */ }
 
+  var nowO = await latestOrigins(cultivarId);
+  if (nowO) origins = mergeOrigins(c.origins || [], origins, nowO);
   var result = await sb.from('cultivars').update({
     origins: origins, updated_at: new Date().toISOString()
   }).eq('id', cultivarId);
@@ -1235,6 +1268,14 @@ async function deleteOrigin(cultivarId, originIndex) {
 
   var origins = JSON.parse(JSON.stringify(c.origins || []));
   origins.splice(originIndex, 1);
+  var nowO = await latestOrigins(cultivarId);
+  if (nowO) {
+    var dk = originKey(o);
+    if (dk) {
+      if (!nowO.some(function(x) { return originKey(x) === dk; })) { toast('この記録はもうありません（ほかで消されました）'); await loadAllCultivars(); return; }
+      origins = nowO.filter(function(x) { return originKey(x) !== dk; });
+    } else origins = mergeOrigins(c.origins || [], origins, nowO);
+  }
 
   var result = await sb.from('cultivars').update({
     origins: origins, updated_at: new Date().toISOString()

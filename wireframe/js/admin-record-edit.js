@@ -625,6 +625,11 @@
     // origin_history and can be undone; AI runs and bulk fixes stay blocked. Before that SQL is in, the old direct
     // update is used, as before.
     var originsSaved = false;
+    // records added or voted on since this screen was opened are kept (12-22, admin-main.js mergeOrigins)
+    if (!same(origins, s.origins || []) && window.aoLatestOrigins) {
+      var nowO = await window.aoLatestOrigins(st.id);
+      if (nowO) origins = window.aoMergeOrigins(s.origins || [], origins, nowO);
+    }
     if (!same(origins, s.origins || [])) {
       var ro = await sb.rpc('admin_save_origins', { p_cultivar_id: st.id, p_origins: origins });
       var missing = ro.error && (ro.error.code === 'PGRST202' || /admin_save_origins/.test(ro.error.message || ''));
