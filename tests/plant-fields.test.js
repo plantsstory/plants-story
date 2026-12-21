@@ -103,3 +103,17 @@ test('the 由来 block sends what the 図鑑 form sends (forms-post.js originPay
   assert.ok(SRC.includes("if (window.aoNameGate && window.aoNameGate()) return false;"));
   assert.ok(SRC.includes("rateLimit('add_origin', 15000)"));
 });
+
+test('5a: 親株・元の株 in the add form, linked after the plant is made', () => {
+  // the edit sheet's slot and picker, the add form's own list of links; 元の株 keeps to the name being added
+  assert.ok(SRC.includes('function linSlotHtml(role, lin) {\n    var x = (lin || _form.lin)[role];'));
+  assert.ok(SRC.includes("selfCid = f.plant ? f.plant.cultivar_id : (ctx && ctx.cultivarId != null ? ctx.cultivarId : null)"));
+  assert.ok(SRC.includes("openLinkPicker(lp.getAttribute('data-lin-pick'), { lin: _pick.lin, name: _pick.name, cultivarId: _pick.cultivarId, done: drawAddLin })"));
+  // after the fields, before 見せる相手 (as in 編集)
+  assert.ok(SRC.includes("var r = $('pl-roots'); if (!r || !r.parentNode) return;"));
+  assert.ok(SRC.includes('r.parentNode.insertBefore(box, r.nextSibling);'));
+  // set_plant_links once the plant is there (both ways of making it), with 元の株
+  assert.ok(SRC.includes("if (q.links) linkSeedParents(r.data.id, q.links);"));
+  assert.ok(SRC.includes("if (q.links) linkSeedParents(d.plant_id, q.links);"));
+  assert.ok(SRC.includes("p_from: par.from || null, p_mother: par.mother || null, p_father: par.father || null"));
+});

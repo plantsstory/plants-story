@@ -463,12 +463,12 @@
   function mountSeedParents(box, onChange) { if (box && isNew()) { _sdlBox = box; _sdlOn = onChange; sdlDraw(box, onChange); } }
   function linkSeedParents(id, par) {
     var c = sb();
-    if (!c || !par || (!par.mother && !par.father)) return;
+    if (!c || !par || (!par.from && !par.mother && !par.father)) return;
     var bad = function () {
       toast(L('株は追加しました。親株とのつながりは保存できませんでした。株のページの「編集」からもう一度選べます', 'The plant was added, but its parents were not linked. Choose them again in Edit on the plant page.'), true,
         { sticky: true, action: { label: L('株のページ', 'Plant page'), fn: function () { openPlant(id); } } });
     };
-    c.rpc('set_plant_links', { p_plant_id: id, p_from: null, p_mother: par.mother, p_father: par.father }).then(function (r) {
+    c.rpc('set_plant_links', { p_plant_id: id, p_from: par.from || null, p_mother: par.mother || null, p_father: par.father || null }).then(function (r) {
       if (r.error || (r.data && r.data.success === false)) { bad(); return; }
       refreshIfShown(id);
     }, bad);
@@ -627,6 +627,53 @@
         { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { saveOriginFor(name, o, plantId); } } });
     });
   }
+  // ---------- 親株・元の株 in the add form (owner 12-21, the design shown): a named plant, once Clone or 種から is
+  // chosen — 元の株 for Clone (the same name only), 母・父 for 種から; the edit sheet's slots and picker; linked with
+  // set_plant_links right after the plant is made (as 自分の実生's 母・父). 自分の実生 keeps its own rows ----------
+  function addLinProp() {
+    if (!_pick || !isNew() || !composing() || _pick.value !== 'new' || _pick.loose) return '';
+    var p = quickProp();
+    if (p === 'clone') return _pick.cultivarId ? 'clone' : '';   // a name not made yet has no other plant of its name
+    return p === 'seed' ? 'seed' : '';
+  }
+  function drawAddLin() {
+    var prop = addLinProp(), box = $('pl-lin');
+    if (!prop) { if (box) box.classList.add('d-none'); return; }
+    if (!box) {
+      var r = $('pl-roots'); if (!r || !r.parentNode) return;
+      box = document.createElement('div');
+      box.id = 'pl-lin'; box.className = 'form-group pl-add-lin';
+      r.parentNode.insertBefore(box, r.nextSibling);
+      box.addEventListener('click', function (ev) {
+        if (!_pick) return;
+        var lp = ev.target.closest('[data-lin-pick]');
+        if (lp) { openLinkPicker(lp.getAttribute('data-lin-pick'), { lin: _pick.lin, name: _pick.name, cultivarId: _pick.cultivarId, done: drawAddLin }); return; }
+        var lx = ev.target.closest('[data-lin-x]');
+        if (lx) { _pick.lin[lx.getAttribute('data-lin-x')] = null; drawAddLin(); }
+      });
+    }
+    if (!_pick.lin) _pick.lin = { from: null, mother: null, father: null };
+    var lin = _pick.lin, hb = $('pl-quick-lin-hidden'), keep = !!(hb && hb.checked), h;
+    if (prop === 'seed') h = '<span class="form-label">' + L('親株（任意）', 'Parents (optional)') + '</span><div class="pl-lin pl-lin--pair">' + linSlotHtml('mother', lin) + '<span class="pl-lin__x-sign" aria-hidden="true">×</span>' + linSlotHtml('father', lin) + '</div>';
+    else h = '<span class="form-label">' + L('元の株（任意）', 'Source plant (optional)') + '</span><div class="pl-lin">' + linSlotHtml('from', lin) + '</div>'
+      + '<p class="form-hint">' + L('株分け・挿し木・茎からの組織培養で増やしたときの、元の株です。同じ名前の株だけ選べます', 'The plant this was divided, cut or stem-cultured from. Only plants of the same name.') + '</p>';
+    var any = prop === 'seed' ? !!(lin.mother || lin.father) : !!lin.from;
+    h += '<label class="photo-sheet__own pl-hide' + (any ? '' : ' d-none') + '"><input type="checkbox" id="pl-quick-lin-hidden"' + (keep ? ' checked' : '') + '> <span>' + L('つないだ株は自分だけに表示する', 'Show linked plants only to me') + '</span></label>';
+    box.innerHTML = h;
+    box.classList.remove('d-none');
+    box.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
+  }
+  // → { from, mother, father } (ids that fit what was chosen) or null
+  function addLinIds() {
+    // read as the form is sent (forms.js reads it once the sheet is closed: the box is still drawn, composing() no longer)
+    var box = $('pl-lin'), lin = _pick && _pick.lin;
+    if (!box || box.classList.contains('d-none') || !lin || _pick.loose || _pick.value !== 'new') return null;
+    var prop = quickProp() === 'seed' ? 'seed' : quickProp() === 'clone' && _pick.cultivarId ? 'clone' : '';
+    if (!prop) return null;
+    var o = prop === 'seed' ? { from: null, mother: lin.mother && !lin.mother.hidden ? lin.mother.id : null, father: lin.father && !lin.father.hidden ? lin.father.id : null }
+      : { from: lin.from && !lin.from.hidden ? lin.from.id : null, mother: null, father: null };
+    return o.from || o.mother || o.father ? o : null;
+  }
   function pickOriginWanted() {
     return !!(_pick && isNew() && composing() && _pick.value === 'new' && originWanted({ pending: _pick.pending, loose: _pick.loose, isPrivate: _pick.isPrivate, entry: _pick.pending ? null : entryOf(_pick.name) }));
   }
@@ -645,6 +692,7 @@
     if (a) a.classList.toggle('d-none', !show || noNick);
     if (noNick) { var nk = $('pl-quick-nick'); if (nk && nk.value) nk.value = ''; }
     if (r) r.classList.toggle('d-none', !show);
+    drawAddLin();
     var mk = $('pl-mark');
     if (mk) {
       mk.classList.toggle('d-none', !mw);
@@ -752,7 +800,7 @@
   }
   function clearSheet() {
     kindHome();
-    ['pl-indiv', 'pl-roots', 'pl-mark', 'pl-quick-origin'].forEach(function (id) { var n = $(id); if (n) n.classList.add('d-none'); });
+    ['pl-indiv', 'pl-roots', 'pl-mark', 'pl-quick-origin', 'pl-lin'].forEach(function (id) { var n = $(id); if (n) n.classList.add('d-none'); });
     var pf = $('pl-final'); if (pf) { pf.hidden = true; pf.innerHTML = ''; }
     var ph = $('pl-pub-hint'); if (ph) ph.remove();
     var b = $('photo-sheet-plant');
@@ -974,7 +1022,9 @@
       if (!pf) return { invalid: true };
       var og = readOriginBlock('pl-quick');
       if (!og) return { invalid: true };
-      quick = { nickname: _pick.namedClone || _pick.loose ? '' : bareName(qn.value).slice(0, 40), vis: quickVis(), prop: quickProp(), memo: pf.memo || '', link: pf.link_url || '', acquired_ym: pf.acquired_ym || '', origin: og.body ? og : null };
+      var lk = addLinIds(), lh = $('pl-quick-lin-hidden');
+      quick = { nickname: _pick.namedClone || _pick.loose ? '' : bareName(qn.value).slice(0, 40), vis: quickVis(), prop: quickProp(), memo: pf.memo || '', link: pf.link_url || '', acquired_ym: pf.acquired_ym || '', origin: og.body ? og : null,
+                links: lk, linHidden: !!(lk && lh && lh.checked) };
     }
     // 「この株は」: what was chosen, its mark (self / S2 …), and whether the old radio would have been asked (a Clone /
     // Hybrid name, or a new それ以外 name): only then does it go on to the 図鑑 photos as 写っている株, as the radio did
@@ -1157,6 +1207,8 @@
       clearRegDraft();
       if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }
       if (q.origin) saveOriginFor(job.choice.name, q.origin, r.data.id);   // the 由来 block: a second write, the plant stays
+      if (q.links) linkSeedParents(r.data.id, q.links);   // 親株・元の株 (owner 12-21)
+      if (q.links && q.linHidden) saveRoots(r.data.id, { lineage_hidden: true });
       try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
@@ -1234,7 +1286,9 @@
       if (q.link && _linkColOk) after.link_url = q.link;
       if (mk) after.seed_mark = mk;
       if (q.acquired_ym) after.acquired_ym = q.acquired_ym;
+      if (q.links && q.linHidden) after.lineage_hidden = true;
       if (Object.keys(after).length) saveRoots(d.plant_id, after);
+      if (q.links) linkSeedParents(d.plant_id, q.links);   // 親株 of a new name's plant (元の株 cannot be: no other plant has it)
       // a new 交配種 name's 由来: published at once, while the name waits for the team (owner 12-21)
       if (q.origin) saveOriginFor(d.cultivar_name, q.origin, d.plant_id);
       try { sessionStorage.setItem('ao-pl-ask-acq', String(d.plant_id)); } catch (e) { /* ignore */ }
@@ -1652,8 +1706,8 @@
     return (me() && card.user_id === me().id) ? L('自分の株', 'Your plant') : L(esc(card.display_name || '名前のない人') + ' さんの株', esc(card.display_name || 'Someone') + '\'s plant');
   }
   function linWarn() { return L('この株のページを見た人には、つないだ株の持ち主がわかります。入手元を隠していても、ここからわかります', 'Visitors will see who owns the linked plant, even if you hide where you got it.'); }
-  function linSlotHtml(role) {
-    var x = _form.lin[role];
+  function linSlotHtml(role, lin) {
+    var x = (lin || _form.lin)[role];
     if (!x) return '<div class="pl-lin__cell"><span class="pl-lin__lab">' + linLabel(role) + '</span><button type="button" class="pl-lin__slot pl-lin__slot--empty" data-lin-slot="' + role + '" data-lin-pick="' + role + '">' + L('＋ 選ぶ', '+ Choose') + '</button></div>';
     if (x.hidden) return '<div class="pl-lin__cell"><span class="pl-lin__lab">' + linLabel(role) + '</span><div class="pl-lin__slot pl-lin__slot--hidden" data-lin-slot="' + role + '"><span class="pl-lin__t"><small>' + L('今は見られない株です（自分だけになったか、消えました）', 'This plant can\'t be seen now (set to only me, or deleted).') + '</small></span><button type="button" class="pl-lin__x" data-lin-x="' + role + '" aria-label="' + L('外す', 'Remove') + '">✕</button></div></div>';
     var c = x.card || {}, other = me() && c.user_id && c.user_id !== me().id;
@@ -1726,7 +1780,7 @@
   function openLinkPicker(role, ctx) {
     var f = ctx || _form;
     if (!f || !(ctx || f.plant)) return;
-    var selfId = f.plant ? f.plant.id : 0, selfCid = f.plant ? f.plant.cultivar_id : null, done = ctx ? ctx.done : drawLinSlots;
+    var selfId = f.plant ? f.plant.id : 0, selfCid = f.plant ? f.plant.cultivar_id : (ctx && ctx.cultivarId != null ? ctx.cultivarId : null), done = ctx ? ctx.done : drawLinSlots;
     var d = $('plant-link-picker');
     if (!d) {
       d = document.createElement('dialog');

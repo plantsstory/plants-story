@@ -390,7 +390,7 @@ test('plan B: 書き方の例, 「こう登録します」 with 直す, 自分�
   assert.ok(R.includes('fix: fixName,'), '直す');
   const SRCP = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
   assert.ok(SRCP.includes("L('こう登録します', 'Saved as')") && SRCP.includes('data-pl-fix'));
-  assert.ok(SRCP.includes("c.rpc('set_plant_links', { p_plant_id: id, p_from: null, p_mother: par.mother, p_father: par.father })"), 'linked once made');
+  assert.ok(SRCP.includes("c.rpc('set_plant_links', { p_plant_id: id, p_from: par.from || null, p_mother: par.mother || null, p_father: par.father || null })"), 'linked once made');
   assert.ok(SRCP.includes("if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }"));
   // the name from the parents, and the shelves
   const document = { getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return { forEach() {} }; }, createElement() { return {}; }, addEventListener() {}, body: {} };
