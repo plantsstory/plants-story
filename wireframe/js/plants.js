@@ -769,7 +769,9 @@
       : L('あなただけが見られます', 'Only you can see it.');
     // the one form: no choice, so one plain line instead of a paragraph (Fable 12-19)
     drawOrigin('pl-quick', $('photo-sheet-plant'), _pick.name, pickOriginWanted());
-    if (comp && seedOnly && !_pick.isPrivate) $('pl-quick-vis-note').innerHTML = '<span class="pl-quick__pub">' + L('● 公開されます', '● Public') + '</span><small>' + L('自分だけにできるのは実生（種から育てた株）だけです', 'Only plants grown from seed (seedlings) can be made private.') + '</small>';
+    var quiet = comp && seedOnly && !_pick.isPrivate;   // only public is possible: no 見せる相手 at all (owner 12-21)
+    if (ql) ql.classList.toggle('d-none', quiet);
+    $('pl-quick-vis-note').classList.toggle('d-none', quiet);
     box.classList.remove('d-none');
   }
   // the one form (「自分の株を記録」, forms.js register mode)
@@ -1510,12 +1512,15 @@
     sw.classList.toggle('d-none', seedOnly);
     sw.querySelectorAll('[data-pl-qvis]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pl-qvis') === v)); b.disabled = !!_form.isPrivate; });
     if (_form.isPrivate) note.textContent = L('自分だけの記録の株なので、この株も自分だけになります', 'This plant belongs to an only-me record, so only you can see it.');
-    else if (seedOnly) note.innerHTML = '<span class="pl-quick__pub">' + L('● 公開されます', '● Public') + '</span><small>' + L('自分だけにできるのは実生（種から育てた株）だけです', 'Only plants grown from seed (seedlings) can be made private.') + '</small>';
+    else if (seedOnly) note.textContent = '';
     else note.textContent = v === 'public' ? L('だれでも見られます。プロフィールと図鑑の「みんなの株」に並びます', 'Anyone can see it. It is listed on your profile and under "Everyone\'s plants".')
       : L('この株のページは、あなただけが見られます。「図鑑の写真にも使う」にチェックした写真は、図鑑ではだれでも見られます', 'Only you can see this plant page. Photos ticked "Also use in the archive photos" can be seen by anyone there.');
     // the page was 自分だけ and is no longer a 実生: saving opens it (not when the admin keeps it hidden)
     var was = seedOnly && _form.plant && _form.plant.visibility === 'private' && !$('pl-adm-hidden');
     $('pl-edit-vis-opened').classList.toggle('d-none', !was);
+    // only public is possible: no 見せる相手 at all, unless saving opens a private page (owner 12-21)
+    var g = $('pl-edit-vis-g'); if (g) g.classList.toggle('d-none', seedOnly && !_form.isPrivate && !was);
+    note.classList.toggle('d-none', !note.textContent);
   }
   function setProp(v) {
     if (!_form) return;
