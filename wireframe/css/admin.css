@@ -1019,3 +1019,26 @@ a.inbox-status__item { color: var(--color-primary-dark); }
 .adm-log__t { color: var(--color-mid); font-variant-numeric: tabular-nums; }
 .adm-log__w { color: var(--color-mid); }
 .adm-log a { color: var(--color-primary-dark); font-weight: 700; }
+
+/* ---- the record card (redesign step 3, 12-22, admin-record-edit.js recordHtml): as visitors see it + one blue line ---- */
+.adm-pencil { color: var(--adm-pencil); }
+.adm-rec { position: relative; }
+.adm-rec--dim > :not(.adm-note) { opacity: .55; }
+.adm-rec .adm-locked { cursor: default; }
+.adm-votes { margin: 6px 0 0; font-size: var(--fs-label); color: var(--color-mid); }
+.adm-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--adm-pencil); border-radius: 0 10px 10px 0; background: var(--adm-pencil-tint); color: var(--adm-pencil); font-size: var(--fs-small); line-height: 1.6; }
+.adm-note b { font-weight: 700; }
+.adm-note__t { flex: 1 1 220px; min-width: 0; }
+.adm-note__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--adm-pencil); border-radius: 999px; background: #fff; color: var(--adm-pencil); font-family: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
+.adm-btn--solid { background: var(--adm-pencil); color: #fff; }
+.adm-btn--danger { border-color: var(--color-danger, #9B3B2E); color: var(--color-danger, #9B3B2E); }
+.adm-more { flex: 1 1 100%; }
+.adm-note__acts .adm-more { flex: 0 0 auto; }
+.adm-more > summary { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.adm-more > summary::-webkit-details-marker { display: none; }
+.adm-more[open] { flex: 1 1 100%; }
+.adm-more__in { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; padding: 10px; background: #fff; border-radius: 8px; color: var(--color-ink, #1F2420); }
+.adm-more__row { font-size: var(--fs-small); }
+.adm-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-fold > summary { color: var(--adm-pencil); }

@@ -222,7 +222,7 @@
     if (p[2] === 'src') {
       var list = v.filter(function (s) { return s.text || s.url; });
       if (!list.length && o.source_url) list = [{ text: o.source_name || o.source_url, url: o.source_url, legacy: true }];
-      return '<span class="pe-k">情報元</span>' + (list.length ? list.map(function (s) { return '<span class="pe-src">' + esc(s.text || s.url) + (s.url && s.text !== s.url ? ' <small>' + esc(shortUrl(s.url)) + '</small>' : '') + '</span>'; }).join('') : empty('＋ リンクを足す'));
+      return '<span class="pe-k">情報元</span>' + (list.length ? list.map(function (s) { var tx = String(s.text || s.url || '').trim(), hm = /^https?:\/\/([^\/?#]+)/i.exec(tx); return '<span class="pe-src">' + esc(hm ? hm[1].replace(/^www\./, '') : tx) + (s.url && s.text !== s.url && !hm ? ' <small>' + esc(shortUrl(s.url)) + '</small>' : '') + '</span>'; }).join('') : empty('＋ リンクを足す'));
     }
     if (p[2] === 's' || p[2] === 'x') {
       var f = fieldDef(p[3]);
@@ -249,7 +249,10 @@
     var a = o.author || {};
     if (a.official && a.role === 'provider') return '運営として投稿（提供者: ' + (a.teller || '') + (a.teller_instagram ? ' @' + a.teller_instagram : '') + '）';
     if (a.official) return '運営（話してくれた人: ' + (a.teller || '') + (a.teller_instagram ? ' @' + a.teller_instagram : '') + '）';
-    var n = a.user_id && window.peopleNames && window.peopleNames[a.user_id];
+    // as the public page (pages.js recordWriter): no saved name and no user id → the person who made the entry
+    var saved = a.name && a.name !== 'User' ? a.name : '';
+    var uid = a.user_id || (!saved && st && st.snap && st.snap.user_id) || null;
+    var n = uid && window.peopleNames && window.peopleNames[uid];
     return '投稿: ' + (n || (a.name && a.name !== 'User' ? a.name : '投稿者'));
   }
   function isPerson(o) { return window.RecordText ? window.RecordText.isPersonRecord(o) : !(o.author && o.author.isAI); }
@@ -339,36 +342,64 @@
     return clean(box.value);
   }
 
+  // one record (redesign 12-22, docs/board/screens-2026-12-22/admin-redesign/04): the card as visitors see it,
+  // then one blue line saying who wrote it and whether visitors see it, with the button that fits first and the
+  // rest under 「その他」. A person's words are not tapped open: 「＋ 注記を足す」 adds the admin's own record under it;
+  // 「文を直す」 (only when the owner has decided) is in 「その他」 behind a confirm, and saves through admin_save_origins.
+  function trustWord(o) { var t = parseInt(o.trust, 10) || 0; return t >= 70 ? '高' : t >= 40 ? '中' : '低'; }
   function recordHtml(o, i, nth, count, cType) {
     var s = o.structured || {}, type = s.origin_type || cType || 'species';
     var hasBody = !!clean(o.body);
     var date = o.author && o.author.date ? String(o.author.date).slice(0, 10).replace(/-/g, '.') : '';
     var votes = o.votes || {};
-    var h = '<article class="pe-record" data-rec="' + i + '">';
+    var isDb = o.source_type === 'ipni_powo', isAi = !!(o.author && o.author.isAI);
+    var person = !isDb && !isAi && isPerson(o);
+    var saved = !!(st.snap.origins && st.snap.origins[i] && st.snap.origins[i].id === o.id);
+    var locked = person && saved && !!clean((st.snap.origins[i] || {}).body) && !(st.unlock && st.unlock[i]);
+    var hasSrc = sourcesShown(o);
+    var emptyRec = !clean(o.body) && !clean(o.body_en) && !o.structured && !(o.sources || []).length;
+    var folded = isAi && !isDb && (parseInt(o.trust, 10) || 0) < 40 && !hasSrc;
+    var noteFor = o.note_for && st.nthById ? st.nthById[o.note_for] : null;
+    var writer = writerOf(o).replace(/^投稿: /, '投稿 ');
+    var h = '<article class="pe-record adm-rec' + (emptyRec || folded ? ' adm-rec--dim' : '') + '" data-rec="' + i + '">';
     h += '<header class="pe-head">' + (count > 1 ? '<span class="pe-rank">記録 ' + nth + '</span>' : '')
-      + editable('o.' + i + '.tt', displayHtml('o.' + i + '.tt'), { tag: 'span', cls: 'pe-inline' })
-      + '<span>' + esc(writerOf(o)) + '</span>' + (date ? '<span class="pe-date">' + esc(date) + '</span>' : '') + '</header>';
-    h += editable('o.' + i + '.body', displayHtml('o.' + i + '.body'), { cls: 'pe-body' });
-    if (!isPerson(o) || clean(o.body_en)) {
-      h += '<details class="pe-more"' + (changedPath('o.' + i + '.body_en') ? ' open' : '') + '><summary>英語の本文（英語で見たときに出ます）</summary>' + editable('o.' + i + '.body_en', displayHtml('o.' + i + '.body_en'), { cls: 'pe-body pe-body--en' }) + '</details>';
-    }
-    h += editable('o.' + i + '.src', displayHtml('o.' + i + '.src'), { cls: 'pe-sources' });
+      + '<span>' + esc(writer) + '</span><span>信頼度 ' + trustWord(o) + '</span>' + (date ? '<span class="pe-date">' + esc(date) + '</span>' : '')
+      + (noteFor ? '<span class="adm-pencil">記録 ' + noteFor + ' への注記</span>' : '') + '</header>';
+    h += locked ? '<div class="pe-body adm-locked">' + paragraphs(o.body) + '</div>'
+      : (person && saved && !hasBody ? '' : editable('o.' + i + '.body', displayHtml('o.' + i + '.body'), { cls: 'pe-body' }));
     var keys = (FIELDS[isInd() && type === 'clone' ? 'individual' : type] || FIELDS.species).concat(COMMON);
     var filled = keys.filter(function (f) { var v = s[f[0]]; return v && (typeof v !== 'object' || (Array.isArray(v) ? v.length : (v.parentA || v.parentB))); }).length;
     var fieldsChanged = keys.some(function (f) { return changedPath('o.' + i + '.s.' + f[0]); });
     var ind = isInd() && type === 'clone';
-    h += '<details class="pe-more pe-fields"' + (!hasBody || fieldsChanged || ind ? ' open' : '') + '><summary>' + (ind
-      ? '項目 — 公開ページの名札の表に出ます（本文があっても出ます）'
-      : hasBody
-      ? '項目（' + filled + ' 件）— 本文があるので公開ページには出ません'
-      : '項目 — 本文がないので、公開ページにはこの表が出ます') + '</summary><div class="pe-grid">'
+    var shownTable = ind || !hasBody;
+    h += '<details class="pe-more pe-fields' + (shownTable ? '' : ' adm-fold') + '"' + (shownTable || fieldsChanged ? ' open' : '') + '><summary>' + (shownTable
+      ? '記載情報' + (filled ? '' : '（まだ空です）')
+      : '来た人に出ていない項目（' + filled + ' 件）— 本文があるため') + '</summary><div class="pe-grid">'
       + keys.map(function (f) { return editable('o.' + i + '.s.' + f[0], displayHtml('o.' + i + '.s.' + f[0]), { cls: 'pe-field' + (f[2] === 'long' || f[2] === 'links' || f[2] === 'formula' ? ' pe-field--wide' : '') }); }).join('')
       + '</div></details>';
+    h += editable('o.' + i + '.src', displayHtml('o.' + i + '.src'), { cls: 'pe-sources' });
+    h += '<p class="adm-votes">正確 ' + (votes.agree || 0) + ' · 疑問 ' + (votes.disagree || 0) + '</p>';
+    // the blue line
+    var who = isDb ? 'データベース（IPNI / Kew）から作った記録です' : isAi ? 'AI が作った記録です'
+      : person ? esc(writer.replace(/^投稿 /, '')) + ' さんが書いた記録です。' + (locked ? '文は書き換えず、注記を足します' : '')
+      : '運営の記録です';
+    var seen = emptyRec ? '<b>来た人には出ていません</b>: 中身がないため'
+      : folded ? '<b>来た人には畳んで見えます</b>: 出典がない AI の記録のため'
+      : '';
+    var first = locked ? '<button type="button" class="adm-btn adm-btn--solid" data-rec-note="' + i + '">＋ 注記を足す</button>'
+      : folded ? '<button type="button" class="adm-btn" data-rec-src="' + i + '">出典を足す</button>' : '';
+    var changed = st.snap.origins && st.snap.origins[i] && changedRecord(i);
     var hasOld = OLD.some(function (f) { return clean(o[f[0]]); });
-    if (hasOld) h += '<details class="pe-more"><summary>古い欄（公開ページには出ません）</summary><div class="pe-grid">' + OLD.map(function (f) { return editable('o.' + i + '.x.' + f[0], displayHtml('o.' + i + '.x.' + f[0]), { cls: 'pe-field' }); }).join('') + '</div></details>';
-    h += '<footer class="pe-foot"><span>正確 ' + (votes.agree || 0) + ' · 疑問 ' + (votes.disagree || 0) + '</span>'
-      + '<span class="pe-rec-acts">' + (st.snap.origins && st.snap.origins[i] && changedRecord(i) ? '<button type="button" class="btn btn-outline btn-sm" data-rec-undo="' + i + '">この記録を元に戻す</button>' : '')
-      + '<button type="button" class="btn btn-danger btn-sm" data-rec-del="' + i + '">この記録を削除</button></span></footer>';
+    h += '<div class="adm-note"><span class="adm-note__t">' + (seen ? seen + '。' : '') + who + '</span><span class="adm-note__acts">' + first
+      + '<details class="adm-more"><summary>その他</summary><div class="adm-more__in">'
+      + '<div class="adm-more__row">' + editable('o.' + i + '.tt', displayHtml('o.' + i + '.tt'), { tag: 'span', cls: 'pe-inline' }) + '</div>'
+      + (!person || clean(o.body_en) ? '<details class="pe-more"' + (changedPath('o.' + i + '.body_en') ? ' open' : '') + '><summary>英語の本文（英語で見たときに出ます）</summary>' + editable('o.' + i + '.body_en', displayHtml('o.' + i + '.body_en'), { cls: 'pe-body' }) + '</details>' : '')
+      + (hasOld ? '<details class="pe-more"><summary>古い欄（来た人には出ていません）</summary><div class="pe-grid">' + OLD.map(function (f) { return editable('o.' + i + '.x.' + f[0], displayHtml('o.' + i + '.x.' + f[0]), { cls: 'pe-field' }); }).join('') + '</div></details>' : '')
+      + '<div class="adm-acts">'
+      + (changed ? '<button type="button" class="adm-btn" data-rec-undo="' + i + '">この記録を元に戻す</button>' : '')
+      + (locked ? '<button type="button" class="adm-btn" data-rec-unlock="' + i + '">文を直す</button>' : '')
+      + '<button type="button" class="adm-btn adm-btn--danger" data-rec-del="' + i + '">この記録を消す</button>'
+      + '</div></div></details></span></div>';
     h += '</article>';
     return h;
   }
@@ -406,9 +437,16 @@
     if (st.d.b.par === 'seedling') h += '<h2 class="pe-h2">交配式</h2>' + formulaHtml(c);
     var recs = [];
     st.d.origins.forEach(function (o, i) { if (o && !o._type) recs.push(i); });
-    h += '<h2 class="pe-h2">由来 <small>' + recs.length + ' 件</small></h2>';
+    var order = st.d.origins.map(function (o, i) { return i; }).filter(function (i) { return st.d.origins[i]; })
+      .sort(function (a, b) { return ((parseFloat(st.d.origins[b].trust) || 0) - (parseFloat(st.d.origins[a].trust) || 0)) || (a - b); });
+    var nth = {};
+    st.nthById = {};
+    order.forEach(function (i, k) { nth[i] = k + 1; if (st.d.origins[i].id) st.nthById[st.d.origins[i].id] = k + 1; });
+    h += '<h2 class="pe-h2">由来 <small>' + recs.length + ' 件・公開ページと同じ順と番号</small></h2>';
     if (!recs.length) h += '<p class="pe-empty">記録はまだありません。</p>';
-    recs.forEach(function (i, k) { h += recordHtml(st.d.origins[i], i, k + 1, recs.length, st.d.b.par === 'seedling' ? 'seedling' : (st.snap.type || 'species')); });
+    order.filter(function (i) { return !st.d.origins[i]._type; }).forEach(function (i) {
+      h += recordHtml(st.d.origins[i], i, nth[i], order.length, st.d.b.par === 'seedling' ? 'seedling' : (st.snap.type || 'species'));
+    });
     h += '<button type="button" class="btn btn-outline btn-sm" data-rec-add>＋ 記録を足す</button>';
     h += '<div class="pe-bar" id="pe-bar" hidden></div>';
     h += '</div>';
@@ -507,13 +545,33 @@
       if (isDirty()) { toast('先に「保存する」か「取り消す」を押してから削除してください'); return; }
       return deleteOrigin(st.id, di);
     }
-    if (t.closest('[data-rec-add]')) {
+    if (t.closest('[data-rec-unlock]')) {
+      var ki = +t.closest('[data-rec-unlock]').getAttribute('data-rec-unlock');
+      if (!confirm('書いた人の文です。直すのは、オーナーが決めたときだけにしてください。\n\n直しますか？（保存までは公開ページは変わりません。変更は履歴に残り、元に戻せます）')) return;
+      st.unlock = st.unlock || {};
+      st.unlock[ki] = true;
+      redrawAll();
+      var ub = document.querySelector('.pe-record[data-rec="' + ki + '"] [data-pe$=".body"]');
+      if (ub) { ub.scrollIntoView({ block: 'center' }); open(ub); }
+      return;
+    }
+    if (t.closest('[data-rec-src]')) {
+      var si = t.closest('[data-rec-src]').getAttribute('data-rec-src');
+      var sb2 = document.querySelector('.pe-record[data-rec="' + si + '"] [data-pe$=".src"]');
+      if (sb2) { sb2.scrollIntoView({ block: 'center' }); open(sb2); }
+      return;
+    }
+    if (t.closest('[data-rec-add]') || t.closest('[data-rec-note]')) {
+      var noteOf = t.closest('[data-rec-note]') ? st.d.origins[+t.closest('[data-rec-note]').getAttribute('data-rec-note')] : null;
       var c = cur() || st.snap;
       st.d.origins.push({ body: '', body_en: '', trust: 40, trustClass: 'trust--mid', source_tier: 'C', source_name: '', source_url: '', sources: [], source_type: 'manual',
         author: { isAI: false, name: (window._adminUser && window.peopleNames && window.peopleNames[window._adminUser.id]) || 'User', user_id: window._adminUser ? window._adminUser.id : null, date: new Date().toISOString().slice(0, 10) },
         votes: { agree: 0, disagree: 0 }, structured: { origin_type: c.type || 'species' } });
+      // 注記 (12-22): the admin's own record, tied to the person's record it is about
+      // it sits right under that record: the same trust (the order is by trust, then by place)
+      if (noteOf && noteOf.id) { var nr = st.d.origins[st.d.origins.length - 1]; nr.note_for = noteOf.id; nr.trust = noteOf.trust; nr.trustClass = noteOf.trustClass; nr.source_tier = noteOf.source_tier || nr.source_tier; }
       redrawAll();
-      var last = document.querySelector('.pe-record:last-of-type [data-pe$=".body"]');
+      var last = document.querySelector('.pe-record[data-rec="' + (st.d.origins.length - 1) + '"] [data-pe$=".body"]');
       if (last) { last.scrollIntoView({ block: 'center' }); open(last); }
       return;
     }
