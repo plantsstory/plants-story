@@ -2256,3 +2256,21 @@ html.ao-new .pl-edit-row__act .btn { min-height: var(--tap, 44px); flex: 1 1 0; 
 html.ao-new .pl-edit-row__is { flex: 1 1 0; text-align: center; font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .pl-edit-row__close { margin: 0; text-align: center; }
 html.ao-new .pl-edit-row__close .btn-link { min-height: var(--tap, 44px); padding: 0 16px; border: 0; background: none; color: var(--color-mid); font: inherit; font-size: var(--fs-small); text-decoration: underline; cursor: pointer; }
+
+/* 12-21 株を追加・投稿の写真も編集と同じ形: 横に並べて指で動かす、押すと下に大きく（Yuta さん「揃えて」） */
+html.ao-new .photo-sheet__strip { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 3px 3px 6px; margin: 0 0 var(--s2); scrollbar-width: none; }
+html.ao-new .photo-sheet__strip[hidden] { display: none; }
+html.ao-new .photo-sheet__strip::-webkit-scrollbar { display: none; }
+html.ao-new .photo-sheet__tile { position: relative; flex: 0 0 auto; width: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--color-lighter); cursor: pointer; scroll-snap-align: start; }
+html.ao-new .photo-sheet__tile img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+html.ao-new .photo-sheet__tile.is-on { outline: 4px solid var(--color-primary); outline-offset: -4px; }
+html.ao-new .photo-sheet__tile-n { position: absolute; right: 4px; bottom: 4px; padding: 0 6px; border-radius: 999px; background: rgba(30, 38, 34, 0.74); color: #fff; font-size: var(--fs-label); line-height: 1.6; }
+html.ao-new .photo-sheet__tile-new { position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: var(--fs-label); line-height: 1.6; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-shut { display: none; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig:not(.is-shut) { grid-template-columns: minmax(0, 1fr); row-gap: 10px; border-bottom: 0; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig:not(.is-shut) > * { grid-column: 1; grid-row: auto; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig:not(.is-shut) > .framer { width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; border-radius: 12px; overflow: hidden; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig:not(.is-shut) > .photo-sheet__x { left: auto; right: 8px; top: 8px; }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig:not(.is-shut) > .photo-sheet__tune { justify-self: center; min-height: var(--tap, 44px); }
+html.ao-new .photo-sheet__shut { margin: 0; text-align: center; }
+html.ao-new .photo-sheet__shut button { min-height: var(--tap, 44px); padding: 0 16px; border: 0; background: none; color: var(--color-mid); font: inherit; font-size: var(--fs-small); text-decoration: underline; cursor: pointer; }

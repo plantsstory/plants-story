@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261221v')
+var _translationsReady = fetch('i18n/translations.json?v=20261221w')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1165,6 +1165,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         + '<label class="form-label" for="ps-c-' + n + '">この写真に一言（任意）</label>'
         + '<input type="text" class="form-input" id="ps-c-' + n + '" data-ps="cap" maxlength="120" placeholder="例: 新しい葉が開いたところ">';
       fig.appendChild(meta);
+      var shut = document.createElement('p'); shut.className = 'photo-sheet__shut';
+      shut.innerHTML = '<button type="button" data-ps="shut">' + (enUi() ? 'Close' : '閉じる') + '</button>';
+      fig.appendChild(shut);
+      fig.classList.add('is-shut');
     }
     plates.appendChild(fig);
     return fig;
@@ -1236,12 +1240,23 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         + '<input type="file" id="photo-sheet-addin" accept="image/jpeg,image/png,image/webp" multiple class="d-none" aria-label="' + (enA ? 'Choose photos' : '写真を選ぶ') + '">';
       var plates = document.getElementById('photo-sheet-plates');
       plates.parentNode.insertBefore(add, plates.nextSibling);
+      var strip = document.createElement('div'); strip.id = 'photo-sheet-strip'; strip.className = 'photo-sheet__strip'; strip.hidden = true;
+      plates.parentNode.insertBefore(strip, plates);
+      strip.addEventListener('click', function(ev) {
+        var t = ev.target.closest && ev.target.closest('[data-ps-tile]');
+        if (!t) return;
+        var fig = plates.children[+t.getAttribute('data-ps-tile')];
+        openFig(fig && !fig.classList.contains('is-shut') ? null : fig);
+      });
+      if (typeof MutationObserver === 'function') new MutationObserver(function() { drawStrip(); }).observe(plates, { childList: true });
       // the chooser opens from the tap itself (iPhone opens it from a tap only)
       document.getElementById('photo-sheet-addbtn').addEventListener('click', function() { var inp = document.getElementById('photo-sheet-addin'); inp.value = ''; inp.click(); });
       document.getElementById('photo-sheet-addin').addEventListener('change', function() { var fs = Array.prototype.slice.call(this.files || []); this.value = ''; composeAdd(fs); });
       plates.addEventListener('click', function(ev) {
         var tb = ev.target.closest && ev.target.closest('.photo-sheet__tune');
         if (tb && _compose) { tuneFig(tb.closest('figure')); return; }
+        var sh = ev.target.closest && ev.target.closest('[data-ps="shut"]');
+        if (sh && _compose) { openFig(null); return; }
         var x = ev.target.closest && ev.target.closest('.photo-sheet__x');
         if (!x || !_compose) return;
         var fig = x.closest('figure');
@@ -1272,6 +1287,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       document.getElementById('photo-sheet-ask-yes').addEventListener('click', function() { var go = _askThen; showAsk(false); dlg.close(); if (go) go(); });
     }
     if (add) add.hidden = !on;
+    drawStrip();
     var why2 = document.getElementById('photo-sheet-why'); if (why2) why2.hidden = !on;
     var sec2 = document.getElementById('photo-sheet-sec'); if (sec2) { sec2.hidden = !on; sec2.innerHTML = enUi() ? (_edit ? '2. Photos' : '2. Photos<small>1–' + REG_MAX + '</small>') : (_edit ? '② 写真' : '② 写真<small>1〜' + REG_MAX + ' 枚</small>'); }
     var askT = document.getElementById('photo-sheet-ask-t'); if (askT) askT.textContent = _edit ? (enUi() ? 'Close without saving the changes?' : '変えた内容を保存せずに閉じますか？') : '入力した内容と写真を消して閉じますか？';
@@ -1315,11 +1331,48 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (!list.length) return;
     var room = REG_MAX - _sheetFiles.length;
     if (list.length > room) { showToast('一度に載せられるのは ' + REG_MAX + ' 枚までです'); list = list.slice(0, Math.max(0, room)); }
-    list.forEach(function(f) { _sheetFiles.push(f); _sheetDates.push(''); addPlate(f, true); readDate(f); });
+    var firstNew = null;
+    list.forEach(function(f) { _sheetFiles.push(f); _sheetDates.push(''); var fg = addPlate(f, true); if (!firstNew) firstNew = fg; readDate(f); });
     syncDates();
+    if (firstNew && !document.querySelector('#photo-sheet-plates figure.framer-fig:not(.is-shut)')) openFig(firstNew, true);
     if (window.aoPlants && window.aoPlants.sheetPhotos) window.aoPlants.sheetPhotos();
     syncCompose();
     if (typeof gtag === 'function') gtag('event', 'plant_register_photos', { count: _sheetFiles.length });
+  }
+  // the one form's photos (12-21, as 編集 shows its own): small tiles in a row to swipe; one tapped opens large under
+  // them with its date, 一言, 位置を直す, 図鑑の写真にも使う and ×
+  function thumbOf(f) {
+    if (!f) return '';
+    if (!f._aoThumb) { try { f._aoThumb = URL.createObjectURL(f); } catch (e) { f._aoThumb = ''; } }
+    return f._aoThumb;
+  }
+  function drawStrip() {
+    var strip = document.getElementById('photo-sheet-strip'), plates = document.getElementById('photo-sheet-plates');
+    if (!strip || !plates) return;
+    var figs = Array.prototype.slice.call(plates.children), n = figs.length;
+    strip.hidden = !_compose || !n;
+    if (strip.hidden) { strip.innerHTML = ''; return; }
+    var en = enUi();
+    strip.innerHTML = figs.map(function(fg, i) {
+      var on = !fg.classList.contains('is-shut');
+      return '<button type="button" class="photo-sheet__tile' + (on ? ' is-on' : '') + '" data-ps-tile="' + i + '" aria-pressed="' + on + '" aria-label="' + (en ? 'Photo ' + (i + 1) + ' of ' + n : '写真 ' + (i + 1) + '／' + n) + '">'
+        + '<img alt="" src="' + thumbOf(_sheetFiles[i]) + '">' + (_edit ? '<span class="photo-sheet__tile-new">' + (en ? 'New' : '追加') + '</span>' : '') + '<span class="photo-sheet__tile-n">' + (i + 1) + '/' + n + '</span></button>';
+    }).join('');
+  }
+  function openFig(fig, quiet) {
+    var plates = document.getElementById('photo-sheet-plates');
+    if (!plates) return;
+    Array.prototype.forEach.call(plates.children, function(f) {
+      var on = f === fig;
+      if (!on && f.classList.contains('is-tuning')) tuneFig(f);
+      f.classList.toggle('is-shut', !on);
+    });
+    drawStrip();
+    if (!fig || quiet) return;
+    var strip = document.getElementById('photo-sheet-strip'), i = Array.prototype.indexOf.call(plates.children, fig);
+    var tile = strip && strip.querySelector('[data-ps-tile="' + i + '"]');
+    if (strip && tile) { var l = tile.offsetLeft - strip.offsetLeft, w = strip.clientWidth; if (l < strip.scrollLeft || l + tile.offsetWidth > strip.scrollLeft + w) strip.scrollLeft = Math.max(0, l - (w - tile.offsetWidth) / 2); }
+    try { fig.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { fig.scrollIntoView(false); }
   }
   // one photo open at a time to move and size it; the rest stay tiles
   function tuneFig(fig) {
