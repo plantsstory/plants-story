@@ -891,7 +891,9 @@
   function nickOwn(p) {
     var b = bareName((p && p.nickname) || '');
     if (!b) return '';
-    return String((p && p.cultivar_name) || '').toLowerCase().indexOf('\'' + b.toLowerCase() + '\'') !== -1 ? '' : b;
+    // the name it was moved to may write it a little differently ('Ree Gardens' under 'Ree garden\'s')
+    var m = /'(.+)'/.exec(String((p && p.cultivar_name) || '').replace(/[‘’]/g, "'"));
+    return m && nickLoose(m[1]) && nickLoose(m[1]) === nickLoose(b) ? '' : b;
   }
   function plantRowTitle(p) { return p.nickname ? nickQ(p.nickname) : L('個体名なし', 'No plant name'); }
   // forms.js calls this as the sheet opens (files already placed in #photo-sheet-plates).
@@ -2207,44 +2209,70 @@
   // 運営だけ (owner 12-21): a 原種's plant with a 個体名 → 「図鑑に上げる」: the name 〈原種〉 '〈個体名〉' goes in the 図鑑 as
   // 原種Clone（ネームド個体） (the same entry 「原種Clone（ネームド個体）を追加」 makes, forms-post.js aoSaveIndividual), then
   // the plant moves to it (admin_relink_plant). The plant's own 個体名 stays as its owner wrote it; it is not shown twice
+  // the 個体名 compared: the same letters (case, curly quotes, spaces aside); loosely, letters and digits only
+  // (「Ree Gardens」 and 「Ree garden's」). Only shown to the admin to decide; nothing is joined by it on its own
+  function nickSame(s) { return String(s || '').replace(/[‘’]/g, "'").replace(/^['"\s]+|['"\s]+$/g, '').replace(/\s+/g, ' ').toLowerCase(); }
+  function nickLoose(s) { return nickSame(s).replace(/[^\p{L}\p{N}]/gu, ''); }
+  function nearIndividual(sp, code) {
+    var d = (typeof cultivarData !== 'undefined' && cultivarData) || {}, spId = sp && sp._id;
+    if (!spId) return null;
+    var same = null, loose = null;
+    Object.keys(d).forEach(function (k) {
+      var x = d[k];
+      if (!x || String(x._selectedFrom || '') !== String(spId)) return;
+      var m = /'(.+)'/.exec(String(k).replace(/[‘’]/g, "'")); if (!m) return;
+      if (nickSame(m[1]) === nickSame(code)) same = same || { name: k, id: x._id, same: true };
+      else if (nickLoose(m[1]) && nickLoose(m[1]) === nickLoose(code)) loose = loose || { name: k, id: x._id, same: false };
+    });
+    return same || loose;
+  }
   function promoteBox(p, s) {
     if (!isNew() || !isAdmin(me()) || !p || !p.cultivar_id) return;
     var code = bareName(p.nickname || ''), e = entryOf(p.cultivar_name);
     if (!code || !e || e._type !== 'species' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) return;
     var info = s.querySelector('.pl-info'); if (!info) return;
     var full = shown(p.cultivar_name) + " '" + code + "'";
+    // a 原種Clone of this 原種 with the same 個体名 is there already (or one written a little differently): the plant
+    // moves to it, and no second entry is made. Nearly the same is the admin's call (another person's same number
+    // can be another plant, 11-03), so it says so
+    var near = nearIndividual(e, code);
     var box = document.createElement('section');
     box.className = 'pl-admin pl-promote';
     box.innerHTML = '<p class="pl-admin__h">' + L('運営だけに見えています', 'Only the admin sees this') + '</p>'
-      + '<p class="pl-admin__d">' + L(sci(full) + ' を図鑑に原種Clone（ネームド個体）として載せ、この株をその名前に移します。', 'Adds ' + sci(full) + ' to the archive as a named species clone and moves this plant to it.') + '</p>'
+      + (near
+        ? '<p class="pl-admin__d">' + L('図鑑に ' + sci(near.name) + ' があります。この株をその名前に移します。', sci(near.name) + ' is in the archive. This plant moves to it.')
+          + (near.same ? '' : '<br>' + L('名前の書き方が少し違います。同じ個体か、持ち主のルーツで確かめてから。', 'The name is written a little differently: check it is the same plant first.'))
+          + (near.same ? '' : '<br>' + L('同じ番号でも、別の人がつけた別の株のことがあります。', 'The same number from another person can be another plant.')) + '</p>'
+        : '<p class="pl-admin__d">' + L(sci(full) + ' を図鑑に原種Clone（ネームド個体）として載せ、この株をその名前に移します。', 'Adds ' + sci(full) + ' to the archive as a named species clone and moves this plant to it.') + '</p>')
       + '<div class="pl-promote__f" hidden><label class="form-label" for="pl-promote-namer">' + L('つけた人（わかれば）', 'Who named it (if known)') + '</label>'
       +   '<input type="text" class="form-input" id="pl-promote-namer" maxlength="60" autocomplete="off">'
       +   '<p class="form-hint">' + L('わからなければ空のままで。「つけた人はわかっていない」と載ります。', 'Leave it empty if not known.') + '</p></div>'
-      + '<p class="pl-admin__acts"><button type="button" class="btn btn--secondary btn--sm" data-promote="open">' + L('図鑑に上げる', 'Add to the archive') + '</button></p>';
+      + '<p class="pl-admin__acts"><button type="button" class="btn btn--secondary btn--sm" data-promote="open">' + (near ? L('この名前に移す', 'Move to this name') : L('図鑑に上げる', 'Add to the archive')) + '</button></p>';
     info.appendChild(box);
     box.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-promote]'); if (!b || b.disabled) return;
       var fm = box.querySelector('.pl-promote__f');
       if (b.getAttribute('data-promote') === 'open') {
-        fm.hidden = false;
-        box.querySelector('.pl-admin__acts').innerHTML = '<button type="button" class="btn btn--primary btn--sm" data-promote="go">' + L('この内容で図鑑に上げる', 'Add it') + '</button><button type="button" class="btn btn--secondary btn--sm" data-promote="no">' + L('やめる', 'Cancel') + '</button>';
+        fm.hidden = !!near;
+        box.querySelector('.pl-admin__acts').innerHTML = '<button type="button" class="btn btn--primary btn--sm" data-promote="go">' + (near ? L('移す', 'Move') : L('この内容で図鑑に上げる', 'Add it')) + '</button><button type="button" class="btn btn--secondary btn--sm" data-promote="no">' + L('やめる', 'Cancel') + '</button>';
         return;
       }
       if (b.getAttribute('data-promote') === 'no') {
         fm.hidden = true;
-        box.querySelector('.pl-admin__acts').innerHTML = '<button type="button" class="btn btn--secondary btn--sm" data-promote="open">' + L('図鑑に上げる', 'Add to the archive') + '</button>';
+        box.querySelector('.pl-admin__acts').innerHTML = '<button type="button" class="btn btn--secondary btn--sm" data-promote="open">' + (near ? L('この名前に移す', 'Move to this name') : L('図鑑に上げる', 'Add to the archive')) + '</button>';
         return;
       }
-      b.disabled = true; b.textContent = L('上げています…', 'Adding…');
+      b.disabled = true; b.textContent = near ? L('移しています…', 'Moving…') : L('上げています…', 'Adding…');
       var namer = ($('pl-promote-namer').value || '').trim();
       var c = sb();
-      var fail = function (msg) { b.disabled = false; b.textContent = L('この内容で図鑑に上げる', 'Add it'); toast(msg || L('図鑑に上げられませんでした', 'Could not add it'), true); };
+      var fail = function (msg) { b.disabled = false; b.textContent = near ? L('移す', 'Move') : L('この内容で図鑑に上げる', 'Add it'); toast(msg || L('図鑑に上げられませんでした', 'Could not add it'), true); };
       var sp = entryOf(p.cultivar_name) || {};
       var ready = window.aoSaveIndividual ? Promise.resolve() : (window.aoPost && window.aoPost.load ? window.aoPost.load() : Promise.reject(new Error('no form')));
       ready.then(function () {
         if (!window.aoSaveIndividual) throw new Error('no form');
         var have = entryOf(full);
         // the name is in the 図鑑 already (made before): the plant only moves to it
+        if (near && near.id) return { name: near.name, id: near.id };
         if (have && have._id) return { name: full, id: have._id };
         return window.aoSaveIndividual({ id: sp._id || p.cultivar_id, name: shown(p.cultivar_name), genus: sp._genus || 'Anthurium' }, { code: code, namer: namer })
           .then(function (nm) { var ne = entryOf(nm) || (window.cultivarData && window.cultivarData[nm]) || {}; return { name: nm, id: ne._id }; });
@@ -2252,7 +2280,7 @@
         if (!r || !r.id) throw new Error(L('図鑑の名前は作れましたが、番号がわかりませんでした。管理画面から株を移してください', 'The name was made, but the plant could not be moved. Please move it in the admin page.'));
         return c.rpc('admin_relink_plant', { p_plant_id: p.id, p_cultivar_id: r.id }).then(function (x) {
           if (x.error || (x.data && x.data.success === false)) throw new Error(L('図鑑には上げましたが、株を移せませんでした。管理画面から移してください', 'Added to the archive, but the plant could not be moved. Please move it in the admin page.'));
-          toast(L('図鑑に上げて、この株を ' + shown(r.name) + ' に移しました', 'Added to the archive and moved this plant to ' + shown(r.name)));
+          toast(near ? L('この株を ' + shown(r.name) + ' に移しました', 'Moved this plant to ' + shown(r.name)) : L('図鑑に上げて、この株を ' + shown(r.name) + ' に移しました', 'Added to the archive and moved this plant to ' + shown(r.name)));
           refreshIfShown(p.id);
         });
       }).catch(function (err) { console.warn(err); fail(err && err.message); });

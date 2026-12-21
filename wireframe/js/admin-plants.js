@@ -84,6 +84,7 @@
   // Each plant link opens the plant page, where 「図鑑に上げる」 (運営だけ) makes the entry.
   var _candsRead = false;
   function nickKey(s) { return String(s || '').replace(/[‘’]/g, "'").replace(/^['"\s]+|['"\s]+$/g, '').replace(/\s+/g, ' ').toLowerCase(); }
+  function nickLoose(s) { return nickKey(s).replace(/[^\p{L}\p{N}]/gu, ''); }
   function nickShown(s) { return String(s || '').replace(/[‘’]/g, "'").replace(/^['"\s]+|['"\s]+$/g, '').replace(/\s+/g, ' '); }
   async function loadCands() {
     var body = $('pl-cand-body'), nEl = $('pl-cand-n');
@@ -94,7 +95,7 @@
     if (r.error) { body.innerHTML = missing(r.error) ? NO_SQL : '<p class="pl-adm-err">読み込みエラー: ' + esc(r.error.message) + '</p>'; return; }
     var ps = (r.data || []).filter(function (p) { return nickKey(p.nickname); });
     var cids = Array.from(new Set(ps.map(function (p) { return Number(p.cultivar_id); })));
-    var sp = {}, made = {};
+    var sp = {}, made = {}, loose = {}, ents = {};
     for (var i = 0; i < cids.length; i += 200) {
       var part = cids.slice(i, i + 200);
       var c = await sb.from('cultivars').select('id, cultivar_name, type, tags, selected_from_id').in('id', part);
@@ -104,10 +105,13 @@
       });
       var spIds = part.filter(function (id) { return sp[id]; });
       if (spIds.length) {
-        var k = await sb.from('cultivars').select('cultivar_name, selected_from_id').in('selected_from_id', spIds);
+        var k = await sb.from('cultivars').select('id, cultivar_name, selected_from_id').in('selected_from_id', spIds);
         ((k && !k.error && k.data) || []).forEach(function (x) {
           var m = /'(.+)'/.exec(String(x.cultivar_name || '').replace(/[‘’]/g, "'"));
-          if (m) made[x.selected_from_id + '|' + nickKey(m[1])] = true;
+          if (!m) return;
+          ents[x.id] = { id: x.id, name: x.cultivar_name, plants: [] };
+          made[x.selected_from_id + '|' + nickKey(m[1])] = x.id;
+          if (nickLoose(m[1])) loose[x.selected_from_id + '|' + nickLoose(m[1])] = x.id;
         });
       }
     }
@@ -115,26 +119,60 @@
     ps.forEach(function (p) {
       var s = sp[p.cultivar_id]; if (!s) return;
       var key = s.id + '|' + nickKey(p.nickname);
-      if (made[key]) return;
+      // a 原種Clone with this 個体名 is in the 図鑑: the plant is one to move there (nearly the same name: to check)
+      var to = made[key] || loose[s.id + '|' + nickLoose(p.nickname)];
+      if (to && ents[to]) { ents[to].plants.push({ p: p, same: !!made[key] }); return; }
       var g = groups[key] || (groups[key] = { name: s.cultivar_name + " '" + nickShown(p.nickname) + "'", users: {}, plants: [] });
       g.users[p.user_id] = true;
       g.plants.push(p);
     });
     var list = Object.keys(groups).map(function (k) { var g = groups[k]; g.people = Object.keys(g.users).length; return g; })
       .sort(function (a, b) { return b.people - a.people || b.plants.length - a.plants.length || a.name.localeCompare(b.name); });
-    if (nEl) nEl.textContent = '（' + list.length + '）';
-    if (!list.length) { body.innerHTML = '<p class="desc-text">いまは候補がありません。原種の株に個体名が書かれると、ここに並びます。</p>'; return; }
+    var moves = Object.keys(ents).map(function (k) { return ents[k]; }).filter(function (x) { return x.plants.length; })
+      .sort(function (a, b) { return b.plants.length - a.plants.length || a.name.localeCompare(b.name); });
+    var nMove = moves.reduce(function (n, x) { return n + x.plants.length; }, 0);
+    if (nEl) nEl.textContent = '（上げる ' + list.length + '・移す ' + nMove + '）';
+    if (!list.length && !moves.length) { body.innerHTML = '<p class="desc-text">いまは候補がありません。原種の株に個体名が書かれると、ここに並びます。</p>'; return; }
     var uids = Array.from(new Set(ps.map(function (p) { return p.user_id; })));
     var names = {};
     var pr = await sb.from('profiles').select('id, display_name, username').in('id', uids.slice(0, 500));
     ((pr && !pr.error && pr.data) || []).forEach(function (x) { names[x.id] = x.display_name || (x.username ? '@' + x.username : ''); });
-    body.innerHTML = '<p class="desc-text">原種の株に書かれた個体名のうち、まだ図鑑にないもの。書いた人の多い順です。株のページを開き、いちばん下の「図鑑に上げる」から載せます。</p>'
+    var who = function (p) { return esc(names[p.user_id] || (window.personName ? personName(p.user_id) : '') || ('No. ' + p.id)); };
+    body.innerHTML = (moves.length ? '<h4 class="pl-cand__h">図鑑にある個体名へ移す株</h4>'
+        + '<p class="desc-text">図鑑にもうある原種Clone（ネームド個体）と同じ個体名、または書き方が少し違うだけの個体名がついた株です。同じ番号でも、別の人がつけた別の株のことがあります。株のページでルーツを見て、同じ個体のものだけ選んで移してください。</p>'
+        + moves.map(function (x) {
+          return '<div class="pl-cand__g" data-cand-g="' + esc(x.id) + '"><p class="pl-cand__n"><b>' + esc(x.name) + '</b></p><ul class="pl-cand__ps">'
+            + x.plants.map(function (it) {
+              return '<li><label><input type="checkbox" data-cand-plant="' + esc(it.p.id) + '"> ' + who(it.p) + ' さんの \'' + esc(nickShown(it.p.nickname)) + '\''
+                + ' <span class="pl-adm-tag' + (it.same ? '' : ' pl-adm-tag--private') + '">' + (it.same ? '同じ名前' : '書き方が少し違う') + '</span></label>'
+                + ' <a href="/plant/' + esc(it.p.id) + '/" target="_blank" rel="noopener">株のページ</a></li>';
+            }).join('')
+            + '</ul><button type="button" class="btn btn-outline btn-sm" data-cand-move="' + esc(x.id) + '">選んだ株をこの名前に移す</button></div>';
+        }).join('') : '')
+      + (list.length ? '<h4 class="pl-cand__h">図鑑に上げる候補</h4><p class="desc-text">原種の株に書かれた個体名のうち、まだ図鑑にないもの。書いた人の多い順です。株のページを開き、いちばん下の「図鑑に上げる」から載せます。</p>'
       + '<table class="data-table pl-cand__t"><thead><tr><th>名前</th><th>人</th><th>株のページ</th></tr></thead><tbody>'
       + list.map(function (g) {
         return '<tr><td>' + esc(g.name) + '</td><td style="white-space:nowrap;">' + g.people + ' 人' + (g.plants.length > g.people ? '<div class="pl-adm-sub">' + g.plants.length + ' 株</div>' : '') + '</td><td>'
           + g.plants.slice(0, 8).map(function (p) { return '<a href="/plant/' + esc(p.id) + '/" target="_blank" rel="noopener">' + esc(names[p.user_id] || (window.personName ? personName(p.user_id) : '') || ('No. ' + p.id)) + '</a>'; }).join('、')
           + (g.plants.length > 8 ? ' ほか ' + (g.plants.length - 8) : '') + '</td></tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') + '</tbody></table>' : '');
+  }
+  // the chosen plants move to the 図鑑's 個体名 (admin_relink_plant, one by one; the log keeps each)
+  async function moveChosen(btn) {
+    var g = btn.closest('[data-cand-g]'), to = Number(btn.getAttribute('data-cand-move'));
+    var ids = Array.prototype.map.call(g.querySelectorAll('[data-cand-plant]:checked'), function (x) { return Number(x.getAttribute('data-cand-plant')); });
+    if (!ids.length) { toast('移す株を選んでください'); return; }
+    var name = (g.querySelector('.pl-cand__n b') || {}).textContent || '';
+    if (!confirm('選んだ ' + ids.length + ' 株を「' + name + '」に移しますか？\n\n株の個体名やルーツは変わりません。あとから「名前を付け替える」で戻せます。')) return;
+    btn.disabled = true;
+    var ok = 0, bad = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var r = await sb.rpc('admin_relink_plant', { p_plant_id: ids[i], p_cultivar_id: to });
+      if (r.error || (r.data && r.data.success === false)) bad++; else ok++;
+    }
+    toast(ok + ' 株を「' + name + '」に移しました' + (bad ? '（' + bad + ' 株は移せませんでした）' : ''));
+    loadCands();
+    refreshList();
   }
   // --- end 図鑑に上げる候補
 
@@ -153,8 +191,11 @@
         + ' <select class="form-input" id="pl-adm-filter" aria-label="絞り込み" style="max-width:200px;">' + FILTERS.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select>'
         + ' <button class="btn btn-outline btn-sm" id="pl-adm-refresh">更新</button> <span class="desc-text" id="pl-adm-count"></span></div>'
         + '<div id="pl-adm-list" class="mt-md"></div>';
-      root.insertAdjacentHTML('afterbegin', '<details class="pl-cand" id="pl-cand"><summary>図鑑に上げる候補 <span class="desc-text" id="pl-cand-n"></span></summary><div id="pl-cand-body" class="mt-md"></div></details>');
+      root.insertAdjacentHTML('afterbegin', '<details class="pl-cand" id="pl-cand"><summary>図鑑の個体名と株（上げる・移す） <span class="desc-text" id="pl-cand-n"></span></summary><div id="pl-cand-body" class="mt-md"></div></details>');
       $('pl-cand').addEventListener('toggle', function () { if (this.open) loadCands(); });
+      $('pl-cand-body').addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-cand-move]'); if (b && !b.disabled) moveChosen(b);
+      });
       $('pl-adm-q').addEventListener('input', function () {
         clearTimeout(timer);
         var v = this.value;

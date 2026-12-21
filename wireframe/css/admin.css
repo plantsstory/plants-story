@@ -961,3 +961,12 @@ a.inbox-status__item { color: var(--color-primary-dark); }
 .np-photos figure { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--font-size-sm); }
 .np-photo { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--color-light); }
 .np-thumb-link { text-decoration: none; }
+
+/* 12-21 図鑑に上げる候補・移す株 */
+.pl-cand { margin-bottom: var(--space-md); }
+.pl-cand > summary { cursor: pointer; font-weight: 600; }
+.pl-cand__h { margin: var(--space-md) 0 4px; }
+.pl-cand__g { margin: 8px 0 12px; padding: 8px 12px; border: 1px solid var(--color-border, #ddd); border-radius: 8px; }
+.pl-cand__n { margin: 0 0 4px; }
+.pl-cand__ps { list-style: none; margin: 0 0 8px; padding: 0; }
+.pl-cand__ps li { padding: 3px 0; }
