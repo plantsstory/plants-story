@@ -2193,3 +2193,19 @@ html.ao-new .preg .preg-sug small { margin-left: 6px; font-family: var(--font-pr
 html.ao-new .preg .preg-fixline { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 8px 0 0; font-size: var(--fs-small); color: var(--color-ink); }
 html.ao-new .preg .preg-fixline .preg-link { flex: 0 0 auto; min-height: 36px; padding: 0 4px; color: var(--color-ink); font-weight: 700; }
 html.ao-new .preg #preg-carry .preg-band { margin: 8px 0 0; border-radius: var(--ao-r-sm); }
+
+/* 12-21 (Yuta さん): the sheet's buttons at its end, reached by scrolling (the band stuck over the foot sometimes cut
+   「この内容で追加」 on iPhone); 「下に続きます ↓」 shows while more is below (plants.js) */
+html.ao-new #plant-sheet .dialog-actions, html.ao-new #photo-sheet .dialog-actions,
+html.ao-new #photo-sheet.sheet-dialog--full .dialog-actions, html.ao-new #plant-sheet.sheet-dialog--full .dialog-actions {
+  position: static; margin: var(--s4) 0 0; padding: 14px 0 env(safe-area-inset-bottom); background: none;
+  box-shadow: none; border-top: 1px solid var(--ao-line, rgba(0,0,0,.08));
+}
+html.ao-new #photo-sheet.photo-sheet--reg { scroll-padding-bottom: 0; }
+html.ao-new .ao-more-cue {
+  position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
+  min-height: 40px; padding: 0 18px; border: 1px solid var(--color-ink); border-radius: 999px;
+  background: var(--color-paper-2, #fbf9f4); color: var(--color-ink); font: inherit; font-size: var(--fs-small); font-weight: 600;
+  box-shadow: 0 4px 14px rgba(30, 38, 34, .18); cursor: pointer;
+}
+html.ao-new .ao-more-cue[hidden] { display: none; }

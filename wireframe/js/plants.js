@@ -4579,4 +4579,35 @@
     var p = $('page-contribute');
     if (p && p.classList.contains('active') && p.classList.contains('contribute--stepped') && window.aoCstep && window.aoCstep.refresh) window.aoCstep.refresh();
   })();
+
+  // 12-21 (Yuta さん): the sheet's buttons sit at its end (scrolled to), not stuck over its foot — the stuck band
+  // sometimes cut 「この内容で追加」 on iPhone, and nothing said that the sheet went on. While more of the sheet is
+  // below, 「下に続きます ↓」 shows at its foot; a tap goes to the end, where the buttons are.
+  (function () {
+    var IDS = ['photo-sheet', 'plant-sheet'];
+    function wire(d) {
+      if (!d || d._aoCue) return;
+      d._aoCue = true;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ao-more-cue'; b.hidden = true;
+      b.textContent = L('下に続きます ↓', 'More below ↓');
+      b.addEventListener('click', function () { try { d.scrollTo({ top: d.scrollHeight, behavior: 'smooth' }); } catch (e) { d.scrollTop = d.scrollHeight; } });
+      d.appendChild(b);
+      var raf = 0;
+      function look() {
+        raf = 0;
+        b.textContent = L('下に続きます ↓', 'More below ↓');
+        b.hidden = !d.open || d.scrollHeight - d.scrollTop - d.clientHeight < 40;
+      }
+      function soon() { if (!raf) raf = requestAnimationFrame(look); }
+      d.addEventListener('scroll', soon, { passive: true });
+      window.addEventListener('resize', soon);
+      try { new MutationObserver(soon).observe(d, { attributes: true, attributeFilter: ['open', 'class'], childList: true, subtree: true }); } catch (e) {}
+      soon();
+    }
+    function all() { IDS.forEach(function (id) { wire(document.getElementById(id)); }); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', all); else all();
+    // plant-sheet is made the first time it opens
+    document.addEventListener('click', function () { setTimeout(all, 0); }, true);
+  })();
 })();
