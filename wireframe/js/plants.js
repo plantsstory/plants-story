@@ -190,10 +190,17 @@
     b = document.createElement('fieldset');
     b.className = 'form-group pl-pick d-none';
     b.id = 'photo-sheet-plant';
-    b.innerHTML = '<legend class="form-label">' + L('どの株の写真ですか', 'Which plant is this?') + '</legend><div class="pl-pick__rows" id="photo-sheet-plant-rows"></div><p class="form-hint" id="photo-sheet-plant-hint"></p>';
+    b.innerHTML = '<legend class="form-label">' + L('どの株の写真ですか', 'Which plant is this?') + '</legend><div class="pl-pick__rows" id="photo-sheet-plant-rows"></div><span id="pl-pick-anchor" hidden></span><p class="form-hint" id="photo-sheet-plant-hint"></p>';
     var after = $('photo-sheet-add') || plates;
     after.parentNode.insertBefore(b, after.nextSibling);
-    b.addEventListener('change', function (ev) { if (ev.target && ev.target.name === 'photo-sheet-plant' && _pick) { _pick.value = ev.target.value; syncSheet(); } });
+    // (on the rows themselves: in the one form they sit in the 名札, out of this fieldset)
+    $('photo-sheet-plant-rows').addEventListener('change', function (ev) {
+      if (!(ev.target && ev.target.name === 'photo-sheet-plant' && _pick)) return;
+      _pick.value = ev.target.value;
+      // something written for a new plant is not used when the photos go to a plant already made: say so (owner 12-21)
+      if (_pick.value !== 'new' && composing() && wroteForNew()) toast(L('書いた個体名・ルーツなどは使いません。この株には写真だけを足します', 'What you wrote (plant name, roots …) is not used. Only the photos are added to this plant.'));
+      syncSheet();
+    });
     b.addEventListener('click', function (ev) {
       var v = ev.target.closest('[data-pl-qvis]'); if (!v || !_pick || v.disabled) return;
       _pick.qvis = v.getAttribute('data-pl-qvis'); drawQuick();
@@ -306,8 +313,34 @@
   }
   // the 名札 (plant-register.js drawChip): 個体名・番号 as its row, 「その株そのもの？ 種から？」 as its hem. They live by the
   // photos' heading otherwise, so what was typed in them is kept while the 名札 is drawn again (parkTag)
-  function mountTag() { mountTag0(); _tagShown = null; syncPreview(); }
+  function mountTag() { mountTag0(); mountPick(); _tagShown = null; syncPreview(); }
+  // the rows back in their fieldset (before the 名札 is drawn again, or when the sheet is not the one form)
+  function parkPick() {
+    var r = $('photo-sheet-plant-rows'), a = $('pl-pick-anchor'), n = $('pl-pick-note');
+    if (r && a && r.nextSibling !== a) a.parentNode.insertBefore(r, a);
+    if (n && n.parentNode) n.parentNode.removeChild(n);
+    var lg = document.querySelector('#photo-sheet-plant > legend'); if (lg) lg.classList.remove('d-none');
+  }
+  // the one form: 「どの株に入れますか」 first, in the 名札 right under the name (before 個体名), with one line when a
+  // plant already made is chosen
+  function mountPick() {
+    var r = $('photo-sheet-plant-rows'), tr = $('preg-tag-rows');
+    if (!r || !composing() || !tr || !(_pick && !_pick.edit)) { parkPick(); return; }
+    if (r.nextSibling !== tr || r.parentNode !== tr.parentNode) tr.parentNode.insertBefore(r, tr);
+    var n = $('pl-pick-note');
+    if (!n) { n = document.createElement('p'); n.id = 'pl-pick-note'; n.className = 'form-hint pl-pick__note'; }
+    if (n.previousSibling !== r) r.parentNode.insertBefore(n, r.nextSibling);
+    var other = !!(_pick && _pick.value && _pick.value !== 'new' && _pick.value !== 'none' && !r.classList.contains('d-none'));
+    n.textContent = other ? L('この株に写真を足します。個体名やルーツを変えるときは、その株の「編集」から', 'The photos are added to this plant. To change its plant name or roots, use "Edit" on that plant.') : '';
+    n.hidden = !other;
+    // nothing of ③ is asked for a plant already made: its heading goes too
+    var lg = document.querySelector('#photo-sheet-plant > legend'); if (lg) lg.classList.toggle('d-none', other);
+  }
+  function wroteForNew() {
+    return ['pl-quick-nick', 'pl-quick-roots', 'pl-quick-year', 'pl-quick-month', 'pl-quick-link', 'pl-quick-origin-body', 'pl-quick-origin-src'].some(function (id) { var el = $(id); return !!(el && String(el.value || '').trim()); });
+  }
   function parkTag() {
+    parkPick();
     var sec = $('photo-sheet-sec');
     if (!sec) return;
     ['pl-indiv', 'pl-mark'].forEach(function (id) { var el = $(id); if (el && el.closest('#preg-chip')) sec.parentNode.insertBefore(el, sec); });
@@ -553,7 +586,7 @@
   }
   function ensureRoots() {
     if ($('pl-roots')) return;
-    var b = $('photo-sheet-plant'), rows = $('photo-sheet-plant-rows'); if (!b || !rows) return;
+    var b = $('photo-sheet-plant'), rows = $('pl-pick-anchor'); if (!b || !rows) return;
     var d = document.createElement('div');
     d.id = 'pl-roots'; d.className = 'pl-roots pl-fields d-none';
     d.innerHTML = plantFieldsHtml('pl-quick', { seed: !!(_pick && _pick.loose) });
@@ -735,7 +768,7 @@
         && window.aoPlantRegister && window.aoPlantRegister.wanted() && window.aoPhotoSheet && window.aoPhotoSheet.files) { handOver(); return; }
     syncIndiv();
     if (!_pick || !isNew() || _pick.value !== 'new') { if (box) box.classList.add('d-none'); drawOrigin('pl-quick', null, '', false); return; }
-    var rows = $('photo-sheet-plant-rows');
+    var rows = $('pl-pick-anchor');
     if (!box) {
       box = document.createElement('div');
       box.id = 'pl-quick'; box.className = 'pl-quick';
@@ -802,6 +835,7 @@
     if (send) send.disabled = !!disabled;
   }
   function clearSheet() {
+    parkPick();
     kindHome();
     // 編集's parts stay in the sheet, hidden, while it adds a plant (or shows photos)
     parkEdit();
@@ -824,6 +858,7 @@
   function syncSheet() {
     if (!_pick) return;
     drawQuick();
+    mountPick();
     var toPlant = _pick.value !== 'none';
     // a plant with no 図鑑 name: its photos stay on the plant page (prepareLoose)
     document.querySelectorAll('#photo-sheet-plates .pl-pub').forEach(function (n) { n.classList.toggle('d-none', !toPlant || !!_pick.loose); });
@@ -930,13 +965,13 @@
       // 「自分の株を記録する」 starts a new plant page (the person's own plants are still listed to pick)
       var want = (mine.late && !(isNew() && mine.value === 'none')) ? mine.value : asked ? String(opts.plantId) : (mine.archiveOnly && !isNew()) ? 'none' : mine.intent ? 'new' : plants.length ? String(plants[0].id) : 'new';
       mine.value = want;
-      var inp = b.querySelector('input[value="' + want + '"]');
+      var inp = $('photo-sheet-plant-rows').querySelector('input[value="' + want + '"]');
       if (inp) inp.checked = true;
       syncSheet();
       coversOf(plants.map(function (p) { return p.id; })).then(function (cv) {
         plants.forEach(function (p) {
           var list = cv[p.id] || [], pick = list.filter(function (x) { return x.id === p.cover_photo_id; })[0] || list[0];
-          var img = b.querySelector('img[data-plant-cover="' + p.id + '"]');
+          var img = $('photo-sheet-plant-rows').querySelector('img[data-plant-cover="' + p.id + '"]');
           if (img && pick) fillImg(img, pick.path, 160);
         });
       });
@@ -987,7 +1022,7 @@
     // the one form explains a new name once, under its chip (plant-register.js); here only the one row (hidden there)
     $('photo-sheet-plant-rows').innerHTML = (composing() ? '' : '<p class="form-hint pl-pick__newname">' + L('図鑑にまだない名前です。株を追加すると、図鑑にこの名前が載ります。区分と由来は運営が確かめて整えます。', 'This name is not in the archive yet. When you add the plant, the name is added to the archive; the team checks its kind and origin later.') + '</p>')
       + row('new', '', L('株を追加', 'Add a plant'), L('この写真で、新しく株を追加します', 'Adds a new plant with these photos'));
-    var inp = b.querySelector('input[value="new"]');
+    var inp = $('photo-sheet-plant-rows').querySelector('input[value="new"]');
     if (inp) inp.checked = true;
     $('photo-sheet-plant-rows').classList.toggle('d-none', composing());
     b.classList.remove('d-none');
@@ -1007,7 +1042,7 @@
     setLegend();
     var kb = $('photo-sheet-kind'); if (kb) kb.classList.add('d-none');
     $('photo-sheet-plant-rows').innerHTML = row(_pick.value, '', plantId ? L('この株', 'This plant') : L('株を追加', 'Add a plant'), L('株のページだけに載せます（図鑑には載りません）', 'On the plant page only (not in the archive)'));
-    var inp = b.querySelector('input[value="' + _pick.value + '"]');
+    var inp = $('photo-sheet-plant-rows').querySelector('input[value="' + _pick.value + '"]');
     if (inp) inp.checked = true;
     $('photo-sheet-plant-rows').classList.toggle('d-none', composing());
     b.classList.remove('d-none');
