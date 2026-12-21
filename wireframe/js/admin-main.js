@@ -1830,6 +1830,7 @@ function loadUsers(fresh) {
       return;
     }
     tbody.innerHTML = users.map(function(u) {
+      (window._usersById = window._usersById || {})[u.id] = u;   // for the one-person page (admin-person.js)
       var recs = allCultivars.filter(function(c) { return c.user_id === u.id; }).length;
       var pics = allImageRows.filter(function(r) { return r.user_id === u.id; }).length;
       var avatar = /^https:\/\//.test(u.avatar_url || '')
@@ -1845,7 +1846,7 @@ function loadUsers(fresh) {
         ? '<div class="text-muted" style="font-size:var(--font-size-xs);">一致: ' + escapeHtml(u.matched.map(function(m) { return USER_MATCH_LABEL[m] || m; }).join('・')) + '</div>' : '';
       return '<tr>'
         + '<td><div style="display:flex;align-items:center;gap:8px;">' + avatar + '<div>'
-        + '<div>' + (name ? escapeHtml(name) : '<span style="color:var(--color-danger,#c0392b);">（表示名なし）</span>') + (u.id === OWNER_ID ? ' <span class="text-muted">（運営）</span>' : '') + (stopped[u.id] ? ' <span class="nav-badge">停止中</span>' : '') + '</div>'
+        + '<div><a href="#" data-open-person="' + escapeHtml(u.id) + '" style="font-weight:700;">' + (name ? escapeHtml(name) : '<span style="color:var(--color-danger,#c0392b);">（表示名なし）</span>') + '</a>' + (u.id === OWNER_ID ? ' <span class="text-muted">（運営）</span>' : '') + (stopped[u.id] ? ' <span class="nav-badge">停止中</span>' : '') + '</div>'
         + (u.google_name ? '<div class="text-muted" style="font-size:var(--font-size-xs);">Google: ' + escapeHtml(u.google_name) + '</div>' : '')
         + matched + '</div></div></td>'
         + '<td style="font-size:var(--font-size-sm);">' + (sns.length ? sns.join('<br>') : '<span class="text-muted">-</span>') + '</td>'
@@ -1854,7 +1855,7 @@ function loadUsers(fresh) {
         + '<td>' + recs + '</td>'
         + '<td>' + pics + '</td>'
         + '<td>' + (window._plantsByUser ? (window._plantsByUser[u.id] || 0) : '-') + '</td>'
-        + '<td><div style="display:flex;flex-direction:column;gap:4px;"><button class="btn btn-outline btn-sm" data-user-lookup="' + escapeHtml(u.id) + '">投稿を調べる</button>'
+        + '<td><div style="display:flex;flex-direction:column;gap:4px;"><button class="btn btn-primary btn-sm" data-open-person="' + escapeHtml(u.id) + '">この人を見る</button><button class="btn btn-outline btn-sm" data-user-lookup="' + escapeHtml(u.id) + '">投稿を調べる</button>'
         + (u.id === OWNER_ID ? '' : stopped[u.id] ? '<button class="btn btn-outline btn-sm" data-suspend="off" data-user="' + escapeHtml(u.id) + '">停止を解く</button>'
           : '<button class="btn btn-outline btn-sm" data-suspend="on" data-user="' + escapeHtml(u.id) + '" data-name="' + escapeHtml(name || u.email || '') + '">利用を停止</button>')
         + '</div></td>'

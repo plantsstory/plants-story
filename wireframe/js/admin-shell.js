@@ -21,7 +21,7 @@
     ['zukan', '図鑑', [['cultivars', '記録の一覧'], ['gate', '未収録・点検'], ['official-post', '運営として載せる']],
       ['entry', 'name-checks', 'photo-permissions'], []],
     ['kabu', '株', [['plants', '株ページ'], ['images', '写真']], ['photo-owners'], []],
-    ['hito', '人', [['users', 'ユーザー'], ['cases', '受付簿・利用停止']], ['poster', 'suspensions'], ['grp-badge-cases']],
+    ['hito', '人', [['users', 'ユーザー'], ['cases', '受付簿・利用停止']], ['poster', 'suspensions', 'person'], ['grp-badge-cases']],
     ['settei', '設定', [['settings', '設定'], ['genera', '属の公開'], ['dashboard', 'サイトの状況'], ['ai-usage', 'AI'], ['error-logs', 'エラー'],
       ['affiliates', '道具'], ['articles', '読みもの'], ['nurseries', 'ナーセリー'], ['actions', '操作記録'], ['bulk', '書き出し'], ['external', 'リンク集']],
       ['visits', 'shops'], []]
@@ -64,7 +64,7 @@
   // a page reached through another page's tabs (投稿の点検 under 新しい投稿 …) lights the page it sits under
   var HEAD = { 'post-checks': 'new-posts', contact: 'delete-requests', translations: 'ai-suggest', 'genus-requests': 'research-requests',
     'name-checks': 'gate', 'photo-permissions': 'official-post', 'photo-owners': 'images', poster: 'users', suspensions: 'cases',
-    visits: 'dashboard', shops: 'nurseries', entry: 'cultivars' };
+    visits: 'dashboard', shops: 'nurseries', entry: 'cultivars', person: 'users' };
   function groupHead(s) { return HEAD[s] || s; }
 
   var current = 'todo';

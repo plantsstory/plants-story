@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css?v=20261219a">
-  <link rel="stylesheet" href="css/admin.css?v=20261222p">
+  <link rel="stylesheet" href="css/admin.css?v=20261222q">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="js/vendor/supabase-js-2.99.1.js"></script>
@@ -572,6 +572,12 @@
         <div id="users-pagination" class="mt-md d-flex gap-sm items-center"></div>
       </section>
 
+      <!-- ---- 1 人 (redesign step 7, 12-22, admin-person.js) ---- -->
+      <section id="sec-person" class="hidden">
+        <h2 class="section-title">人</h2>
+        <div id="person-root"></div>
+      </section>
+
       <section id="sec-poster" class="hidden">
         <h2 class="section-title">投稿者を調べる</h2>
         <div id="poster-root"></div>
@@ -893,7 +899,7 @@
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast"></div>
 
-<script src="js/admin-main.js?v=20261222j"></script>
+<script src="js/admin-main.js?v=20261222q"></script>
 <script src="js/admin-entry.js?v=20261222n"></script>
 <script src="js/admin-reports.js?v=20261219b"></script>
 <script src="js/admin-inbox.js?v=20261222l"></script>
@@ -907,6 +913,7 @@
 <script src="js/admin-record-edit.js?v=20261222m"></script>
 <script src="js/admin-plants.js?v=20261222o"></script>
 <script src="js/admin-push.js?v=20261222j"></script>
-<script src="js/admin-shell.js?v=20261222p"></script>
+<script src="js/admin-person.js?v=20261222q"></script>
+<script src="js/admin-shell.js?v=20261222q"></script>
 </body>
 </html>

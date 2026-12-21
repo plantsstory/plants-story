@@ -1076,3 +1076,10 @@ a.adm-set__row:hover { background: #fff; }
 .adm-set--off { opacity: .55; }
 .adm-set__push { padding: 4px 6px; }
 .adm-set__push #push-root { margin: 0 !important; border: 0; background: transparent; }
+
+/* ---- 1 人 (redesign step 7, 12-22, admin-person.js) ---- */
+.adm-person { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; }
+.adm-person__pic { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--color-rule); flex: 0 0 auto; display: inline-block; }
+.adm-person__t { min-width: 0; }
+.adm-person__name { margin: 0; font-size: var(--fs-h2); font-weight: 700; overflow-wrap: anywhere; }
+.adm-person__sub { margin: 2px 0 0; font-size: var(--fs-small); color: var(--color-mid); overflow-wrap: anywhere; }
