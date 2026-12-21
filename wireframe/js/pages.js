@@ -1393,6 +1393,9 @@ function renderOriginsInner(cultivarName, container) {
     srcList.forEach(function(src) {
       var text = src.text || src.label || src.url || '';
       var href = safeUrl(src.url);
+      // a source with no name shows its site, not the whole address (a long address pushed the page sideways, yetlense 12-22)
+      var _host = /^https?:\/\/([^\/?#]+)/i.exec(String(text).trim());
+      if (_host && String(text).trim() === String(src.url || '').trim()) text = _host[1].replace(/^www\./, '');
       if (!text) return;
       srcHtml += '<span class="record__source">' + (href ? '<a href="' + escHtml(href) + '" target="_blank" rel="noopener">' + escHtml(text) + '</a>' : escHtml(text)) + '</span>';
     });
