@@ -2250,3 +2250,7 @@ html.ao-new .pl-final:has(.pl-final__more) { flex-wrap: wrap; }
 html.ao-new input[type="date"].form-input { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; text-align: left; }
 html.ao-new input[type="date"].form-input::-webkit-date-and-time-value { text-align: left; }
 html.ao-new .pl-title__nick { font-style: normal; }
+
+/* 12-21 (Yuta さん「編集も左右に揺れる」): the full sheets scroll up and down only. overflow-y: auto alone let them scroll
+   sideways too whenever something inside was a little wide. Only these sheets; no touch-action, nothing on html/body */
+html.ao-new .sheet-dialog--full { overflow-x: hidden; }
