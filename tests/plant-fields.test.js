@@ -78,7 +78,7 @@ test('the old fields and words are gone from the forms', () => {
   for (const gone of ['plant-sheet-source', 'plant-sheet-more', '写真を選ぶと、この名前であなたの株のページができます', '入手元は自分だけに表示する', '入手の記録を書く', '入手の記録を書きますか', '増え方を選ぶと、元の株や親株をつなげられます', '月がわからなければ年だけで大丈夫です', '入手したときの話など。あとから直せます'])
     assert.ok(!SRC.includes(gone), gone);
   assert.ok(SRC.includes("L('あなたの株のルーツ（任意）', 'Your plant\\'s roots (optional)')"));
-  assert.ok(SRC.includes("plantFieldsHtml('plant-sheet', {})"), '編集 uses the same block');
+  assert.ok(SRC.includes("plantFieldsHtml('pl-edit', {})"), '編集 uses the same block');
   assert.ok(SRC.includes("d.innerHTML = plantFieldsHtml('pl-quick'"), '＋投稿 uses the same block');
 });
 
@@ -116,4 +116,34 @@ test('5a: 親株・元の株 in the add form, linked after the plant is made', (
   assert.ok(SRC.includes("if (q.links) linkSeedParents(r.data.id, q.links);"));
   assert.ok(SRC.includes("if (q.links) linkSeedParents(d.plant_id, q.links);"));
   assert.ok(SRC.includes("p_from: par.from || null, p_mother: par.mother || null, p_father: par.father || null"));
+});
+
+test('step 5: one sheet — 編集 opens the 株を追加 sheet; #plant-sheet is gone', () => {
+  const FO = fs.readFileSync(path.join(W, 'js', 'forms.js'), 'utf8');
+  const PR = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
+  const AC = fs.readFileSync(path.join(W, 'js', 'app-core.js'), 'utf8');
+  const CSS = fs.readFileSync(path.join(W, 'css', 'ao-new.css'), 'utf8');
+  // no second sheet anywhere
+  for (const [n, t] of [['plants.js', SRC], ['forms.js', FO], ['app-core.js', AC], ['ao-new.css', CSS]]) {
+    assert.ok(!/#plant-sheet\b|'plant-sheet'|plant-sheet-/.test(t), n + ' still names #plant-sheet');
+  }
+  for (const gone of ['function sheetEl(', 'function openPlantSheet(', 'function backFromSheet(', 'function draftOf(']) assert.ok(!SRC.includes(gone), gone);
+  // the plant page's 編集 goes through plant-register.js into the same sheet, the 名札 without 変える
+  assert.ok(SRC.includes("if (a === 'edit') { openEdit(p); return; }"));
+  assert.ok(SRC.includes('window.aoPlantRegister.open({ edit: p });'));
+  assert.ok(PR.includes("if (o.edit) { openEdit(o.edit); return; }"));
+  assert.ok(PR.includes("window.openPhotoSheet('', [], { register: true, edit: true });"));
+  assert.ok(PR.includes("(t.edit ? '' : '<button type=\"button\" class=\"preg-link preg-chip__change\""));
+  // forms.js: the same form, its button 保存する; no photo needed; the photos added go after the plant is saved
+  assert.ok(FO.includes("_edit = !!(reg && opts && opts.edit)"));
+  assert.ok(FO.includes("if (_compose && _edit) { sendEdit(); return; }"));
+  assert.ok(FO.includes("window.aoPlants.saveEdit(photos)"));
+  assert.ok(SRC.includes('sendToPlant(f.plant.id, job, false);'));
+  // Back: 「続ける」 opens the same sheet again with what was typed
+  assert.ok(AC.includes('window.aoPhotoSheet.editing()') && AC.includes('window.aoReopenPlantSheet'));
+  assert.ok(SRC.includes('window.aoReopenPlantSheet = function () { if (_form && window.aoReopenPhotoSheet) window.aoReopenPhotoSheet(); };'));
+  // the old look: a new plant is made at once (no second form)
+  assert.ok(SRC.includes("if (job.choice.value === 'new') { job.choice = Object.assign({}, job.choice, { quick: { nickname: '', vis: 'public', prop: null } }); quickCreate(job); return; }"));
+  // 「下に続きます ↓」 on the one sheet
+  assert.ok(SRC.includes("var IDS = ['photo-sheet'];"));
 });

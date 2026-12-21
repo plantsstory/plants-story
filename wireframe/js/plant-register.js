@@ -1036,12 +1036,13 @@
   // small line and 変える; 個体名・番号 under it and 「その株そのもの？ 種から？」 in its hem (plants.js mountTag moves them in)
   function drawChip(t) {
     var name = t.pending ? t.pending.name : t.seedling ? t.seedling.name : t.name, e = t.pending || t.seedling ? null : (data()[name] || data()[name + ' [Seedling]']);
-    var sub = t.pending ? (t.pending.kind === 'species' && t.pending.dict === 'in' ? L('原種・図鑑にはまだページがありません', 'Species · no page in the archive yet') : L('新しい名前・運営が確かめます', 'A new name · the team checks it')) : t.bought ? L('交配の名前・図鑑には入れません', 'A cross · not added to the archive') : t.seedling ? L('実生', 'Seedling')
+    var sub = t.edit ? (t.loose ? L('実生', 'Seedling') : e ? L('図鑑の名前・', 'In the archive · ') + kindText(e) : '') : t.pending ? (t.pending.kind === 'species' && t.pending.dict === 'in' ? L('原種・図鑑にはまだページがありません', 'Species · no page in the archive yet') : L('新しい名前・運営が確かめます', 'A new name · the team checks it')) : t.bought ? L('交配の名前・図鑑には入れません', 'A cross · not added to the archive') : t.seedling ? L('実生', 'Seedling')
       : t.plantId ? (t.nickname ? t.nickname + L('・', ' · ') : '') + L('自分の株に写真を追加', 'Add photos to my plant') : L('図鑑の名前・', 'In the archive · ') + kindText(e);
     // 個体名 and the hem keep what was typed while the 名札 is drawn again
     if (window.aoPlants && window.aoPlants.parkTag) window.aoPlants.parkTag();
     $('preg-chip').innerHTML = '<div class="preg-tag"><div class="preg-tag__head"><div class="preg-tag__nm"><p class="preg-tag__name" id="preg-tag-name">' + sci(shown(name)) + '</p><p class="preg-tag__sub">' + esc(sub) + '</p></div>'
-      + '<button type="button" class="preg-link preg-chip__change" id="preg-chip-change" aria-label="' + L('名前を変える（いまは ', 'Change the name (now ') + esc(shown(name)) + L('）', ')') + '">' + L('変える', 'Change') + '</button></div>'
+      // 編集: the name is the plant's own (no 変える)
+      + (t.edit ? '' : '<button type="button" class="preg-link preg-chip__change" id="preg-chip-change" aria-label="' + L('名前を変える（いまは ', 'Change the name (now ') + esc(shown(name)) + L('）', ')') + '">' + L('変える', 'Change') + '</button>') + '</div>'
       + (t.pending && t.fix ? '<p class="preg-tag__fix">' + L('もしかして ', 'Maybe ') + sci(stripGenus(t.fix.name)) + L('？', '?') + ' <button type="button" class="preg-link" data-preg-refix>' + L('これにする', 'Use this') + '</button></p>' : '')
       + '<div id="preg-tag-rows"></div><div id="preg-tag-hem"></div></div>';
   }
@@ -1274,6 +1275,7 @@
   // and this again after the sign-in (app-core.js resumeLoginIntent 'plant-add')
   function open(o) {
     o = o || {};
+    if (o.edit) { openEdit(o.edit); return; }
     if (window.requireLogin && !window.requireLogin({ a: 'plant-add', q: o.q || '', seed: !!o.seed, mother: o.mother || '', name: o.name || '', path: location.pathname })) return;
     var dlg = build();
     if (!dlg || !window.openPhotoSheet || !window.aoPhotoSheet) return;
@@ -1302,6 +1304,21 @@
     // the 図鑑's own 株を追加 (owner 12-21): its name chosen at once — the 名札 with 「変える」, not the list
     var t = o.name && !o.seed ? pageNamePick(index(), o.name) : null;
     if (t) whenPlants(function () { setTarget(t); });
+  }
+  // 編集 (owner 12-21 「株を追加と編集は同じフォーム」): the same form, the 名札 fixed (no 変える); plants.js prepareEdit fills
+  // in the rest from the plant (a plant page's own, so the person is signed in)
+  function openEdit(p) {
+    var dlg = build();
+    if (!dlg || !window.openPhotoSheet || !window.aoPhotoSheet) return;
+    _st = { q: '', rows: [], drows: [], nrows: [], plants: [], step: '', t0: Date.now(), edit: true };
+    var adm = $('preg-admin'); if (adm) { adm.hidden = true; adm.open = false; }
+    window._aoPlantIntent = null;
+    window.openPhotoSheet('', [], { register: true, edit: true });
+    _st.target = { name: shown(p.cultivar_name || ''), edit: true, loose: !p.cultivar_id };
+    drawChip(_st.target);
+    show('chip');
+    if (window.aoPlants && window.aoPlants.prepareEdit) window.aoPlants.prepareEdit(p);
+    var h = host(); if (h) h.scrollTop = 0;
   }
   // the one 図鑑 name that is exactly this page's (pure: tests): its accepted name when it is a synonym; null when
   // there is none or more than one, or it is a seedling record

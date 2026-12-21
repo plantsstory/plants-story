@@ -43,7 +43,7 @@ test('the 育ててみたい parts: no inline handlers, quiet until the SQL is i
   // the list's names, owners and labels go through esc() / sci()
   assert.ok(block.includes('esc(owner)') && block.includes('sci(name)') && block.includes("esc(L(name + ' を「育ててみたい」から外す'"));
   // recording one's own plant takes the name off, at every place a plant is made
-  assert.strictEqual((SRC.match(/wishAfterRecord\(/g) || []).length, 5, 'defined once, called at the 4 places a plant is made');
+  assert.strictEqual((SRC.match(/wishAfterRecord\(/g) || []).length, 4, 'defined once, called at the 3 places a plant is made (the second sheet is gone, 12-21)');
   assert.ok(CSS.includes('html.ao-new .pl-wish[hidden] { display: none; }'));
   for (const sel of ['.pl-wish {', '.pl-wish-row__hit {', '.pl-wish-row__from {']) {
     const at = CSS.indexOf('html.ao-new ' + sel);

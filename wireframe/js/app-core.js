@@ -1307,10 +1307,11 @@ function aoCloseSheetOnBack() {
   open._aoTop = open.scrollTop;   // 「続ける」 opens it at the same place (the field being written stays in view)
   if (open.id === 'record-sheet' && typeof window.closeRecordSheet === 'function') window.closeRecordSheet();
   else open.close();
-  // the new-plant form (plants.js) goes back to its photos the same way
-  var again = open.id === 'photo-sheet' ? window.aoReopenPhotoSheet : open.id === 'record-sheet' ? window.aoReopenRecordSheet : open.id === 'plant-sheet' ? window.aoReopenPlantSheet : null;
+  // 株を追加 and 編集 are the same sheet (plants.js, 12-21): 「続ける」 opens it again with what was typed
+  var editing = open.id === 'photo-sheet' && window.aoPhotoSheet && window.aoPhotoSheet.editing && window.aoPhotoSheet.editing();
+  var again = editing && window.aoReopenPlantSheet ? window.aoReopenPlantSheet : open.id === 'photo-sheet' ? window.aoReopenPhotoSheet : open.id === 'record-sheet' ? window.aoReopenRecordSheet : null;
   if (typeof again === 'function' && typeof showToast === 'function') {
-    var closedText = open.id === 'plant-sheet' && window.aoPlantSheetClosedText ? window.aoPlantSheetClosedText()
+    var closedText = editing && window.aoPlantSheetClosedText ? window.aoPlantSheetClosedText()
       : open.id === 'photo-sheet' ? (window.aoPhotoSheet && window.aoPhotoSheet.composing && window.aoPhotoSheet.composing() ? '自分の株の記録を閉じました' : '写真の追加を閉じました')
       : '記録の追加を閉じました';
     // one such note at a time: two 「続ける」 on top of each other opened the wrong sheet
