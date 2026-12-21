@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261221w')
+var _translationsReady = fetch('i18n/translations.json?v=20261221x')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1123,11 +1123,27 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (window.aoPlants) {
       try { if (reg) { if (window.aoPlants.clearSheet) window.aoPlants.clearSheet(); } else window.aoPlants.prepareSheet(cultivarName, files, opts || null); } catch (e) { console.warn(e); }
     }
-    dlg.showModal();
+    calmOpen(dlg);
     if (reg) syncCompose();
     // 「続ける」 after Back closed the sheet: the same photos, frames and words, as they were left
-    window.aoReopenPhotoSheet = function() { if (!dlg.open && (_compose || (_sheetFiles && _sheetFiles.length))) { dlg.showModal(); if (dlg._aoTop) dlg.scrollTop = dlg._aoTop; } };
+    window.aoReopenPhotoSheet = function() { if (!dlg.open && (_compose || (_sheetFiles && _sheetFiles.length))) { calmOpen(dlg); if (dlg._aoTop) dlg.scrollTop = dlg._aoTop; } };
   };
+  // showModal puts the focus on the first field (the name search), and a phone opens its keyboard: the title takes it
+  // instead; the keyboard comes when the person taps a field (owner 12-21)
+  // (the fields sit out of showModal's choice while it opens — iPhone may not take the title's autofocus)
+  function calmOpen(dlg) {
+    var ins = Array.prototype.filter.call(dlg.querySelectorAll('input, textarea, select'), function(x) { return !x.inert; });
+    ins.forEach(function(x) { x.inert = true; });
+    try { dlg.showModal(); } finally { ins.forEach(function(x) { x.inert = false; }); }
+    calmFocus(dlg);
+  }
+  function calmFocus(dlg) {
+    var a = document.activeElement, t = document.getElementById('photo-sheet-title');
+    if (!t || !a || !dlg.contains(a) || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    try { a.blur(); } catch (e) { /* nothing */ }
+    t.setAttribute('tabindex', '-1');
+    try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+  }
   var _sheetDates = [], _sheetFrames = [];
   // the one form: ids for each photo's fields
   var _plateSeq = 0;
