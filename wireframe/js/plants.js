@@ -476,7 +476,7 @@
     var d = document.createElement('div');
     d.id = 'pl-roots'; d.className = 'pl-roots d-none';
     d.innerHTML = '<label class="form-label" for="pl-quick-roots">' + L('この株のルーツ・メモ（任意）', 'Roots and notes (optional)') + '</label>'
-      + '<textarea class="form-textarea form-input" id="pl-quick-roots" rows="3" maxlength="2000" placeholder="' + L('入手元：&#10;入手元より前にあるルーツ：', 'Got it from:&#10;Roots before that:') + '"></textarea>'
+      + '<textarea class="form-textarea form-input" id="pl-quick-roots" rows="3" maxlength="2000" placeholder="' + L('入手元より前にあるルーツ', 'Roots before where you got it') + '"></textarea>'
       + '<p class="form-hint">' + L('入手したときの話など。あとから直せます', 'How it came to you. You can edit it later.') + '</p>'
       + '<div class="pl-roots__link d-none" id="pl-roots-link"><label class="form-label" for="pl-quick-link">' + L('この株の関連リンク（任意）', 'A link about this plant (optional)') + '</label>'
       + '<input type="url" class="form-input" id="pl-quick-link" maxlength="500" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/○○">'
@@ -1157,7 +1157,7 @@
       +   '</div><p class="form-hint">' + L('選ばなくても大丈夫です。もう一度押すと外せます。組織培養は、茎から増やしたものだけが Clone です', 'You can leave it blank; tap again to clear. Tissue culture is a clone only when it started from a stem.') + '</p></div>'
       + '<div class="form-group d-none" id="plant-sheet-lineage"></div>'
       + '<div class="form-group"><label class="form-label" for="plant-sheet-memo">' + L('この株のルーツ・メモ（任意）', 'This plant\'s roots and notes (optional)') + '</label>'
-      +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('入手元：&#10;入手元より前にあるルーツ：', 'Got it from:&#10;Roots before that:') + '"></textarea></div>'
+      +   '<textarea class="form-textarea" id="plant-sheet-memo" rows="4" maxlength="2000" placeholder="' + L('入手元より前にあるルーツ', 'Roots before where you got it') + '"></textarea></div>'
       + '<div class="form-group d-none" id="plant-sheet-link-g"><label class="form-label" for="plant-sheet-link">' + L('この株の関連リンク（任意）', 'A link about this plant (optional)') + '</label>'
       +   '<input type="url" class="form-input" id="plant-sheet-link" maxlength="500" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/○○">'
       +   '<p class="form-hint">' + L('この株を載せた Instagram の投稿など。https:// で始まるアドレスを入れると、株のページに出ます', 'e.g. your Instagram post of this plant. An address starting with https:// shows on the plant page.') + '</p></div>'
