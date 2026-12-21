@@ -211,11 +211,15 @@ test('＋投稿 is one entrance in the new look, the old sheet stays for everyon
   assert.ok(m[0].includes('if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;'));
   // owner 12-20: no 「何を追加しますか」 chooser — 株を追加 itself, on the page's name
   assert.ok(m[0].includes('openPlantForm();') && !AR.includes('openWayChooser') && !AR.includes('ao-way'));
-  assert.ok(AR.includes("if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open({ q: q }); return; }"));
+  assert.ok(AR.includes("if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open({ q: q, name: o && o.choose && q ? q : '' }); return; }"));
+  // 12-21: the 図鑑's own 株を追加 (the tile, the relabelled photo button) opens the form with the name chosen, signed in or not
+  assert.ok(AR.includes("if (!off && window.aoNewUi && window.aoNewUi() && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm({ choose: true }); return; }"));
+  const FM = fs.readFileSync(path.join(W, 'js', 'forms.js'), 'utf8');
+  assert.ok(FM.includes("window.aoOpenPlantForm({ choose: true }); return; }"));
   // logged out: the login sheet, then 株を追加 again (app-core.js 'plant-add')
-  assert.ok(SRC.includes("if (window.requireLogin && !window.requireLogin({ a: 'plant-add', q: o.q || '', seed: !!o.seed, mother: o.mother || '', path: location.pathname })) return;"));
+  assert.ok(SRC.includes("if (window.requireLogin && !window.requireLogin({ a: 'plant-add', q: o.q || '', seed: !!o.seed, mother: o.mother || '', name: o.name || '', path: location.pathname })) return;"));
   const AC = fs.readFileSync(path.join(W, 'js', 'app-core.js'), 'utf8');
-  assert.ok(AC.includes("reg.open({ q: ri.q || '', seed: !!ri.seed, mother: ri.mother || '' });") && AC.includes("ri.a !== 'mypost' && ri.a !== 'plant-add'"));
+  assert.ok(AC.includes("reg.open({ q: ri.q || '', seed: !!ri.seed, mother: ri.mother || '', name: ri.name || '' });") && AC.includes("ri.a !== 'mypost' && ri.a !== 'plant-add'"));
   assert.ok(AR.includes('    if (oneEntrance()) return;\n    var lz = window.aoPlantsLazy;'));
   // 12-20: the first tap before the plant files are here waits for them, so the same form opens every time
   assert.ok(AR.includes('lz.load().then(function () { openPostSheet._waiting = false; openPostSheet(); }'));
@@ -545,4 +549,21 @@ test('fix B: a named seedling the 図鑑 does not have is asked 原種の個体�
   assert.ok(!/\.rpc\(|\.from\(|fetch\(/.test(G));
   // a new name chosen there keeps its mark (plants.js preparePending)
   assert.ok(R.includes("var opts = t.pending ? { pending: t.pending, mark: t.mark ? t.mark : null, nick: t.nick || '' }"));
+});
+
+test('12-21: the 図鑑 page\'s 株を追加 opens the form on that one name (open({ name }))', () => {
+  const { r } = load();
+  const data = {
+    "Anthurium 'Ace of Spades'": { _type: 'clone', _id: 1 },
+    'Anthurium regale': { _type: 'species', _id: 2 },
+    'Anthurium oldname': { _type: 'species', _id: 3, _tags: ['synonym', 'synonym_of:2'] },
+    "Anthurium 'Mine' [Seedling]": { _type: 'seedling', _id: 4 }
+  };
+  const idx = r._buildIndex(data, null);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._pageNamePick(idx, "Anthurium 'Ace of Spades'"))), { name: "Anthurium 'Ace of Spades'" });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._pageNamePick(idx, 'Anthurium regale'))), { name: 'Anthurium regale' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r._pageNamePick(idx, 'Anthurium oldname'))), { name: 'Anthurium regale' }, 'a synonym: its accepted name');
+  assert.strictEqual(r._pageNamePick(idx, "Anthurium 'Mine' [Seedling]"), null, 'a seedling record: not chosen');
+  assert.strictEqual(r._pageNamePick(idx, 'Anthurium nothere'), null);
+  assert.strictEqual(r._pageNamePick(idx, ''), null);
 });

@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261221n')
+var _translationsReady = fetch('i18n/translations.json?v=20261221o')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1366,6 +1366,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     dirty: composeDirty,
     askClose: askClose,
     hold: function(key, on) { _holds[key] = !!on; syncCompose(); },
+    // the photos in the sheet now, and photos put into the one form (photos picked before the form opened, 12-21)
+    files: function() { return _sheetFiles.slice(); },
+    addFiles: function(list) { if (_compose) composeAdd(list); },
     // the name chosen in the one form ('' = none yet): plants.js prepares which plant, as the sheet did when it opened
     setName: function(name, opts) {
       if (!_compose) return;
@@ -2063,6 +2066,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   var detailAddPhotoBtn = document.getElementById('detail-add-photo-btn');
   function currentEntryName() { var h = document.querySelector('#page-cultivar h1'); return h ? h1Key(h) : ''; }
   function openPhotoPicker() {
+    // the new look relabels this button 株を追加 (plants.js drawParts): it opens the plant form with this name, not the
+    // photo picker (owner 12-21); 運営として投稿 and the old look keep the picker
+    var off = window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on();
+    if (!off && detailAddPhotoBtn && detailAddPhotoBtn.hasAttribute('data-old-text') && window.aoPlantRegister && window.aoPlantRegister.wanted() && window.aoOpenPlantForm) { window.aoOpenPlantForm({ choose: true }); return; }
     if (window.requireLogin && !window.requireLogin({ a: 'photo', k: currentEntryName() })) return;
     galleryInput.click();
   }

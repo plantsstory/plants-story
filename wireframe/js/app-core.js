@@ -2934,7 +2934,7 @@ if (false) {
           if (typeof window.aoOpenPhotoPick === 'function') window.aoOpenPhotoPick();
           return;
         }
-        reg.open({ q: ri.q || '', seed: !!ri.seed, mother: ri.mother || '' });
+        reg.open({ q: ri.q || '', seed: !!ri.seed, mother: ri.mother || '', name: ri.name || '' });
         showToast(window.currentLang === 'en' ? 'Signed in. Add your plant.' : (ri.seed ? 'ログインしました。自分の実生を追加できます' : 'ログインしました。株を追加できます'));
         return;
       }

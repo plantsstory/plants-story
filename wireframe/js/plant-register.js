@@ -1274,7 +1274,7 @@
   // and this again after the sign-in (app-core.js resumeLoginIntent 'plant-add')
   function open(o) {
     o = o || {};
-    if (window.requireLogin && !window.requireLogin({ a: 'plant-add', q: o.q || '', seed: !!o.seed, mother: o.mother || '', path: location.pathname })) return;
+    if (window.requireLogin && !window.requireLogin({ a: 'plant-add', q: o.q || '', seed: !!o.seed, mother: o.mother || '', name: o.name || '', path: location.pathname })) return;
     var dlg = build();
     if (!dlg || !window.openPhotoSheet || !window.aoPhotoSheet) return;
     _st = { q: '', rows: [], drows: [], nrows: [], plants: [], step: '', t0: Date.now() };
@@ -1285,6 +1285,7 @@
     var pre = window._aoRegPrefill; window._aoRegPrefill = null;
     if (pre && pre.q && Date.now() - pre.at < 30000) _st.preQ = stripGenus(pre.q);
     if (o.q) _st.preQ = stripGenus(o.q);
+    if (o.name && !o.q) _st.preQ = stripGenus(shown(o.name));
     $('preg-q').value = _st.preQ || readDraft();
     var u = me(), adm = $('preg-admin');
     if (adm) { adm.hidden = !(u && u.app_metadata && u.app_metadata.role === 'admin'); adm.open = false; }
@@ -1296,6 +1297,18 @@
     draw();
     if (!window._thumbsReady && typeof window.loadCultivarThumbnails === 'function') window.loadCultivarThumbnails();
     if (o.seed) startSeed(o.mother || '');
+    // photos already picked (a sheet that had them, 12-21): into the form, before the name
+    if (o.files && o.files.length && window.aoPhotoSheet.addFiles) window.aoPhotoSheet.addFiles(o.files);
+    // the 図鑑's own 株を追加 (owner 12-21): its name chosen at once — the 名札 with 「変える」, not the list
+    var t = o.name && !o.seed ? pageNamePick(index(), o.name) : null;
+    if (t) whenPlants(function () { setTarget(t); });
+  }
+  // the one 図鑑 name that is exactly this page's (pure: tests): its accepted name when it is a synonym; null when
+  // there is none or more than one, or it is a seedling record
+  function pageNamePick(idx, name) {
+    var n = shown(name);
+    var hits = (idx || []).filter(function (x) { return (x.key === name || x.name === n) && x.e && x.e._type !== 'seedling'; });
+    return hits.length === 1 ? { name: hits[0].accepted || hits[0].name } : null;
   }
   // 自分の実生 at once (as its tab does, once your plants and the 実生 check are read)
   function startSeed(mother) {
@@ -1329,6 +1342,7 @@
     _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft, _contributeSeed: contributeSeed, _seedName: seedName, _seedRedirect: seedRedirectAny, _namedSeedText: namedSeedText, _crossText: crossText, _autoWhy: autoWhyOf, _namedSeedParts: namedSeedParts, _splitTyped: splitTyped, _newOptions: newOptions, _dictRows: dictRows, _seedSuggest: seedSuggest, _seedFix: seedFix, _seedWordAt: seedWordAt,
     // tests/gap-1220.test.js: the list drawn for a typed name (a stub document there)
     _boughtOptions: boughtOptions,
+    _pageNamePick: pageNamePick,
     _drawFor: function (q, st, dictOk) {
       _st = Object.assign({ q: '', rows: [], drows: [], nrows: [], plants: [], step: 's1', t0: 0 }, st || {});
       _dictState = dictOk ? 'ok' : '';

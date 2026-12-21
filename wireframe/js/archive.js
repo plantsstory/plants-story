@@ -4212,13 +4212,14 @@ function aoEntryHref(name) {
     openPlantForm();
     return true;
   }
-  // 株を追加 (plant-register.js), on this page's name when it is a 図鑑 page one can add photos to
-  function openPlantForm() {
+  // 株を追加 (plant-register.js), on this page's name when it is a 図鑑 page one can add photos to.
+  // o.choose (the 図鑑's own 株を追加, owner 12-21): the form opens with that name already chosen, never the photo picker
+  function openPlantForm(o) {
     var onEntry = currentPage() === 'cultivar' && !!entryName(), ph = $('detail-add-photo-btn');
     // another person's seedling has no photo button: nothing of this page to start on
     var q = onEntry && ph && ph.style.display !== 'none' ? entryName().replace(' [Seedling]', '') : '';
     window._aoPlantIntent = null;
-    if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open({ q: q }); return; }
+    if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open({ q: q, name: o && o.choose && q ? q : '' }); return; }
     window._aoRegPrefill = { q: q, at: Date.now() };
     if (window.aoOpenPhotoPick) window.aoOpenPhotoPick();
   }
@@ -4301,7 +4302,9 @@ function aoEntryHref(name) {
   };
   // 「自分の株を記録する」: the photo flow with the plant page as the goal (photos → 名前 → 株のページ)
   window.aoStartPlantRecord = function () {
-    if (!window._currentUser && window.aoNewUi && window.aoNewUi() && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm(); return; }
+    // the new look (owner 12-21): the form first, signed in or not (signed out: the login, then the form)
+    var off = window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on();
+    if (!off && window.aoNewUi && window.aoNewUi() && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm({ choose: true }); return; }
     window._aoPlantIntent = { at: Date.now() };
     var onEntry = currentPage() === 'cultivar' && !!entryName(), b = $('detail-add-photo-btn');
     if (onEntry && b && b.style.display !== 'none') { b.click(); return; }   // same tap → file chooser (iPhone)

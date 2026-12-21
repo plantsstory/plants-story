@@ -75,7 +75,7 @@ test('編集 never sends 入手元 (source, source_hidden); the mark only where 
 });
 
 test('the old fields and words are gone from the forms', () => {
-  for (const gone of ['plant-sheet-source', 'plant-sheet-more', '入手元は自分だけに表示する', '入手の記録を書く', '入手の記録を書きますか', '増え方を選ぶと、元の株や親株をつなげられます', '月がわからなければ年だけで大丈夫です', '入手したときの話など。あとから直せます'])
+  for (const gone of ['plant-sheet-source', 'plant-sheet-more', '写真を選ぶと、この名前であなたの株のページができます', '入手元は自分だけに表示する', '入手の記録を書く', '入手の記録を書きますか', '増え方を選ぶと、元の株や親株をつなげられます', '月がわからなければ年だけで大丈夫です', '入手したときの話など。あとから直せます'])
     assert.ok(!SRC.includes(gone), gone);
   assert.ok(SRC.includes("L('あなたの株のルーツ（任意）', 'Your plant\\'s roots (optional)')"));
   assert.ok(SRC.includes("plantFieldsHtml('plant-sheet', {})"), '編集 uses the same block');

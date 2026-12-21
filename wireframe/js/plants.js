@@ -666,8 +666,24 @@
     if (rows && a && a.parentNode !== rows) rows.appendChild(a);
     if (hem && m && m.parentNode !== hem) hem.appendChild(m);
   }
+  // 12-21 (owner: one form): a sheet opened with photos (写真を追加 elsewhere) where 株を追加 is chosen goes on in the
+  // form, with this name and these photos, so a new plant always gets the same fields
+  var _handing = false;
+  function handOver() {
+    if (_handing || !_pick) return;
+    _handing = true;
+    var name = _pick.name, files = window.aoPhotoSheet && window.aoPhotoSheet.files ? window.aoPhotoSheet.files() : [];
+    setTimeout(function () {
+      _handing = false;
+      var d = $('photo-sheet'); if (d && d.open) d.close();
+      window.aoPlantRegister.open({ name: name, files: files });
+    }, 0);
+  }
   function drawQuick() {
     var box = $('pl-quick');
+    if (_pick && isNew() && !composing() && _pick.value === 'new' && !_pick.seedEntry && !_pick.isPrivate && !_pick.loose && _pick.cultivarId
+        && !(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on())
+        && window.aoPlantRegister && window.aoPlantRegister.wanted() && window.aoPhotoSheet && window.aoPhotoSheet.files) { handOver(); return; }
     syncIndiv();
     if (!_pick || !isNew() || _pick.value !== 'new') { if (box) box.classList.add('d-none'); drawOrigin('pl-quick', null, '', false); return; }
     var rows = $('photo-sheet-plant-rows');
@@ -3171,7 +3187,7 @@
       + '<span class="pl-card--add__d">' + (!me() ? (n ? L('ログインすると、この名前であなたの株のページを作れます', 'Sign in to start your plant page under this name') : L('まだ誰も記録していません。ログインすると最初の1株を記録できます', 'No plants yet. Sign in to record the first one'))
           : where === 'mine' ? L('名前と写真を選ぶと、あなたの株のページができます', 'Pick the name and photos to start your plant page')
           // the species page: the name is this page's, so only the photos are chosen (通し確認 12-19)
-          : n ? L('写真を選ぶと、この名前であなたの株のページができます', 'Pick photos to start your plant page under this name') : L('まだ誰も記録していません。写真を選ぶと最初の1株になります', 'No plants yet. Pick photos to record the first one')) + '</span></button>');
+          : n ? L('この名前で、あなたの株のページを作ります', 'Starts your plant page under this name') : L('まだ誰も記録していません。この名前で、あなたの株のページを作ります', 'No plants yet. Starts your plant page under this name')) + '</span></button>');
   }
   function startPlantRecord() { if (window.aoStartPlantRecord) window.aoStartPlantRecord(); }
   function wireCards(box) {
