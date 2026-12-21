@@ -1359,11 +1359,25 @@
     // ② this plant's photos, above the ones added now
     var ph = document.createElement('div');
     ph.id = 'pl-edit-photos-wrap'; ph.className = 'pl-edit-photos-wrap d-none';
-    ph.innerHTML = '<p class="form-hint">' + L('撮影日と一言は「保存する」で保存されます。写真を押すと、表紙にしたり外したりできます（こちらはすぐに反映されます）。', 'The date and note are saved with "Save". Tap a photo to make it the cover or remove it (that applies at once).') + '</p>'
+    ph.innerHTML = '<p class="form-hint">' + L('左右に動かすと全部見られます。写真を押すと大きく出て、撮影日・一言を変えたり、表紙にしたり外したりできます（撮影日と一言は「保存する」で保存）。', 'Swipe to see them all. Tap a photo to see it large and change its date or note, make it the cover or remove it (the date and note are saved with "Save").') + '</p>'
       + '<p class="form-hint d-none" id="pl-edit-arc-hint">' + L('「図鑑」の印の写真は図鑑にも載っています。ここで撮影日や一言を変えても、図鑑の表示は変わりません。', 'Photos marked "Archive" are also in the archive. Changing their date or note here does not change the archive.') + '</p>'
       + '<div class="pl-edit-photos" id="pl-edit-photos"></div>';
     sec.parentNode.insertBefore(ph, sec.nextSibling);
-    ph.addEventListener('click', function (ev) { var t = ev.target.closest('[data-pl-ph]'); if (t && _form) photoMenu(t); });
+    ph.addEventListener('click', function (ev) {
+      if (!_form) return;
+      var tl = ev.target.closest('[data-pl-tile]');
+      if (tl) { var tid = tl.getAttribute('data-pl-tile'); showPhotoRow($('pl-edit-photos').getAttribute('data-open') === tid ? '' : tid); return; }
+      var nv = ev.target.closest('[data-pl-nav]');
+      if (nv) { showPhotoRow(nv.getAttribute('data-pl-nav')); return; }
+      var a = ev.target.closest('[data-pl-act]');
+      if (a) {
+        var act = a.getAttribute('data-pl-act');
+        if (act === 'close') { showPhotoRow(''); return; }
+        var row = a.closest('[data-pl-row]'), pb = row && row.querySelector('[data-pl-ph]');
+        if (!pb) return;
+        if (act === 'cover') photoMenu(pb, 'cover'); else photoMenu(pb);
+      }
+    });
     // ③ and what follows, where 株を追加 has its ③
     var b = document.createElement('div');
     b.id = 'pl-edit-body'; b.className = 'pl-edit d-none';
@@ -1690,23 +1704,61 @@
     var photos = (p.photos || []).slice();
     var hint = $('pl-edit-arc-hint');
     if (hint) hint.classList.toggle('d-none', !photos.some(function (x) { return x.on_archive; }));
-    if (!photos.length) { box.innerHTML = '<p class="text-xs text-muted">' + L('写真はまだありません', 'No photos yet') + '</p>'; return; }
+    if (!photos.length) { box.removeAttribute('data-open'); box.innerHTML = '<p class="text-xs text-muted">' + L('写真はまだありません', 'No photos yet') + '</p>'; return; }
     photos.sort(function (a, b) { var x = photoDay(a), y = photoDay(b); if (x && y && x !== y) return x < y ? -1 : 1; if (!x !== !y) return x ? -1 : 1; return (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id; });
-    var coverPh = coverOf(p, p.photos || []), max = todayIso();
-    box.innerHTML = photos.map(function (ph) {
+    var coverPh = coverOf(p, p.photos || []), max = todayIso(), n = photos.length;
+    var open = box.getAttribute('data-open') || '';
+    if (open && !photos.some(function (x) { return String(x.id) === open; })) open = '';
+    var tags = function (ph, cover) { return (cover ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + (ph.on_archive ? '<span class="pl-tag pl-tag--arc">' + L('図鑑', 'Archive') + '</span>' : ''); };
+    var strip = '<div class="pl-edit-strip">' + photos.map(function (ph, i) {
+      var cover = coverPh && ph.id === coverPh.id;
+      return '<button type="button" class="pl-ph pl-edit-tile' + (cover ? ' is-cover' : '') + (String(ph.id) === open ? ' is-on' : '') + '" data-pl-tile="' + ph.id + '" aria-pressed="' + (String(ph.id) === open) + '" aria-label="' + esc(L('写真 ' + (i + 1) + '／' + n, 'Photo ' + (i + 1) + ' of ' + n)) + '">'
+        + '<img alt="" data-src-path="' + esc(ph.storage_path) + '">' + tags(ph, cover) + '<span class="pl-edit-tile__n">' + (i + 1) + '/' + n + '</span></button>';
+    }).join('') + '</div>';
+    var rows = photos.map(function (ph, i) {
       var cover = coverPh && ph.id === coverPh.id, k = keep && keep[ph.id];
       var day = k ? k.day : photoDay(ph), note = k ? k.note : noteOf(ph);
       var arcDay = String(ph.archive_taken_on || '').slice(0, 10), own = String(ph.own_taken_on || '').slice(0, 10);
-      return '<div class="pl-edit-row" data-pl-row="' + ph.id + '">'
-        + '<button type="button" class="pl-ph pl-edit-ph' + (cover ? ' is-cover' : '') + '" data-pl-ph="' + ph.id + '" aria-expanded="false" aria-label="' + esc(L('写真のメニュー', 'Photo menu') + (day ? L('（' + dayText(day) + '）', ' (' + dayText(day) + ')') : '')) + '"><img alt="" data-src-path="' + esc(ph.storage_path) + '">'
-        +   (cover ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + (ph.on_archive ? '<span class="pl-tag pl-tag--arc">' + L('図鑑', 'Archive') + '</span>' : '') + '</button>'
+      var prev = photos[i - 1], next = photos[i + 1];
+      return '<div class="pl-edit-row' + (String(ph.id) === open ? '' : ' d-none') + '" data-pl-row="' + ph.id + '">'
+        + '<div class="pl-edit-big"><div class="pl-ph pl-edit-big__ph' + (cover ? ' is-cover' : '') + '" data-pl-ph="' + ph.id + '"><img alt="" data-src-path="' + esc(ph.storage_path) + '">' + tags(ph, cover) + '</div>'
+        +   '<span class="pl-edit-big__n">' + (i + 1) + ' / ' + n + '</span>'
+        +   (prev ? '<button type="button" class="pl-edit-big__nav pl-edit-big__nav--prev" data-pl-nav="' + prev.id + '" aria-label="' + L('前の写真', 'Previous photo') + '">‹</button>' : '')
+        +   (next ? '<button type="button" class="pl-edit-big__nav pl-edit-big__nav--next" data-pl-nav="' + next.id + '" aria-label="' + L('次の写真', 'Next photo') + '">›</button>' : '')
+        + '</div>'
         + '<div class="pl-edit-row__f">'
         +   '<label><span>' + L('撮影日', 'Date') + '</span><input type="date" class="form-input" min="1980-01-01" max="' + max + '" value="' + esc(day) + '"></label>'
         +   '<label><span>' + L('一言', 'Note') + '</span><input type="text" class="form-input" maxlength="80" value="' + esc(note) + '" placeholder="' + L('例: 新しい葉が開いた', 'e.g. a new leaf opened') + '"></label>'
         +   (ph.on_archive && own && arcDay && own !== arcDay ? '<small class="text-muted">' + L('図鑑の日付: ', 'Archive date: ') + esc(dayText(arcDay)) + '</small>' : '')
-        + '</div></div>';
+        + '</div>'
+        + '<div class="pl-edit-row__act">'
+        +   (cover ? '<span class="pl-edit-row__is">' + L('表紙の写真です', 'This is the cover') + '</span>' : '<button type="button" class="btn btn--secondary btn--sm" data-pl-act="cover">' + L('表紙にする', 'Make cover') + '</button>')
+        +   '<button type="button" class="btn btn--secondary btn--sm" data-pl-act="menu">' + L('外す・消す', 'Remove') + '</button>'
+        + '</div>'
+        + '<p class="pl-edit-row__close"><button type="button" class="btn-link" data-pl-act="close">' + L('閉じる', 'Close') + '</button></p>'
+        + '</div>';
     }).join('');
-    box.querySelectorAll('img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 240); });
+    box.innerHTML = strip + rows;
+    box.querySelectorAll('.pl-edit-tile img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 240); });
+    box.querySelectorAll('.pl-edit-big img[data-src-path]').forEach(function (img) { img.setAttribute('data-big', '1'); });
+    if (open) showPhotoRow(open, true);
+  }
+  // one photo large under the strip ('' closes it); its big image loads when first shown
+  function showPhotoRow(id, quiet) {
+    var box = $('pl-edit-photos'); if (!box) return;
+    id = id ? String(id) : '';
+    var old = document.querySelector('.pl-menu'); if (old) old.remove();
+    if (id) box.setAttribute('data-open', id); else box.removeAttribute('data-open');
+    box.querySelectorAll('[data-pl-row]').forEach(function (r) { r.classList.toggle('d-none', r.getAttribute('data-pl-row') !== id); });
+    box.querySelectorAll('[data-pl-tile]').forEach(function (t) { var on = t.getAttribute('data-pl-tile') === id; t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', String(on)); });
+    if (!id) return;
+    var row = box.querySelector('[data-pl-row="' + id + '"]'), img = row && row.querySelector('img[data-big]');
+    if (img) { img.removeAttribute('data-big'); fillImg(img, img.getAttribute('data-src-path'), 900); }
+    if (quiet) return;
+    // the tile into view inside the strip only (scrollLeft: never the sheet sideways), the panel into view in the sheet
+    var strip = box.querySelector('.pl-edit-strip'), tile = box.querySelector('[data-pl-tile="' + id + '"]');
+    if (strip && tile) { var l = tile.offsetLeft - strip.offsetLeft, w = strip.clientWidth; if (l < strip.scrollLeft || l + tile.offsetWidth > strip.scrollLeft + w) strip.scrollLeft = Math.max(0, l - (w - tile.offsetWidth) / 2); }
+    if (row) { try { row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(false); } }
   }
   // what 保存する writes for the photos: only the rows that changed. Returns null when a date is wrong (said, focused).
   function photoChanges(p) {
@@ -1728,7 +1780,7 @@
       if (note !== noteOf(ph)) row.caption = note || (ph.on_archive ? '' : null);   // '' hides a 図鑑 caption on this page only
       if (Object.keys(row).length) out.push({ id: id, row: row });
     });
-    if (bad) { toast(bad[1], true); bad[0].focus(); return null; }
+    if (bad) { toast(bad[1], true); var br = bad[0].closest('[data-pl-row]'); if (br) showPhotoRow(br.getAttribute('data-pl-row'), true); bad[0].focus(); return null; }
     return out;
   }
   // ---------- 系統 (phase 2): 元の株・親株 in the edit sheet ----------
@@ -1881,7 +1933,7 @@
     d.querySelector('.dialog-title').focus();
   }
   // one photo's menu in the edit sheet: 表紙にする / この株から外す / 削除 (plant-only photos)
-  function photoMenu(btn) {
+  function photoMenu(btn, only) {
     var f = _form;
     if (!f || !f.plant) return;
     var id = +btn.getAttribute('data-pl-ph');
@@ -1890,17 +1942,28 @@
     var old = document.querySelector('.pl-menu');
     document.querySelectorAll('.pl-edit-ph.is-picked').forEach(function (b) { b.classList.remove('is-picked'); b.setAttribute('aria-expanded', 'false'); });
     if (old) { var same = old.getAttribute('data-for') === String(id); old.remove(); if (same) return; }
-    var isCover = btn.classList.contains('is-cover');
+    var isCover = true;   // 表紙 has its own button on the row (12-21)
     btn.classList.add('is-picked'); btn.setAttribute('aria-expanded', 'true');
     var menu = document.createElement('div');
     menu.className = 'pl-menu';
     menu.setAttribute('data-for', String(id));
+    if (only === 'cover') {
+      var c0 = sb(); if (!c0) return;
+      var keep0 = readPhotoInputs(), clean0 = !editDirty();
+      c0.from('plants').update({ cover_photo_id: id }).eq('id', f.plant.id).then(function (r) {
+        if (r.error) { toast(L('変えられませんでした', 'Could not change it'), true); return; }
+        toast(L('表紙にしました', 'Set as the cover'));
+        getPlant(f.plant.id).then(function (np) { if (np) { f.plant = np; drawEditPhotos(np, keep0); if (clean0 && _form === f) f.snap = editSnap(); } refreshIfShown(f.plant.id); }).catch(function () {});
+      });
+      btn.classList.remove('is-picked'); btn.setAttribute('aria-expanded', 'false');
+      return;
+    }
     menu.innerHTML = (isCover ? '' : '<button type="button" data-m="cover">' + L('表紙にする', 'Use as cover') + '</button>')
       + (ph.on_archive ? '<button type="button" data-m="unlink">' + L('この株から外す（図鑑には残ります）', 'Remove from this plant (stays in the archive)') + '</button>'
                        + '<button type="button" data-m="delete-all" class="text-danger">' + L('写真を消す（図鑑からも消えます）', 'Delete the photo (from the archive too)') + '</button>'
                        : '<button type="button" data-m="delete" class="text-danger">' + L('この写真を消す', 'Delete this photo') + '</button>');
     // under the photos, so nothing in the grid moves under the finger
-    btn.parentNode.appendChild(menu);
+    btn.closest('[data-pl-row]').appendChild(menu);
     var first = menu.querySelector('button'); if (first) first.focus();
     menu.addEventListener('click', function (ev) {
       var m = ev.target.getAttribute('data-m');
