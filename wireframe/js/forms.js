@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261221x')
+var _translationsReady = fetch('i18n/translations.json?v=20261221y')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1169,7 +1169,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       fig.appendChild(x);
       // Fable 12-19: photos rest as small tiles (the sheet scrolls past them); 「位置を直す」 opens one to move and size it
       var tune = document.createElement('button');
-      tune.type = 'button'; tune.className = 'photo-sheet__tune'; tune.textContent = '位置を直す'; tune.setAttribute('aria-expanded', 'false');
+      tune.type = 'button'; tune.className = 'photo-sheet__tune'; tune.setAttribute('aria-label', enUi() ? 'Edit the position and size' : '位置と大きさを編集'); tune.textContent = enUi() ? 'Edit' : '編集'; tune.setAttribute('aria-expanded', 'false');
       fig.appendChild(tune);
       // owner 12-19: 撮影日 (from the photo, changeable by hand) and 一言 belong to each photo (the date only, no time;
       // the link is the plant's own, in ③)
@@ -1262,7 +1262,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         var t = ev.target.closest && ev.target.closest('[data-ps-tile]');
         if (!t) return;
         var fig = plates.children[+t.getAttribute('data-ps-tile')];
-        openFig(fig && !fig.classList.contains('is-shut') ? null : fig);
+        if (fig && fig.classList.contains('is-shut')) openFig(fig);   // the open one tapped again stays open (owner 12-21)
       });
       if (typeof MutationObserver === 'function') new MutationObserver(function() { drawStrip(); }).observe(plates, { childList: true });
       // the chooser opens from the tap itself (iPhone opens it from a tap only)
@@ -1396,12 +1396,12 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var open = !fig.classList.contains('is-tuning');
     document.querySelectorAll('#photo-sheet-plates figure.is-tuning').forEach(function(f) {
       f.classList.remove('is-tuning');
-      var b = f.querySelector('.photo-sheet__tune'); if (b) { b.textContent = '位置を直す'; b.setAttribute('aria-expanded', 'false'); }
+      var b = f.querySelector('.photo-sheet__tune'); if (b) { b.textContent = enUi() ? 'Edit' : '編集'; b.setAttribute('aria-expanded', 'false'); }
     });
     document.getElementById('photo-sheet').classList.toggle('is-tuning-any', open);
     if (!open) return;
     fig.classList.add('is-tuning');
-    var t = fig.querySelector('.photo-sheet__tune'); if (t) { t.textContent = 'これでよい'; t.setAttribute('aria-expanded', 'true'); }
+    var t = fig.querySelector('.photo-sheet__tune'); if (t) { t.textContent = enUi() ? 'Done' : '完了'; t.setAttribute('aria-expanded', 'true'); }
     try { fig.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browsers */ }
   }
   function composeRemove(i) {

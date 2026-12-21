@@ -1366,7 +1366,7 @@
     ph.addEventListener('click', function (ev) {
       if (!_form) return;
       var tl = ev.target.closest('[data-pl-tile]');
-      if (tl) { var tid = tl.getAttribute('data-pl-tile'); showPhotoRow($('pl-edit-photos').getAttribute('data-open') === tid ? '' : tid); return; }
+      if (tl) { var tid = tl.getAttribute('data-pl-tile'); if ($('pl-edit-photos').getAttribute('data-open') !== tid) showPhotoRow(tid); return; }
       var nv = ev.target.closest('[data-pl-nav]');
       if (nv) { showPhotoRow(nv.getAttribute('data-pl-nav')); return; }
       var a = ev.target.closest('[data-pl-act]');
