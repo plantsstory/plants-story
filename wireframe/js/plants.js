@@ -1368,7 +1368,7 @@
       + '<p class="sheet-dialog__kind" id="plant-sheet-name"></p>'
       + '<div class="form-group" id="plant-sheet-nick-g"><label class="form-label" for="plant-sheet-nick">' + L('個体名・番号（任意）', 'Plant name or number (optional)') + '</label>'
       +   '<div class="pl-indiv__q"><span aria-hidden="true">\'</span><input type="text" class="form-input" id="plant-sheet-nick" maxlength="40" autocomplete="off" placeholder="No.1"><span aria-hidden="true">\'</span></div>'
-      +   '<p class="form-hint">' + (isNew() ? L('株のページの見出しになります。同じ名前の株を見分ける名前です。\' \' は書かなくて大丈夫です', 'Becomes the heading of the plant page and tells your plants of the same name apart. No need to type the quotes.') : L('名前の下に出ます。同じ名前の株が何株かあるときの見分けにも使えます', 'Shown under the name; handy when you have more than one.')) + '</p></div>'
+      +   '<p class="form-hint">' + (isNew() ? L('名前のあとに付きます（例: carlablackiae \'HR1\'）。\' \' は書かなくて大丈夫です', 'Goes after the name (e.g. carlablackiae \'HR1\'). No need to type the quotes.') : L('名前の下に出ます。同じ名前の株が何株かあるときの見分けにも使えます', 'Shown under the name; handy when you have more than one.')) + '</p></div>'
       // 「その株そのもの？ 種から？」 (owner 12-21: in place of the 増え方 tiles); the chosen one tapped again clears it
       + '<fieldset class="form-group pl-kabuq d-none" id="plant-sheet-kabu"><legend class="form-label">' + L('その株そのもの？ 種から？', 'That plant itself, or from its seed?') + '</legend>'
       +   '<div class="photo-sheet__chips pl-mark__chips">'
@@ -2556,8 +2556,8 @@
             + (PLANTS_PUBLIC && p.visibility === 'public' ? '<button type="button" class="pl-share" data-pl-go="share">' + L('共有', 'Share') + '</button>' : '') + '</span>' : '') + '</p>'
       + (isNew()
           // a person's plant is named by them; the species is the 図鑑's, one tap away (デザイン役 12-19)
-          ? '<h1 class="pl-title">' + (p.nickname ? esc(p.nickname) : sci(p.cultivar_name)) + markSfx(p) + '</h1>'
-            + (p.cultivar_id ? '<a class="pl-species" href="' + esc(entryHref) + '" data-pl-go="entry"><span class="pl-zukan">' + L('図鑑', 'Archive') + '</span><span class="pl-species__n">' + (p.nickname ? sci(p.cultivar_name) : L('この名前の図鑑を見る', 'See this name in the archive')) + '</span><span aria-hidden="true">›</span></a>' : '')
+          ? '<h1 class="pl-title">' + sci(p.cultivar_name) + (bareName(p.nickname || '') ? ' <span class="pl-title__nick">\'' + esc(bareName(p.nickname)) + '\'</span>' : '') + markSfx(p) + '</h1>'
+            + (p.cultivar_id ? '<a class="pl-species" href="' + esc(entryHref) + '" data-pl-go="entry"><span class="pl-zukan">' + L('図鑑', 'Archive') + '</span><span class="pl-species__n">' + L('この名前の図鑑を見る', 'See this name in the archive') + '</span><span aria-hidden="true">›</span></a>' : '')
             + (waiting ? '<span class="pl-wait">' + L('区分の確認待ち', 'Kind not checked yet') + '</span>' : '')
           : '<h1 class="pl-title">' + sci(p.cultivar_name) + markSfx(p) + '</h1>' + (p.nickname ? '<p class="pl-nick">' + esc(p.nickname) + '</p>' : ''))
       + '</div>'

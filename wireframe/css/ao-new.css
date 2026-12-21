@@ -2244,3 +2244,9 @@ html.ao-new .pl-final__more { flex: 1 1 100%; font-size: var(--fs-small); color:
 html.ao-new .pl-origin-sent { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 var(--s3); padding: 10px 14px; background: var(--ao-tint); border-left: 4px solid var(--color-primary); border-radius: var(--ao-r-md); font-size: var(--fs-small); }
 html.ao-new .pl-origin-sent a { color: var(--color-primary); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; }
 html.ao-new .pl-final:has(.pl-final__more) { flex-wrap: wrap; }
+
+/* 12-21 (Yuta さんの iPhone): a date field kept Safari's own width and ran off the right of the edit sheet (the sideways
+   sway). Only the date fields: no wider than their box */
+html.ao-new input[type="date"].form-input { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; text-align: left; }
+html.ao-new input[type="date"].form-input::-webkit-date-and-time-value { text-align: left; }
+html.ao-new .pl-title__nick { font-style: normal; }
