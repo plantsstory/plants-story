@@ -1348,7 +1348,7 @@ function renderOriginsInner(cultivarName, container) {
     var isDb = origin.source_type === 'ipni_powo';
     var isUser = origin.source_type === 'manual' || (origin.author && origin.author.isAI === false && !isDb);
     var srcList = (origin.sources || []).filter(function(s) { return s && (s.url || s.text || s.label); });
-    var hasSources = isDb || srcList.some(function(s) { return !!safeUrl(s.url); }) || !!safeUrl(origin.source_url || '');
+    var hasSources = isDb || srcList.some(function(s) { return !!safeUrl(s.url || String(s.text || '').trim()); }) || !!safeUrl(origin.source_url || '');
     rh += '<article class="record" data-record-idx="' + i + '">';
     if (!isSeedling) {
       // header: 出典：IPNI・POWO · 信頼度 高 · 2026.04.02 — the source names are in the 情報元 line below;
