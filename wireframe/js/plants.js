@@ -658,7 +658,7 @@
     else h = '<span class="form-label">' + L('元の株（任意）', 'Source plant (optional)') + '</span><div class="pl-lin">' + linSlotHtml('from', lin) + '</div>'
       + '<p class="form-hint">' + L('株分け・挿し木・茎からの組織培養で増やしたときの、元の株です。同じ名前の株だけ選べます', 'The plant this was divided, cut or stem-cultured from. Only plants of the same name.') + '</p>';
     var any = prop === 'seed' ? !!(lin.mother || lin.father) : !!lin.from;
-    h += '<label class="photo-sheet__own pl-hide' + (any ? '' : ' d-none') + '"><input type="checkbox" id="pl-quick-lin-hidden"' + (keep ? ' checked' : '') + '> <span>' + L('つないだ株は自分だけに表示する', 'Show linked plants only to me') + '</span></label>';
+    // 12-21 (Yuta さん): no 「つないだ株は自分だけに表示する」 — only a 実生's 公開／自分だけ, everything else is public
     box.innerHTML = h;
     box.classList.remove('d-none');
     box.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
@@ -1208,7 +1208,6 @@
       if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }
       if (q.origin) saveOriginFor(job.choice.name, q.origin, r.data.id);   // the 由来 block: a second write, the plant stays
       if (q.links) linkSeedParents(r.data.id, q.links);   // 親株・元の株 (owner 12-21)
-      if (q.links && q.linHidden) saveRoots(r.data.id, { lineage_hidden: true });
       try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
@@ -1286,7 +1285,6 @@
       if (q.link && _linkColOk) after.link_url = q.link;
       if (mk) after.seed_mark = mk;
       if (q.acquired_ym) after.acquired_ym = q.acquired_ym;
-      if (q.links && q.linHidden) after.lineage_hidden = true;
       if (Object.keys(after).length) saveRoots(d.plant_id, after);
       if (q.links) linkSeedParents(d.plant_id, q.links);   // 親株 of a new name's plant (元の株 cannot be: no other plant has it)
       // a new 交配種 name's 由来: published at once, while the name waits for the team (owner 12-21)
@@ -1613,7 +1611,7 @@
     }
     var ch = photoChanges(f.plant);
     if (ch === null) { f.busy = false; saveLabel(false); return; }
-    if (f.linOn) { var lhb = $('plant-sheet-lin-hidden'); v.lineage_hidden = !!(lhb && lhb.checked); }
+    if (f.linOn) v.lineage_hidden = false;   // 12-21 (Yuta さん): the links are always public
     c.from('plants').update(v).eq('id', f.plant.id).then(function (r) {
       if (r.error) { console.warn(r.error); failSave(); return; }
       return Promise.all(ch.map(function (x) { return c.from('plant_photos').update(x.row).eq('id', x.id).eq('plant_id', f.plant.id).then(function (pr) { if (pr.error) throw pr.error; }); })).then(function () {
@@ -1736,7 +1734,6 @@
     if (prop !== 'seed' && lin.father) off.push(linLabel('father'));
     if (off.length) h += '<p class="form-hint pl-lin__off">' + L('保存すると、いまの増え方に合わないつながり（' + off.join('・') + '）は外れます', 'On save, links that don\'t fit the chosen propagation (' + off.join(', ') + ') are removed.') + '</p>';
     var any = (prop === 'seed' && (lin.mother || lin.father)) || (prop === 'clone' && lin.from);
-    h += '<label class="photo-sheet__own pl-hide' + (any ? '' : ' d-none') + '"><input type="checkbox" id="plant-sheet-lin-hidden"' + (keepHidden ? ' checked' : '') + '> <span>' + L('つないだ株は自分だけに表示する', 'Show linked plants only to me') + '</span></label>';
     box.innerHTML = h;
     box.classList.toggle('d-none', !prop && !off.length);
     box.querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
