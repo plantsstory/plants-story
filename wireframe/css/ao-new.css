@@ -2287,3 +2287,10 @@ html.ao-new .framer.has-shade .framer__window { box-shadow: none; transform: tra
 html.ao-new .preg-tag > .pl-pick__rows { padding: 10px 16px 4px; border-top: 1px solid var(--color-rule); }
 html.ao-new .preg-tag > .pl-pick__rows.d-none { display: none; }
 html.ao-new .preg-tag > .pl-pick__note { margin: 0; padding: 0 16px 12px; }
+
+/* 12-21 運営だけの「図鑑に上げる」（株のページ） */
+html.ao-new .pl-promote .pl-admin__h { margin: 0 0 2px; font-size: var(--fs-label); font-weight: 700; color: var(--color-mid); }
+html.ao-new .pl-promote .pl-admin__d { margin: 0 0 10px; font-size: var(--fs-small); }
+html.ao-new .pl-promote .pl-admin__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+html.ao-new .pl-promote .btn { min-height: var(--ao-tap, 44px); }
+html.ao-new .pl-promote__f { margin: 0 0 10px; }

@@ -886,7 +886,13 @@
   // a plant in a list: its 個体名 in ' ' (owner 12-19 夜 3: 図鑑 → その名前の株の一覧 → 個人の株)
   function nickQ(n) { var b = bareName(n); return b ? '\'' + esc(b) + '\'' : ''; }
   // 'nickname' and the mark (self / S2 …) together, as a list shows them under the name (owner 12-20)
-  function nickMark(p) { return [p.nickname ? nickQ(p.nickname) : '', p.seed_mark ? esc(p.seed_mark) : ''].filter(Boolean).join(' '); }
+  function nickMark(p) { return [nickOwn(p) ? nickQ(p.nickname) : '', p.seed_mark ? esc(p.seed_mark) : ''].filter(Boolean).join(' '); }
+  // the 個体名 unless the name already carries it in ' ' (a plant moved to its own 図鑑 name, 12-21)
+  function nickOwn(p) {
+    var b = bareName((p && p.nickname) || '');
+    if (!b) return '';
+    return String((p && p.cultivar_name) || '').toLowerCase().indexOf('\'' + b.toLowerCase() + '\'') !== -1 ? '' : b;
+  }
   function plantRowTitle(p) { return p.nickname ? nickQ(p.nickname) : L('個体名なし', 'No plant name'); }
   // forms.js calls this as the sheet opens (files already placed in #photo-sheet-plates).
   // opts.plantId: from a plant page's 写真を追加 (opts.cultivarId / opts.isPrivate come with it)
@@ -2198,6 +2204,60 @@
       (ow || s.firstElementChild || s).insertAdjacentElement('afterend', n);
     }, function () {});
   }
+  // 運営だけ (owner 12-21): a 原種's plant with a 個体名 → 「図鑑に上げる」: the name 〈原種〉 '〈個体名〉' goes in the 図鑑 as
+  // 原種Clone（ネームド個体） (the same entry 「原種Clone（ネームド個体）を追加」 makes, forms-post.js aoSaveIndividual), then
+  // the plant moves to it (admin_relink_plant). The plant's own 個体名 stays as its owner wrote it; it is not shown twice
+  function promoteBox(p, s) {
+    if (!isNew() || !isAdmin(me()) || !p || !p.cultivar_id) return;
+    var code = bareName(p.nickname || ''), e = entryOf(p.cultivar_name);
+    if (!code || !e || e._type !== 'species' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) return;
+    var info = s.querySelector('.pl-info'); if (!info) return;
+    var full = shown(p.cultivar_name) + " '" + code + "'";
+    var box = document.createElement('section');
+    box.className = 'pl-admin pl-promote';
+    box.innerHTML = '<p class="pl-admin__h">' + L('運営だけに見えています', 'Only the admin sees this') + '</p>'
+      + '<p class="pl-admin__d">' + L(sci(full) + ' を図鑑に原種Clone（ネームド個体）として載せ、この株をその名前に移します。', 'Adds ' + sci(full) + ' to the archive as a named species clone and moves this plant to it.') + '</p>'
+      + '<div class="pl-promote__f" hidden><label class="form-label" for="pl-promote-namer">' + L('つけた人（わかれば）', 'Who named it (if known)') + '</label>'
+      +   '<input type="text" class="form-input" id="pl-promote-namer" maxlength="60" autocomplete="off">'
+      +   '<p class="form-hint">' + L('わからなければ空のままで。「つけた人はわかっていない」と載ります。', 'Leave it empty if not known.') + '</p></div>'
+      + '<p class="pl-admin__acts"><button type="button" class="btn btn--secondary btn--sm" data-promote="open">' + L('図鑑に上げる', 'Add to the archive') + '</button></p>';
+    info.appendChild(box);
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-promote]'); if (!b || b.disabled) return;
+      var fm = box.querySelector('.pl-promote__f');
+      if (b.getAttribute('data-promote') === 'open') {
+        fm.hidden = false;
+        box.querySelector('.pl-admin__acts').innerHTML = '<button type="button" class="btn btn--primary btn--sm" data-promote="go">' + L('この内容で図鑑に上げる', 'Add it') + '</button><button type="button" class="btn btn--secondary btn--sm" data-promote="no">' + L('やめる', 'Cancel') + '</button>';
+        return;
+      }
+      if (b.getAttribute('data-promote') === 'no') {
+        fm.hidden = true;
+        box.querySelector('.pl-admin__acts').innerHTML = '<button type="button" class="btn btn--secondary btn--sm" data-promote="open">' + L('図鑑に上げる', 'Add to the archive') + '</button>';
+        return;
+      }
+      b.disabled = true; b.textContent = L('上げています…', 'Adding…');
+      var namer = ($('pl-promote-namer').value || '').trim();
+      var c = sb();
+      var fail = function (msg) { b.disabled = false; b.textContent = L('この内容で図鑑に上げる', 'Add it'); toast(msg || L('図鑑に上げられませんでした', 'Could not add it'), true); };
+      var sp = entryOf(p.cultivar_name) || {};
+      var ready = window.aoSaveIndividual ? Promise.resolve() : (window.aoPost && window.aoPost.load ? window.aoPost.load() : Promise.reject(new Error('no form')));
+      ready.then(function () {
+        if (!window.aoSaveIndividual) throw new Error('no form');
+        var have = entryOf(full);
+        // the name is in the 図鑑 already (made before): the plant only moves to it
+        if (have && have._id) return { name: full, id: have._id };
+        return window.aoSaveIndividual({ id: sp._id || p.cultivar_id, name: shown(p.cultivar_name), genus: sp._genus || 'Anthurium' }, { code: code, namer: namer })
+          .then(function (nm) { var ne = entryOf(nm) || (window.cultivarData && window.cultivarData[nm]) || {}; return { name: nm, id: ne._id }; });
+      }).then(function (r) {
+        if (!r || !r.id) throw new Error(L('図鑑の名前は作れましたが、番号がわかりませんでした。管理画面から株を移してください', 'The name was made, but the plant could not be moved. Please move it in the admin page.'));
+        return c.rpc('admin_relink_plant', { p_plant_id: p.id, p_cultivar_id: r.id }).then(function (x) {
+          if (x.error || (x.data && x.data.success === false)) throw new Error(L('図鑑には上げましたが、株を移せませんでした。管理画面から移してください', 'Added to the archive, but the plant could not be moved. Please move it in the admin page.'));
+          toast(L('図鑑に上げて、この株を ' + shown(r.name) + ' に移しました', 'Added to the archive and moved this plant to ' + shown(r.name)));
+          refreshIfShown(p.id);
+        });
+      }).catch(function (err) { console.warn(err); fail(err && err.message); });
+    });
+  }
   // the page just made shows its arrival panel once (owner 12-21: it no longer asks for 入手の記録; the form has it)
   function askAcq(p) {
     if (!isNew() || !p || !p.mine) return false;
@@ -2695,7 +2755,7 @@
             + (PLANTS_PUBLIC && p.visibility === 'public' ? '<button type="button" class="pl-share" data-pl-go="share">' + L('共有', 'Share') + '</button>' : '') + '</span>' : '') + '</p>'
       + (isNew()
           // a person's plant is named by them; the species is the 図鑑's, one tap away (デザイン役 12-19)
-          ? '<h1 class="pl-title">' + sci(p.cultivar_name) + (bareName(p.nickname || '') ? ' <span class="pl-title__nick">\'' + esc(bareName(p.nickname)) + '\'</span>' : '') + markSfx(p) + '</h1>'
+          ? '<h1 class="pl-title">' + sci(p.cultivar_name) + (nickOwn(p) ? ' <span class="pl-title__nick">\'' + esc(nickOwn(p)) + '\'</span>' : '') + markSfx(p) + '</h1>'
             + (p.cultivar_id ? '<a class="pl-species" href="' + esc(entryHref) + '" data-pl-go="entry"><span class="pl-zukan">' + L('図鑑', 'Archive') + '</span><span class="pl-species__n">' + L('この名前の図鑑を見る', 'See this name in the archive') + '</span><span aria-hidden="true">›</span></a>' : '')
             + (waiting ? '<span class="pl-wait">' + L('区分の確認待ち', 'Kind not checked yet') + '</span>' : '')
           : '<h1 class="pl-title">' + sci(p.cultivar_name) + markSfx(p) + '</h1>' + (p.nickname ? '<p class="pl-nick">' + esc(p.nickname) + '</p>' : ''))
@@ -2730,6 +2790,7 @@
     s.innerHTML = h;
     wireAvatars(s);
     if (p.mine) adminHiddenNote(p.id, s);
+    promoteBox(p, s);
     if (p.mine) { var fa = null; try { fa = sessionStorage.getItem('ao-pl-fa'); } catch (e) { /* ignore */ } if (fa === String(p.id)) { try { sessionStorage.removeItem('ao-pl-fa'); } catch (e) { /* ignore */ } openFromArchive(p, true); } }
     if (!p.mine && isNew()) { othersOf(p); growToo(p); if (me()) { fillFollowBtn(s.querySelector('.pl-owner [data-pl-follow]'), p.user_id, o.display_name || ''); fillWishBtn(s.querySelector('#pl-grow-too [data-pl-wish]')); } }
     var byId = {};
