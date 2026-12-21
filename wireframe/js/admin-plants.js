@@ -86,20 +86,18 @@
   function nickKey(s) { return String(s || '').replace(/[‘’]/g, "'").replace(/^['"\s]+|['"\s]+$/g, '').replace(/\s+/g, ' ').toLowerCase(); }
   function nickLoose(s) { return nickKey(s).replace(/[^\p{L}\p{N}]/gu, ''); }
   function nickShown(s) { return String(s || '').replace(/[‘’]/g, "'").replace(/^['"\s]+|['"\s]+$/g, '').replace(/\s+/g, ' '); }
-  async function loadCands() {
-    var body = $('pl-cand-body'), nEl = $('pl-cand-n');
-    if (!body) return;
-    body.innerHTML = '<p class="desc-text">読み込み中…</p>';
+  // the candidates: { err, errHtml, ps, list (to put up), moves (to move into an entry), nMove }
+  async function candData() {
     var r = await sb.from('plants').select('id, user_id, cultivar_id, cultivar_name, nickname, visibility')
       .eq('visibility', 'public').not('nickname', 'is', null).not('cultivar_id', 'is', null).limit(5000);
-    if (r.error) { body.innerHTML = missing(r.error) ? NO_SQL : '<p class="pl-adm-err">読み込みエラー: ' + esc(r.error.message) + '</p>'; return; }
+    if (r.error) return { err: r.error, errHtml: missing(r.error) ? NO_SQL : '<p class="pl-adm-err">読み込みエラー: ' + esc(r.error.message) + '</p>' };
     var ps = (r.data || []).filter(function (p) { return nickKey(p.nickname); });
     var cids = Array.from(new Set(ps.map(function (p) { return Number(p.cultivar_id); })));
     var sp = {}, made = {}, loose = {}, ents = {};
     for (var i = 0; i < cids.length; i += 200) {
       var part = cids.slice(i, i + 200);
       var c = await sb.from('cultivars').select('id, cultivar_name, type, tags, selected_from_id').in('id', part);
-      if (c.error) { body.innerHTML = '<p class="pl-adm-err">読み込みエラー: ' + esc(c.error.message) + '</p>'; return; }
+      if (c.error) return { err: c.error, errHtml: '<p class="pl-adm-err">読み込みエラー: ' + esc(c.error.message) + '</p>' };
       (c.data || []).forEach(function (x) {
         if (x.type === 'species' && !x.selected_from_id && (x.tags || []).indexOf('individual') === -1) sp[x.id] = x;
       });
@@ -131,6 +129,20 @@
     var moves = Object.keys(ents).map(function (k) { return ents[k]; }).filter(function (x) { return x.plants.length; })
       .sort(function (a, b) { return b.plants.length - a.plants.length || a.name.localeCompare(b.name); });
     var nMove = moves.reduce(function (n, x) { return n + x.plants.length; }, 0);
+    return { ps: ps, list: list, moves: moves, nMove: nMove };
+  }
+  // for やること (admin-inbox.js): the names to put up and the number of plants to move, or null when unreadable
+  window.aoCandSummary = async function () {
+    var d = await candData();
+    return d.err ? null : { up: d.list.map(function (g) { return g.name; }), move: d.nMove };
+  };
+  async function loadCands() {
+    var body = $('pl-cand-body'), nEl = $('pl-cand-n');
+    if (!body) return;
+    body.innerHTML = '<p class="desc-text">読み込み中…</p>';
+    var d = await candData();
+    if (d.err) { body.innerHTML = d.errHtml; return; }
+    var ps = d.ps, list = d.list, moves = d.moves, nMove = d.nMove;
     if (nEl) nEl.textContent = '（上げる ' + list.length + '・移す ' + nMove + '）';
     if (!list.length && !moves.length) { body.innerHTML = '<p class="desc-text">いまは候補がありません。原種の株に個体名が書かれると、ここに並びます。</p>'; return; }
     var uids = Array.from(new Set(ps.map(function (p) { return p.user_id; })));

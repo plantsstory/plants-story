@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja" class="app-ui pv-home pv-label ao-new member-paused ao-no-seedlings">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>株 — 管理画面の再設計 2026-12-22</title>
+<link rel="stylesheet" href="../../../../wireframe/css/variables.css">
+<link rel="stylesheet" href="../../../../wireframe/css/reset.css">
+<link rel="stylesheet" href="../../../../wireframe/css/layout.css">
+<link rel="stylesheet" href="../../../../wireframe/css/components.css">
+<link rel="stylesheet" href="../../../../wireframe/css/pages.css">
+<link rel="stylesheet" href="../../../../wireframe/css/utilities.css">
+<link rel="stylesheet" href="../../../../wireframe/css/archive.css">
+<link rel="stylesheet" href="../../../../wireframe/css/ao-new.css">
+<link rel="stylesheet" href="adm.css">
+</head>
+<body>
+<div class="adx">
+<header class="adx-top">
+  <a class="adx-top__back" href="#">‹ 株</a>
+  <span class="adx-top__role">運営</span>
+  <span class="adx-top__sp"></span>
+  <a class="adx-top__link" href="#">公開ページを見る ↗</a>
+</header>
+<nav class="adx-tabs" aria-label="管理画面">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></svg><span>やること</span><span class="adx-n">3</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-1.5-8-1v13c3-.5 6-.5 8 1 2-1.5 5-1.5 8-1V5c-3-.5-6-.5-8 1z"/><path d="M12 6v13"/></svg><span>図鑑</span></a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M7 14h10l-1 6H8z"/><path d="M12 14V8"/><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5z"/><path d="M12 11c0-2-1.500-3.500-4-3.500 0 2 1.500 3.500 4 3.500z"/></svg><span>株</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.200"/><path d="M3 19c.500-3.200 3-5 6-5s5.500 1.800 6 5"/><path d="M16 6.500a3 3 0 010 5.500"/><path d="M18 14.500c1.700.700 2.700 2.200 3 4.500"/></svg><span>人</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>設定</span></a>
+</nav>
+<main class="adx-wrap adx-wrap--wide"><div class="adx-cols"><div>
+<div class="adx-state">
+  <span class="adx-state__on">公開中</span>
+  <span>持ち主 Pri2m さん</span>
+  <span>報告なし</span>
+</div>
+<section id="page-plant" class="page active adx-pub" style="display:block">
+<div class="pl-page">
+  <div class="pl-owner"><a class="pl-owner__who" href="#"><span class="pl-av"><img alt="" src="https://aroidorigins.com/icons/default-avatar-21.png"></span><span class="pl-owner__text"><span class="pl-owner__name">Pri2m さんの株</span><span class="pl-owner__sub">この人を「人」で開く ›</span></span></a></div>
+  <div class="pl-media"><figure class="pl-cover pl-ph"><img alt="" src="https://aroidorigins.com/p/ad3f0a504a5dc8b5-1200.webp" style="width:100%;display:block;border-radius:14px"><figcaption>撮影 2026.12.17 · 新葉展開時</figcaption></figure><p class="adx-note"><span>写真 1 枚。図鑑の <i>Anthurium yetlense</i> にも使われています</span><span class="adx-note__sp"></span><button class="adx-btn adx-btn--quiet" type="button">図鑑から外す</button><button class="adx-btn adx-btn--quiet" type="button">写真を消す</button></p></div>
+  <div class="pl-head" style="margin-top:16px">
+    <p class="pl-kicker"><span class="pl-kabu">株</span><span class="pl-kicker__who">Pri2m さんが育てている株</span></p>
+    <h1 class="pl-title"><i>Anthurium yetlense</i></h1>
+    <p class="adx-note"><span>図鑑の <b><i>Anthurium yetlense</i></b> につながっています</span><span class="adx-note__sp"></span><a class="adx-btn adx-btn--quiet" href="02-entry.html">図鑑を開く</a><button class="adx-btn" type="button">名前を付け替える</button></p>
+  </div>
+  <div class="pl-info">
+    <section class="pl-memo-wrap"><h2 class="section-title">ルーツ</h2><div class="seedling-memo pl-memo"><p>Paul Marcelliniからのclone個体として入手。</p></div></section>
+    <p class="adx-note"><span><b>Pri2m さんが書いた文</b>です。運営は書き換えません</span></p>
+    <details class="adx-fold" open><summary>来た人に出ていない項目</summary>
+      <dl><dt>入手日</dt><dd>書かれていません</dd><dt>増え方</dt><dd>選ばれていません</dd><dt>いまの株</dt><dd>育てている・1 鉢</dd><dt>作った日</dt><dd>2026.12.19（図鑑の写真から運営が作成）</dd></dl>
+    </details>
+  </div>
+</div>
+</section></div>
+<aside class="adx-rail">
+  <div class="adx-box">
+    <p class="adx-box__t">この株の操作</p>
+    <ul class="adx-menu">
+      <li><button type="button"><span>非表示にする<small>持ち主だけに見えます。あとで戻せます</small></span><span class="adx-sw" role="switch" aria-checked="false"></span></button></li>
+      <li><button type="button"><span>名前を付け替える<small>図鑑のほかの名前へ。写真もいっしょに移ります</small></span><span class="adx-chev">›</span></button></li>
+      <li><button type="button" class="adx-off"><span>図鑑に上げる<small>個体名のついた株だけ。この株には個体名がありません</small></span><span class="adx-chev">›</span></button></li>
+      <li><button type="button" class="is-danger"><span>この株のページを消す<small>株だけの写真も消えます。図鑑の写真 1 枚は残ります</small></span><span class="adx-chev">›</span></button></li>
+    </ul>
+  </div>
+  <div class="adx-box">
+    <p class="adx-box__t">図鑑に上げる候補（ほかの株）</p>
+    <ul class="adx-menu">
+      <li><a href="#"><span><i>Anthurium carlablackiae</i> 'HR1'<small>はれ さんの株 1 つ</small></span><span class="adx-chev">›</span></a></li>
+      <li><a href="#"><span><i>Anthurium carlablackiae</i> 'Nana18'<small>Nana さんの株 1 つ</small></span><span class="adx-chev">›</span></a></li>
+    </ul>
+  </div>
+</aside></div></main>
+</div>
+</body>
+</html>

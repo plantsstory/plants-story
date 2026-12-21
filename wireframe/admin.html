@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css?v=20261219a">
-  <link rel="stylesheet" href="css/admin.css?v=20261222k">
+  <link rel="stylesheet" href="css/admin.css?v=20261222l">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
   <script src="js/vendor/supabase-js-2.99.1.js"></script>
@@ -112,9 +112,9 @@
 
       <!-- ---- まとめ INBOX ---- -->
       <section id="sec-inbox">
-        <h2 class="section-title">まとめ</h2>
+        <h2 class="section-title">やること</h2>
         <div id="inbox-status" class="inbox-status"></div>
-        <p class="desc-text">あなたの判断を待っているものです。数字はログインしたときと、各画面で処理したときに更新されます。</p>
+        <p class="desc-text">返事や確認を待っているものです。終わると、ここから消えます。</p>
         <div class="toolbar"><button class="btn btn-outline btn-sm" id="btn-refresh-inbox">更新</button> <span class="desc-text" id="inbox-updated"></span></div>
         <div id="inbox-grid" class="inbox-grid"></div>
         <div id="push-root" class="stat-card" style="margin-top:var(--space-md);"></div>
@@ -890,7 +890,7 @@
 <script src="js/admin-main.js?v=20261222j"></script>
 <script src="js/admin-entry.js?v=20261221d"></script>
 <script src="js/admin-reports.js?v=20261219b"></script>
-<script src="js/admin-inbox.js?v=20261222j"></script>
+<script src="js/admin-inbox.js?v=20261222l"></script>
 <script src="js/admin-mobile.js?v=20261213a"></script>
 <script src="js/admin-poster.js?v=20261219a"></script>
 <script src="js/admin-cases.js?v=20261219a"></script>
@@ -899,8 +899,8 @@
 <script src="js/admin-official.js?v=20261213a"></script>
 <script src="js/admin-groups.js?v=20261222k"></script>
 <script src="js/admin-record-edit.js?v=20261222j"></script>
-<script src="js/admin-plants.js?v=20261222j"></script>
+<script src="js/admin-plants.js?v=20261222l"></script>
 <script src="js/admin-push.js?v=20261222j"></script>
-<script src="js/admin-shell.js?v=20261222k"></script>
+<script src="js/admin-shell.js?v=20261222l"></script>
 </body>
 </html>

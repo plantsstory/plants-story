@@ -15,7 +15,7 @@
   };
   // [entrance, label, pages [section, label], other sections that belong here, badge ids summed onto the entrance]
   var TABS = [
-    ['todo', 'やること', [['inbox', 'まとめ'], ['new-posts', '新しい投稿'], ['delete-requests', '報告・お問い合わせ'], ['verify', '新しい名前'],
+    ['todo', 'やること', [['inbox', 'やること'], ['new-posts', '新しい投稿'], ['delete-requests', '報告・お問い合わせ'], ['verify', '新しい名前'],
       ['ai-suggest', 'AI の提案・翻訳'], ['research-requests', '依頼']],
       ['post-checks', 'contact', 'translations', 'genus-requests'], ['inbox-badge']],
     ['zukan', '図鑑', [['cultivars', '記録の一覧'], ['gate', '未収録・点検'], ['official-post', '運営として載せる']],

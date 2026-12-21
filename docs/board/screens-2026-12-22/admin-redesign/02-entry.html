@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja" class="app-ui pv-home pv-label ao-new member-paused ao-no-seedlings">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>図鑑の 1 件 — 管理画面の再設計 2026-12-22</title>
+<link rel="stylesheet" href="../../../../wireframe/css/variables.css">
+<link rel="stylesheet" href="../../../../wireframe/css/reset.css">
+<link rel="stylesheet" href="../../../../wireframe/css/layout.css">
+<link rel="stylesheet" href="../../../../wireframe/css/components.css">
+<link rel="stylesheet" href="../../../../wireframe/css/pages.css">
+<link rel="stylesheet" href="../../../../wireframe/css/utilities.css">
+<link rel="stylesheet" href="../../../../wireframe/css/archive.css">
+<link rel="stylesheet" href="../../../../wireframe/css/ao-new.css">
+<link rel="stylesheet" href="adm.css">
+</head>
+<body>
+<div class="adx">
+<header class="adx-top">
+  <a class="adx-top__back" href="#">‹ 図鑑</a>
+  <span class="adx-top__role">運営</span>
+  <span class="adx-top__sp"></span>
+  <a class="adx-top__link" href="#">公開ページを見る ↗</a>
+</header>
+<nav class="adx-tabs" aria-label="管理画面">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></svg><span>やること</span><span class="adx-n">3</span></a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-1.5-8-1v13c3-.5 6-.5 8 1 2-1.5 5-1.5 8-1V5c-3-.5-6-.5-8 1z"/><path d="M12 6v13"/></svg><span>図鑑</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M7 14h10l-1 6H8z"/><path d="M12 14V8"/><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5z"/><path d="M12 11c0-2-1.500-3.500-4-3.500 0 2 1.500 3.500 4 3.500z"/></svg><span>株</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.200"/><path d="M3 19c.500-3.200 3-5 6-5s5.500 1.800 6 5"/><path d="M16 6.500a3 3 0 010 5.500"/><path d="M18 14.500c1.700.700 2.700 2.200 3 4.500"/></svg><span>人</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>設定</span></a>
+</nav>
+
+<main class="adx-wrap adx-wrap--wide"><div class="adx-cols"><div>
+<div class="adx-state">
+  <span class="adx-state__on">来た人に見えています</span>
+  <span>未検証</span>
+  <span>英語の下書き 2 件が確認待ち</span>
+</div>
+<section id="page-cultivar" class="page active adx-pub" style="display:block">
+  <div class="detail-head">
+    <div class="detail-kindline"><p class="mono detail-standard"><span class="pl-zukan">図鑑</span>原種 <button type="button" class="adx-edit" aria-label="区分を直す"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button></p></div>
+    <h1 class="detail-title"><i>Anthurium yetlense</i> <button type="button" class="adx-edit" aria-label="名前を直す"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button></h1>
+    <a class="pl-origin-line" href="#">Matuda が 1962 年に新種として発表した原種 <span aria-hidden="true">›</span></a>
+    <p class="adx-note" style="margin-top:10px"><span>別名なし</span><span class="adx-note__sp"></span><button class="adx-btn adx-btn--quiet" type="button">＋ 別名を足す</button></p>
+  </div>
+
+  <div class="detail-photo" style="margin-top:16px">
+    <div class="gallery gallery--b"><div class="gallery__item is-shown"><div class="gallery__img"><img class="gallery__img-full" alt="Anthurium yetlense" src="https://aroidorigins.com/p/ad3f0a504a5dc8b5-1200.webp"></div>
+    <p class="gallery__credit"><span>写真:</span> <a class="gallery__credit-name" href="#">Pri2m</a><span>、2026.12</span></p></div></div>
+    <p class="adx-note"><span>Pri2m さんの株の写真です（図鑑にも使う）</span><span class="adx-note__sp"></span>
+      <a class="adx-btn" href="03-plant.html">株を開く</a><button class="adx-btn adx-btn--quiet" type="button">図鑑から外す</button></p>
+  </div>
+
+  <h2 class="section-title">名前の情報</h2>
+  <div id="specimen-label"><div class="specimen">
+    <div class="specimen__cell"><span class="specimen__k">記載者</span><span class="specimen__v"><a href="#">Matuda</a> <button type="button" class="adx-edit" aria-label="記載者を直す"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button></span></div>
+    <div class="specimen__cell"><span class="specimen__k">発表年</span><span class="specimen__v"><span class="year">1962</span> <button type="button" class="adx-edit" aria-label="発表年を直す"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button></span></div>
+    <div class="specimen__cell adx-changed"><span class="specimen__k">分布</span><span class="specimen__v" style="flex:1"><input class="adx-field" value="メキシコ（オアハカ州）" aria-label="分布"></span></div>
+    <div class="specimen__cell specimen__cell--wide specimen__cell--verify"><span class="specimen__k">検証</span><span class="specimen__v">未検証</span><span class="adx-verify"><button class="adx-btn" type="button"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>出典を開いて検証済みにする</button></span></div>
+  </div></div>
+  <details class="adx-fold"><summary>来た人に出ていない項目 2（空のため）</summary>
+    <dl><dt>タイプ産地</dt><dd>記録なし <button class="adx-btn adx-btn--quiet" type="button">＋ 書く</button></dd><dt>採集者</dt><dd>記録なし <button class="adx-btn adx-btn--quiet" type="button">＋ 書く</button></dd></dl>
+  </details>
+
+  <h2 class="section-title">由来の記録</h2>
+  
+<div class="adx-rec">
+<article class="record">
+<header class="record__head"><span class="record__rank">記録 1</span><span class="record__meta">出典：IPNI・POWO</span><span class="record__trust trust--high">信頼度 高</span><span class="record__date num">2026.12.21</span></header>
+<div class="record__body"><p><i>Anthurium yetlense</i> は 1962 年、Matuda が Anales Inst. Biol. Univ. Nac. México 32: 151 で記載した。分布はメキシコ。</p></div>
+<div class="record__sources"><span class="record__label mono">情報元:</span><span class="record__source"><a href="#">IPNI</a></span><span class="record__source"><a href="#">POWO (Kew)</a></span><span class="record__source"><a href="#">GBIF (Kew Backbone)</a></span></div>
+<footer class="record__foot mono"><span></span><span class="vote-group"><button class="vote-btn">正確</button><button class="vote-btn vote-btn--down">疑問</button></span></footer>
+</article>
+<p class="adx-note"><span><b>AI がデータベースから作った記録</b>です</span><span class="adx-note__sp"></span><span class="adx-acts"><button class="adx-btn" type="button"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>直す</button><button class="adx-btn adx-btn--quiet" type="button">調べ直す</button><button class="adx-btn adx-btn--quiet" type="button">消す</button></span></p>
+</div>
+  
+<div class="adx-rec">
+<article class="record">
+<header class="record__head"><span class="record__rank">記録 2</span><span class="record__meta">投稿 <a class="record__by" href="#">Pri2m</a></span><span class="record__trust trust--low">信頼度 低</span><span class="record__date num">2026.12.17</span></header>
+<div class="record__body record__body--fields"><div class="structured-section"><div class="structured-section__title">記載情報</div><div class="structured-fields"><div class="structured-field"><span class="structured-field__label">記載者</span><span class="structured-field__value">Matuda</span></div><div class="structured-field"><span class="structured-field__label">発表年</span><span class="structured-field__value">1962</span></div><div class="structured-field"><span class="structured-field__label">分布</span><span class="structured-field__value">Mexico Oaxaca</span></div></div></div></div>
+<div class="record__sources"><span class="record__label mono">情報元:</span><span class="record__source"><a href="#">ipni.org</a></span><span class="record__source"><a href="#">powo.science.kew.org</a></span><span class="record__source"><a href="#">gbif.org</a></span></div>
+<footer class="record__foot mono"><span></span><span class="vote-group"><button class="vote-btn">正確</button><button class="vote-btn vote-btn--down">疑問</button></span></footer>
+</article>
+<p class="adx-note"><span><b>Pri2m さんが書いた記録</b>です。文は書き換えず、注記を足します</span><span class="adx-note__sp"></span><span class="adx-acts"><button class="adx-btn" type="button">＋ 注記を足す</button><button class="adx-btn adx-btn--quiet" type="button">その他</button></span></p>
+</div>
+  
+<div class="adx-rec">
+<article class="record">
+<header class="record__head"><span class="record__rank">記録 3</span><span class="record__meta">投稿 <a class="record__by" href="#">Pri2m</a></span><span class="record__trust trust--low">信頼度 低</span><span class="record__date num">2026.12.17</span></header>
+<div class="record__body"><p>アンスリウム・イェトレンセ（<i>Anthurium yetlense</i>）は、メキシコのオアハカ州北部に位置するシエラ・デ・フアレス（Sierra de Juárez）の固有種である。本種は、バジェ・ナシオナル（Valle Nacional）の南側、標高600〜1,500メートルの湿潤な雲霧林においてのみ確認されている。</p></div>
+<div class="record__sources"><span class="record__label mono">情報元:</span><span class="record__source"><a href="#">aroidpedia.com</a></span></div>
+<footer class="record__foot mono"><span></span><span class="vote-group"><button class="vote-btn">正確 1</button><button class="vote-btn vote-btn--down">疑問</button></span></footer>
+</article>
+<p class="adx-note"><span><b>Pri2m さんが書いた記録</b>です。英語の下書きが確認待ち</span><span class="adx-note__sp"></span><span class="adx-acts"><button class="adx-btn adx-btn--solid" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h9"/><path d="M8.500 4v2"/><path d="M11 6c-.800 3.500-3 6-6 7.500"/><path d="M6.500 9.500c1 1.700 2.500 3 4.500 4"/><path d="M13 20l3.500-9 3.500 9"/><path d="M14.200 17h4.600"/></svg>英語を確かめる</button><button class="adx-btn" type="button">＋ 注記を足す</button><button class="adx-btn adx-btn--quiet" type="button">その他</button></span></p>
+</div>
+  
+<div class="adx-rec">
+<article class="record">
+<header class="record__head"><span class="record__rank">記録 4</span><span class="record__meta">投稿 <a class="record__by" href="#">Pri2m</a>　出典なし</span><span class="record__trust trust--low">信頼度 低</span><span class="record__date num">2026.12.17</span></header>
+<div class="record__body"><p>メキシコ　オアハカが原産地。</p></div>
+
+<footer class="record__foot mono"><span></span><span class="vote-group"><button class="vote-btn">正確</button><button class="vote-btn vote-btn--down">疑問 1</button></span></footer>
+</article>
+<p class="adx-note"><span><b>Pri2m さんが書いた記録</b>です。「疑問」が 1 つ。英語の下書きが確認待ち</span><span class="adx-note__sp"></span><span class="adx-acts"><button class="adx-btn adx-btn--solid" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h9"/><path d="M8.500 4v2"/><path d="M11 6c-.800 3.500-3 6-6 7.500"/><path d="M6.500 9.500c1 1.700 2.500 3 4.500 4"/><path d="M13 20l3.500-9 3.500 9"/><path d="M14.200 17h4.600"/></svg>英語を確かめる</button><button class="adx-btn" type="button">＋ 注記を足す</button><button class="adx-btn adx-btn--quiet" type="button">その他</button></span></p>
+</div>
+  <p style="margin:4px 0 0"><button class="adx-btn" type="button">＋ 記録を足す</button></p>
+
+  <h2 class="section-title"><span class="pl-kabu">株</span>みんなの株 <small style="font-weight:400">1</small></h2>
+  <div class="pl-grid pl-grid--app" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+    <div class="pl-card pl-card--app"><a class="pl-card__hit" href="03-plant.html"><span class="pl-card__img pl-ph"><img alt="" src="https://aroidorigins.com/p/ad3f0a504a5dc8b5-480.webp"></span><span class="pl-card__body"><span class="pl-card__name">Pri2m</span></span></a></div>
+  </div>
+</section></div>
+<aside class="adx-rail">
+  <div class="adx-box">
+    <p class="adx-box__t">変えた記録（元に戻せます）</p>
+    <ul class="adx-log">
+      <li><time>12.22</time><span>はれ: Pri2m さんの記録から本文を外した（株のルーツへ移した）</span><button class="adx-btn adx-btn--quiet" type="button">元に戻す</button></li>
+      <li><time>12.21</time><span>AI: 記録を 1 つ足した（IPNI・POWO）</span><button class="adx-btn adx-btn--quiet" type="button">元に戻す</button></li>
+      <li><time>12.17</time><span>Pri2m: 記録を 3 つ書いた</span></li>
+    </ul>
+  </div>
+  <div class="adx-box">
+    <p class="adx-box__t">この名前のその他の操作</p>
+    <ul class="adx-menu">
+      <li><button type="button"><span>AI で調べ直す<small>記録を 1 つ足します。今ある記録は消えません</small></span><span class="adx-chev">›</span></button></li>
+      <li><button type="button"><span>ほかの名前とまとめる<small>同じ名前が 2 つあるとき</small></span><span class="adx-chev">›</span></button></li>
+      <li><button type="button"><span>運営として写真・由来を載せる<small>許可をもらったもの</small></span><span class="adx-chev">›</span></button></li>
+      <li><button type="button"><span>一覧から外す（非公開）</span><span class="adx-chev">›</span></button></li>
+      <li><button type="button" class="is-danger"><span>この名前を消す<small>写真 1 枚も消えます。株 1 つは残ります</small></span><span class="adx-chev">›</span></button></li>
+    </ul>
+  </div>
+</aside></div></main>
+<div class="adx-save"><span class="adx-save__t">1 か所を変えました（分布）</span><button type="button">やめる</button><button type="button" class="adx-save__go">保存する</button></div>
+</div>
+</body>
+</html>

@@ -998,3 +998,24 @@ a.inbox-status__item { color: var(--color-primary-dark); }
   .adm-pages { flex-wrap: nowrap; overflow-x: auto; margin: -4px -12px 14px; padding: 4px 12px; scrollbar-width: none; }
   .adm-page { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* ---- やること (redesign step 2, 12-22, admin-inbox.js): one row per thing waiting ---- */
+#inbox-grid.inbox-grid { display: block; }
+.adm-todo { margin: 0; padding: 0; list-style: none; background: #FBF8F2; border: 1px solid var(--color-rule); border-radius: 14px; overflow: hidden; }
+.adm-todo > li + li { border-top: 1px solid var(--color-rule); }
+.adm-todo__row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 72px; padding: 10px 12px; color: inherit; text-decoration: none; }
+.adm-todo__row:hover { background: #fff; }
+.adm-todo__glyph { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 10px; background: var(--adm-pencil-tint); color: var(--adm-pencil); }
+.adm-todo__glyph svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.adm-todo__txt { min-width: 0; }
+.adm-todo__what { display: block; font-size: var(--fs-body); font-weight: 700; line-height: 1.45; }
+.adm-todo__sub { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.5; overflow-wrap: anywhere; }
+.adm-todo__go { display: inline-flex; align-items: center; gap: 8px; color: var(--color-mid); font-size: var(--fs-small); white-space: nowrap; }
+.adm-n--quiet { background: transparent; color: var(--color-mid); border: 1px solid var(--color-rule-strong); }
+#inbox-idle.inbox-idle { margin: 10px 2px 0; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.8; }
+.adm-h2 { margin: 28px 0 8px; font-size: var(--fs-h3); font-weight: 700; }
+.adm-log { margin: 0; padding: 0; list-style: none; font-size: var(--fs-small); }
+.adm-log li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--color-rule); }
+.adm-log__t { color: var(--color-mid); font-variant-numeric: tabular-nums; }
+.adm-log__w { color: var(--color-mid); }
+.adm-log a { color: var(--color-primary-dark); font-weight: 700; }

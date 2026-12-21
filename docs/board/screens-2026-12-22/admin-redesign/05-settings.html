@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja" class="app-ui pv-home pv-label ao-new member-paused ao-no-seedlings">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定 — 管理画面の再設計 2026-12-22</title>
+<link rel="stylesheet" href="../../../../wireframe/css/variables.css">
+<link rel="stylesheet" href="../../../../wireframe/css/reset.css">
+<link rel="stylesheet" href="../../../../wireframe/css/layout.css">
+<link rel="stylesheet" href="../../../../wireframe/css/components.css">
+<link rel="stylesheet" href="../../../../wireframe/css/pages.css">
+<link rel="stylesheet" href="../../../../wireframe/css/utilities.css">
+<link rel="stylesheet" href="../../../../wireframe/css/archive.css">
+<link rel="stylesheet" href="../../../../wireframe/css/ao-new.css">
+<link rel="stylesheet" href="adm.css">
+</head>
+<body>
+<div class="adx">
+<header class="adx-top">
+  <span class="adx-top__brand">Aroid Origins</span>
+  <span class="adx-top__role">運営</span>
+  <span class="adx-top__sp"></span>
+  
+</header>
+<nav class="adx-tabs" aria-label="管理画面">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></svg><span>やること</span><span class="adx-n">3</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-1.5-8-1v13c3-.5 6-.5 8 1 2-1.5 5-1.5 8-1V5c-3-.5-6-.5-8 1z"/><path d="M12 6v13"/></svg><span>図鑑</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M7 14h10l-1 6H8z"/><path d="M12 14V8"/><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5z"/><path d="M12 11c0-2-1.500-3.500-4-3.500 0 2 1.500 3.500 4 3.500z"/></svg><span>株</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.200"/><path d="M3 19c.500-3.200 3-5 6-5s5.500 1.800 6 5"/><path d="M16 6.500a3 3 0 010 5.500"/><path d="M18 14.500c1.700.700 2.700 2.200 3 4.500"/></svg><span>人</span></a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>設定</span></a>
+</nav>
+
+<main class="adx-wrap adx-wrap--wide">
+  <h1 class="adx-h1">設定</h1>
+  <p class="adx-lead">サイトの切り替えと、ふだんは開かないものをここに集めました。</p>
+  <div class="adx-two">
+  <div>
+  <h2 class="adx-h2" style="margin-top:8px">公開の切り替え</h2>
+  <ul class="adx-set">
+    <li><div class="adx-set__t"><b>株ページ</b><span>全員に公開中（12.21 から）。止めるときは Claude に頼みます</span></div><span class="adx-set__v">公開中</span></li>
+    <li><div class="adx-set__t"><b><i>Anthurium</i></b><span>48 件（公開 46）</span></div><button type="button" class="adx-sw" role="switch" aria-checked="true"></button></li>
+    <li><div class="adx-set__t"><b><i>Monstera</i></b><span>11 件・来た人には出ていません</span></div><button type="button" class="adx-sw" role="switch" aria-checked="false"></button></li>
+    <li><div class="adx-set__t"><b><i>Philodendron</i></b><span>10 件・来た人には出ていません</span></div><button type="button" class="adx-sw" role="switch" aria-checked="false"></button></li>
+    <li><div class="adx-set__t"><b><i>Platycerium</i></b><span>0 件・来た人には出ていません</span></div><button type="button" class="adx-sw" role="switch" aria-checked="false"></button></li>
+  </ul>
+
+  <h2 class="adx-h2">通知</h2>
+  <ul class="adx-set">
+    <li><div class="adx-set__t"><b>この端末に通知を受け取る</b><span>新しい名前・報告・お問い合わせが来たとき。iPhone はホーム画面に追加したサイトでだけ届きます</span></div><button class="adx-btn adx-btn--solid" type="button">受け取る</button></li>
+    <li class="adx-off"><div class="adx-set__t"><b>テストを送る</b><span>受け取る端末がまだありません</span></div><span class="adx-set__v">0 台</span></li>
+  </ul>
+
+  <h2 class="adx-h2">AI</h2>
+  <ul class="adx-set">
+    <li><div class="adx-set__t"><b>今月の利用（12.12 から）</b><span>7 回。由来の調査 1・英語の下書き 5・投稿の点検 1</span><div class="adx-meter" aria-label="月の予算のうち使った分"><i style="width:4%"></i></div><span>月の予算 12,000 円。超えると自動で止まります</span></div></li>
+    <li><div class="adx-set__t"><b>使っている AI</b><span>由来の調査 Claude Opus 5.5／翻訳・点検 Claude Sonnet 5.5。変えるときは Claude に頼みます</span></div></li>
+  </ul>
+  </div>
+  <div>
+  <h2 class="adx-h2" style="margin-top:8px">図鑑のほかに載せているもの</h2>
+  <ul class="adx-set">
+    <li><div class="adx-set__t"><b>読みもの</b><span>25 件を公開中</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>道具</b><span>11 点を公開中・候補 46・部門 9</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>ナーセリー</b><span>まだ 0 件</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>運営として載せる・許可の記録</b><span>許可をもらった写真と由来。まだ 0 件</span></div><span class="adx-chev">›</span></li>
+  </ul>
+
+  <h2 class="adx-h2">点検と控え</h2>
+  <ul class="adx-set">
+    <li><div class="adx-set__t"><b>エラー</b><span>この 24 時間に気にするものなし</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>名前と文の自動点検</b><span>公開のたびに動きます</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>数字</b><span>訪問・名前の数・写真の保存容量</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>控えをダウンロード</b><span>図鑑（JSON）／株ページ（JSON）</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>運営の操作の記録</b><span>3 件</span></div><span class="adx-chev">›</span></li>
+    <li><div class="adx-set__t"><b>外のサービス</b><span>Supabase・GitHub・Google・Resend・Cloudflare を開く</span></div><span class="adx-chev">›</span></li>
+  </ul>
+
+  <h2 class="adx-h2">止めているもの</h2>
+  <ul class="adx-set">
+    <li class="adx-off"><div class="adx-set__t"><b>有料会員・取扱店の掲載</b><span>11.10 から休止。すべて無料です。再開するときにここへ戻します</span></div><span class="adx-set__v">休止中</span></li>
+  </ul>
+  </div>
+  </div>
+</main>
+</div>
+</body>
+</html>

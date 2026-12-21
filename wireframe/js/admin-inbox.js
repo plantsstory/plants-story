@@ -59,6 +59,61 @@
     return busy;
   };
 
+  var GLYPH = {
+    inbox: '<path d="M4 6h16v12H4z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/>',
+    plant: '<path d="M7 14h10l-1 6H8z"/><path d="M12 14V8"/><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5z"/>',
+    flag: '<path d="M6 21V4"/><path d="M6 4h11l-2 4 2 4H6"/>',
+    mail: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
+    tag: '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    spark: '<path d="M12 4v4M12 16v4M4 12h4M16 12h4M7 7l2.5 2.5M14.5 14.5L17 17M17 7l-2.5 2.5M9.5 14.5L7 17"/>',
+    lang: '<path d="M4 6h9"/><path d="M8.5 4v2"/><path d="M6 6c.5 3 2.5 5.5 5 7"/><path d="M11 6c-.5 3-2.5 5.5-5.5 7"/><path d="M13 20l3.5-8 3.5 8"/><path d="M14.2 17.5h4.6"/>',
+    up: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'
+  };
+  function todoRow(attrs, icon, what, sub, n) {
+    return '<li><a href="#" class="adm-todo__row"' + attrs + '><span class="adm-todo__glyph" aria-hidden="true"><svg viewBox="0 0 24 24">' + (GLYPH[icon] || GLYPH.inbox) + '</svg></span>'
+      + '<span class="adm-todo__txt"><span class="adm-todo__what">' + esc(what) + '</span>' + (sub ? '<span class="adm-todo__sub">' + esc(sub) + '</span>' : '') + '</span>'
+      + '<span class="adm-todo__go">' + (n === '' || n == null ? '' : '<span class="adm-n' + (n === '?' ? ' adm-n--quiet' : '') + '">' + esc(n) + '</span>') + '<span aria-hidden="true">›</span></span></a></li>';
+  }
+  // 時間のあるときに (unverified Anthurium names) and 最近あったこと (the last changes to records), under the list
+  function drawLater(hist) {
+    var box = document.getElementById('inbox-later');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'inbox-later';
+      var anchor = document.getElementById('inbox-idle') || document.getElementById('inbox-grid');
+      if (!anchor) return;
+      anchor.insertAdjacentElement('afterend', box);
+    }
+    var KIND = { species: '原種', clone: 'Clone', hybrid: 'Hybrid' };
+    var unv = allCultivars.filter(function (c) { return c.genus === 'Anthurium' && !c.is_private && c.type !== 'seedling' && !c.verified_at && !isNeeds(c); });
+    var by = {};
+    unv.forEach(function (c) { var k = KIND[c.type] || 'ほか'; by[k] = (by[k] || 0) + 1; });
+    var later = unv.length ? '<h3 class="adm-h2">時間のあるときに</h3><ul class="adm-todo">'
+      + todoRow(' data-goto="verify" data-verify-tab="list"', 'check', '出典を開いて検証する',
+        '未検証の名前。' + Object.keys(by).map(function (k) { return k + ' ' + by[k]; }).join('・'), unv.length) + '</ul>' : '';
+    var rows = hist && !hist.error ? (hist.data || []) : [];
+    var name = {};
+    allCultivars.forEach(function (c) { name[c.id] = c.cultivar_name; });
+    var log = rows.length ? '<h3 class="adm-h2">最近あったこと</h3><ul class="adm-log">' + rows.map(function (h) {
+      var d = new Date(h.changed_at);
+      var when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      var who = !h.changed_by ? 'AI・自動' : h.changed_by === OWNER_ID ? 'はれ' : personName(h.changed_by);
+      return '<li><span class="adm-log__t">' + esc(when) + '</span><a href="#" data-open-entry="' + esc(h.cultivar_id) + '">' + esc(name[h.cultivar_id] || ('No. ' + h.cultivar_id)) + '</a>'
+        + '<span class="adm-log__w">の記録が変わりました（' + esc(who) + '）</span></li>';
+    }).join('') + '</ul>' : '';
+    box.innerHTML = later + log;
+  }
+  // 図鑑に上げるか決める opens the candidates on the 株 page
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-open-cand]')) return;
+    setTimeout(function () {
+      var d = document.getElementById('pl-cand');
+      if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); }
+    }, 900);
+  });
+
   async function draw() {
     var postSeen = seen('posts');
     var res = await Promise.all([
@@ -74,7 +129,9 @@
       sb.rpc('plants_open'),
       sb.from('error_logs').select('message, source, stack').gte('created_at', new Date(Date.now() - 864e5).toISOString()).order('created_at', { ascending: false }).limit(500),
       sb.from('plants').select('id, cultivar_id, cultivar_name, nickname, seed_mark', { count: 'exact' }).neq('user_id', OWNER_ID).gt('created_at', postSeen.toISOString()).order('created_at', { ascending: false }).limit(3),
-      sb.from('plant_photos').select('id', { count: 'exact', head: true }).neq('user_id', OWNER_ID).is('image_id', null).gt('created_at', postSeen.toISOString())
+      sb.from('plant_photos').select('id', { count: 'exact', head: true }).neq('user_id', OWNER_ID).is('image_id', null).gt('created_at', postSeen.toISOString()),
+      sb.from('visit_daily').select('day, visitors, views').gte('day', new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)),
+      sb.from('origin_history').select('cultivar_id, changed_at, changed_by').order('changed_at', { ascending: false }).limit(8)
     ]);
     function part(r) { return { n: r.error ? null : (r.count || 0), rows: r.error ? [] : (r.data || []), err: r.error }; }
     var reports = part(res[0]), ais = part(res[2]), rr = part(res[3]), trs = part(res[5]);
@@ -109,31 +166,31 @@
 
     // in the menu's order (毎日見る), then 受付簿
     var cards = [
-      { key: 'new-posts', badge: 'new-badge', title: '新しい投稿', p: { n: newEntries.length + newPhotos.length, rows: [] },
+      { key: 'new-posts', badge: 'new-badge', act: '新しい投稿を見る', icon: 'inbox', title: '新しい投稿', p: { n: newEntries.length + newPhotos.length, rows: [] },
         sub: '前に開いてから、ほかの人が足した記録 ' + newEntries.length + ' 件・写真 ' + newPhotos.length + ' 枚',
         items: newEntries.slice(0, 2).map(function (c) { return '記録 · ' + c.cultivar_name; }).concat(newPhotos.slice(0, 1).map(function (r) { return '写真 · ' + (r.cultivar_name || ''); })) },
-      { key: 'new-posts', badge: null, title: '新しい株ページ', p: plantCard,
+      { key: 'new-posts', badge: null, act: '新しい株ページを見る', icon: 'plant', title: '新しい株ページ', p: plantCard,
         sub: '前に開いてから、ほかの人が作った株ページ ' + (newPlants.n || 0) + ' 件・株ページだけの写真 ' + (newPlantPh || 0) + ' 枚',
         items: newPlants.rows.map(function (p) { return '株 · ' + plantLabel(p); }) },
-      { key: 'post-checks', badge: 'pc-badge', title: '投稿の点検', p: pcs, sub: '区分や綴りに印のついた新しい投稿',
+      { key: 'post-checks', badge: 'pc-badge', act: '印のついた投稿を確かめる', icon: 'flag', title: '投稿の点検', p: pcs, sub: '区分や綴りに印のついた新しい投稿',
         items: pcs.rows.map(function (r) { return r.cultivar_name; }) },
-      { key: 'delete-requests', badge: 'dr-badge', title: '報告', p: reports, sub: '記録・写真・プロフィール・株ページについての報告',
+      { key: 'delete-requests', badge: 'dr-badge', act: '報告に答える', icon: 'flag', title: '報告', p: reports, sub: '記録・写真・プロフィール・株ページについての報告',
         items: reports.rows.map(function (r) { return (r.target_type === 'image' ? '写真 · ' : r.target_type === 'profile' ? 'プロフィール · ' : r.target_type === 'plant' ? '株ページ · ' : '記録 · ') + (r.target_name || '') + '（' + (REASON[r.reason] || r.reason) + '）'; }) },
-      { key: 'contact', badge: 'contact-badge', title: 'お問い合わせ', p: contact, sub: '未対応のお問い合わせ',
+      { key: 'contact', badge: 'contact-badge', act: 'お問い合わせに返事する', icon: 'mail', title: 'お問い合わせ', p: contact, sub: '未対応のお問い合わせ',
         items: contact.rows.map(function (r) { return (CAT[r.category] || r.category) + ' · ' + r.name; }) },
-      { key: 'verify', tab: 'quick', badge: 'needs-badge', title: '図鑑にまだない名前', p: { n: needs.length, rows: [] }, sub: '株の登録で入った新しい名前。区分を決めるのを待っています',
+      { key: 'verify', tab: 'quick', badge: 'needs-badge', act: '新しい名前の区分を決める', icon: 'tag', title: '新しい名前の確認', p: { n: needs.length, rows: [] }, sub: '株の登録で入った新しい名前。区分を決めるのを待っています',
         items: needs.slice(0, 3).map(function (c) { return c.cultivar_name; }) },
-      { key: 'verify', tab: 'queue', badge: 'vq-badge', title: '検証のやり直し', p: { n: verifyQ.length, rows: [] }, sub: '検証済のあとで中身が変わった記録',
+      { key: 'verify', tab: 'queue', badge: 'vq-badge', act: '検証をやり直す', icon: 'check', title: '検証のやり直し', p: { n: verifyQ.length, rows: [] }, sub: '検証済のあとで中身が変わった記録',
         items: verifyQ.slice(0, 3).map(function (c) { return c.cultivar_name; }) },
-      { key: 'ai-suggest', badge: 'ais-badge', title: 'AI の提案', p: ais, sub: '採用か見送りを待っている値',
+      { key: 'ai-suggest', badge: 'ais-badge', act: 'AI の提案を決める', icon: 'spark', title: 'AI の提案', p: ais, sub: '採用か見送りを待っている値',
         items: ais.rows.map(function (r) { return r.cultivar_name + ' · ' + (FIELD[r.field] || r.field); }) },
-      { key: 'translations', badge: 'tr-badge', title: '翻訳の確認', p: trs, sub: '反映を待っている英訳・和訳の下書き',
+      { key: 'translations', badge: 'tr-badge', act: '英語の下書きを確かめる', icon: 'lang', title: '翻訳の確認', p: trs, sub: '反映を待っている英訳・和訳の下書き',
         items: trs.rows.map(function (r) { return r.cultivar_name + (r.src_lang === 'en' ? ' · 英語 → 日本語' : ' · 日本語 → 英語'); }) },
-      { key: 'research-requests', badge: 'rr-badge', title: '再調査の依頼', p: rr, sub: '利用者からの AI 再調査の依頼',
+      { key: 'research-requests', badge: 'rr-badge', act: '再調査の依頼を見る', icon: 'spark', title: '再調査の依頼', p: rr, sub: '利用者からの AI 再調査の依頼',
         items: rr.rows.map(function (r) { return r.cultivar_name; }) },
-      { key: 'genus-requests', badge: 'gr-badge', title: '収録の依頼', p: genus, sub: '前に開いてから新しく届いた属・名前の依頼',
+      { key: 'genus-requests', badge: 'gr-badge', act: '収録の依頼を見る', icon: 'inbox', title: '収録の依頼', p: genus, sub: '前に開いてから新しく届いた属・名前の依頼',
         items: genus.rows.map(function (r) { return r.genus + '（' + r.count + ' 件）'; }) },
-      { key: 'cases', badge: 'cases-badge', title: '受付簿', p: cases, sub: '対応中の申出' + (caseDue.length ? '・3日以内に期限 ' + caseDue.length + ' 件' : ''),
+      { key: 'cases', badge: 'cases-badge', act: '受付簿の期限を見る', icon: 'mail', title: '受付簿', p: cases, sub: '対応中の申出' + (caseDue.length ? '・3日以内に期限 ' + caseDue.length + ' 件' : ''),
         items: caseDue.slice(0, 3).map(function (c) { return '#' + c.id + ' ' + (c.item_label || c.requester || '') + ' · 期限 ' + new Date(nextDue(c)).toLocaleDateString('ja-JP'); }) }
     ];
 
@@ -148,24 +205,29 @@
     // a card that could not be read stays a card (with its error), so it is not mistaken for 「待ちなし」
     var shown = cards.filter(function (c) { return c.p.n !== 0; });
     var idle = cards.filter(function (c) { return c.p.n === 0; });
+    // one row per kind of thing waiting (redesign 12-22): what to do, the first few, the count
     var html = shown.map(function (c) {
       var n = c.p.n;
-      return '<div class="inbox-card' + (n ? ' has-items' : '') + '">'
-        + '<div class="inbox-title">' + esc(c.title) + '</div>'
-        + '<div class="inbox-count">' + (n == null ? '?' : n) + '</div>'
-        + '<div class="item-meta">' + esc(n == null ? '読み込めませんでした' + (c.p.err ? '（' + c.p.err.message + '）' : '') : c.sub) + '</div>'
-        + (n && c.items.length ? '<ul>' + c.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
-        + '<button class="btn btn-sm ' + (n ? 'btn-primary' : 'btn-outline') + '"' + go(c) + '>開く</button>'
-        + '</div>';
+      var sub = n == null ? '読み込めませんでした' + (c.p.err ? '（' + c.p.err.message + '）' : '') : (c.items.length ? c.items.join('、') : c.sub);
+      return todoRow(go(c), c.icon, c.act, sub, n == null ? '?' : n);
     }).join('');
+    // 図鑑に上げるか決める: 個体名のついた株 (admin-plants.js)
+    var cand = window.aoCandSummary ? await window.aoCandSummary().catch(function () { return null; }) : null;
+    if (cand && (cand.up.length || cand.move)) {
+      html += todoRow(' data-goto="plants" data-open-cand="1"', 'up', '図鑑に上げるか決める',
+        (cand.up.length ? '株についた個体名: ' + cand.up.slice(0, 3).join('、') + (cand.up.length > 3 ? ' ほか' : '') : '')
+        + (cand.move ? (cand.up.length ? '・' : '') + '図鑑の個体名へ移す株 ' + cand.move : ''), cand.up.length + cand.move);
+    }
+    html = html ? '<ul class="adm-todo">' + html + '</ul>' : '';
     var grid = document.getElementById('inbox-grid');
     if (grid) {
       grid.innerHTML = html;
       var line = document.getElementById('inbox-idle');
       if (!line) { line = document.createElement('p'); line.id = 'inbox-idle'; line.className = 'inbox-idle'; grid.insertAdjacentElement('afterend', line); }
-      line.innerHTML = idle.length ? '待ちなし：' + idle.map(function (c) { return '<a href="#"' + go(c) + '>' + esc(c.title) + '</a>'; }).join('・') : '';
+      line.innerHTML = idle.length ? 'いま待ちなし: ' + idle.map(function (c) { return '<a href="#"' + go(c) + '>' + esc(c.title) + '</a>'; }).join('・') : '';
       line.classList.toggle('d-none', !idle.length);
     }
+    drawLater(res[13]);
     setBadge('inbox-badge', total);
     var up = document.getElementById('inbox-updated');
     if (up) up.textContent = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 時点' + (total ? '' : '・待っているものはありません');
@@ -179,7 +241,10 @@
       var errRows = er.error ? null : (er.data || []).filter(function (r) { return typeof isNoiseError === 'function' ? !isNoiseError(r) : true; });
       var errTxt = errRows == null ? '<span class="inbox-status__warn">読めませんでした</span>'
         : '<strong' + (errRows.length ? ' class="inbox-status__warn"' : '') + '>' + errRows.length + (errRows.length >= 500 ? ' 件以上' : ' 件') + '</strong>';
-      st.innerHTML = '<span class="inbox-status__item">株ページ：' + plantsTxt + '</span>'
+      var vis = res[12] && !res[12].error ? (res[12].data || []) : null;
+      var visTxt = vis ? '<span class="inbox-status__item">この 7 日 のべ <strong>' + vis.reduce(function (s, d) { return s + (d.visitors || 0); }, 0) + '</strong> 人・<strong>'
+        + vis.reduce(function (s, d) { return s + (d.views || 0); }, 0) + '</strong> ページ</span>' : '';
+      st.innerHTML = '<span class="inbox-status__item">株ページ：' + plantsTxt + '</span>' + visTxt
         + '<a href="#" class="inbox-status__item" data-goto="error-logs">エラー（24 時間）：' + errTxt + '</a>';
     }
   }

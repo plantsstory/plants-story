@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja" class="app-ui pv-home pv-label ao-new member-paused ao-no-seedlings">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>記録の見え方（前と後） — 管理画面の再設計 2026-12-22</title>
+<link rel="stylesheet" href="../../../../wireframe/css/variables.css">
+<link rel="stylesheet" href="../../../../wireframe/css/reset.css">
+<link rel="stylesheet" href="../../../../wireframe/css/layout.css">
+<link rel="stylesheet" href="../../../../wireframe/css/components.css">
+<link rel="stylesheet" href="../../../../wireframe/css/pages.css">
+<link rel="stylesheet" href="../../../../wireframe/css/utilities.css">
+<link rel="stylesheet" href="../../../../wireframe/css/archive.css">
+<link rel="stylesheet" href="../../../../wireframe/css/ao-new.css">
+<link rel="stylesheet" href="adm.css">
+</head>
+<body>
+<div class="adx">
+<header class="adx-top">
+  <a class="adx-top__back" href="#">‹ 図鑑</a>
+  <span class="adx-top__role">運営</span>
+  <span class="adx-top__sp"></span>
+  
+</header>
+<nav class="adx-tabs" aria-label="管理画面">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></svg><span>やること</span><span class="adx-n">3</span></a>
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-1.5-8-1v13c3-.5 6-.5 8 1 2-1.5 5-1.5 8-1V5c-3-.5-6-.5-8 1z"/><path d="M12 6v13"/></svg><span>図鑑</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M7 14h10l-1 6H8z"/><path d="M12 14V8"/><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5z"/><path d="M12 11c0-2-1.500-3.500-4-3.500 0 2 1.500 3.500 4 3.500z"/></svg><span>株</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.200"/><path d="M3 19c.500-3.200 3-5 6-5s5.500 1.800 6 5"/><path d="M16 6.500a3 3 0 010 5.500"/><path d="M18 14.500c1.700.700 2.700 2.200 3 4.500"/></svg><span>人</span></a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span>設定</span></a>
+</nav>
+
+<main class="adx-wrap adx-wrap--wide">
+  <h1 class="adx-h1">記録の見え方</h1>
+  <p class="adx-lead"><i>Anthurium yetlense</i> の同じ記録（Pri2m さん、2026.12.17）です。</p>
+  <div class="adx-ba">
+    <div class="adx-ba__col">
+      <h2>いま</h2>
+      <article class="adx-old">
+        <header><span>記録 1</span><span><span class="k">出典</span>— 30% （情報元がないので公開ページには出ません）</span><span>投稿: 投稿者</span><span>2026.12.17</span></header>
+        <p class="e">＋ 本文を書く（本文があると、下の項目のかわりに本文が出ます）</p>
+        <p><span class="k">情報元</span><span class="src">https://www.ipni.org/n/15837-2</span><span class="src">https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:15837-2</span><span class="src">https://www.gbif.org/species/2873111</span></p>
+        <details><summary>項目（4 件）— 本文があるので公開ページには出ません</summary></details>
+        <footer><span>正確 0 · 疑問 0</span><button class="del" type="button">この記録を削除</button></footer>
+      </article>
+      <ul class="adx-why">
+        <li>来た人にどう見えるかが分からない</li>
+        <li>「30%」「項目 4 件」など、仕組みの言葉が先に出る</li>
+        <li>長い URL がそのまま並ぶ</li>
+        <li>赤い「削除」がいつも見えている</li>
+      </ul>
+    </div>
+    <div class="adx-ba__col">
+      <h2>これから</h2>
+      <div id="page-cultivar" style="display:block">
+      
+<div class="adx-rec">
+<article class="record">
+<header class="record__head"><span class="record__rank">記録 2</span><span class="record__meta">投稿 <a class="record__by" href="#">Pri2m</a></span><span class="record__trust trust--low">信頼度 低</span><span class="record__date num">2026.12.17</span></header>
+<div class="record__body record__body--fields"><div class="structured-section"><div class="structured-section__title">記載情報</div><div class="structured-fields"><div class="structured-field"><span class="structured-field__label">記載者</span><span class="structured-field__value">Matuda</span></div><div class="structured-field"><span class="structured-field__label">発表年</span><span class="structured-field__value">1962</span></div><div class="structured-field"><span class="structured-field__label">分布</span><span class="structured-field__value">Mexico Oaxaca</span></div></div></div></div>
+<div class="record__sources"><span class="record__label mono">情報元:</span><span class="record__source"><a href="#">ipni.org</a></span><span class="record__source"><a href="#">powo.science.kew.org</a></span><span class="record__source"><a href="#">gbif.org</a></span></div>
+<footer class="record__foot mono"><span></span><span class="vote-group"><button class="vote-btn">正確</button><button class="vote-btn vote-btn--down">疑問</button></span></footer>
+</article>
+<p class="adx-note"><span><b>Pri2m さんが書いた記録</b>です。文は書き換えず、注記を足します</span><span class="adx-note__sp"></span><span class="adx-acts"><button class="adx-btn" type="button">＋ 注記を足す</button><button class="adx-btn adx-btn--quiet" type="button">その他</button></span></p>
+</div>
+      </div>
+      <ul class="adx-why">
+        <li>上の白い札は、来た人が見ているものと同じ</li>
+        <li>青い 1 行だけが運営のメモ。だれが書いたか・何を待っているか</li>
+        <li>「その他」の中: 出典を直す・信頼度を変える・元に戻す・消す</li>
+        <li>来た人に出ない記録は、札を薄くして「出ていません: 理由」と書く</li>
+      </ul>
+      <div id="page-cultivar-b" style="margin-top:16px">
+        <div class="adx-rec" style="opacity:.62">
+          <article class="record"><header class="record__head"><span class="record__rank">記録 5</span><span class="record__meta">AI の下書き</span><span class="record__date num">2026.12.17</span></header><div class="record__body"><p>（例）出典を確かめられなかった下書き。</p></div></article>
+        </div>
+        <p class="adx-note" style="margin-top:-14px"><span><b>来た人には出ていません</b>: 出典がない AI の下書きのため</span><span class="adx-note__sp"></span><span class="adx-acts"><button class="adx-btn" type="button">出典を足す</button><button class="adx-btn adx-btn--quiet" type="button">消す</button></span></p>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+</body>
+</html>

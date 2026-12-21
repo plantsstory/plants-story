@@ -1,0 +1,188 @@
+/* 管理画面の再設計（2026-12-22、Fable）— モックアップ用。
+   公開サイトの CSS（variables / archive / ao-new）の上に重ねる「運営の層」だけを書く。
+   決まり: 来た人に見えないものは、ぜんぶ「青えんぴつ」（--adx-pencil）。公開サイトにこの青は無い。
+   html / body には overflow・touch-action を書かない（iPhone が固まった件）。 */
+:root {
+  --adx-pencil: #2C4A86;        /* 運営だけの文字・線 */
+  --adx-pencil-tint: #E8EDF6;   /* 運営だけの面 */
+  --adx-pencil-line: #B5C3DF;
+  --adx-bar-h: 60px;
+}
+.adx { font-family: var(--font-primary); color: var(--color-ink); background: #EDF1EC; min-height: 100vh; padding-bottom: calc(var(--adx-bar-h) + 24px); }
+.adx *, .adx *::before, .adx *::after { box-sizing: border-box; }
+.adx a { color: inherit; }
+.adx button { font-family: inherit; }
+.adx :focus-visible { outline: 2px solid var(--adx-pencil); outline-offset: 2px; }
+
+/* ---------- 上の帯・下のタブ ---------- */
+.adx-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 16px; background: var(--color-paper-2); border-bottom: 1px solid var(--color-rule); }
+.adx-top__back { display: inline-flex; align-items: center; min-height: 44px; padding-right: 6px; font-size: var(--fs-small); text-decoration: none; color: var(--color-mid); white-space: nowrap; }
+.adx-top__brand { font-family: var(--font-display); font-size: 1.25rem; letter-spacing: .01em; white-space: nowrap; }
+.adx-top__role { padding: 1px 8px; border: 1px solid var(--adx-pencil); border-radius: 4px; color: var(--adx-pencil); font-size: var(--fs-label); font-weight: 700; white-space: nowrap; }
+.adx-top__sp { flex: 1 1 auto; }
+.adx-top__link { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-small); color: var(--color-primary); white-space: nowrap; }
+.adx-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--adx-bar-h); background: var(--color-paper-2); border-top: 1px solid var(--color-rule); }
+.adx-tabs a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--fs-label); text-decoration: none; color: var(--color-mid); }
+.adx-tabs a[aria-current] { color: var(--color-primary-dark); font-weight: 700; }
+.adx-tabs a[aria-current]::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--color-primary); }
+.adx-tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.adx-tabs .adx-n { position: absolute; top: 6px; left: calc(50% + 8px); }
+.adx-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--adx-pencil); color: #fff; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adx-n--quiet { background: transparent; color: var(--color-mid); border: 1px solid var(--color-rule-strong); }
+
+.adx-wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+.adx-h1 { margin: 8px 0 4px; font-family: var(--font-heading); font-size: var(--fs-h2); font-weight: 700; line-height: 1.35; }
+.adx-lead { margin: 0 0 16px; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.7; }
+.adx-h2 { margin: 28px 0 8px; font-family: var(--font-heading); font-size: var(--fs-h3); font-weight: 700; }
+.adx-h2 small { margin-left: 6px; font-weight: 400; font-size: var(--fs-small); color: var(--color-mid); }
+
+/* さがす（名前・人・株をひとつの欄で） */
+.adx-find { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; background: #fff; border: 1px solid var(--color-rule-strong); border-radius: 999px; color: var(--color-gray); font-size: var(--fs-body); }
+.adx-find svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* サイトのようす（1 行） */
+.adx-pulse { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 0; padding: 0; list-style: none; font-size: var(--fs-small); color: var(--color-mid); }
+.adx-pulse li { display: inline-flex; align-items: center; gap: 6px; }
+.adx-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+.adx-dot--warn { background: var(--color-warning); }
+.adx-pulse b { color: var(--color-ink); font-variant-numeric: tabular-nums; }
+
+/* やることの 1 行 */
+.adx-todo { margin: 0; padding: 0; list-style: none; background: var(--color-paper-2); border-radius: var(--ao-r-md, 14px); box-shadow: var(--ao-shadow-1); overflow: hidden; }
+.adx-todo > li + li { border-top: 1px solid var(--color-rule); }
+.adx-todo__row { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; min-height: 76px; padding: 10px 12px 10px 10px; text-decoration: none; }
+.adx-todo__pic { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--color-lighter); }
+.adx-todo__glyph { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 10px; background: var(--adx-pencil-tint); color: var(--adx-pencil); }
+.adx-todo__glyph svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.adx-todo__what { display: block; font-size: var(--fs-body); font-weight: 700; line-height: 1.45; }
+.adx-todo__what i { font-family: var(--font-name); }
+.adx-todo__sub { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.5; }
+.adx-todo__go { display: inline-flex; align-items: center; gap: 6px; color: var(--color-mid); font-size: var(--fs-small); white-space: nowrap; }
+.adx-none { margin: 10px 2px 0; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.8; }
+
+/* ---------- 青えんぴつ: 来た人に見えないもの ---------- */
+.adx-pencil { color: var(--adx-pencil); }
+.adx-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 8px 12px; border-left: 3px solid var(--adx-pencil); background: var(--adx-pencil-tint); color: var(--adx-pencil); font-size: var(--fs-small); line-height: 1.6; border-radius: 0 8px 8px 0; }
+.adx-note b { font-weight: 700; }
+.adx-note__sp { flex: 1 1 auto; }
+.adx-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 14px; padding: 10px 12px; border: 1px dashed var(--adx-pencil-line); border-radius: 10px; background: var(--adx-pencil-tint); color: var(--adx-pencil); font-size: var(--fs-small); }
+.adx-state__on { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.adx-state__on::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+.adx-state__on--off::before { background: var(--color-gray); }
+
+/* その場のボタン */
+.adx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--adx-pencil); border-radius: 999px; background: #fff; color: var(--adx-pencil); font-size: var(--fs-small); font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.adx-btn--solid { background: var(--adx-pencil); color: #fff; }
+.adx-btn--quiet { border-color: transparent; background: transparent; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
+.adx-btn--danger { border-color: var(--color-danger); color: var(--color-danger); }
+.adx-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.adx-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 直せる所: 右にえんぴつ。押すとその場が入力欄になる */
+.adx-edit { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-left: 4px; border: 0; border-radius: 50%; background: var(--adx-pencil-tint); color: var(--adx-pencil); cursor: pointer; vertical-align: middle; flex: 0 0 auto; }
+.adx-edit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.adx-field { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border: 2px solid var(--adx-pencil); border-radius: 8px; background: #fff; font: inherit; font-size: 1rem; color: var(--color-ink); }
+.adx-changed { box-shadow: inset 3px 0 0 var(--adx-pencil); background: var(--adx-pencil-tint); }
+.adx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.adx-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: #fff; font-size: var(--fs-small); cursor: pointer; }
+.adx-chip[aria-pressed="true"] { border-color: var(--adx-pencil); background: var(--adx-pencil); color: #fff; font-weight: 700; }
+
+/* 保存の帯（何か変えたときだけ出る） */
+.adx-save { position: fixed; left: 0; right: 0; bottom: var(--adx-bar-h); z-index: 25; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--adx-pencil); color: #fff; font-size: var(--fs-small); }
+.adx-save__t { flex: 1 1 auto; line-height: 1.5; }
+.adx-save button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; font-size: var(--fs-small); font-weight: 700; }
+.adx-save .adx-save__go { background: #fff; color: var(--adx-pencil); border-color: #fff; }
+
+/* 公開ページの部品の上に重ねる分 */
+.adx-pub { background: var(--color-paper); border-radius: 14px; box-shadow: var(--ao-shadow-1); padding: 16px; }
+.adx-pub .section-title { margin-top: 24px; }
+.adx-rec { margin: 0 0 14px; }
+.adx-rec .record { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.adx-rec > .adx-note { border-radius: 0 0 10px 10px; border-left-width: 3px; }
+.adx-fold { margin: 6px 0 0; font-size: var(--fs-small); color: var(--adx-pencil); }
+.adx-fold summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; }
+.adx-fold dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 4px 0 8px; }
+.adx-fold dt { color: var(--adx-pencil); opacity: .8; }
+.adx-fold dd { margin: 0; color: var(--color-ink); }
+
+/* 履歴 */
+.adx-log { margin: 0; padding: 0; list-style: none; font-size: var(--fs-small); }
+.adx-log li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--adx-pencil-line); color: var(--adx-pencil); }
+.adx-log li:first-child { border-top: 0; }
+.adx-log time { flex: 0 0 auto; font-variant-numeric: tabular-nums; opacity: .8; }
+.adx-log span { flex: 1 1 auto; color: var(--color-ink); line-height: 1.5; }
+
+/* 運営の箱（青い点線）: 履歴・その他の操作 */
+.adx-box { margin: 16px 0 0; padding: 14px; border: 1px dashed var(--adx-pencil-line); border-radius: 12px; background: #F4F6FA; }
+.adx-box__t { margin: 0 0 8px; font-size: var(--fs-small); font-weight: 700; color: var(--adx-pencil); }
+.adx-menu { margin: 0; padding: 0; list-style: none; }
+.adx-menu li + li { border-top: 1px solid var(--adx-pencil-line); }
+.adx-menu a, .adx-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 6px 2px; border: 0; background: none; font-size: var(--fs-body); color: var(--color-ink); text-align: left; text-decoration: none; cursor: pointer; }
+.adx-menu small { display: block; font-size: var(--fs-small); color: var(--color-mid); }
+.adx-menu .is-danger { color: var(--color-danger); }
+.adx-chev { color: var(--color-gray); }
+
+/* 設定 */
+.adx-set { margin: 0; padding: 0; list-style: none; background: var(--color-paper-2); border-radius: 14px; box-shadow: var(--ao-shadow-1); }
+.adx-set > li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; }
+.adx-set > li + li { border-top: 1px solid var(--color-rule); }
+.adx-set__t { flex: 1 1 auto; min-width: 0; }
+.adx-set__t b { display: block; font-size: var(--fs-body); font-weight: 700; line-height: 1.45; }
+.adx-set__t b i { font-family: var(--font-name); }
+.adx-set__t span { display: block; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.55; }
+.adx-set__v { flex: 0 0 auto; font-size: var(--fs-small); color: var(--color-mid); white-space: nowrap; }
+.adx-sw { position: relative; flex: 0 0 auto; width: 52px; height: 32px; border: 0; border-radius: 16px; background: var(--color-rule-strong); cursor: pointer; }
+.adx-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.adx-sw[aria-checked="true"] { background: var(--color-primary); }
+.adx-sw[aria-checked="true"]::after { left: 23px; }
+.adx-meter { height: 8px; margin-top: 6px; border-radius: 4px; background: var(--color-lighter); overflow: hidden; }
+.adx-meter i { display: block; height: 100%; background: var(--color-primary); border-radius: 4px; }
+.adx-off { opacity: .6; }
+
+/* 前と後 */
+.adx-ba { display: grid; gap: 20px; }
+.adx-ba__col > h2 { margin: 0 0 8px; font-size: var(--fs-small); font-weight: 700; color: var(--color-mid); }
+.adx-old { padding: 14px 0; border-top: 1px solid var(--color-ink); background: #fff; padding-inline: 12px; font-size: 14px; line-height: 1.7; }
+.adx-old header { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; letter-spacing: .08em; color: var(--color-mid); margin-bottom: 8px; }
+.adx-old .k { margin-right: 6px; font-size: 11px; color: var(--color-gray); }
+.adx-old .e { color: var(--color-gray); }
+.adx-old .src { display: inline-block; margin-right: 14px; color: var(--color-mid); text-decoration: underline; word-break: break-all; }
+.adx-old summary { font-size: 12px; color: var(--color-mid); margin-top: 8px; }
+.adx-old footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--color-mid); }
+.adx-old .del { padding: 4px 10px; border-radius: 4px; border: 0; background: #A63A3A; color: #fff; font-size: 12px; }
+.adx-why { margin: 10px 0 0; padding: 0 0 0 1.2em; font-size: var(--fs-small); color: var(--color-mid); line-height: 1.8; }
+
+/* ---------- PC（641px〜）: 上の帯にタブ、右に運営の欄 ---------- */
+@media (min-width: 641px) {
+  .adx { padding-bottom: 48px; }
+  .adx-tabs { position: sticky; top: 52px; bottom: auto; height: 48px; display: flex; justify-content: center; gap: 8px; border-top: 0; border-bottom: 1px solid var(--color-rule); }
+  .adx-tabs a { flex-direction: row; gap: 8px; padding: 0 18px; font-size: var(--fs-small); }
+  .adx-tabs a[aria-current]::before { top: auto; bottom: 0; left: 12px; right: 12px; border-radius: 3px 3px 0 0; }
+  .adx-tabs svg { width: 18px; height: 18px; }
+  .adx-tabs .adx-n { position: static; }
+  .adx-wrap { padding: 24px 24px 40px; }
+  .adx-wrap--wide { max-width: 1120px; }
+  .adx-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+  .adx-rail { position: sticky; top: 116px; }
+  .adx-rail .adx-box:first-child { margin-top: 0; }
+  .adx-save { left: 50%; right: auto; bottom: 20px; transform: translateX(-50%); width: min(640px, 90vw); border-radius: 999px; padding: 8px 8px 8px 22px; box-shadow: var(--ao-shadow-2); }
+  .adx-ba { grid-template-columns: 1fr 1fr; gap: 32px; }
+  .adx-top { padding-inline: 24px; }
+  .adx-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
+}
+
+/* 公開ページの部品を管理画面に置くときの調整 */
+.adx-pub .detail-title, .adx-pub .pl-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.adx-pub .specimen__cell { flex-wrap: wrap; row-gap: 8px; }
+.adx-pub .specimen__cell.adx-changed { padding-left: 12px; }
+.adx-pub .specimen__v { min-width: 0; }
+.adx-verify { flex: 1 0 100%; }
+.adx-verify .adx-btn { width: 100%; white-space: normal; text-align: left; min-height: 44px; }
+.adx-pub .gallery__img-full { display: block; width: 100%; max-height: 460px; object-fit: contain; background: var(--color-lighter); border-radius: 12px; }
+.adx-pub .pl-cover img { max-height: 460px; object-fit: contain; background: var(--color-lighter); }
+.adx-note .adx-btn { min-height: 36px; }
+@media (min-width: 641px) { .adx-verify { flex: 0 0 auto; } .adx-verify .adx-btn { width: auto; } }
+.adx-verify { grid-column: 1 / -1; width: 100%; }
+.adx-verify .adx-btn { border-radius: 12px; padding: 8px 14px; justify-content: flex-start; }
+.adx-pub .pl-media .adx-note { margin-top: 8px; }
+.adx-pub .pl-head .adx-note { margin-top: 10px; }
+@media (min-width: 641px) { .adx-verify { width: auto; } .adx-verify .adx-btn { border-radius: 999px; } }
