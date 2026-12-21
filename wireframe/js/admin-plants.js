@@ -258,30 +258,38 @@
     $('pl-adm-count').textContent = (filt ? shownRows.length + ' / ' : '') + all.length + ' 件' + (all.length >= 300 ? '（新しい 300 件まで。探すと絞れます）' : '');
     if (all.length && !shownRows.length) { list.innerHTML = '<p class="desc-text" style="text-align:center;padding:var(--space-lg);">この絞り込みに当たる株ページはありません。</p>'; return; }
     if (!rows.length) { list.innerHTML = '<p class="desc-text" style="text-align:center;padding:var(--space-lg);">' + (q ? '見つかりませんでした。' : 'まだ株ページはありません。') + '</p>'; return; }
-    list.innerHTML = '<table class="data-table pl-adm-table"><thead><tr><th>株</th><th>持ち主</th><th>公開</th><th>写真</th><th>作った日</th><th></th></tr></thead><tbody>'
+    // one card per plant (redesign 12-22): the plant as its page reads, then the blue line — who sees it, and
+    // 写真を見る first; 非表示・名前を付け替える・消す under 「その他」
+    list.innerHTML = '<div class="adm-plants">'
       + shownRows.map(function (p) {
         var id = esc(p.id);
-        return '<tr data-pl-row="' + id + '"' + (p.hidden_by_admin ? ' class="pl-adm-row--hidden"' : '') + '>'
-          + '<td><a href="/plant/' + id + '/" target="_blank" rel="noopener">' + esc(label(p)) + '</a>'
-          + (p.status === 'gone' ? ' <span class="pl-adm-sub">手放した</span>' : '')
-          + (reportsN[String(p.id)] ? ' <a href="#" class="pl-adm-tag pl-adm-tag--hidden" data-goto="delete-requests" data-dr-go="plant" title="報告の一覧を開く">報告 ' + esc(reportsN[String(p.id)]) + '</a>' : '')
+        var seenTxt = p.hidden_by_admin ? '<b>来た人には出ていません</b>: 運営が非表示'
+          : p.visibility === 'public' ? '<b>来た人に見えています</b>' : '<b>持ち主にだけ見えています</b>（自分だけ）';
+        var nRep = reportsN[String(p.id)];
+        return '<article class="adm-plant' + (p.hidden_by_admin ? ' adm-plant--dim' : '') + '" data-pl-row="' + id + '">'
+          + '<div class="adm-plant__main">'
+          + '<a class="adm-plant__name" href="/plant/' + id + '/" target="_blank" rel="noopener">' + esc(label(p)) + '</a>'
+          + '<p class="adm-plant__by">' + esc(owner(p)) + ' さんの株 · ' + esc(fmtDate(p.created_at)) + ' · 写真 ' + esc(p.photo_count || 0) + ' 枚'
+          + (p.archive_photo_count ? '（うち図鑑にも ' + esc(p.archive_photo_count) + '）' : '')
+          + (p.status === 'gone' ? ' · 手放した' : '') + '</p>'
           + (p.entry_gone ? '<div class="pl-adm-sub">' + (p.propagation === 'seed' ? '自分の実生（図鑑には載せない株）' : '図鑑の記録は削除済み') + '</div>' : '')
           + (p.link_count ? '<div class="pl-adm-sub">親株などのつながり ' + esc(p.link_count) + '</div>' : '')
           + (p._rootsHit ? '<div class="pl-adm-sub">ルーツに「' + esc(q) + '」</div>' : '')
-          + fieldsHtml(p) + '</td>'
-          + '<td>' + esc(owner(p)) + '</td>'
-          + '<td>' + shown(p) + '</td>'
-          + '<td>' + esc(p.photo_count || 0) + ' 枚' + (p.archive_photo_count ? '<div class="pl-adm-sub">うち図鑑にも ' + esc(p.archive_photo_count) + '</div>' : '')
-          + (p.photo_count ? '<div><button type="button" class="pl-adm-link" data-pl-act="photos" data-pl-id="' + id + '">写真を見る</button></div>' : '') + '</td>'
-          + '<td style="white-space:nowrap;">' + esc(fmtDate(p.created_at)) + '</td>'
-          + '<td class="actions">'
+          + fieldsHtml(p) + '</div>'
+          + '<div class="adm-note"><span class="adm-note__t">' + seenTxt
+          + (nRep ? '。<a href="#" data-goto="delete-requests" data-dr-go="plant">報告 ' + esc(nRep) + ' 件</a>' : '') + '</span>'
+          + '<span class="adm-note__acts">'
+          + (p.photo_count ? '<button type="button" class="adm-btn" data-pl-act="photos" data-pl-id="' + id + '">写真を見る</button>' : '')
+          + '<details class="adm-more"><summary>その他</summary><div class="adm-more__in"><div class="adm-acts">'
           + (p.hidden_by_admin
-            ? '<button type="button" class="btn btn-outline btn-sm" data-pl-act="unhide" data-pl-id="' + id + '">非表示を解く</button>'
-            : '<button type="button" class="btn btn-outline btn-sm" data-pl-act="hide" data-pl-id="' + id + '">非表示にする</button>')
-          + (relinkOk ? ' <button type="button" class="btn btn-outline btn-sm" data-pl-act="relink" data-pl-id="' + id + '">名前を付け替える</button>' : '')
-          + ' <button type="button" class="btn btn-danger btn-sm" data-pl-act="delete" data-pl-id="' + id + '">削除</button></td></tr>'
-          + '<tr class="d-none" data-pl-photos="' + id + '"><td colspan="6"></td></tr>';
-      }).join('') + '</tbody></table>'
+            ? '<button type="button" class="adm-btn" data-pl-act="unhide" data-pl-id="' + id + '">非表示を解く</button>'
+            : '<button type="button" class="adm-btn" data-pl-act="hide" data-pl-id="' + id + '">非表示にする</button>')
+          + (relinkOk ? '<button type="button" class="adm-btn" data-pl-act="relink" data-pl-id="' + id + '">名前を付け替える</button>' : '')
+          + '<button type="button" class="adm-btn adm-btn--danger" data-pl-act="delete" data-pl-id="' + id + '">この株のページを消す</button>'
+          + '</div></div></details></span></div>'
+          + '<div class="d-none adm-plant__photos" data-pl-photos="' + id + '"><div></div></div>'
+          + '</article>';
+      }).join('') + '</div>'
       + '<p class="desc-text mt-md">「自分だけ」の株は、株ページを開いても持ち主にしか見えません。中身は「写真を見る」で確かめられます。</p>';
     // opened from a report: mark that plant's row and bring it into view
     if (focusId) {

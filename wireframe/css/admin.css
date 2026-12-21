@@ -1051,3 +1051,14 @@ a.inbox-status__item { color: var(--color-primary-dark); }
 .adm-state__acts .adm-more[open] { flex: 1 1 100%; }
 .adm-facts { margin: 0; font-size: var(--fs-label); color: var(--color-mid); overflow-wrap: anywhere; }
 a.adm-btn { text-decoration: none; }
+
+/* ---- 株 (redesign step 5, 12-22, admin-plants.js): one card per plant + the blue line ---- */
+.adm-plants { display: grid; gap: 12px; }
+.adm-plant { padding: 12px 14px; background: #FBF8F2; border: 1px solid var(--color-rule); border-radius: 12px; min-width: 0; }
+.adm-plant--dim .adm-plant__main { opacity: .55; }
+.adm-plant.pl-adm-row--focus { outline: 2px solid var(--adm-pencil); outline-offset: 2px; }
+.adm-plant__name { font-size: var(--fs-h3); font-weight: 700; color: var(--color-primary-dark); text-decoration: none; overflow-wrap: anywhere; }
+.adm-plant__by { margin: 2px 0 0; font-size: var(--fs-small); color: var(--color-mid); }
+.adm-plant .adm-note a { color: inherit; font-weight: 700; }
+.adm-plant__photos { margin-top: 10px; }
+@media (min-width: 900px) { .adm-plants { grid-template-columns: 1fr 1fr; } }
