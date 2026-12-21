@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261221y')
+var _translationsReady = fetch('i18n/translations.json?v=20261221z')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1537,6 +1537,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var img = document.createElement('img'); img.alt = ''; img.draggable = false;
     var win = document.createElement('div'); win.className = 'framer__window'; win.setAttribute('aria-hidden', 'true');
     box.appendChild(under); box.appendChild(img); box.appendChild(win);
+    // the dark around the frame: four plain boxes on their own layer. The window's wide box-shadow went light on iPhone
+    // once the photo was zoomed past a size (owner 12-21 「拡大すると途中から明るくなり」)
+    var shades = !document.documentElement.classList.contains('ao-new') ? [] : ['t', 'b', 'l', 'r'].map(function(k) { var s = document.createElement('div'); s.className = 'framer__shade'; s.setAttribute('aria-hidden', 'true'); box.appendChild(s); return s; });
+    if (shades.length) box.classList.add('has-shade');
     var tools = document.createElement('div'); tools.className = 'framer__tools';
     tools.innerHTML = '<button type="button" data-fit="width" aria-pressed="false">左右に合わせる</button><button type="button" data-fit="height" aria-pressed="false">上下に合わせる</button>'
       + '<label class="framer__zoom"><span>大きさ</span><input type="range" min="0" max="100" step="1" value="0"></label>';
@@ -1561,6 +1565,13 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       var oldW = st.W;
       st.W = fw; st.H = fh; st.fx = Math.round((bw - fw) / 2); st.fy = FRAME_PAD_Y;
       under.style.cssText = win.style.cssText = 'left:' + st.fx + 'px;top:' + st.fy + 'px;width:' + fw + 'px;height:' + fh + 'px';
+      var px = function(l, t, w, h) { return 'left:' + l + 'px;top:' + t + 'px;width:' + Math.max(0, w) + 'px;height:' + Math.max(0, h) + 'px'; };
+      if (shades.length) {
+        shades[0].style.cssText = px(0, 0, bw, st.fy);
+        shades[1].style.cssText = px(0, st.fy + fh, bw, bh - st.fy - fh);
+        shades[2].style.cssText = px(0, st.fy, st.fx, fh);
+        shades[3].style.cssText = px(st.fx + fw, st.fy, bw - st.fx - fw, fh);
+      }
       st.min = Math.min(st.W / nw(), st.H / nh()); st.cover = Math.max(st.W / nw(), st.H / nh()); st.max = st.cover * 4;
       if (oldW && oldW !== fw) { var k = fw / oldW; st.s *= k; st.x *= k; st.y *= k; }   // the same picture in a resized frame
       return true;

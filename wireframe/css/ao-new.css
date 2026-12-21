@@ -2278,3 +2278,7 @@ html.ao-new .photo-sheet__shut button { min-height: var(--tap, 44px); padding: 0
 /* 12-21 写真の「編集」「完了」は大きなボタン（Yuta さん: 位置を直す→編集、これでよい→完了） */
 html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig > .photo-sheet__tune { justify-self: stretch; width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; min-height: 48px; padding: 0 16px; border: 1px solid var(--color-ink); border-radius: 10px; background: var(--color-paper, #fff); color: var(--color-ink); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
 html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning > .photo-sheet__tune { background: var(--color-ink); color: #fff; }
+
+/* 12-21 枠の外の暗さは 4 つの箱で（iPhone で拡大すると box-shadow の暗さが消えて明るくなっていた） */
+html.ao-new .framer__shade { position: absolute; z-index: 2; background: rgba(20, 20, 18, 0.62); pointer-events: none; transform: translateZ(0); }
+html.ao-new .framer.has-shade .framer__window { box-shadow: none; transform: translateZ(0); z-index: 3; }
