@@ -1,0 +1,83 @@
+// 12-21 one plant form (Yuta さん「株を追加と編集は同じフォーム」, js/plants.js): 入手日 / 播種日 as year + month, the
+// 由来 block only for Clone / Hybrid names, the 播種 words for a plant the person sowed, and 編集 never sends 入手元.
+const test = require('node:test');
+const assert = require('node:assert');
+const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
+const W = path.join(__dirname, '..', 'wireframe');
+const SRC = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
+
+function load(lang) {
+  const el = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, remove() {}, querySelector() { return null; }, querySelectorAll() { return []; }, appendChild() {}, insertBefore() {}, addEventListener() {}, setAttribute() {}, getAttribute() { return null; }, dataset: {}, parentNode: null });
+  const document = { getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return { forEach() {} }; }, createElement: el, addEventListener() {}, body: { contains() { return true; }, appendChild() {} } };
+  const win = { _supabaseClient: null, _currentUser: null, currentLang: lang || 'ja' };
+  const ctx = vm.createContext({ window: win, document, console, Promise, Date, String, Math, Object, Array, CustomEvent: function () {}, setTimeout, clearTimeout });
+  vm.runInContext(SRC, ctx);
+  return win.aoPlants;
+}
+
+test('入手日 / 播種日: year, or year and month; a month alone or a date ahead is refused', () => {
+  const p = load();
+  assert.strictEqual(p._ymOf('', '', 2026, 12), null);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._ymOf('2024', '', 2026, 12))), { ym: '2024' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._ymOf('2024', '05', 2026, 12))), { ym: '2024-05' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._ymOf('', '05', 2026, 12))), { error: 'month_only' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._ymOf('2026', '07', 2026, 6))), { error: 'future' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._ymOf('2027', '', 2026, 6))), { error: 'future' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._ymOf('2026', '06', 2026, 6))), { ym: '2026-06' }, 'this month is fine');
+});
+
+test('the 由来 block: Clone and Hybrid names and a new 交配種 name; never a 原種, 自分の実生, a private or seedling record', () => {
+  const p = load();
+  assert.strictEqual(p._originWanted({ entry: { _type: 'clone' } }), true);
+  assert.strictEqual(p._originWanted({ entry: { _type: 'hybrid' } }), true);
+  assert.strictEqual(p._originWanted({ entry: { _type: 'species' } }), false);
+  assert.strictEqual(p._originWanted({ pending: { kind: 'other' } }), true);
+  assert.strictEqual(p._originWanted({ pending: { kind: 'species' } }), false);
+  assert.strictEqual(p._originWanted({ loose: true }), false);
+  assert.strictEqual(p._originWanted({ entry: { _type: 'clone', _isPrivate: true } }), false);
+  assert.strictEqual(p._originWanted({ entry: { _type: 'clone' }, isPrivate: true }), false);
+  assert.strictEqual(p._originWanted({ entry: { _type: 'seedling' } }), false);
+  assert.strictEqual(p._originWanted(null), false);
+});
+
+test('a plant the person sowed says 播種日 and 播種から…; any other plant 入手日 and 入手から…', () => {
+  const p = load();
+  const sown = { cultivar_id: null, propagation: 'seed' };
+  assert.strictEqual(p._dateLabel(sown), '播種日');
+  assert.strictEqual(p._dateLabel({ cultivar_id: 5, propagation: 'seed' }), '入手日');
+  assert.strictEqual(p._dateLabel({ cultivar_id: null, propagation: null }), '入手日');
+  assert.strictEqual(p._sinceText('2026-01', '2026-04-02', true), '播種から3か月');
+  assert.strictEqual(p._sinceText('2026-01', '2026-04-02', false), '入手から3か月');
+  assert.strictEqual(p._sinceText('2024-01', '2025-03-02', true), '播種から1年2か月');
+  assert.strictEqual(p._sinceText('2026-05', '2026-04-02', true), '播種前');
+  assert.strictEqual(p._sinceText('2026-04', '2026-04-02', true), '播種');
+  assert.strictEqual(p._sinceText('2026', '2026-04-02', true), '', 'no month: nothing guessed');
+  assert.strictEqual(load('en')._sinceText('2026-01', '2026-04-02', true), '3 months after sowing');
+});
+
+test('編集 never sends 入手元 (source, source_hidden); the mark only where the chips are', () => {
+  const p = load();
+  const row = p._editRow({ nick: 'No.1', fields: { acquired_ym: '2024-05', memo: 'from a friend', link_url: null }, prop: 'seed', vis: 'private', kabu: true, mark: 'S1', markOk: true, state: { st: 'growing', count: 2 } });
+  assert.ok(!('source' in row) && !('source_hidden' in row));
+  assert.strictEqual(row.acquired_ym, '2024-05');
+  assert.strictEqual(row.memo, 'from a friend');
+  assert.strictEqual(row.propagation, 'seed');
+  assert.strictEqual(row.seed_mark, 'self');
+  assert.strictEqual(row.count, 2);
+  const clone = p._editRow({ fields: {}, prop: 'clone', vis: 'public', kabu: true, mark: 'self', markOk: true });
+  assert.strictEqual(clone.seed_mark, null, 'Clone drops a mark');
+  const none = p._editRow({ fields: {}, prop: null, vis: 'public', kabu: false, mark: 'self', markOk: true });
+  assert.ok(!('seed_mark' in none), 'no chips: the mark is left as it is');
+  assert.ok(!('link_url' in none), 'no link field: the link is left as it is');
+  assert.ok(!('source' in none) && !('source_hidden' in none));
+});
+
+test('the old fields and words are gone from the forms', () => {
+  for (const gone of ['plant-sheet-source', 'plant-sheet-more', '入手元は自分だけに表示する', '入手の記録を書く', '入手の記録を書きますか', '増え方を選ぶと、元の株や親株をつなげられます', '月がわからなければ年だけで大丈夫です', '入手したときの話など。あとから直せます'])
+    assert.ok(!SRC.includes(gone), gone);
+  assert.ok(SRC.includes("L('あなたの株のルーツ（任意）', 'Your plant\\'s roots (optional)')"));
+  assert.ok(SRC.includes("plantFieldsHtml('plant-sheet', {})"), '編集 uses the same block');
+  assert.ok(SRC.includes("d.innerHTML = plantFieldsHtml('pl-quick'"), '＋投稿 uses the same block');
+});

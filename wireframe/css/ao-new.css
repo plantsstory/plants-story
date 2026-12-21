@@ -2209,3 +2209,23 @@ html.ao-new .ao-more-cue {
   box-shadow: 0 4px 14px rgba(30, 38, 34, .18); cursor: pointer;
 }
 html.ao-new .ao-more-cue[hidden] { display: none; }
+
+/* 12-21 (Yuta さん「株を追加と編集は同じフォーム」): one block of fields — 入手日（播種日）, あなたの株のルーツ, 関連リンク —
+   in ＋投稿's form (#pl-roots) and in 編集 (#plant-sheet); the two selects stay on one line */
+html.ao-new .pl-fields .pl-fields__g { margin: 0 0 var(--s3); }
+html.ao-new .pl-fields .pl-fields__g.d-none { display: none; }
+html.ao-new .pl-fields .pl-ym { display: flex; gap: 8px; }
+html.ao-new .pl-fields .pl-ym .form-select { flex: 1 1 0; width: auto; min-width: 0; max-width: 14em; }
+html.ao-new .pl-fields textarea { width: 100%; min-height: 88px; resize: vertical; }
+html.ao-new .pl-fields .form-input { width: 100%; }
+html.ao-new #plant-sheet .pl-sheet__sec { margin: var(--s4) 0 var(--s2); font-weight: 700; }
+html.ao-new #plant-sheet .record-sheet__head + .pl-sheet__sec { margin-top: var(--s2); }
+html.ao-new #plant-sheet .pl-kabuq { min-width: 0; margin: 0 0 var(--s3); padding: 0; border: 0; }
+html.ao-new #plant-sheet .pl-kabuq.d-none, html.ao-new #plant-sheet .pl-mark__m.d-none { display: none; }
+html.ao-new #plant-sheet .pl-kabuq > legend { padding: 0; }
+html.ao-new #plant-sheet .pl-kabuq .photo-sheet__chip { min-height: var(--ao-tap, 44px); padding: 0 18px; font-size: var(--fs-body); }
+html.ao-new #plant-sheet .pl-kabuq .photo-sheet__chip[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+html.ao-new #plant-sheet .pl-mark__m { display: flex; align-items: center; gap: 8px; margin-top: var(--s2); }
+html.ao-new #plant-sheet .pl-mark__m .pl-mark__other { flex: 1 1 auto; min-width: 0; margin: 0; }
+/* the switch is for a 実生 only: hidden (● 公開されます) for any other plant in ＋投稿's form (the rule above outweighed d-none) */
+html.ao-new #photo-sheet.photo-sheet--reg .pl-quick__vis.d-none { display: none; }

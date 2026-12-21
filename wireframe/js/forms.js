@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261221l')
+var _translationsReady = fetch('i18n/translations.json?v=20261221m')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1049,7 +1049,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           if (!_sheetName || !_sheetFiles.length) { syncCompose(); return; }
           // the plant could not be prepared (the list did not load): say so and keep everything; never send to the
           // 図鑑 alone from here
-          if (!(window.aoPlants && window.aoPlants.sheetChoice && window.aoPlants.sheetChoice())) { showToast('株を追加できませんでした。もう一度お試しください', true); return; }
+          var ch0 = window.aoPlants && window.aoPlants.sheetChoice && window.aoPlants.sheetChoice();
+          if (ch0 && ch0.invalid) return;   // a field of the form is off: plants.js said which (12-21)
+          if (!ch0) { showToast('株を追加できませんでした。もう一度お試しください', true); return; }
           // each photo's own date and 一言, in the photos' order
           perPhoto = { dates: [], notes: [] };
           var bad = null, today = todayStr();
@@ -1216,7 +1218,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     ['pl-indiv', 'pl-roots'].forEach(function(id) {
       var n = document.getElementById(id); if (!n) return;
       if (!on) { n.remove(); return; }
-      n.querySelectorAll('input, textarea').forEach(function(x) { x.value = ''; });
+      n.querySelectorAll('input, textarea, select').forEach(function(x) { x.value = ''; });
     });
     var add = document.getElementById('photo-sheet-add');
     if (on && !add) {
@@ -1291,7 +1293,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   function composeDirty() {
     var v = function(id) { var el = document.getElementById(id); return !!(el && el.value.trim()); };
-    return !!(_sheetName || _sheetFiles.length || v('photo-sheet-caption') || v('photo-sheet-link') || v('pl-quick-nick') || v('pl-quick-roots') || v('pl-quick-link'));
+    return !!(_sheetName || _sheetFiles.length || v('photo-sheet-caption') || v('photo-sheet-link') || v('pl-quick-nick') || v('pl-quick-roots') || v('pl-quick-link') || v('pl-quick-year') || v('pl-quick-month'));
   }
   // close the form, or (with something in it) ask first; then: what to do after closing (a link out of the form)
   function askClose(then) {
