@@ -344,8 +344,17 @@
 
   // one record (redesign 12-22, docs/board/screens-2026-12-22/admin-redesign/04): the card as visitors see it,
   // then one blue line saying who wrote it and whether visitors see it, with the button that fits first and the
-  // rest under 「その他」. A person's words are not tapped open: 「＋ 注記を足す」 adds the admin's own record under it;
-  // 「文を直す」 (only when the owner has decided) is in 「その他」 behind a confirm, and saves through admin_save_origins.
+  // rest under 「その他」. The admin's own words are tapped open like everything else (Yuta 12-22: 「直観的な編集が…できない」:
+  // they had been locked with the others'). Another person's words: 「＋ 注記を足す」 adds the admin's own record under it; a tap
+  // on them, or 「文を直す」 in 「その他」, asks first (only when the owner has decided), and saves through admin_save_origins.
+  function mine(o) {
+    var a = o.author || {}, me = window._adminUser && window._adminUser.id;
+    if (!me || a.official) return false;
+    if (a.user_id) return a.user_id === me;
+    // older records carry no id: the saved name, else (as writerOf) the person who made the entry
+    if (a.name && a.name !== 'User') return !!(window.peopleNames && window.peopleNames[me] === a.name);
+    return !!(st && st.snap && st.snap.user_id === me);
+  }
   function trustWord(o) { var t = parseInt(o.trust, 10) || 0; return t >= 70 ? '高' : t >= 40 ? '中' : '低'; }
   function recordHtml(o, i, nth, count, cType) {
     var s = o.structured || {}, type = s.origin_type || cType || 'species';
@@ -355,7 +364,8 @@
     var isDb = o.source_type === 'ipni_powo', isAi = !!(o.author && o.author.isAI);
     var person = !isDb && !isAi && isPerson(o);
     var saved = !!(st.snap.origins && st.snap.origins[i] && st.snap.origins[i].id === o.id);
-    var locked = person && saved && !!clean((st.snap.origins[i] || {}).body) && !(st.unlock && st.unlock[i]);
+    var own = person && mine(o);
+    var locked = person && !own && saved && !!clean((st.snap.origins[i] || {}).body) && !(st.unlock && st.unlock[i]);
     var hasSrc = sourcesShown(o);
     var emptyRec = !clean(o.body) && !clean(o.body_en) && !o.structured && !(o.sources || []).length;
     var folded = isAi && !isDb && (parseInt(o.trust, 10) || 0) < 40 && !hasSrc;
@@ -365,7 +375,7 @@
     h += '<header class="pe-head">' + (count > 1 ? '<span class="pe-rank">記録 ' + nth + '</span>' : '')
       + '<span>' + esc(writer) + '</span><span>信頼度 ' + trustWord(o) + '</span>' + (date ? '<span class="pe-date">' + esc(date) + '</span>' : '')
       + (noteFor ? '<span class="adm-pencil">記録 ' + noteFor + ' への注記</span>' : '') + '</header>';
-    h += locked ? '<div class="pe-body adm-locked">' + paragraphs(o.body) + '</div>'
+    h += locked ? '<div class="pe-body adm-locked" data-rec-unlock="' + i + '" title="' + esc(writer.replace(/^投稿 /, '')) + ' さんの文。押すと、確かめてから直せます">' + paragraphs(o.body) + '</div>'
       : (person && saved && !hasBody ? '' : editable('o.' + i + '.body', displayHtml('o.' + i + '.body'), { cls: 'pe-body' }));
     var keys = (FIELDS[isInd() && type === 'clone' ? 'individual' : type] || FIELDS.species).concat(COMMON);
     var filled = keys.filter(function (f) { var v = s[f[0]]; return v && (typeof v !== 'object' || (Array.isArray(v) ? v.length : (v.parentA || v.parentB))); }).length;
@@ -381,7 +391,7 @@
     h += '<p class="adm-votes">正確 ' + (votes.agree || 0) + ' · 疑問 ' + (votes.disagree || 0) + '</p>';
     // the blue line
     var who = isDb ? 'データベース（IPNI / Kew）から作った記録です' : isAi ? 'AI が作った記録です'
-      : person ? esc(writer.replace(/^投稿 /, '')) + ' さんが書いた記録です。' + (locked ? '文は書き換えず、注記を足します' : '')
+      : person ? esc(writer.replace(/^投稿 /, '')) + ' さんが書いた記録です。' + (locked ? 'ふつうは文を書き換えず、注記を足します' : own ? 'あなたの文なので、タップして直せます' : '')
       : '運営の記録です';
     var seen = emptyRec ? '<b>来た人には出ていません</b>: 中身がないため'
       : folded ? '<b>来た人には畳んで見えます</b>: 出典がない AI の記録のため'
@@ -425,7 +435,12 @@
 
   // the page panel: what the entry page shows in place of the old 由来 table
   window.recordEditHtml = function (c) {
-    if (!st || st.id !== c.id || !isDirty()) start(c);
+    if (!st || st.id !== c.id || !isDirty()) {
+      // the words opened by 「文を直す」 stay open: starting again used to lose that, so they never opened (12-22)
+      var opened = st && st.id === c.id ? st.unlock : null;
+      start(c);
+      if (opened) st.unlock = opened;
+    }
     var h = '<div class="pe-page" id="pe-page">';
     h += '<p class="pe-hint">公開ページと同じ並びです。<b>文字をタップすると、その場で書き換えられます。</b>保存するまで公開ページは変わりません。</p>';
     h += editable('b.name', displayHtml('b.name'), { tag: 'h1', cls: 'pe-title' });
@@ -546,6 +561,7 @@
       return deleteOrigin(st.id, di);
     }
     if (t.closest('[data-rec-unlock]')) {
+      if (String(window.getSelection ? window.getSelection() : '')) return;   // selecting the words to copy them is not a tap
       var ki = +t.closest('[data-rec-unlock]').getAttribute('data-rec-unlock');
       if (!confirm('書いた人の文です。直すのは、オーナーが決めたときだけにしてください。\n\n直しますか？（保存までは公開ページは変わりません。変更は履歴に残り、元に戻せます）')) return;
       st.unlock = st.unlock || {};

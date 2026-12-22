@@ -103,3 +103,11 @@ test('the same fix found by several checks is shown once', async function () {
   var t = m.tidy(flags);
   assert.deepEqual(t.map(function (f) { return f.msg; }), ['gbif', 'よく似た名前（Anthurium warocqueanum・原種）', 'kind']);
 });
+
+// 12-22: 「文を直す」 (another person's words, after the confirm) must survive the panel being drawn again,
+// and the admin's own words are not locked
+test('admin record edit: opened words stay open, own words are not locked', function () {
+  var s = require('fs').readFileSync(__dirname + '/../wireframe/js/admin-record-edit.js', 'utf8');
+  assert.match(s, /var opened = st && st\.id === c\.id \? st\.unlock : null;\s*start\(c\);\s*if \(opened\) st\.unlock = opened;/);
+  assert.match(s, /var locked = person && !own && saved/);
+});

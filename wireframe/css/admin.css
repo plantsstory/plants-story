@@ -1026,7 +1026,7 @@ a.inbox-status__item { color: var(--color-primary-dark); }
 .adm-pencil { color: var(--adm-pencil); }
 .adm-rec { position: relative; }
 .adm-rec--dim > :not(.adm-note) { opacity: .55; }
-.adm-rec .adm-locked { cursor: default; }
+.adm-rec .adm-locked { cursor: pointer; }
 .adm-votes { margin: 6px 0 0; font-size: var(--fs-label); color: var(--color-mid); }
 .adm-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--adm-pencil); border-radius: 0 10px 10px 0; background: var(--adm-pencil-tint); color: var(--adm-pencil); font-size: var(--fs-small); line-height: 1.6; }
 .adm-note b { font-weight: 700; }
