@@ -5,11 +5,12 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
-### 12-22 図鑑の写真を左右スライドで切り替え（20261222t・sw v402、‹ › を押したあとも ← → が効く直し 20261222u・sw v403、クラウド側）
+### 12-22 図鑑の写真を左右スライドで切り替え（最新 20261222v・sw v404、クラウド側）
 
-- Yuta さん 12-22「図鑑に複数枚の写真がある時に左右のスライドで写真を入れ替えられるように」。図鑑のページ（名札の見た目＝全員）の大きな写真を、横スワイプ（写真が指についてくる）・写真の左右の ‹ ›（マウスのある端末だけ表示）・← → キーで 1 枚ずつ。右上に「2 / 7」。端で折り返さない（小さな写真の並びと順を合わせる）。縦の動きはページのスクロール（touch-action: pan-y pinch-zoom）、ふつうのタップは今まで通り拡大。
-- 場所: archive.js の「photos on a plant page（案B）」の IIFE（`swipeStep`・`go`・`placeNav`、pointer イベント）、archive.css の `.gallery-nav`。forms.js の古いカルーセル（updateGalleryCarousel・touchend・keydown）は pv-label のとき何もしない（前は裏で inline の display を書いていた）。テスト tests/gallery-swipe.test.js。
-- 株ページ（/plant/）の写真は別の作り（成長記録の並び）なので変えていない。拡大表示の中のスワイプもまだ。iPhone 実機のスワイプは未確認。
+- Yuta さん 12-22「図鑑に複数枚の写真がある時に左右のスライドで写真を入れ替えられるように」。最初の版（t/u）は JS で指を追う作りだったが、iPhone で「スワイプの感度が低いので上手くスライドできない。次の画像に移れたら何でもいい。最善の方法にして」。
+- いまの作り（v）: 写真が 2 枚以上なら、全部の写真を横 1 列に並べ、ブラウザ自身の横スクロール＋ scroll-snap（x mandatory・scroll-snap-stop: always）で 1 枚ずつ止める（iPhone の普通のスワイプの感触）。‹ › はスマホでも常に写真の上に出す。← → キー、小さな写真を押すとそこへ、右上に「2 / 7」。端で折り返さない。縦はページのスクロール、タップで拡大は今まで通り（どの写真でも）。
+- 場所: archive.js の「photos on a plant page（案B）」IIFE（`slideAt`・`alignTo`・`go`・`placeNav`、scroll で表示中の写真を決める）。CSS は archive.css の `.gallery--snap`（id 2 つで 1 枚だけ見せる !important の規則に勝たせている）と `.gallery-nav`（#gallery-carousel に置き、写真の枠の高さに合わせる）。forms.js の古いカルーセルは pv-label のとき何もしない。テスト tests/gallery-swipe.test.js。
+- 株ページ（/plant/）の写真と拡大表示の中は変えていない。
 
 ### 12-21〜22 株のフォームはひとつ（最新）
 

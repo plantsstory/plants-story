@@ -6,31 +6,31 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'wireframe/js/archive.js'), 'utf8');
-const m = SRC.match(/function swipeStep\([\s\S]*?\} \/\/ end swipeStep/);
-assert.ok(m, 'swipeStep is in archive.js');
-const swipeStep = new Function(m[0].replace(/ \/\/ end swipeStep$/, '') + '; return swipeStep;')();
+const m = SRC.match(/function slideAt\([\s\S]*?\} \/\/ end slideAt/);
+assert.ok(m, 'slideAt is in archive.js');
+const slideAt = new Function(m[0].replace(/ \/\/ end slideAt$/, '') + '; return slideAt;')();
 
-test('a long pull to the left turns to the next photo, to the right to the one before', () => {
-  assert.strictEqual(swipeStep(-120, 600, 400), 1);
-  assert.strictEqual(swipeStep(120, 600, 400), -1);
+test('the photo shown is the nearest whole one in the row', () => {
+  assert.strictEqual(slideAt(0, 400, 7), 0);
+  assert.strictEqual(slideAt(400, 400, 7), 1);
+  assert.strictEqual(slideAt(590, 400, 7), 1);
+  assert.strictEqual(slideAt(610, 400, 7), 2);
 });
-test('a short, slow pull stays on the same photo', () => {
-  assert.strictEqual(swipeStep(-30, 400, 400), 0);
-  assert.strictEqual(swipeStep(-60, 600, 400), 0);   // under a fifth of the frame and slow
+test('a scroll past the ends stays on the first or last photo', () => {
+  assert.strictEqual(slideAt(-50, 400, 7), 0);
+  assert.strictEqual(slideAt(9999, 400, 7), 6);
 });
-test('a quick flick turns the photo even when short', () => {
-  assert.strictEqual(swipeStep(-50, 100, 400), 1);
-  assert.strictEqual(swipeStep(45, 80, 400), -1);
-});
-test('a tiny move is never a swipe, however quick', () => {
-  assert.strictEqual(swipeStep(-20, 10, 400), 0);
+test('no width or no photos is the first photo', () => {
+  assert.strictEqual(slideAt(300, 0, 7), 0);
+  assert.strictEqual(slideAt(300, 400, 0), 0);
 });
 test('the older carousel keeps out of the 名札 look (no inline display, no second swipe or key)', () => {
   const F = fs.readFileSync(path.join(ROOT, 'wireframe/js/forms.js'), 'utf8');
   assert.ok(/archive\.js swipes \(12-22\)/.test(F));
   assert.ok(/classList\.contains\('pv-label'\)\) return;   \/\/ archive\.js \(12-22\)/.test(F));
 });
-test('the photo frame lets the page scroll up and down', () => {
+test('the row is the browser own scroll that stops at each photo', () => {
   const C = fs.readFileSync(path.join(ROOT, 'wireframe/css/archive.css'), 'utf8');
-  assert.ok(/touch-action: pan-y pinch-zoom/.test(C));
+  assert.ok(/gallery--snap \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory/.test(C));
+  assert.ok(/scroll-snap-stop: always/.test(C));
 });
