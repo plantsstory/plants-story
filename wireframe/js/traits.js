@@ -1,6 +1,6 @@
 /* 原種の「生え方」と「葉柄の断面」(2026-12-22, owner: 「記載があれば書く、憶測では書かないような仕組みにして欲しい」)
    A value is shown only when the words of the description quoted with it say it, and it has a source.
-   The same words and checks are in the database (supabase/migrations/20261222200000_species_traits.sql,
+   The same words and checks are in the database (supabase/migrations/20261223100000_species_traits_more_words.sql,
    species_trait_ok) and in the AI fill (supabase/functions/_shared/species-traits.mjs);
    tests/species-traits.test.js keeps the three alike. Used by archive.js (the species page) and the admin. */
 (function (root) {
@@ -8,20 +8,20 @@
   // value → the words a description uses for it (case-insensitive; Latin forms too)
   var PATTERNS = {
     habit: {
-      epiphytic: '(^|[^a-z-])epiphyt',
+      epiphytic: '(^|[^a-z-])(epiphyt|ep[ií]fit)',
       terrestrial: 'terrestr',
       hemiepiphytic: 'hemi-?epiphyt',
       lithophytic: 'lithophyt|epilith|epipetr|rupicol|saxicol'
     },
     petiole: {
-      terete: '(^|[^a-z])tere(te|s)([^a-z]|$)',
-      subterete: 'subtere(te|s)',
+      terete: '(^|[^a-z])tere(te|s|tibus)([^a-z]|$)',
+      subterete: 'subtere(te|s|tibus)',
       d_shaped: 'd-shaped',
       sulcate: 'sulcat|canalicul|canicul|grooved',
       flattened: 'flattened|complanat',
       angular: 'angul|angled|tetragon',
       ribbed: 'ribbed|costat|costa([^a-z]|$)|(^|[^a-z])ribs?([^a-z]|$)',
-      winged: 'winged|(^|[^a-z])alat'
+      winged: 'winged|(^|[^a-z])wings?([^a-z]|$)|(^|[^a-z])alat'
     }
   };
   var LABELS = {

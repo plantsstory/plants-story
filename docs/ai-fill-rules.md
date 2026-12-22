@@ -115,8 +115,8 @@ DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で�
 
 | 画面の表示名 | DB の項目 | 誰が | 根拠 | 空欄 |
 |---|---|---|---|---|
-| 生え方 | `species_traits` field `habit`、`vals`（epiphytic 着生 / terrestrial 地生 / hemiepiphytic 半着生 / lithophytic 岩上生） | 管理者 / AI | 記載文の一節（`quote`）にその言葉（Epiphytic・Terrestrial・terrestris・lithophytic など）がある | 可 |
-| 葉柄の断面 | field `petiole`、`vals`（terete 円い / subterete ほぼ円い / d_shaped D字形 / sulcate 上面に溝 / flattened 上面が平ら / angular 角ばる / ribbed 縦に稜 / winged 翼） | 管理者 / AI | 同上（terete・subteres・sulcate・canaliculatus・ribbed など） | 可 |
+| 生え方 | `species_traits` field `habit`、`vals`（epiphytic 着生 / terrestrial 地生 / hemiepiphytic 半着生 / lithophytic 岩上生） | 管理者 / AI | 記載文の一節（`quote`）にその言葉（Epiphytic・Epífita・Terrestrial・terrestris・lithophytic など）がある | 可 |
+| 葉柄の断面 | field `petiole`、`vals`（terete 円い / subterete ほぼ円い / d_shaped D字形 / sulcate 上面に溝 / flattened 上面が平ら / angular 角ばる / ribbed 縦に稜 / winged 翼） | 管理者 / AI | 同上（terete・teretibus・subteres・subteretibus・sulcate・canaliculatus・ribbed・winged・wings など。12-23 に語を追加） | 可 |
 | （出典） | `source`（著者 年, 雑誌 巻: ページ）、`url`、`source_kind`（protologue 原記載 / redescription 再記載） | 管理者 / AI | 必須 | 不可（出典なしは保存できない） |
 
 - 憶測で書けない仕組み: 値ごとに一節に要る言葉を決めてあり、言葉が無い値・出典の無い行は **DB の check 制約**（`species_trait_ok`）で保存できない。同じ言葉の表が `wireframe/js/traits.js` と `_shared/species-traits.mjs` にもある（`tests/species-traits.test.js` が一致を確かめる）。

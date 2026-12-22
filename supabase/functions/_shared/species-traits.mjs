@@ -1,22 +1,22 @@
 // 原種の「生え方」と「葉柄の断面」(12-22): the words a description must contain for each value.
 // Same patterns as wireframe/js/traits.js and the database check species_trait_ok
-// (supabase/migrations/20261222200000_species_traits.sql); tests/species-traits.test.js keeps them alike.
+// (supabase/migrations/20261223100000_species_traits_more_words.sql); tests/species-traits.test.js keeps them alike.
 export const PATTERNS = {
   habit: {
-    epiphytic: '(^|[^a-z-])epiphyt',
+    epiphytic: '(^|[^a-z-])(epiphyt|ep[ií]fit)',
     terrestrial: 'terrestr',
     hemiepiphytic: 'hemi-?epiphyt',
     lithophytic: 'lithophyt|epilith|epipetr|rupicol|saxicol',
   },
   petiole: {
-    terete: '(^|[^a-z])tere(te|s)([^a-z]|$)',
-    subterete: 'subtere(te|s)',
+    terete: '(^|[^a-z])tere(te|s|tibus)([^a-z]|$)',
+    subterete: 'subtere(te|s|tibus)',
     d_shaped: 'd-shaped',
     sulcate: 'sulcat|canalicul|canicul|grooved',
     flattened: 'flattened|complanat',
     angular: 'angul|angled|tetragon',
     ribbed: 'ribbed|costat|costa([^a-z]|$)|(^|[^a-z])ribs?([^a-z]|$)',
-    winged: 'winged|(^|[^a-z])alat',
+    winged: 'winged|(^|[^a-z])wings?([^a-z]|$)|(^|[^a-z])alat',
   },
 };
 

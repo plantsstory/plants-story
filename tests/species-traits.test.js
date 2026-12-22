@@ -7,6 +7,10 @@ const path = require('path');
 const R = path.join(__dirname, '..');
 const page = require(path.join(R, 'wireframe', 'js', 'traits.js'));
 const sql = fs.readFileSync(path.join(R, 'supabase', 'migrations', '20261222200000_species_traits.sql'), 'utf8');
+// the newest migration that defines species_trait_ok is the one in the database
+const M = path.join(R, 'supabase', 'migrations');
+const sqlOk = fs.readdirSync(M).filter((f) => f.endsWith('.sql')).sort().map((f) => fs.readFileSync(path.join(M, f), 'utf8'))
+  .filter((s) => s.includes('function public.species_trait_ok(')).pop();
 
 let shared;
 test.before(async () => { shared = await import(require('url').pathToFileURL(path.join(R, 'supabase', 'functions', '_shared', 'species-traits.mjs')).href); });
@@ -15,7 +19,7 @@ test('the page and the AI fill use the same words, and the database has each of 
   assert.deepStrictEqual(page.PATTERNS, shared.PATTERNS);
   for (const f of Object.keys(page.PATTERNS)) {
     for (const [v, re] of Object.entries(page.PATTERNS[f])) {
-      assert.ok(sql.includes(`when '${v}' then '${re}'`), `${f}/${v}: not in the migration as '${re}'`);
+      assert.ok(sqlOk.includes(`when '${v}' then '${re}'`), `${f}/${v}: not in the migration as '${re}'`);
       assert.ok(page.LABELS.jp[v] && page.LABELS.en[v], `${v}: label`);
     }
   }
@@ -35,6 +39,14 @@ test('a value needs its word in the quote', () => {
   assert.ok(no('petiole', ['terete'], 'petioles subterete, sulcate'));
   assert.ok(ok('petiole', ['terete', 'ribbed'], 'terete and 7-9 ribbed circumferentially'));
   assert.ok(ok('petiole', ['d_shaped'], 'petioles D-shaped, 4 mm diam.'));
+  // 12-23: Spanish, the Latin plural, and "wings"
+  assert.ok(ok('habit', ['epiphytic', 'terrestrial'], 'Epífita y terrestre'));
+  assert.ok(no('habit', ['epiphytic'], 'Hemiepífita'));
+  assert.ok(ok('petiole', ['terete'], 'petiolis … teretibus nec canaliculatis'));
+  assert.ok(ok('petiole', ['subterete', 'sulcate'], 'petiolis subteretibus, antice profunde sulcatis'));
+  assert.ok(no('petiole', ['terete'], 'petiolis subteretibus'));
+  assert.ok(no('petiole', ['terete'], 'petiolis semiteretibus'));
+  assert.ok(ok('petiole', ['subterete', 'winged', 'flattened'], 'petioles … subterete, bearing (5)10–14 membranous wings, … flattened adaxially'));
   assert.ok(no('petiole', ['round'], 'petioles terete'));
   assert.ok(no('petiole', ['terete', 'terete'], 'petioles terete'));
   assert.ok(no('petiole', [], 'petioles terete'));
