@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261222z')
+var _translationsReady = fetch('i18n/translations.json?v=20261222za')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1918,13 +1918,15 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   // an Instagram name as written in a profile (name, @name or an instagram.com address) → the bare name, or ''
   function igHandle(v) { return snsHandle(v, 'ig'); }   // ＠, spaces and pasted URLs too (12-01)
   window.igHandle = igHandle;
+  function creditSep() { return window.currentLang === 'en' ? ', ' : '、'; }
   function creditLine(name, uid, ym, ig) {
     var base = (typeof _basePath !== 'undefined' ? _basePath : '/');
     var who = uid
       ? '<a href="' + escHtml(base + 'profile/' + uid) + '" class="gallery__credit-name" data-nav="profile" data-userid="' + escHtml(uid) + '" data-ui-keep>' + escHtml(name) + '</a>'
       : '<span data-ui-keep>' + escHtml(name) + '</span>';
     var h = igHandle(ig);
-    return '<span>写真:</span> ' + who + (ym ? '<span data-ui-keep>、' + escHtml(ym) + '</span>' : '')
+    // the date after a comma in the page's language (12-22: an English page showed 「、2026.12」)
+    return '<span>写真:</span> ' + who + (ym ? '<span data-ui-keep>' + creditSep() + escHtml(ym) + '</span>' : '')
       + (h ? ' <a class="gallery__ig" href="https://www.instagram.com/' + escHtml(h) + '/" target="_blank" rel="noopener noreferrer nofollow" data-ui-keep>'
         + '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@' + escHtml(h) + '</a>' : '');
   }
@@ -1937,7 +1939,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     return '<span>写真:</span> <span data-ui-keep>' + escHtml(name) + '</span>'
       + (h ? ' <a class="gallery__ig" href="https://www.instagram.com/' + escHtml(h) + '/" target="_blank" rel="noopener noreferrer nofollow" data-ui-keep>'
         + '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@' + escHtml(h) + '</a>' : '')
-      + (ym ? '<span data-ui-keep>、' + escHtml(ym) + '</span>' : '')
+      + (ym ? '<span data-ui-keep>' + creditSep() + escHtml(ym) + '</span>' : '')
       + ' <span class="gallery__official"><span>許可を得て掲載</span> <a href="' + escHtml(base + 'contact/') + '" class="gallery__official-mark" data-nav="contact">運営</a></span>';
   }
   window.officialCreditLine = officialCreditLine;

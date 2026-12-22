@@ -5,6 +5,12 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
+### 12-22 英語ページに残っていた日本語 3 か所（20261222za・sw v409、クラウド側。Yuta さん「それも直して」）
+
+- 写真の撮影者の行の日付の前: 英語は「, 」（forms.js `creditSep`）。
+- 記載者の紹介: people-authority.json に `note_en` を足した（note のある 39 人全員）。英語ページは note_en、無ければ出さない（archive.js `personNote`、名前のページと人物のページ）。生没年は半角の ( )、「Linked to N names on this site」。新しい人を足すときは note_en も書く（テストが落ちる）。
+- 検証の一文（管理者が書く verification_note）: 決まった言い方だけ英語にし（archive.js `verifyNoteEn`）、それ以外の日本語は英語ページでは出さない。
+
 ### 12-22 図鑑の写真まわりの改善 3 件（20261222y〜z・sw v408、クラウド側。Yuta さん「全部進めて」）
 
 - 小さな写真（.gallery-thumbs）は `galleryImg(path, 240)` ＋ loading="lazy"（前は大きな枠と同じ 1200 の写真を全部すぐ読んでいた）。

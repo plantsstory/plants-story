@@ -2,98 +2,113 @@
   "_meta": {
     "title": "人物典拠表 (people authority) — 初版 2026-09-07 taxonomy-editor",
     "key": "archive.js / scripts/lib/people.js の personKey() が返す索引キー（例: 'G.Don' → 'Don', 'T. B. Croat' → 'Croat', 'N.E.Br.' はそのまま）。lookup は personKey(raw) → raw の順で試す",
-    "fields": "name=見出しに使う本名 / years=生没年（不明は空） / ipni=IPNI 標準略称（IPNI 著者でなければ空） / note=所属・役割（確度の低い情報は書かない） / kind=person|nursery|handle（省略時 person） / alias_of=同一人物の正キー",
+    "fields": "name=見出しに使う本名 / years=生没年（不明は空） / ipni=IPNI 標準略称（IPNI 著者でなければ空） / note=所属・役割（確度の低い情報は書かない） / kind=person|nursery|handle（省略時 person） / alias_of=同一人物の正キー / note_en=note の英語（英語ページで使う。無ければ英語ページでは出さない）",
     "rule": "表に無いキーは従来どおり raw 表示。敬称（Mr）・@ は表示前に除去。見出しは name、mono 行に『IPNI 略称 xxx』を併記"
   },
   "Croat": {
     "name": "Thomas B. Croat",
     "years": "1938–",
     "ipni": "Croat",
-    "note": "Missouri Botanical Garden。Anthurium 属モノグラフ（1983, 1986）の著者"
+    "note": "Missouri Botanical Garden。Anthurium 属モノグラフ（1983, 1986）の著者",
+    "note_en": "Missouri Botanical Garden. Author of the Anthurium monographs (1983, 1986)"
   },
   "Ortiz": {
     "name": "Orlando O. Ortiz",
     "years": "",
     "ipni": "O.Ortiz",
-    "note": "パナマの植物学者（Universidad de Panamá / PMA）"
+    "note": "パナマの植物学者（Universidad de Panamá / PMA）",
+    "note_en": "Panamanian botanist (Universidad de Panamá / PMA)"
   },
   "Mast.": {
     "name": "Maxwell T. Masters",
     "years": "1833–1907",
     "ipni": "Mast.",
-    "note": "Gardeners' Chronicle 編集者（英国）"
+    "note": "Gardeners' Chronicle 編集者（英国）",
+    "note_en": "Editor of the Gardeners' Chronicle (UK)"
   },
   "N.E.Br.": {
     "name": "Nicholas Edward Brown",
     "years": "1849–1934",
     "ipni": "N.E.Br.",
-    "note": "Royal Botanic Gardens, Kew"
+    "note": "Royal Botanic Gardens, Kew",
+    "note_en": "Royal Botanic Gardens, Kew"
   },
   "Don": {
     "name": "George Don",
     "years": "1798–1856",
     "ipni": "G.Don",
-    "note": "スコットランドの植物学者。Sweet's Hortus Britannicus 第3版（1839）"
+    "note": "スコットランドの植物学者。Sweet's Hortus Britannicus 第3版（1839）",
+    "note_en": "Scottish botanist. Sweet's Hortus Britannicus, 3rd edition (1839)"
   },
   "Sims": {
     "name": "John Sims",
     "years": "1749–1831",
     "ipni": "Sims",
-    "note": "Curtis's Botanical Magazine 編集者。Pothos sagittatus（A. sagittatum の基礎異名）の記載者"
+    "note": "Curtis's Botanical Magazine 編集者。Pothos sagittatus（A. sagittatum の基礎異名）の記載者",
+    "note_en": "Editor of Curtis's Botanical Magazine. Described Pothos sagittatus (the basionym of A. sagittatum)"
   },
   "Moore": {
     "name": "Thomas Moore",
     "years": "1821–1887",
     "ipni": "T.Moore",
-    "note": "Chelsea Physic Garden 園長。Florist and Pomologist 編集者"
+    "note": "Chelsea Physic Garden 園長。Florist and Pomologist 編集者",
+    "note_en": "Curator of the Chelsea Physic Garden. Editor of the Florist and Pomologist"
   },
   "Bay": {
     "name": "Dorothy C. Bay",
     "years": "",
     "ipni": "D.C.Bay",
-    "note": "Missouri Botanical Garden（Croat との共著）"
+    "note": "Missouri Botanical Garden（Croat との共著）",
+    "note_en": "Missouri Botanical Garden (co-author with Croat)"
   },
   "Bull": {
     "name": "William Bull",
     "years": "1828–1902",
     "ipni": "W.Bull",
-    "note": "ロンドン Chelsea のナーセリー経営者。Nursery Catalogue で新種名を発表"
+    "note": "ロンドン Chelsea のナーセリー経営者。Nursery Catalogue で新種名を発表",
+    "note_en": "Nurseryman in Chelsea, London. Published new species names in his nursery catalogue"
   },
   "Rodigas": {
     "name": "Émile Rodigas",
     "years": "1831–1902",
     "ipni": "Rodigas",
-    "note": "ベルギーの園芸家。L'Illustration Horticole 編集"
+    "note": "ベルギーの園芸家。L'Illustration Horticole 編集",
+    "note_en": "Belgian horticulturist. Editor of L'Illustration Horticole"
   },
   "Linden": {
     "name": "Jean Jules Linden",
     "years": "1817–1898",
     "ipni": "Linden",
-    "note": "ベルギー（ブリュッセル・ヘント）のナーセリー経営者・植物探検家。La Belgique Horticole / L'Illustration Horticole"
+    "note": "ベルギー（ブリュッセル・ヘント）のナーセリー経営者・植物探検家。La Belgique Horticole / L'Illustration Horticole",
+    "note_en": "Belgian nurseryman and plant explorer (Brussels, Ghent). La Belgique Horticole / L'Illustration Horticole"
   },
   "André": {
     "name": "Édouard François André",
     "years": "1840–1911",
     "ipni": "André",
-    "note": "フランスの造園家・植物学者。L'Illustration Horticole 編集"
+    "note": "フランスの造園家・植物学者。L'Illustration Horticole 編集",
+    "note_en": "French landscape architect and botanist. Editor of L'Illustration Horticole"
   },
   "Matuda": {
     "name": "Eizi Matuda（松田英二）",
     "years": "1894–1978",
     "ipni": "Matuda",
-    "note": "メキシコで活動した日本出身の植物学者（UNAM）。チアパス州の植物相"
+    "note": "メキシコで活動した日本出身の植物学者（UNAM）。チアパス州の植物相",
+    "note_en": "Japanese-born botanist who worked in Mexico (UNAM). The flora of Chiapas"
   },
   "Barroso": {
     "name": "Graziela Maciel Barroso",
     "years": "1912–2003",
     "ipni": "G.M.Barroso",
-    "note": "ブラジルの植物学者（Jardim Botânico do Rio de Janeiro）"
+    "note": "ブラジルの植物学者（Jardim Botânico do Rio de Janeiro）",
+    "note_en": "Brazilian botanist (Jardim Botânico do Rio de Janeiro)"
   },
   "Carlsen": {
     "name": "Mónica M. Carlsen",
     "years": "",
     "ipni": "Carlsen",
-    "note": "Missouri Botanical Garden（Anthurium 系統学）"
+    "note": "Missouri Botanical Garden（Anthurium 系統学）",
+    "note_en": "Missouri Botanical Garden (Anthurium phylogenetics)"
   },
   "Cirino": {
     "name": "R. N. Cirino",
@@ -105,125 +120,145 @@
     "name": "Jay Vannini",
     "years": "",
     "ipni": "Vannini",
-    "note": "園芸家・アロイド研究者（Exotica Esoterica）。A. kunayalense の共同記載者・共同採集者"
+    "note": "園芸家・アロイド研究者（Exotica Esoterica）。A. kunayalense の共同記載者・共同採集者",
+    "note_en": "Horticulturist and aroid researcher (Exotica Esoterica). Co-author and co-collector of A. kunayalense"
   },
   "Dressler": {
     "name": "Robert L. Dressler",
     "years": "1927–2019",
     "ipni": "Dressler",
-    "note": "ラン科の研究者（Smithsonian / STRI）。A. papillilaminum のタイプ採集者、A. dressleri の献名先"
+    "note": "ラン科の研究者（Smithsonian / STRI）。A. papillilaminum のタイプ採集者、A. dressleri の献名先",
+    "note_en": "Orchid researcher (Smithsonian / STRI). Type collector of A. papillilaminum; A. dressleri is named after him"
   },
   "J. M. MacDougal": {
     "name": "John M. MacDougal",
     "years": "",
     "ipni": "MacDougal",
-    "note": "Missouri Botanical Garden（Passiflora）。A. nutibarense のタイプ採集者"
+    "note": "Missouri Botanical Garden（Passiflora）。A. nutibarense のタイプ採集者",
+    "note_en": "Missouri Botanical Garden (Passiflora). Type collector of A. nutibarense"
   },
   "Restrepo": {
     "name": "D. Restrepo",
     "years": "",
     "ipni": "",
-    "note": "A. nutibarense のタイプ共同採集者（コロンビア）"
+    "note": "A. nutibarense のタイプ共同採集者（コロンビア）",
+    "note_en": "Co-collector of the type of A. nutibarense (Colombia)"
   },
   "Sylva": {
     "name": "D. S. Sylva",
     "years": "",
     "ipni": "",
-    "note": "A. nutibarense のタイプ共同採集者"
+    "note": "A. nutibarense のタイプ共同採集者",
+    "note_en": "Co-collector of the type of A. nutibarense"
   },
   "Watt": {
     "name": "Watt",
     "years": "",
     "ipni": "",
-    "note": "A. debile のタイプ共同採集者（IPNI 型データ: T. B. Croat & Watt）"
+    "note": "A. debile のタイプ共同採集者（IPNI 型データ: T. B. Croat & Watt）",
+    "note_en": "Co-collector of the type of A. debile (IPNI type data: T. B. Croat & Watt)"
   },
   "Sparre": {
     "name": "Benkt Sparre",
     "years": "1918–1986",
     "ipni": "Sparre",
-    "note": "スウェーデンの植物学者（Naturhistoriska riksmuseet）。1960 年代にエクアドルで採集。IPNI 型データの表記は C. S. B. U. Sparre"
+    "note": "スウェーデンの植物学者（Naturhistoriska riksmuseet）。1960 年代にエクアドルで採集。IPNI 型データの表記は C. S. B. U. Sparre",
+    "note_en": "Swedish botanist (Naturhistoriska riksmuseet). Collected in Ecuador in the 1960s. IPNI type data gives the name as C. S. B. U. Sparre"
   },
   "Gustav Wallis": {
     "name": "Gustav Wallis",
     "years": "1830–1878",
     "ipni": "",
-    "note": "ドイツの植物採集家。Linden・Veitch のために南米で採集"
+    "note": "ドイツの植物採集家。Linden・Veitch のために南米で採集",
+    "note_en": "German plant collector. Collected in South America for Linden and Veitch"
   },
   "Carla Black": {
     "name": "Carla Black",
     "years": "",
     "ipni": "",
-    "note": "パナマ・チリキ県の園芸家。A. carlablackiae の献名先（IPNI remarks）"
+    "note": "パナマ・チリキ県の園芸家。A. carlablackiae の献名先（IPNI remarks）",
+    "note_en": "Horticulturist in Chiriquí, Panama. A. carlablackiae is named after her (IPNI remarks)"
   },
   "Schott": {
     "name": "Heinrich Wilhelm Schott",
     "years": "1794–1865",
     "ipni": "Schott",
-    "note": "オーストリアの植物学者（Schönbrunn）。サトイモ科分類の基礎を築いた"
+    "note": "オーストリアの植物学者（Schönbrunn）。サトイモ科分類の基礎を築いた",
+    "note_en": "Austrian botanist (Schönbrunn). Laid the foundations of aroid classification"
   },
   "Engl.": {
     "name": "Adolf Engler",
     "years": "1844–1930",
     "ipni": "Engl.",
-    "note": "ドイツの植物学者（ベルリン）。Das Pflanzenreich のサトイモ科"
+    "note": "ドイツの植物学者（ベルリン）。Das Pflanzenreich のサトイモ科",
+    "note_en": "German botanist (Berlin). The Araceae of Das Pflanzenreich"
   },
   "Kunth": {
     "name": "Karl Sigismund Kunth",
     "years": "1788–1850",
     "ipni": "Kunth",
-    "note": "ドイツの植物学者。Humboldt & Bonpland の南米植物を記載"
+    "note": "ドイツの植物学者。Humboldt & Bonpland の南米植物を記載",
+    "note_en": "German botanist. Described the South American plants of Humboldt & Bonpland"
   },
   "Haji Ulih": {
     "name": "Haji Ulih",
     "years": "",
     "ipni": "",
-    "note": "インドネシア・ボゴールの生産者。'King of Spades' の作出者・命名者"
+    "note": "インドネシア・ボゴールの生産者。'King of Spades' の作出者・命名者",
+    "note_en": "Grower in Bogor, Indonesia. Bred and named 'King of Spades'"
   },
   "Denis Rotolante": {
     "name": "Denis Rotolante",
     "years": "",
     "ipni": "",
-    "note": "Silver Krome Gardens（米国フロリダ州 Homestead）。'Ace of Spades' の選抜者"
+    "note": "Silver Krome Gardens（米国フロリダ州 Homestead）。'Ace of Spades' の選抜者",
+    "note_en": "Silver Krome Gardens (Homestead, Florida, USA). Selected 'Ace of Spades'"
   },
   "Chandra": {
     "name": "Chandra",
     "years": "",
     "ipni": "",
-    "note": "インドネシアのブリーダー。'Mystique A88' の作出者"
+    "note": "インドネシアのブリーダー。'Mystique A88' の作出者",
+    "note_en": "Indonesian breeder. Bred 'Mystique A88'"
   },
   "Mr Chandra": {
     "alias_of": "Chandra",
     "name": "Chandra",
     "years": "",
     "ipni": "",
-    "note": "敬称を除去して Chandra に統合"
+    "note": "敬称を除去して Chandra に統合",
+    "note_en": "Merged into Chandra (title removed)"
   },
   "Tim Anderson": {
     "name": "Tim Anderson",
     "years": "",
     "ipni": "",
-    "note": "米国の生産者。'Red Crystallinum' 系統の元個体群の保有者"
+    "note": "米国の生産者。'Red Crystallinum' 系統の元個体群の保有者",
+    "note_en": "US grower. Held the original population of the 'Red Crystallinum' line"
   },
   "Space Hijau": {
     "kind": "nursery",
     "name": "Space Hijau",
     "years": "",
     "ipni": "",
-    "note": "インドネシアのナーセリー。'Galaxy' の作出元"
+    "note": "インドネシアのナーセリー。'Galaxy' の作出元",
+    "note_en": "Indonesian nursery. Origin of 'Galaxy'"
   },
   "kunzo": {
     "kind": "handle",
     "name": "kunzo",
     "years": "",
     "ipni": "",
-    "note": "投稿者ハンドル。'Angels dream' の命名者"
+    "note": "投稿者ハンドル。'Angels dream' の命名者",
+    "note_en": "Contributor handle. Named 'Angels dream'"
   },
   "hare_anthurium": {
     "kind": "handle",
     "name": "hare_anthurium",
     "years": "",
     "ipni": "",
-    "note": "投稿者ハンドル（Instagram）。carlablackiae 'HR1' × 'HR2' 実生の作出者"
+    "note": "投稿者ハンドル（Instagram）。carlablackiae 'HR1' × 'HR2' 実生の作出者",
+    "note_en": "Contributor handle (Instagram). Raised the carlablackiae 'HR1' × 'HR2' seedlings"
   },
   "@hare_anthurium": {
     "alias_of": "hare_anthurium",
@@ -231,13 +266,15 @@
     "name": "hare_anthurium",
     "years": "",
     "ipni": "",
-    "note": "@ を除去して hare_anthurium に統合"
+    "note": "@ を除去して hare_anthurium に統合",
+    "note_en": "Merged into hare_anthurium (@ removed)"
   },
   "Pérez-Farr.": {
     "name": "Miguel Ángel Pérez-Farrera",
     "years": "",
     "ipni": "Pérez-Farr.",
-    "note": "IPNI 38770-1（fl. 1999）"
+    "note": "IPNI 38770-1（fl. 1999）",
+    "note_en": "IPNI 38770-1 (fl. 1999)"
   },
   "M. A. Pérez-Farrera": {
     "alias_of": "Pérez-Farr."
@@ -261,12 +298,14 @@
     "name": "A. Haage",
     "years": "",
     "ipni": "A.Haage",
-    "note": "IPNI に本名の記載なし"
+    "note": "IPNI に本名の記載なし",
+    "note_en": "IPNI gives no full name"
   },
   "John Banta": {
     "name": "John Banta",
     "years": "",
     "ipni": "",
-    "note": "'Dark Mama' の最初の作出者とされる（Vannini の記事）"
+    "note": "'Dark Mama' の最初の作出者とされる（Vannini の記事）",
+    "note_en": "Said to be the first breeder of 'Dark Mama' (article by Vannini)"
   }
 }

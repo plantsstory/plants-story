@@ -7,6 +7,22 @@
    ============================================================ */
 // 12-16: a plant page's real address for a link (Ctrl/⌘-click and a long press open it in a new tab; a plain tap
 // still moves inside the page through the data-nav handler)
+// 12-22 (Yuta 「それも直して」): the verification note (written in Japanese by the admin) in English. The admin's set
+// phrases are put in English; a note in other words is left out of the English page rather than shown in Japanese.
+// (tests/gallery-zoom.test.js)
+function verifyNoteEn(note) {
+  var s = String(note || '').trim(), own = /[（(]自己投稿[)）]$/.test(s);
+  s = s.replace(/[（(]自己投稿[)）]$/, '').trim();
+  var known = [
+    [/^IPNI・WCVP（GBIF）の記載者・発表年・出版物・分布と照合$/, 'checked against IPNI and WCVP (GBIF): author, year, publication and distribution'],
+    [/^IPNI・WCVP（GBIF）と照合し、照合元に無い記述を削除$/, 'checked against IPNI and WCVP (GBIF); statements not found there were removed'],
+    [/^IPNI・GBIF（WCVP）の記載者・発表年・出版物と照合$/, 'checked against IPNI and GBIF (WCVP): author, year and publication'],
+    [/^出典（Tier (\d)）を確認$/, 'source (tier $1) checked'],
+    [/^IPNI と照合$/, 'checked against IPNI']
+  ];
+  for (var i = 0; i < known.length; i++) if (known[i][0].test(s)) return s.replace(known[i][0], known[i][1]) + (own ? ' (own post)' : '');
+  return /[぀-ヿ㐀-鿿！-～、。]/.test(s) ? '' : s;
+} // end verifyNoteEn
 function aoEntryHref(name) {
   var b = (typeof _basePath === 'string') ? _basePath : '/';
   return (typeof window.entryPathOf === 'function') ? b + window.entryPathOf(name) + '/' : '#';
@@ -1956,6 +1972,7 @@ function aoEntryHref(name) {
       var ver;
       // the date once: the note loses any date of its own
       var vnote = d.verificationNote && d.verificationNote.indexOf('[要再確認]') !== 0 ? d.verificationNote.replace(/[（(]\s*\d{4}-\d{2}-\d{2}\s*点検\s*[)）]/g, '').trim() : '';
+      if (vnote && window.currentLang === 'en') vnote = verifyNoteEn(vnote);
       if (d.verifiedAt) ver = '<span class="verified-mark">✓</span> ' + esc(T('verified_label')) + ' <span class="num">' + esc(fmtDate(d.verifiedAt)) + '</span>' + (vnote ? ' · ' + esc(vnote) : '');
       else {
         var vv = (d.origin && d.origin.votes) || {}, ag = parseInt(vv.agree, 10) || 0, dg = parseInt(vv.disagree, 10) || 0;
@@ -2383,6 +2400,12 @@ function aoEntryHref(name) {
     });
     return html + '</ul></div>';
   }
+  // a person's note in the page's language: the English one on an English page, none when it has not been written
+  // (people-authority.json note_en, 12-22)
+  function personNote(au) {
+    if (!au) return '';
+    return window.currentLang === 'en' ? (au.note_en || '') : (au.note || '');
+  }
   // 「名札の図鑑」: the people who described it; the names of the same decade
   function renderLabelExtras(d, all) {
     var host = document.getElementById('label-extras');
@@ -2397,7 +2420,10 @@ function aoEntryHref(name) {
         people.forEach(function (key) {
           var au = authorityOf(key) || {};
           var cnt = all.filter(function (x) { return x.state === 'ok' && peopleOf(x).indexOf(key) !== -1; }).length;
-          html += '<a class="person" href="' + esc(base + 'people/' + encodeURIComponent(personSlug(key)) + '/') + '" data-nav="people" data-person="' + esc(personSlug(key)) + '"><div><b>' + esc(au.name || key) + (au.years ? '（' + esc(au.years) + '）' : '') + '</b><span>' + esc(au.note || '') + (cnt > 1 ? (au.note ? '。' : '') + 'このサイトで ' + cnt + ' つの名前に関わる' : '') + '</span></div><span class="chev">›</span></a>';
+          // 12-22 (Yuta 「それも直して」): the years, the note and the count in English on the English page
+          var en = window.currentLang === 'en', pn = personNote(au);
+          var many = cnt > 1 ? (en ? 'Linked to ' + cnt + ' names on this site' : 'このサイトで ' + cnt + ' つの名前に関わる') : '';
+          html += '<a class="person" href="' + esc(base + 'people/' + encodeURIComponent(personSlug(key)) + '/') + '" data-nav="people" data-person="' + esc(personSlug(key)) + '"><div><b>' + esc(au.name || key) + (au.years ? (en ? ' (' + esc(au.years) + ')' : '（' + esc(au.years) + '）') : '') + '</b><span data-ui-keep>' + esc(pn) + (pn && many ? (en ? '. ' : '。') : '') + esc(many) + '</span></div><span class="chev">›</span></a>';
         });
       }
     }
@@ -2606,7 +2632,7 @@ function aoEntryHref(name) {
     if (countries.length) facts += '<div><dt>' + esc(T('people_localities')) + '</dt><dd class="people__facts-small">' + esc(countries.map(function (c) { return window.countryLabel ? window.countryLabel(c) : c; }).join(lang() === 'en' ? ', ' : '、')) + '</dd></div>';
     facts += '</dl>';
     var authLine = auth ? [auth.name && auth.name !== p.key ? p.key : '', auth.years, auth.ipni && auth.ipni !== p.key ? 'IPNI: ' + auth.ipni : ''].filter(Boolean).join(' · ') : '';
-    var top = '<p class="people__roles mono">' + rolesLine(p) + (authLine ? ' · ' + esc(authLine) : '') + '</p>' + (auth && auth.note ? '<p class="people__note">' + esc(auth.note) + '</p>' : '') + facts;
+    var top = '<p class="people__roles mono">' + rolesLine(p) + (authLine ? ' · ' + esc(authLine) : '') + '</p>' + (personNote(auth) ? '<p class="people__note">' + esc(personNote(auth)) + '</p>' : '') + facts;
     // the new look: the same lines in one card, the round mark and the page's h1 at its head
     if (nl) top = '<div class="ao-person"><div class="ao-person__head"><span class="ao-person__mark" aria-hidden="true"></span><div class="ao-person__name"></div></div>' + top + '</div>';
     var html = top + '<h2 class="section-title"><span>' + esc(T('people_entries')) + '</span></h2><div id="people-ledger"></div>';

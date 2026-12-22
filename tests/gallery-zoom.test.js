@@ -55,3 +55,28 @@ test('the photo count and the names for a screen reader are in English on the En
   assert.ok(/en \? 'Image gallery' : '画像ギャラリー'/.test(SRC));
   assert.ok(/document\.addEventListener\('ao:lang', function \(\) \{ layout\(true\);/.test(SRC));
 });
+
+// 12-22 (Yuta 「それも直して」): the Japanese left on the English page — the photo date's comma, the describers'
+// notes and the verification note
+test('the verification note in English: set phrases put in English, other Japanese left out', () => {
+  const v = SRC.match(/function verifyNoteEn[\s\S]*?\} \/\/ end verifyNoteEn/);
+  assert.ok(v);
+  const f = new Function(v[0].replace(/ \/\/ end verifyNoteEn$/, '') + '; return verifyNoteEn;')();
+  assert.strictEqual(f('IPNI・WCVP（GBIF）の記載者・発表年・出版物・分布と照合'), 'checked against IPNI and WCVP (GBIF): author, year, publication and distribution');
+  assert.strictEqual(f('出典（Tier 2）を確認（自己投稿）'), 'source (tier 2) checked (own post)');
+  assert.strictEqual(f('管理者が図鑑と照合'), '');
+  assert.strictEqual(f('checked by hand'), 'checked by hand');
+});
+test('every person with a note has an English note', () => {
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'wireframe/data/people-authority.json'), 'utf8'));
+  for (const [k, v] of Object.entries(A)) {
+    if (k === '_meta' || !v || !v.note) continue;
+    assert.ok(v.note_en && !/[぀-ヿ㐀-鿿]/.test(v.note_en), k);
+  }
+  assert.ok(/'Linked to ' \+ cnt \+ ' names on this site'/.test(SRC));
+});
+test('the photo date follows a comma in English', () => {
+  const F = fs.readFileSync(path.join(ROOT, 'wireframe/js/forms.js'), 'utf8');
+  assert.ok(/function creditSep\(\) \{ return window\.currentLang === 'en' \? ', ' : '、'; \}/.test(F));
+  assert.ok(!/data-ui-keep>、' \+ escHtml\(ym\)/.test(F));
+});
