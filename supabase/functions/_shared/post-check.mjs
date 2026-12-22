@@ -169,9 +169,11 @@ The site's kinds:
   cross (×) and no cultivar or clone name.
 - hybrid (Hybrid): the offspring of a cross as a group. Written as the cross "A × B", or a cultivar/grex name for
   plants of a cross ('Red Crystallinum', 'Galaxy', 'Dark Mama').
-- clone (Clone): ONE individual plant with its own name or number, and its divisions or tissue culture. Its tag
+- clone (Clone): ONE individual plant with its own name or number, and its divisions or tissue culture made from
+  its own stem tissue (tissue culture grown from seed is not a clone: those are seedlings). Its tag
   "parentage" says what it comes from: species (a plant picked from a wild species, e.g. papillilaminum
-  'Fort Sherman', crystallinum 'RA1'), hybrid (one plant from a cross, e.g. 'King of Spades'), unknown.
+  'Fort Sherman', crystallinum 'RA1'), hybrid (one plant from a cross, e.g. 'King of Spades'), unknown (no source
+  says which; an unknown name is always a clone, and it is not a mistake to leave it unknown).
 - seedling (実生): one person's sowing of a cross, written "A × B [Seedling]".
 Typical mistakes: a named or numbered plant of a species posted as species (should be clone, parentage species); a
 species posted as hybrid; a cross formula posted as clone; one selected plant posted as hybrid while its record says

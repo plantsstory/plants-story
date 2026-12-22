@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { budgetGate, budgetRefusal } from "../_shared/ai-budget.ts";
 import { parseSpeciesName, queryBotanicalDBs, speciesDbRecord } from "../_shared/species-db.ts";
+import { splitParentage } from "../_shared/parentage.mjs";
 import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
 
 // --- Mail sender (12-16): the site's mail comes from aroidorigins.com (Resend verified it on 12-13). The fallback to
@@ -758,6 +759,14 @@ async function callOpenAI(
   return { text, sources };
 }
 
+// The name on an AI record (12-22): the model that answered this run. research_source stays "openai-web-search" for
+// both engines (callOpenAI hands Claude runs to callClaude), so the model is taken from _llm, not from the source.
+function aiAuthorName(researchSource: string): string {
+  if (researchSource.startsWith("gemini")) return "AI (" + GEMINI_MODEL + ")";
+  if (researchSource === "groq") return "AI (" + GROQ_MODEL + ")";
+  return "AI (" + (_llm === "openai" ? OPENAI_MODEL : _llm) + " + Web検索)";
+}
+
 // ============================================================
 // Helper: Extract JSON from text
 // ============================================================
@@ -769,88 +778,6 @@ function extractJson(text: string) {
   return null;
 }
 
-
-// ============================================================
-// Build research prompt for cultivars/hybrids (improved)
-// ============================================================
-function buildCultivarResearchPrompt(cultivarName: string, genus: string, type: string): string {
-  return `You are a botanical taxonomist researching the origin of "${cultivarName}" (genus: ${genus}, type: ${type}).
-
-=== CRITICAL RULES — VIOLATIONS WILL INVALIDATE YOUR RESPONSE ===
-
-1. Use information from academic papers, monographs, and botanical databases you know from training data. Citing published data is encouraged — this is NOT guessing.
-   Only write null when NO published source exists.
-   NEVER write "believed to be", "thought to be", "possibly", "likely", "speculated", "assumed", or "presumed".
-
-2. NEVER attribute creation to plant SELLERS or NURSERIES unless they are the
-   VERIFIED original breeder with published evidence. These are SELLERS, not creators:
-   NSE Tropicals, Ecuagenera, LCA Plants, Aroid Greenhouses, Gabriella Plants,
-   Peace Love Happiness Club, Steve's Leaves, Logee's, etc.
-
-3. DISTINGUISH original description from taxonomic revision:
-   - Original description = first formal publication of the name (basionym)
-   - Taxonomic revision = later re-classification (NOT the discovery)
-   - Croat & Grayum 1997, Croat & Baker 2005, etc. are REVISIONS for most Araceae.
-     Do NOT cite these as original descriptions unless they actually created the name.
-
-4. SOURCE PRIORITY (strict order):
-   a. Peer-reviewed academic papers (Aroideana, Phytotaxa, etc.)
-   b. International Aroid Society publications
-   c. Verified breeder records with published evidence
-   d. NOTHING ELSE is reliable for factual claims about origin.
-
-5. ADMISSIBLE non-academic evidence (cite the real page): the breeder's or namer's OWN website,
-   Instagram, YouTube or interviews (primary witness, tier B); International Aroid Society and named
-   experts' articles (tier B); the nursery that INTRODUCED the plant documenting that introduction, and
-   collector forums where several independent people agree (tier C).
-   NEVER use: marketplaces (Yahoo Auctions JP, Mercari JP, eBay, Etsy), anonymous listicles, AI-written blogs,
-   or a reseller's product page as evidence of who CREATED the plant.
-
-6. If a cultivar was formally described as a species (e.g., trade name "El Choco Red"
-   = Philodendron rubrijuvenile Croat & Kaufmann 2022), cite the formal description.
-
-=== OUTPUT FORMAT ===
-Return ONLY valid JSON (no markdown):
-{
-  "origins": [
-    {
-      "source_tier": "A | B | C | D",
-      "source_name": "Name of source",
-      "source_url": "URL or empty string",
-      "description_en": "Factual English description (100-250 words). WHO did WHAT, WHEN, WHERE.",
-      "description_jp": "日本語の完全な説明文 (100-250文字)。学名・人名・地名は英語のまま。",
-      "parentage": "Parent A × Parent B (or null if unknown)",
-      "discovery_year": null,
-      "discoverer_or_breeder": "Name or null",
-      "native_region": "Specific region or null",
-      "first_description": "Author & publication or null",
-      "confidence": 0.0
-    }
-  ],
-  "cultivar_summary_en": "One-sentence factual summary",
-  "cultivar_summary_jp": "事実の一文要約"
-}
-
-=== RULES ===
-- Return 1 origin only. Quality over quantity.
-- confidence: YOUR confidence this info is accurate (0.0-1.0). Be honest.
-- If you truly cannot find reliable info, return confidence: 0.2 with tier "D".
-- description_jp MUST be a complete Japanese paragraph, not a stub.
-
-=== WRITING STYLE ===
-- Write for plant enthusiasts, not scientists. Keep it readable and engaging.
-- Even if origin is UNKNOWN, describe the plant's APPEARANCE (leaf shape, color, variegation pattern, growth habit) so the reader learns something useful.
-- Do NOT include specific size measurements (e.g., "30-40cm", "1m tall"). Sizes vary greatly between individuals depending on growing conditions.
-- For unknown origins, be CONCISE: "由来は不明。" then describe the plant itself.
-- Do NOT write long apologies about lack of information. Just state it briefly and move on to describing the plant.
-- 日本語: 自然で読みやすい文章。「信頼できる情報源が見つからなかったため…」のような冗長な表現は避ける。
-
-=== MANDATORY WRITING RULES FOR JAPANESE TEXT ===
-CRITICAL: In ALL Japanese text fields, the following MUST be written in Latin/English alphabet. NEVER transliterate to katakana:
-- Species/cultivar names: Use Latin scientific names ONLY. Write "Anthurium luxurians", NEVER katakana.
-- Person names: Use English alphabet ONLY. Write "T. B. Croat", NEVER katakana.
-- Place/region names: Use English alphabet ONLY. Write "Colombia", NEVER katakana.`;
-}
 
 // ============================================================
 // Undescribed / informally named species (no IPNI/POWO/GBIF record)
@@ -880,7 +807,8 @@ A nursery is a WITNESS, not the discoverer, unless it documents its own collecti
   (a working epithet used in the trade/literature), "unresolved" (identity unclear), or "described".
 - working_name_origin: who coined the working name and when, and what it refers to (a person, place, trait).
 - trade_names: other names the same plant circulates under (e.g. "BVEP", "Black Velvet Eastern Panama").
-- origin_region: the region/country it is reported from (as specific as sources allow).
+- origin_region: the region/country it is reported from (as specific as sources allow), IN ENGLISH ONLY
+  (country first, then the region in brackets, e.g. "Colombia (Chocó)", "Panama", "Colombia (no precise locality)").
 - introduced_by: collector or nursery credited with bringing it into cultivation, with year if known.
 - closest_species: the described species it is compared to or thought closest to (write as "aff. X" if sources say so).
 - Where sources DISAGREE, say so briefly in the description and lower confidence.
@@ -900,7 +828,7 @@ Return ONLY valid JSON (no markdown):
       "first_description": "Author, journal, year — ONLY if species_status is described, else null",
       "discoverer_or_breeder": "describing author ONLY if described, else null",
       "discovery_year": null,
-      "native_region": "same as origin_region",
+      "native_region": "same as origin_region (English)",
       "description_jp": "日本語 150-300文字。冒頭で「正式な学名記載はまだない（未記載種／暫定名）」など名前の状態を一言で示し、次に産地・導入の経緯・名前の由来・流通名・近縁種を、出典の確からしさに応じて述べる。「由来は不明」で始めない。学名・人名・地名は英語アルファベットのまま。サイズの記述はしない。",
       "description_en": "English 100-220 words, same content.",
       "source_tier": "A | B | C | D — the best source you actually read",
@@ -911,8 +839,10 @@ Return ONLY valid JSON (no markdown):
   ]
 }
 - Return exactly 1 origin. confidence = how well the sources agree (0.0-1.0).
-- working_name_origin, introduced_by, origin_region and closest_species are LABEL fields: write them in
-  Japanese, each at most 60 characters, names and places in Latin letters (e.g. "Jay Vannini が採集者 Rory Antolak に献名した暫定名",
+- origin_region and native_region are PLACE fields: English only, country names in English (the site stores places
+  in English and finds the country from them). Never Japanese, never katakana.
+- working_name_origin, introduced_by and closest_species are LABEL fields: write them in Japanese, each at most 60
+  characters, names and places in Latin letters (e.g. "Jay Vannini が採集者 Rory Antolak に献名した暫定名",
   "2020年頃に Tezula Plants などを経て流通"). Put the full story in description_jp instead.
 - NEVER invent an author citation, a protologue, a collector number or a type locality for an undescribed plant.
 - 日本語は自然で簡潔に。「信頼できる情報源が見つからなかったため…」のような前置きは書かない。`;
@@ -1313,8 +1243,13 @@ serve(async (req: Request) => {
 
           // Build keyword research prompt — allows community/SNS sources for clone/hybrid
           // a Clone the poster marked as a selection of the species itself (tag parentage:species)
+          // (12-22) 不明 (parentage:unknown, or a Clone with no parentage tag) is never turned into a hybrid by guessing
+          const unknownKind = plantType === "clone" && !entryTags.includes("individual") &&
+            !entryTags.includes("parentage:species") && !entryTags.includes("parentage:hybrid");
           const parentageContext = plantType === "clone" && entryTags.includes("parentage:species")
             ? `\n=== PARENTAGE ===\nThe poster marked this clone as a selected individual of the species itself, not a hybrid. Do not invent hybrid parents. The species' own description (author, year) may be used as background, but report the clone's own origin (who selected or named it, where, when).\n`
+            : unknownKind
+            ? `\n=== PARENTAGE ===\nThis name is filed as "unknown origin": no source yet says whether it is a wild species or a cross. Do not call it a hybrid or a species and do not suggest parents. Write "parentage" ONLY when a page you read names BOTH parents of THIS plant, and attribute it to that page; otherwise parentage is null.\n`
             : "";
           const researchPrompt = buildKeywordResearchPrompt(cultivar_name, effectiveGenus, plantType, keywordsText, externalData) + youtubeContext + parentageContext + SEARCH_INSTRUCTIONS;
 
@@ -1411,17 +1346,15 @@ serve(async (req: Request) => {
               if (plantType === "clone") {
                 structuredEntry.namer = origin.discoverer_or_breeder || "不明";
                 structuredEntry.naming_year = origin.discovery_year || null;
-                if (origin.parentage) {
-                  const parts = (origin.parentage || "").split(/\s*[×x]\s*/i);
-                  structuredEntry.formula = { parentA: parts[0] || "", parentB: parts[1] || "" };
-                }
+                // "A × B" only; a letter x inside a name is not a cross sign (12-22: luxurians was cut into "lu" and "urians")
+                const pp = splitParentage(origin.parentage);
+                if (pp) structuredEntry.formula = pp;
               } else if (plantType === "hybrid") {
                 structuredEntry.breeder = origin.discoverer_or_breeder || "不明";
                 structuredEntry.naming_year = origin.discovery_year || null;
-                if (origin.parentage) {
-                  const parts = (origin.parentage || "").split(/\s*[×x]\s*/i);
-                  structuredEntry.formula = { parentA: parts[0] || "", parentB: parts[1] || "" };
-                }
+                // "A × B" only; a letter x inside a name is not a cross sign (12-22: luxurians was cut into "lu" and "urians")
+                const pp = splitParentage(origin.parentage);
+                if (pp) structuredEntry.formula = pp;
               }
 
               originEntries.push({
@@ -1443,7 +1376,7 @@ serve(async (req: Request) => {
                 first_description: origin.first_description || null,
                 structured: structuredEntry,
                 author: {
-                  name: researchSource.startsWith("openai") ? "AI (" + OPENAI_MODEL + " + Web検索)" : researchSource.startsWith("gemini") ? "AI (" + GEMINI_MODEL + ")" : "AI (" + GROQ_MODEL + ")",
+                  name: aiAuthorName(researchSource),
                   isAI: true,
                   date: new Date().toISOString().split("T")[0],
                 },
@@ -1456,13 +1389,12 @@ serve(async (req: Request) => {
         }
 
       // ---- Species not in the databases: undescribed-species research (search only, no database values mixed in) ----
-      } else {
+      // (12-22) Only species come here. Any other kind (none today) gets no AI run: the old general prompt that allowed
+      // training knowledge and plant descriptions was removed (docs/ai-fill-rules.md 5-9).
+      } else if (plantType === "species") {
         console.log(`[Research] AI research for: ${cultivar_name} (type: ${plantType})`);
 
-        let externalData: ExternalData = { wikidata: null, papers: [] };
-        const researchPrompt = (plantType === "species"
-          ? buildUndescribedSpeciesPrompt(cultivar_name, effectiveGenus)
-          : buildCultivarResearchPrompt(cultivar_name, effectiveGenus, plantType)) + SEARCH_INSTRUCTIONS;
+        const researchPrompt = buildUndescribedSpeciesPrompt(cultivar_name, effectiveGenus) + SEARCH_INSTRUCTIONS;
 
         let researchResult: any = null;
         let fallbackGrounding: { url: string; label: string }[] = [];
@@ -1555,16 +1487,19 @@ serve(async (req: Request) => {
             const citLinks = sourcesArr
               .filter((s: any) => s.url)
               .map((s: any) => ({ url: s.url, label: s.label || s.url }));
-            const structuredEntry: any = { origin_type: plantType, notes: plantType === "species" ? "" : bodyJp, citation_links: citLinks };
-
-            if (plantType === "species") {
+            const structuredEntry: any = { origin_type: "species", notes: "", citation_links: citLinks };
+            {
               const st = origin.species_status || (origin.first_description ? "described" : "unresolved");
               structuredEntry.species_status = st;
-              structuredEntry.author_name = st === "described" ? (origin.discoverer_or_breeder || null) : null;
-              structuredEntry.publication_year = st === "described" ? (origin.discovery_year || null) : null;
+              // (12-22) a name the databases did not accept: the author and year stay only when the AI says it is
+              // described AND it read an academic or database page (tier A or S). The type locality never comes from the
+              // AI (protologue / IPNI only, 3-1); the AI's region is the reported range, not a type locality.
+              const strong = st === "described" && (tier === "A" || tier === "S");
+              structuredEntry.author_name = strong ? (origin.discoverer_or_breeder || null) : null;
+              structuredEntry.publication_year = strong ? (origin.discovery_year || null) : null;
               structuredEntry.collector = null;
               structuredEntry.collection_year = null;
-              structuredEntry.type_locality = st === "described" ? (origin.native_region || null) : null;
+              structuredEntry.type_locality = null;
               structuredEntry.known_habitats = origin.origin_region || origin.native_region || null;
               structuredEntry.origin_region = origin.origin_region || origin.native_region || null;
               structuredEntry.working_name_origin = origin.working_name_origin || null;
@@ -1572,27 +1507,7 @@ serve(async (req: Request) => {
               structuredEntry.introduced_by = origin.introduced_by || null;
               structuredEntry.first_seen_year = origin.first_seen_year || null;
               structuredEntry.closest_species = origin.closest_species || null;
-            } else if (plantType === "clone") {
-              structuredEntry.namer = origin.discoverer_or_breeder || "不明";
-              structuredEntry.naming_year = origin.discovery_year || null;
-              if (origin.parentage) {
-                const parts = (origin.parentage || "").split(/\s*[×x]\s*/i);
-                structuredEntry.formula = { parentA: parts[0] || "", parentB: parts[1] || "" };
-              }
-            } else if (plantType === "hybrid") {
-              structuredEntry.breeder = origin.discoverer_or_breeder || "不明";
-              structuredEntry.naming_year = origin.discovery_year || null;
-              if (origin.parentage) {
-                const parts = (origin.parentage || "").split(/\s*[×x]\s*/i);
-                structuredEntry.formula = { parentA: parts[0] || "", parentB: parts[1] || "" };
-              }
-            } else if (plantType === "seedling") {
-              structuredEntry.breeder = origin.discoverer_or_breeder || "不明";
-              structuredEntry.sowing_date = null;
-              if (origin.parentage) {
-                const parts = (origin.parentage || "").split(/\s*[×x]\s*/i);
-                structuredEntry.formula = { parentA: parts[0] || "", parentB: parts[1] || "" };
-              }
+              if (!strong) { origin.discoverer_or_breeder = null; origin.discovery_year = null; origin.first_description = null; }
             }
 
             originEntries.push({
@@ -1614,7 +1529,7 @@ serve(async (req: Request) => {
               first_description: origin.first_description || null,
               structured: structuredEntry,
               author: {
-                name: researchSource.startsWith("openai") ? "AI (" + OPENAI_MODEL + " + Web検索)" : researchSource.startsWith("gemini") ? "AI (" + GEMINI_MODEL + ")" : "AI (" + GROQ_MODEL + ")",
+                name: aiAuthorName(researchSource),
                 isAI: true,
                 date: new Date().toISOString().split("T")[0],
               },

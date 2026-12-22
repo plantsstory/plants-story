@@ -111,8 +111,9 @@ function staticEntryHtml(c, ctx) {
     cells += cell('報告されている産地', places(s.origin_region || s.known_habitats || ''));
     cells += cell('近縁とされる種', escAttr(s.closest_species || ''));
   } else {
+    // a Clone with a namer and no breeder: discoverer_or_breeder is that namer, shown as 命名者 (12-22, ai-fill-rules 5-2)
     const who = s.breeder || s.namer || o.discoverer_or_breeder || '';
-    cells += cell(type === 'clone' && !s.breeder && !o.discoverer_or_breeder && s.namer ? '命名者' : '作出者', escAttr(who) || (type === 'seedling' || individual ? '' : (absent.breeder === 'not_applicable' ? '<span class="absent">該当なし（流通ラベル）</span>' : none)));
+    cells += cell(type === 'clone' && !s.breeder && s.namer ? '命名者' : '作出者', escAttr(who) || (type === 'seedling' || individual ? '' : (absent.breeder === 'not_applicable' ? '<span class="absent">該当なし（流通ラベル）</span>' : none)));
     cells += cell(type === 'seedling' ? '播種日' : '命名年', escAttr(type === 'seedling' ? String(s.sowing_date || '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$1.$2.$3') : yearOf(s.naming_year || o.discovery_year)));
     if (c.parent_a_text || c.parent_b_text) cells += cell('交配式', sciHtml((c.parent_a_text || '不明') + ' × ' + (c.parent_b_text || '不明')));
   }
