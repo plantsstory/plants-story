@@ -27,4 +27,5 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/species-env-proto/out.json
           git commit -m "species-env prototype output" || echo nothing
+          git pull --rebase origin proto/species-env   # another push may have come while the sampler ran
           git push
