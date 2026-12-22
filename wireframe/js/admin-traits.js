@@ -9,8 +9,10 @@
   var NAMES = { habit: '生え方', petiole: '葉柄の断面' };
   var KIND = { protologue: '原記載', redescription: '再記載' };
   var cur = null;   // { c, rows }
+  var running = {};   // entry id → true while the AI reads for it
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
   function host() { return document.getElementById('entry-traits'); }
+  function cta() { return document.getElementById('entry-traits-cta'); }   // the same button in the blue band at the top (Yuta 12-22: it was too deep to find)
   function rowOf(f) { return ((cur && cur.rows) || []).filter(function (r) { return r.field === f; })[0] || null; }
 
   function viewHtml(f) {
@@ -74,8 +76,14 @@
     var h = '<h3>生え方・葉柄の断面 <small style="font-weight:normal;">記載文に書かれているときだけ公開ページに出ます</small></h3>';
     h += ['habit', 'petiole'].map(function (f) { return f === editField ? formHtml(f) : viewHtml(f); }).join('');
     var empty = ['habit', 'petiole'].filter(function (f) { return !rowOf(f); });
-    if (empty.length) h += '<div class="item-actions"><button type="button" class="btn btn-outline btn-sm" data-trait-act="ai">AI で記載文から調べる（空いている ' + empty.map(function (f) { return NAMES[f]; }).join('・') + '）</button>'
-      + ' <span class="desc-text" data-trait-ai-note>記載文の言葉がそのまま見つかったときだけ入ります。見つからなければ空のままです。</span></div>';
+    var busy = !!running[cur.c.id], names = empty.map(function (f) { return NAMES[f]; }).join('・');
+    var top = cta();
+    if (top) {
+      top.hidden = !empty.length;
+      top.innerHTML = empty.length ? '<button type="button" class="adm-btn adm-btn--solid" data-trait-act="ai"' + (busy ? ' disabled>調べています…' : '>AI で' + names + 'を調べる') + '</button>' : '';
+    }
+    if (empty.length) h += '<div class="item-actions"><button type="button" class="btn btn-outline btn-sm" data-trait-act="ai"' + (busy ? ' disabled' : '') + '>AI で記載文から調べる（空いている ' + names + '）</button>'
+      + ' <span class="desc-text" data-trait-ai-note role="status">' + (busy ? '調べています（1 分ほどかかります）…' : '記載文の言葉がそのまま見つかったときだけ入ります。見つからなければ空のままです。') + '</span></div>';
     el.innerHTML = h;
     var form = el.querySelector('[data-trait-form]');
     if (form) check(form);
@@ -107,7 +115,7 @@
   });
   document.addEventListener('click', async function (e) {
     var b = e.target.closest && e.target.closest('[data-trait-act]');
-    if (!b || !cur || !host() || !host().contains(b)) return;
+    if (!b || !cur || !host() || !(host().contains(b) || (cta() && cta().contains(b)))) return;
     var act = b.getAttribute('data-trait-act'), f = b.getAttribute('data-field');
     if (act === 'edit') return draw(f);
     if (act === 'cancel') return draw(null);
@@ -135,15 +143,17 @@
       return load(cur.c);
     }
     if (act === 'ai') {
-      var note = host().querySelector('[data-trait-ai-note]');
-      b.disabled = true;
-      if (note) note.textContent = '調べています（1 分ほどかかります）…';
+      var id = cur.c.id, fromTop = !host().contains(b);
+      if (running[id]) return;
+      running[id] = true;
+      draw(null);
+      if (fromTop) { host().style.scrollMarginTop = '72px'; host().scrollIntoView({ block: 'start' }); }   // where the answer appears
       try {
         var ses = (await sb.auth.getSession()).data.session;
         var res = await fetch(SUPABASE_URL + '/functions/v1/species-traits', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (ses ? ses.access_token : SUPABASE_ANON_KEY) },
-          body: JSON.stringify({ cultivar_id: cur.c.id })
+          body: JSON.stringify({ cultivar_id: id })
         });
         var j = await res.json().catch(function () { return {}; });
         if (!res.ok || !j.ok) {
@@ -158,8 +168,8 @@
       } catch (err) {
         toast('調べられませんでした: ' + (err && err.message ? err.message : err));
       }
-      b.disabled = false;
-      return load(cur.c);
+      delete running[id];
+      if (cur && cur.c.id === id) return load(cur.c);   // another entry may be open by now
     }
   });
 })();

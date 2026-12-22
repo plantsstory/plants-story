@@ -108,6 +108,7 @@
     var html = '<div class="adm-state">'
       + '<span class="adm-state__t">' + seen + (verified ? '<span class="adm-state__v">' + verified + '</span>' : '') + '</span>'
       + '<span class="adm-state__acts">'
+      + (c.type === 'species' ? '<span id="entry-traits-cta" hidden></span>' : '')   // admin-traits.js: the AI button, while a field is empty
       + (c.is_private ? '' : '<a class="adm-btn" href="' + esc(entryUrl(c.cultivar_name)) + '" target="_blank" rel="noopener">公開ページ ↗</a>')
       + '<details class="adm-more"><summary>その他の操作</summary><div class="adm-more__in">'
       + '<div class="adm-acts"><button class="adm-btn" id="rr-btn-' + c.id + '" data-entry-act="research">由来を AI で調べ直す</button>'
