@@ -1,0 +1,36 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原種の採取地マップ（試作）</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{font-family:system-ui,sans-serif;margin:0;color:#222}
+header{padding:12px 16px}h1{font-size:18px;margin:0 0 6px}
+.tabs button{border:1px solid #2f6b3a;background:#fff;color:#2f6b3a;border-radius:16px;padding:6px 12px;margin:2px;font-style:italic}
+.tabs button.on{background:#2f6b3a;color:#fff}#map{height:60vh}
+.info{padding:10px 16px;font-size:14px;line-height:1.7}.note{color:#666;font-size:12px;padding:0 16px 16px}
+.lg span{display:inline-block;width:12px;height:12px;margin:0 4px 0 10px;vertical-align:-1px}</style></head><body>
+<header><h1>原種の採取地（おおまかなマス目）</h1><div class="tabs" id="tabs"></div></header>
+<div id="map"></div>
+<div class="info" id="info"></div>
+<div class="note"><span class="lg"><span style="background:#2f6b3a"></span>標本あり<span style="background:#a9c9a4"></span>観察記録だけ</span><br>
+マスは約55km四方。正確な地点は載せていません。地点はその年に見つかった場所です。<br>
+出典：GBIF.org（各国の標本館・iNaturalist ほか）。栽培株や位置の誤差が大きい記録は除いています。</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const CELLS={"crystallinum": [{"lat": 7.5, "lon": -78.0, "kind": "specimen", "years": [1977, 2023]}, {"lat": 7.5, "lon": -77.0, "kind": "specimen", "years": [2015, 2015]}, {"lat": 5.5, "lon": -75.0, "kind": "specimen", "years": [1983, 2026]}, {"lat": 4.5, "lon": -76.0, "kind": "specimen", "years": [2009, 2025]}, {"lat": 8.5, "lon": -77.5, "kind": "specimen", "years": [2005, 2005]}, {"lat": 5.0, "lon": -74.5, "kind": "specimen", "years": [2003, 2025]}, {"lat": 4.5, "lon": -74.5, "kind": "specimen", "years": [1999, 1999]}, {"lat": 8.0, "lon": -78.0, "kind": "specimen", "years": [1977, 1977]}, {"lat": 5.5, "lon": -75.5, "kind": "specimen", "years": [1946, 2018]}, {"lat": 4.0, "lon": -75.5, "kind": "observation", "years": [2026, 2026]}, {"lat": 8.5, "lon": -80.0, "kind": "observation", "years": [2025, 2025]}, {"lat": 8.0, "lon": -82.5, "kind": "observation", "years": [2024, 2024]}, {"lat": 9.0, "lon": -80.0, "kind": "observation", "years": [2024, 2024]}, {"lat": 3.0, "lon": -77.0, "kind": "observation", "years": [2025, 2025]}], "warocqueanum": [{"lat": 5.5, "lon": -77.0, "kind": "specimen", "years": [1931, 2016]}, {"lat": 6.0, "lon": -75.5, "kind": "specimen", "years": [1991, 2026]}, {"lat": 5.5, "lon": -76.0, "kind": "specimen", "years": [2006, 2006]}, {"lat": 5.0, "lon": -75.5, "kind": "specimen", "years": [1985, 2025]}, {"lat": 5.5, "lon": -77.5, "kind": "specimen", "years": [1990, 2000]}, {"lat": 5.5, "lon": -78.0, "kind": "specimen", "years": [1999, 2000]}, {"lat": 6.0, "lon": -76.0, "kind": "specimen", "years": [1980, 2011]}, {"lat": 5.0, "lon": -76.5, "kind": "specimen", "years": [1984, 2022]}, {"lat": 5.5, "lon": -75.5, "kind": "specimen", "years": [1989, 1989]}, {"lat": 4.5, "lon": -76.5, "kind": "specimen", "years": [1983, 1983]}, {"lat": 5.5, "lon": -76.5, "kind": "specimen", "years": [1983, 1986]}, {"lat": 4.5, "lon": -76.0, "kind": "specimen", "years": [1922, 1980]}, {"lat": 4.5, "lon": -77.0, "kind": "specimen", "years": [1979, 1979]}, {"lat": 3.5, "lon": -77.0, "kind": "specimen", "years": [1976, 1976]}, {"lat": 5.0, "lon": -77.5, "kind": "specimen", "years": [1974, 1974]}, {"lat": 5.0, "lon": -77.0, "kind": "specimen", "years": [1955, 1955]}, {"lat": 4.0, "lon": -76.5, "kind": "specimen", "years": [1939, 1939]}, {"lat": 6.5, "lon": -76.0, "kind": "specimen", "years": [1906, 1906]}, {"lat": 7.0, "lon": -75.5, "kind": "specimen", "years": [2011, 2011]}, {"lat": 5.0, "lon": -76.0, "kind": "specimen", "years": [1992, 1992]}, {"lat": 7.0, "lon": -73.0, "kind": "specimen", "years": [1927, 1927]}, {"lat": 3.0, "lon": -76.5, "kind": "observation", "years": [2022, 2026]}, {"lat": 4.0, "lon": -75.5, "kind": "observation", "years": [2023, 2023]}], "veitchii": [{"lat": 6.5, "lon": -76.5, "kind": "specimen", "years": [1986, 2011]}, {"lat": 6.5, "lon": -77.0, "kind": "specimen", "years": [1992, 1992]}, {"lat": 5.5, "lon": -77.0, "kind": "specimen", "years": [1983, 1983]}, {"lat": 5.5, "lon": -76.5, "kind": "specimen", "years": [1983, 1983]}, {"lat": 3.0, "lon": -77.0, "kind": "observation", "years": [2021, 2026]}, {"lat": 4.0, "lon": -75.5, "kind": "observation", "years": [2022, 2022]}, {"lat": 7.0, "lon": -76.5, "kind": "observation", "years": [2022, 2022]}, {"lat": 3.0, "lon": -76.5, "kind": "observation", "years": [2022, 2022]}, {"lat": 3.5, "lon": -76.5, "kind": "observation", "years": [2019, 2019]}, {"lat": 4.0, "lon": -75.0, "kind": "observation", "years": [2004, 2004]}], "forgetii": [{"lat": 5.5, "lon": -74.5, "kind": "specimen", "years": [1995, 2026]}], "carlablackiae": [{"lat": 8.5, "lon": -77.5, "kind": "specimen", "years": [2009, 2009]}]}, INFO={"crystallinum": {"specimen_events": 20, "specimen_cells": 9, "elev_label_range": [265.0, 1425.0], "years": [1946, 2026]}, "warocqueanum": {"specimen_events": 44, "specimen_cells": 21, "elev_label_range": [20.0, 3269.0], "years": [1906, 2026]}, "veitchii": {"specimen_events": 13, "specimen_cells": 4, "elev_label_range": [300.0, 1510.0], "years": [1983, 2026]}, "forgetii": {"specimen_events": 3, "specimen_cells": 1, "elev_label_range": [987.0, 987.0], "years": [1995, 2026]}, "carlablackiae": {"specimen_events": 1, "specimen_cells": 1, "elev_label_range": [300.0, 300.0], "years": [2009, 2009]}}, G=0.5;
+const map=L.map('map',{scrollWheelZoom:false}).setView([6,-76],6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:8,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+let layer=L.layerGroup().addTo(map);
+function show(sp){layer.clearLayers();
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.sp===sp));
+ const pts=[];
+ CELLS[sp].forEach(c=>{const b=[[c.lat,c.lon],[c.lat+G,c.lon+G]];pts.push(...b);
+  L.rectangle(b,{color:'#fff',weight:1,fillColor:c.kind==='specimen'?'#2f6b3a':'#a9c9a4',fillOpacity:.85})
+   .bindPopup(c.years?('採取年 '+(c.years[0]===c.years[1]?c.years[0]:c.years[0]+'〜'+c.years[1])):'採取年 不明').addTo(layer);});
+ if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:7});
+ const i=INFO[sp],e=i.elev_label_range,y=i.years;
+ document.getElementById('info').innerHTML='<b><i>Anthurium '+sp+'</i></b><br>標本 '+i.specimen_events+'地点（'+i.specimen_cells+'マス）'+
+  (e?'<br>標本ラベルの標高 '+(e[0]===e[1]?e[0]:e[0]+'〜'+e[1])+' m':'')+(y?'<br>採取年 '+(y[0]===y[1]?y[0]:y[0]+'〜'+y[1]):'');}
+const tabs=document.getElementById('tabs');
+Object.keys(CELLS).forEach(sp=>{const b=document.createElement('button');b.textContent=sp;b.dataset.sp=sp;b.onclick=()=>show(sp);tabs.appendChild(b);});
+show(Object.keys(CELLS)[0]);
+</script></body></html>

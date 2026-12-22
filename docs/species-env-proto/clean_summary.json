@@ -1,0 +1,85 @@
+{
+ "crystallinum": {
+  "records": 147,
+  "kept": 70,
+  "excluded": {
+   "urban_address": 3,
+   "outside_native_countries": 13,
+   "uncertainty_gt_10km": 18,
+   "cultivated_text": 26,
+   "living_collection": 7,
+   "zero_coord": 1,
+   "cultivated_other_copy": 2,
+   "label_contradiction": 2,
+   "no_locality_text": 5
+  },
+  "specimen_events": 20,
+  "observation_events": 26,
+  "years": [
+   1946,
+   2026
+  ]
+ },
+ "warocqueanum": {
+  "records": 106,
+  "kept": 87,
+  "excluded": {
+   "uncertainty_gt_10km": 2,
+   "urban_address": 1,
+   "living_collection": 5,
+   "cultivated_text": 4,
+   "outside_native_countries": 5,
+   "no_locality_text": 2
+  },
+  "specimen_events": 44,
+  "observation_events": 11,
+  "years": [
+   1906,
+   2026
+  ]
+ },
+ "veitchii": {
+  "records": 53,
+  "kept": 35,
+  "excluded": {
+   "living_collection": 10,
+   "cultivated_text": 3,
+   "outside_native_countries": 1,
+   "uncertainty_gt_10km": 3,
+   "no_locality_text": 1
+  },
+  "specimen_events": 13,
+  "observation_events": 9,
+  "years": [
+   1983,
+   2026
+  ]
+ },
+ "forgetii": {
+  "records": 9,
+  "kept": 6,
+  "excluded": {
+   "living_collection": 1,
+   "cultivated_text": 2
+  },
+  "specimen_events": 3,
+  "observation_events": 3,
+  "years": [
+   1995,
+   2026
+  ]
+ },
+ "carlablackiae": {
+  "records": 7,
+  "kept": 5,
+  "excluded": {
+   "cultivated_text": 2
+  },
+  "specimen_events": 1,
+  "observation_events": 0,
+  "years": [
+   2009,
+   2009
+  ]
+ }
+}

@@ -1,0 +1,633 @@
+{
+ "crystallinum": {
+  "records": 147,
+  "kept_records": 70,
+  "excluded": {
+   "urban_address": 3,
+   "outside_native_countries": 13,
+   "uncertainty_gt_10km": 18,
+   "cultivated_text": 26,
+   "living_collection": 7,
+   "zero_coord": 1,
+   "cultivated_other_copy": 2,
+   "label_contradiction": 2,
+   "no_locality_text": 5
+  },
+  "specimen_events": 20,
+  "observation_events": 25,
+  "specimen_cells": 9,
+  "observation_cells": 10,
+  "observation_cells_near_specimen": 6,
+  "observation_only_cells_far": [
+   [
+    8.5,
+    -80.0
+   ],
+   [
+    8.0,
+    -82.5
+   ],
+   [
+    9.0,
+    -80.0
+   ],
+   [
+    3.0,
+    -77.0
+   ]
+  ],
+  "elev_label_n": 12,
+  "elev_label_range": [
+   265.0,
+   1425.0
+  ],
+  "elev_label_mid80": [
+   372.5,
+   1275.0
+  ],
+  "years": [
+   1946,
+   2026
+  ],
+  "cells": [
+   {
+    "lat": 7.5,
+    "lon": -78.0,
+    "kind": "specimen",
+    "years": [
+     1977,
+     2023
+    ]
+   },
+   {
+    "lat": 7.5,
+    "lon": -77.0,
+    "kind": "specimen",
+    "years": [
+     2015,
+     2015
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -75.0,
+    "kind": "specimen",
+    "years": [
+     1983,
+     2026
+    ]
+   },
+   {
+    "lat": 4.5,
+    "lon": -76.0,
+    "kind": "specimen",
+    "years": [
+     2009,
+     2025
+    ]
+   },
+   {
+    "lat": 8.5,
+    "lon": -77.5,
+    "kind": "specimen",
+    "years": [
+     2005,
+     2005
+    ]
+   },
+   {
+    "lat": 5.0,
+    "lon": -74.5,
+    "kind": "specimen",
+    "years": [
+     2003,
+     2025
+    ]
+   },
+   {
+    "lat": 4.5,
+    "lon": -74.5,
+    "kind": "specimen",
+    "years": [
+     1999,
+     1999
+    ]
+   },
+   {
+    "lat": 8.0,
+    "lon": -78.0,
+    "kind": "specimen",
+    "years": [
+     1977,
+     1977
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -75.5,
+    "kind": "specimen",
+    "years": [
+     1946,
+     2018
+    ]
+   },
+   {
+    "lat": 4.0,
+    "lon": -75.5,
+    "kind": "observation",
+    "years": [
+     2026,
+     2026
+    ]
+   },
+   {
+    "lat": 8.5,
+    "lon": -80.0,
+    "kind": "observation",
+    "years": [
+     2025,
+     2025
+    ]
+   },
+   {
+    "lat": 8.0,
+    "lon": -82.5,
+    "kind": "observation",
+    "years": [
+     2024,
+     2024
+    ]
+   },
+   {
+    "lat": 9.0,
+    "lon": -80.0,
+    "kind": "observation",
+    "years": [
+     2024,
+     2024
+    ]
+   },
+   {
+    "lat": 3.0,
+    "lon": -77.0,
+    "kind": "observation",
+    "years": [
+     2025,
+     2025
+    ]
+   }
+  ]
+ },
+ "warocqueanum": {
+  "records": 106,
+  "kept_records": 87,
+  "excluded": {
+   "uncertainty_gt_10km": 2,
+   "urban_address": 1,
+   "living_collection": 5,
+   "cultivated_text": 4,
+   "outside_native_countries": 5,
+   "no_locality_text": 2
+  },
+  "specimen_events": 44,
+  "observation_events": 7,
+  "specimen_cells": 21,
+  "observation_cells": 6,
+  "observation_cells_near_specimen": 6,
+  "observation_only_cells_far": [],
+  "elev_label_n": 42,
+  "elev_label_range": [
+   20.0,
+   3269.0
+  ],
+  "elev_label_mid80": [
+   75.0,
+   2250.0
+  ],
+  "years": [
+   1906,
+   2026
+  ],
+  "cells": [
+   {
+    "lat": 5.5,
+    "lon": -77.0,
+    "kind": "specimen",
+    "years": [
+     1931,
+     2016
+    ]
+   },
+   {
+    "lat": 6.0,
+    "lon": -75.5,
+    "kind": "specimen",
+    "years": [
+     1991,
+     2026
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -76.0,
+    "kind": "specimen",
+    "years": [
+     2006,
+     2006
+    ]
+   },
+   {
+    "lat": 5.0,
+    "lon": -75.5,
+    "kind": "specimen",
+    "years": [
+     1985,
+     2025
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -77.5,
+    "kind": "specimen",
+    "years": [
+     1990,
+     2000
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -78.0,
+    "kind": "specimen",
+    "years": [
+     1999,
+     2000
+    ]
+   },
+   {
+    "lat": 6.0,
+    "lon": -76.0,
+    "kind": "specimen",
+    "years": [
+     1980,
+     2011
+    ]
+   },
+   {
+    "lat": 5.0,
+    "lon": -76.5,
+    "kind": "specimen",
+    "years": [
+     1984,
+     2022
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -75.5,
+    "kind": "specimen",
+    "years": [
+     1989,
+     1989
+    ]
+   },
+   {
+    "lat": 4.5,
+    "lon": -76.5,
+    "kind": "specimen",
+    "years": [
+     1983,
+     1983
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -76.5,
+    "kind": "specimen",
+    "years": [
+     1983,
+     1986
+    ]
+   },
+   {
+    "lat": 4.5,
+    "lon": -76.0,
+    "kind": "specimen",
+    "years": [
+     1922,
+     1980
+    ]
+   },
+   {
+    "lat": 4.5,
+    "lon": -77.0,
+    "kind": "specimen",
+    "years": [
+     1979,
+     1979
+    ]
+   },
+   {
+    "lat": 3.5,
+    "lon": -77.0,
+    "kind": "specimen",
+    "years": [
+     1976,
+     1976
+    ]
+   },
+   {
+    "lat": 5.0,
+    "lon": -77.5,
+    "kind": "specimen",
+    "years": [
+     1974,
+     1974
+    ]
+   },
+   {
+    "lat": 5.0,
+    "lon": -77.0,
+    "kind": "specimen",
+    "years": [
+     1955,
+     1955
+    ]
+   },
+   {
+    "lat": 4.0,
+    "lon": -76.5,
+    "kind": "specimen",
+    "years": [
+     1939,
+     1939
+    ]
+   },
+   {
+    "lat": 6.5,
+    "lon": -76.0,
+    "kind": "specimen",
+    "years": [
+     1906,
+     1906
+    ]
+   },
+   {
+    "lat": 7.0,
+    "lon": -75.5,
+    "kind": "specimen",
+    "years": [
+     2011,
+     2011
+    ]
+   },
+   {
+    "lat": 5.0,
+    "lon": -76.0,
+    "kind": "specimen",
+    "years": [
+     1992,
+     1992
+    ]
+   },
+   {
+    "lat": 7.0,
+    "lon": -73.0,
+    "kind": "specimen",
+    "years": [
+     1927,
+     1927
+    ]
+   },
+   {
+    "lat": 3.0,
+    "lon": -76.5,
+    "kind": "observation",
+    "years": [
+     2022,
+     2026
+    ]
+   },
+   {
+    "lat": 4.0,
+    "lon": -75.5,
+    "kind": "observation",
+    "years": [
+     2023,
+     2023
+    ]
+   }
+  ]
+ },
+ "veitchii": {
+  "records": 53,
+  "kept_records": 35,
+  "excluded": {
+   "living_collection": 10,
+   "cultivated_text": 3,
+   "outside_native_countries": 1,
+   "uncertainty_gt_10km": 3,
+   "no_locality_text": 1
+  },
+  "specimen_events": 13,
+  "observation_events": 9,
+  "specimen_cells": 4,
+  "observation_cells": 6,
+  "observation_cells_near_specimen": 1,
+  "observation_only_cells_far": [
+   [
+    3.0,
+    -77.0
+   ],
+   [
+    4.0,
+    -75.5
+   ],
+   [
+    3.0,
+    -76.5
+   ],
+   [
+    3.5,
+    -76.5
+   ],
+   [
+    4.0,
+    -75.0
+   ]
+  ],
+  "elev_label_n": 13,
+  "elev_label_range": [
+   300.0,
+   1510.0
+  ],
+  "elev_label_mid80": [
+   300.0,
+   1510.0
+  ],
+  "years": [
+   1983,
+   2026
+  ],
+  "cells": [
+   {
+    "lat": 6.5,
+    "lon": -76.5,
+    "kind": "specimen",
+    "years": [
+     1986,
+     2011
+    ]
+   },
+   {
+    "lat": 6.5,
+    "lon": -77.0,
+    "kind": "specimen",
+    "years": [
+     1992,
+     1992
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -77.0,
+    "kind": "specimen",
+    "years": [
+     1983,
+     1983
+    ]
+   },
+   {
+    "lat": 5.5,
+    "lon": -76.5,
+    "kind": "specimen",
+    "years": [
+     1983,
+     1983
+    ]
+   },
+   {
+    "lat": 3.0,
+    "lon": -77.0,
+    "kind": "observation",
+    "years": [
+     2021,
+     2026
+    ]
+   },
+   {
+    "lat": 4.0,
+    "lon": -75.5,
+    "kind": "observation",
+    "years": [
+     2022,
+     2022
+    ]
+   },
+   {
+    "lat": 7.0,
+    "lon": -76.5,
+    "kind": "observation",
+    "years": [
+     2022,
+     2022
+    ]
+   },
+   {
+    "lat": 3.0,
+    "lon": -76.5,
+    "kind": "observation",
+    "years": [
+     2022,
+     2022
+    ]
+   },
+   {
+    "lat": 3.5,
+    "lon": -76.5,
+    "kind": "observation",
+    "years": [
+     2019,
+     2019
+    ]
+   },
+   {
+    "lat": 4.0,
+    "lon": -75.0,
+    "kind": "observation",
+    "years": [
+     2004,
+     2004
+    ]
+   }
+  ]
+ },
+ "forgetii": {
+  "records": 9,
+  "kept_records": 6,
+  "excluded": {
+   "living_collection": 1,
+   "cultivated_text": 2
+  },
+  "specimen_events": 3,
+  "observation_events": 2,
+  "specimen_cells": 1,
+  "observation_cells": 1,
+  "observation_cells_near_specimen": 1,
+  "observation_only_cells_far": [],
+  "elev_label_n": 1,
+  "elev_label_range": [
+   987.0,
+   987.0
+  ],
+  "elev_label_mid80": null,
+  "years": [
+   1995,
+   2026
+  ],
+  "cells": [
+   {
+    "lat": 5.5,
+    "lon": -74.5,
+    "kind": "specimen",
+    "years": [
+     1995,
+     2026
+    ]
+   }
+  ]
+ },
+ "carlablackiae": {
+  "records": 7,
+  "kept_records": 5,
+  "excluded": {
+   "cultivated_text": 2
+  },
+  "specimen_events": 1,
+  "observation_events": 0,
+  "specimen_cells": 1,
+  "observation_cells": 0,
+  "observation_cells_near_specimen": 0,
+  "observation_only_cells_far": [],
+  "elev_label_n": 1,
+  "elev_label_range": [
+   300.0,
+   300.0
+  ],
+  "elev_label_mid80": null,
+  "years": [
+   2009,
+   2009
+  ],
+  "cells": [
+   {
+    "lat": 8.5,
+    "lon": -77.5,
+    "kind": "specimen",
+    "years": [
+     2009,
+     2009
+    ]
+   }
+  ]
+ }
+}
