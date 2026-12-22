@@ -69,6 +69,26 @@ test('the page shows a row only with a source and the words', () => {
   assert.strictEqual(page.valueText({ vals: ['sulcate'] }, 'en'), 'Grooved above (sulcate)');
 });
 
+test('12-23 a herbarium label counts for the habit only, with its page and the counts, and is shown apart', () => {
+  const row = { field: 'habit', vals: ['terrestrial'], quote: 'Terrestre, pecíolos tetragonales', source: 'W. Vargas WV 9445 (2002), ICESI 1229',
+    url: 'https://www.gbif.org/occurrence/3319847373', source_kind: 'specimen', label_counts: { terrestrial: 4, epiphytic: 1 } };
+  assert.ok(page.showable(row));
+  assert.ok(!page.showable({ ...row, url: null }));
+  assert.ok(!page.showable({ ...row, label_counts: null }));
+  assert.ok(!page.showable({ ...row, label_counts: { epiphytic: 1 } }));
+  assert.ok(!page.showable({ ...row, label_counts: { terrestrial: 0 } }));
+  assert.ok(!page.showable({ ...row, field: 'petiole', vals: ['terete'], quote: 'petioles terete' }));
+  assert.strictEqual(page.countsTotal(row.label_counts), 5);
+  assert.strictEqual(page.countsText({ epiphytic: 1, terrestrial: 4 }, 'jp'), '地生 4・着生 1');
+  const m = fs.readFileSync(path.join(M, '20261223120000_species_traits_specimen_labels.sql'), 'utf8');
+  for (const k of Object.keys(page.PATTERNS.habit)) assert.ok(m.includes("'" + k + "'"), k);
+  // the AI never writes a label as a source
+  const url = 'https://www.gbif.org/occurrence/3319847373';
+  assert.strictEqual(shared.checkAnswer('habit', { ...row, url }, [row.quote], [url]).source_kind, null);
+  const tr = JSON.parse(fs.readFileSync(path.join(R, 'wireframe', 'i18n', 'translations.json'), 'utf8'));
+  for (const k of ['trait_label_quote', 'trait_specimen', 'trait_label_counts']) assert.ok(tr[k] && tr[k].jp && tr[k].en, k);
+});
+
 test('the AI fill keeps only words read from a fetched page', () => {
   const url = 'https://www.aroid.org/gallery/croat/0330004.pdf';
   const read = ['Terrestrial; stem short, less than 20 cm long; internodes short, 2.5 cm diam.; cataphylls pale green'];

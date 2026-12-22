@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var NAMES = { habit: '生え方', petiole: '葉柄の断面' };
-  var KIND = { protologue: '原記載', redescription: '再記載' };
+  var KIND = { protologue: '原記載', redescription: '再記載', specimen: '標本の記録' };
   var cur = null;   // { c, rows }
   var running = {};   // entry id → true while the AI reads for it
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
@@ -28,6 +28,7 @@
         + '<p style="margin:4px 0 0;font-style:italic;">“' + esc(r.quote) + '”</p>'
         + '<p class="desc-text" style="margin:4px 0 0;">' + (KIND[r.source_kind] ? KIND[r.source_kind] + ': ' : '') + esc(r.source)
         + (r.url ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">開く ↗</a>' : '')
+        + (r.label_counts ? ' · 標本 ' + window.AoTraits.countsTotal(r.label_counts) + '点: ' + esc(window.AoTraits.countsText(r.label_counts, 'jp')) : '')
         + ' · ' + (r.filled_by === 'ai' ? 'AI が記載文から（' + esc(r.model || '') + '）' : '管理者') + '</p>';
     }
     return h + '</div>';
@@ -48,7 +49,13 @@
     h += '<label class="desc-text">読んだページのアドレス（任意）</label><input class="form-input" data-trait-in="url" placeholder="https://…" value="' + esc(r.url || '') + '">';
     h += '<label class="desc-text">記載の種類</label><select class="form-input" data-trait-in="kind"><option value="">—</option>'
       + '<option value="protologue"' + (r.source_kind === 'protologue' ? ' selected' : '') + '>原記載（その種を発表した記載）</option>'
-      + '<option value="redescription"' + (r.source_kind === 'redescription' ? ' selected' : '') + '>再記載（後の分類学の論文・フローラ）</option></select>';
+      + '<option value="redescription"' + (r.source_kind === 'redescription' ? ' selected' : '') + '>再記載（後の分類学の論文・フローラ）</option>'
+      + (f === 'habit' ? '<option value="specimen"' + (r.source_kind === 'specimen' ? ' selected' : '') + '>標本の記録（記載文に無いときだけ。野生の標本のラベル）</option>' : '') + '</select>';
+    // 標本の記録: how many labels say each habit, the ones that disagree included
+    if (f === 'habit') h += '<div data-trait-counts' + (r.source_kind === 'specimen' ? '' : ' hidden') + ' style="margin-top:8px;"><span class="desc-text">生え方が書かれた野生の標本の数（違うものも入れる。同じ採集番号は 1 点）</span>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;">' + Object.keys(window.AoTraits.PATTERNS.habit).map(function (v) {
+        return '<label style="white-space:nowrap;">' + esc(window.AoTraits.label(v, 'jp')) + ' <input type="number" min="0" max="999" inputmode="numeric" class="form-input" style="width:76px;display:inline-block;" data-trait-count="' + v + '" value="' + esc((r.label_counts || {})[v] || '') + '"></label>';
+      }).join('') + '</div></div>';
     h += '<div class="item-actions" style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" data-trait-act="save" data-field="' + f + '">保存する</button>'
       + ' <button type="button" class="btn btn-outline btn-sm" data-trait-act="cancel">やめる</button></div>';
     return h + '</div>';
@@ -57,11 +64,18 @@
     var f = box.getAttribute('data-trait-form');
     var vals = Array.prototype.slice.call(box.querySelectorAll('[data-trait-val]:checked')).map(function (x) { return x.getAttribute('data-trait-val'); });
     function v(k) { var el = box.querySelector('[data-trait-in="' + k + '"]'); return el ? el.value.trim() : ''; }
-    return { field: f, vals: vals, quote: v('quote').replace(/\s+/g, ' '), source: v('source'), url: v('url'), kind: v('kind') };
+    var kind = v('kind'), counts = null;
+    if (kind === 'specimen') {
+      counts = {};
+      Array.prototype.forEach.call(box.querySelectorAll('[data-trait-count]'), function (el) { if (Number(el.value) > 0) counts[el.getAttribute('data-trait-count')] = Number(el.value); });
+    }
+    return { field: f, vals: vals, quote: v('quote').replace(/\s+/g, ' '), source: v('source'), url: v('url'), kind: kind, counts: counts };
   }
   function check(box) {
     var x = formRead(box), out = box.querySelector('[data-trait-check]');
     if (!out) return false;
+    var cb = box.querySelector('[data-trait-counts]');
+    if (cb) cb.hidden = x.kind !== 'specimen';
     var miss = x.vals.filter(function (v) { return !window.AoTraits.supported(x.field, [v], x.quote); });
     var ok = x.vals.length > 0 && !miss.length && window.AoTraits.supported(x.field, x.vals, x.quote);
     out.style.color = ok ? 'var(--color-green, #2f7a3b)' : '#a8712e';
@@ -131,8 +145,12 @@
       var x = formRead(box);
       if (!check(box)) { toast(x.source.length < 3 ? '出典を書いてください' : '一節に書かれている値だけを選んでください'); return; }
       if (x.url && !/^https?:\/\/\S+$/i.test(x.url)) { toast('アドレスは https:// で始めてください'); return; }
+      if (x.kind === 'specimen' && !x.url) { toast('標本のページのアドレスを入れてください'); return; }
+      if (x.kind === 'specimen' && !window.AoTraits.countsOk(x.vals, x.counts)) { toast('選んだ生え方の標本の数を入れてください'); return; }
       b.disabled = true;
-      var rs = await sb.rpc('admin_set_species_trait', { p_cultivar_id: cur.c.id, p_field: x.field, p_vals: x.vals, p_quote: x.quote, p_source: x.source, p_url: x.url || null, p_source_kind: x.kind || null });
+      var args = { p_cultivar_id: cur.c.id, p_field: x.field, p_vals: x.vals, p_quote: x.quote, p_source: x.source, p_url: x.url || null, p_source_kind: x.kind || null };
+      if (x.counts) args.p_label_counts = x.counts;
+      var rs = await sb.rpc('admin_set_species_trait', args);
       b.disabled = false;
       if (rs.error || !(rs.data && rs.data.success)) {
         var err = (rs.error && rs.error.message) || (rs.data && rs.data.error) || '';

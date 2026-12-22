@@ -50,15 +50,31 @@
     }
     return true;
   }
+  // 標本の記録 (12-23, owner: 「認める」): the words of a herbarium label, for the growth habit only, when no description
+  // says it. It needs the specimen's page and how many labels say each habit, the ones that disagree included.
+  function countsOk(vals, counts) {
+    if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return false;
+    var ks = Object.keys(counts);
+    return ks.length > 0 && ks.every(function (k) {
+      return Object.prototype.hasOwnProperty.call(PATTERNS.habit, k) && Math.floor(counts[k]) === counts[k] && counts[k] >= 1 && counts[k] <= 999;
+    }) && (vals || []).every(function (v) { return Object.prototype.hasOwnProperty.call(counts, v); });
+  }
   // a row the page may show: known words that the quote says, and a source
   function showable(row) {
-    return !!row && supported(row.field, row.vals, row.quote) && String(row.source || '').trim().length >= 3;
+    if (!row || !supported(row.field, row.vals, row.quote) || String(row.source || '').trim().length < 3) return false;
+    return row.source_kind !== 'specimen' || (row.field === 'habit' && /^https?:\/\//i.test(row.url || '') && countsOk(row.vals, row.label_counts));
   }
   function label(v, lang) { return (LABELS[lang === 'en' ? 'en' : 'jp'] || {})[v] || v; }
   function valueText(row, lang) {
     return (row.vals || []).map(function (v) { return label(v, lang); }).join(lang === 'en' ? ', ' : '・');
   }
-  var api = { PATTERNS: PATTERNS, LABELS: LABELS, FIELDS: ['habit', 'petiole'], supported: supported, showable: showable, label: label, valueText: valueText };
+  // { terrestrial: 4, epiphytic: 1 } → 「地生 4・着生 1」, the most first
+  function countsText(counts, lang) {
+    return Object.keys(counts || {}).sort(function (a, b) { return counts[b] - counts[a]; }).map(function (k) { return label(k, lang) + ' ' + counts[k]; }).join(lang === 'en' ? ', ' : '・');
+  }
+  function countsTotal(counts) { return Object.keys(counts || {}).reduce(function (n, k) { return n + counts[k]; }, 0); }
+  var api = { PATTERNS: PATTERNS, LABELS: LABELS, FIELDS: ['habit', 'petiole'], supported: supported, showable: showable, label: label, valueText: valueText,
+    countsOk: countsOk, countsText: countsText, countsTotal: countsTotal };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AoTraits = api;
 })(typeof window !== 'undefined' ? window : this);

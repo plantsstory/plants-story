@@ -2957,6 +2957,18 @@
     "jp": "記載文",
     "en": "From the description"
   },
+  "trait_label_quote": {
+    "jp": "標本の記録",
+    "en": "Herbarium label"
+  },
+  "trait_specimen": {
+    "jp": "標本",
+    "en": "Specimen"
+  },
+  "trait_label_counts": {
+    "jp": "生え方の記録がある標本 {n}点: {list}",
+    "en": "{n} specimens with a habit on the label: {list}"
+  },
   "trait_protologue": {
     "jp": "原記載",
     "en": "Original description"

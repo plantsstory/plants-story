@@ -1917,19 +1917,23 @@ function aoEntryHref(name) {
     var age = seedlingAge(sowing);
     return age ? '<span class="specimen__since">' + esc(T('seedling_since_sowing').replace('{n}', age)) + '</span>' : '';
   }
-  // 生え方・葉柄の断面 (12-22): only what a description says, with its source (traits.js, table species_traits).
+  // 生え方・葉柄の断面 (12-22): only what a description says, with its source (traits.js, table species_traits),
+  // or for the habit, when no description says it, what the herbarium labels say (標本の記録, 12-23).
   // A species with nothing found shows nothing: no 「記録なし」 for these two.
   var _traits = {};
   function traitCell(row) {
     var lang = window.currentLang === 'en' ? 'en' : 'jp';
-    var kind = row.source_kind === 'protologue' ? T('trait_protologue') + ': ' : row.source_kind === 'redescription' ? T('trait_redescription') + ': ' : '';
+    var spm = row.source_kind === 'specimen';   // a herbarium label, not a description (12-23)
+    var kind = spm ? T('trait_specimen') + ': ' : row.source_kind === 'protologue' ? T('trait_protologue') + ': ' : row.source_kind === 'redescription' ? T('trait_redescription') + ': ' : '';
     var src = row.url && /^https?:\/\//i.test(row.url)
       ? '<a href="' + esc(row.url) + '" target="_blank" rel="noopener">' + esc(row.source) + '</a>' : esc(row.source);
     return '<div class="specimen__cell specimen__cell--trait"><span class="specimen__k">' + esc(T(row.field === 'habit' ? 'spec_habit' : 'spec_petiole')) + '</span>'
       + '<span class="specimen__v">' + esc(window.AoTraits.valueText(row, lang))
-      + '<details class="trait-src"><summary>' + esc(T('trait_quote')) + '</summary>'
+      + '<details class="trait-src"><summary>' + esc(T(spm ? 'trait_label_quote' : 'trait_quote')) + '</summary>'
       + '<q lang="la-x-en" class="trait-src__q">' + esc(row.quote) + '</q>'
-      + '<span class="trait-src__cite">' + kind + src + '</span></details></span></div>';
+      + '<span class="trait-src__cite">' + kind + src + '</span>'
+      + (spm ? '<span class="trait-src__cite">' + esc(T('trait_label_counts').replace('{n}', window.AoTraits.countsTotal(row.label_counts)).replace('{list}', '')).trim() + ' <span class="trait-src__n">' + esc(window.AoTraits.countsText(row.label_counts, lang)) + '</span></span>' : '')
+      + '</details></span></div>';
   }
   function placeTraits(el, id, rows) {
     if (!rows || !rows.length || !el.isConnected) return;
@@ -1951,7 +1955,7 @@ function aoEntryHref(name) {
     if (_traits[id] && _traits[id].wait) { _traits[id].wait.then(function () { placeTraits(el, id, (_traits[id] || {}).rows); }); return; }
     var sbc = window._supabaseClient;
     if (!sbc) return;
-    var p = sbc.from('species_traits').select('field, vals, quote, source, url, source_kind').eq('cultivar_id', id)
+    var p = sbc.from('species_traits').select('field, vals, quote, source, url, source_kind, label_counts').eq('cultivar_id', id)
       .then(function (r) {
         // a missing table (before the SQL runs) or an error: nothing is shown, and the next visit tries again
         if (r && !r.error && Array.isArray(r.data)) _traits[id] = { rows: r.data };
