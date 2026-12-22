@@ -21,7 +21,8 @@ for (const r of R) {
   const who = N(r.rec).split(' ').slice(-1)[0], k = r.id + '|' + (r.num && who ? who + r.num : r.lat.toFixed(2) + ',' + r.lon.toFixed(2) + ',' + r.year);
   const id = r.lat + ',' + r.lon, e = ev.get(k) || { id: r.id, sp: n, lat: r.lat, lon: r.lon, cc: r.cc, dem: dem[id], label: null, state: null, year: null, inst: [] };
   if (e.label == null) { const l = num(r.label); if (l != null && l >= 0 && l < 5000) e.label = l; } if (!e.state) e.state = r.state; if (!e.year) e.year = r.year; if (r.inst && !e.inst.includes(r.inst)) e.inst.push(r.inst); if (r.dsn || r.ds) e.ds = r.ds; if (r.type) e.type = r.type;
-  for (const v in V) e[v] = V[v][id]; ev.set(k, e);
+  if (!ev.has(k)) for (const v in V) e[v] = V[v][id];   // the climate of the place on the map: the first sheet's, like lat/lon/dem (12-23: a later sheet with other coordinates overwrote it)
+  ev.set(k, e);
 }
 // only the countries of the range recorded in the archive (POWO); a specimen elsewhere is grown or another species
 const ISL = { 'Netherlands Antilles': ['Curaçao', 'Bonaire', 'Aruba', 'Sint Maarten', 'Netherlands'], 'Trinidad-Tobago': ['Trinidad and Tobago'], 'Windward Is.': ['Saint Lucia', 'Grenada', 'Saint Vincent and the Grenadines', 'Martinique', 'France', 'Dominica', 'Barbados'], 'Venezuelan Antilles': ['Venezuela'], 'Brazil North': ['Brazil'], 'Brazil Northeast': ['Brazil'], 'Mexico Southeast': ['Mexico'], 'Mexico Oaxaca': ['Mexico'] };
