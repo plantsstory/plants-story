@@ -383,7 +383,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261222s')
+var _translationsReady = fetch('i18n/translations.json?v=20261222t')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2125,6 +2125,17 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       return;
     }
 
+    // the 名札 look (everyone): archive.js shows one photo with the small ones under it and moves it by swipe, ‹ › and
+    // ← → (12-22). This older carousel stays out of its way: no inline display, no arrows, no 「図 n / m」
+    if (document.documentElement.classList.contains('pv-label')) {
+      items.forEach(function(item) { item.style.display = ''; });
+      gallery.querySelectorAll('.gallery__empty').forEach(function(el) { el.style.display = 'none'; });
+      if (prevBtn) prevBtn.classList.add('d-none');
+      if (nextBtn) nextBtn.classList.add('d-none');
+      if (counter) counter.classList.add('d-none');
+      return;
+    }
+
     // Clamp index
     if (galleryCarouselIdx >= total) galleryCarouselIdx = 0;
     if (galleryCarouselIdx < 0) galleryCarouselIdx = total - 1;
@@ -2167,6 +2178,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     }, { passive: true });
     viewport.addEventListener('touchend', function(e) {
       if (!tracking) return;
+      if (document.documentElement.classList.contains('pv-label')) { tracking = false; return; }   // archive.js swipes (12-22)
       tracking = false;
       var endX = e.changedTouches[0].clientX;
       var endY = e.changedTouches[0].clientY;
@@ -2183,6 +2195,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
 
   // Keyboard navigation for gallery carousel
   document.getElementById('gallery-carousel').addEventListener('keydown', function(e) {
+    if (document.documentElement.classList.contains('pv-label')) return;   // archive.js (12-22)
     if (e.key === 'ArrowLeft') { galleryCarouselIdx--; updateGalleryCarousel(); e.preventDefault(); }
     if (e.key === 'ArrowRight') { galleryCarouselIdx++; updateGalleryCarousel(); e.preventDefault(); }
   });

@@ -5,6 +5,12 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
+### 12-22 図鑑の写真を左右スライドで切り替え（20261222t・sw v402、クラウド側）
+
+- Yuta さん 12-22「図鑑に複数枚の写真がある時に左右のスライドで写真を入れ替えられるように」。図鑑のページ（名札の見た目＝全員）の大きな写真を、横スワイプ（写真が指についてくる）・写真の左右の ‹ ›（マウスのある端末だけ表示）・← → キーで 1 枚ずつ。右上に「2 / 7」。端で折り返さない（小さな写真の並びと順を合わせる）。縦の動きはページのスクロール（touch-action: pan-y pinch-zoom）、ふつうのタップは今まで通り拡大。
+- 場所: archive.js の「photos on a plant page（案B）」の IIFE（`swipeStep`・`go`・`placeNav`、pointer イベント）、archive.css の `.gallery-nav`。forms.js の古いカルーセル（updateGalleryCarousel・touchend・keydown）は pv-label のとき何もしない（前は裏で inline の display を書いていた）。テスト tests/gallery-swipe.test.js。
+- 株ページ（/plant/）の写真は別の作り（成長記録の並び）なので変えていない。拡大表示の中のスワイプもまだ。iPhone 実機のスワイプは未確認。
+
 ### 12-21〜22 株のフォームはひとつ（最新）
 
 - Yuta さん 12-21「株を追加と編集は同じフォーム」。仕様は Fable の SPEC（scratchpad fields/SPEC.md）、5 段に分けて出す。

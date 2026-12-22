@@ -2310,6 +2310,18 @@ html.pv-label .gallery.gallery--b .gallery__overlay-caption, html.pv-label .gall
 .gallery-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gallery-count { margin: var(--s2) 0 0; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
 @media (min-width: 641px) { html.pv-label .gallery.gallery--b, .gallery-thumbs { max-width: 480px; } }
+/* 12-22 a swipe moves the large photo (archive.js): the page still scrolls up and down, pinch still zooms; the photo
+   slides inside its frame. ‹ › on its sides where there is a mouse (a phone swipes), 「2 / 7」 in its top corner */
+html.pv-label .gallery.gallery--b .gallery__item.is-shown .gallery__img { touch-action: pan-y pinch-zoom; overflow: hidden; -webkit-user-select: none; user-select: none; }
+html.pv-label .gallery.gallery--b .gallery__img > img { -webkit-user-drag: none; will-change: transform; }
+.gallery-nav { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.gallery-nav__count { position: absolute; right: 8px; top: 8px; padding: 2px 8px; background: rgba(0, 0, 0, .62); color: #fff; font-family: var(--font-primary); font-size: var(--fs-label); line-height: 1.6; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.gallery-nav__btn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0 0 3px; display: none; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font: 400 28px/1 var(--font-primary); cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.gallery-nav__btn--prev { left: 8px; }
+.gallery-nav__btn--next { right: 8px; }
+.gallery-nav__btn[hidden] { display: none !important; }
+.gallery-nav__btn:focus-visible { display: inline-flex; outline: 2px solid #fff; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .gallery-nav__btn { display: inline-flex; opacity: .75; } .gallery-nav__btn:hover { opacity: 1; } }
 .photo-zoom { width: 100vw; height: 100svh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; }
 .photo-zoom::backdrop { background: #000; }
 .photo-zoom img { display: block; width: 100%; height: 100%; object-fit: contain; }

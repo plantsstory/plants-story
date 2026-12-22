@@ -5382,6 +5382,12 @@ function aoEntryHref(name) {
   if (!gal || !window.MutationObserver) return;
   function T(key) { return (typeof t === 'function') ? t(key) : key; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // a sideways pull of dx px over ms on a frame w px wide: -1 back, 1 on, 0 stay. A long pull (a fifth of the frame)
+  // or a quick flick (40px at 0.35px/ms or faster) turns the page. (tests/gallery-swipe.test.js)
+  function swipeStep(dx, ms, w) {
+    var far = Math.abs(dx) >= Math.max(40, (w || 0) * 0.2), flick = Math.abs(dx) >= 40 && Math.abs(dx) / Math.max(ms, 1) >= 0.35;
+    return far || flick ? (dx < 0 ? 1 : -1) : 0;
+  } // end swipeStep
   var strip = document.createElement('div'); strip.className = 'gallery-thumbs'; strip.hidden = true;
   var count = document.createElement('p'); count.className = 'gallery-count'; count.hidden = true;
   gal.insertAdjacentElement('afterend', strip); strip.insertAdjacentElement('afterend', count);
@@ -5395,6 +5401,7 @@ function aoEntryHref(name) {
     shown = keyOf(cur);
     items.forEach(function (it) { it.classList.toggle('is-shown', it === cur); });
     var many = items.length > 1;
+    placeNav(cur, items.indexOf(cur), items.length);
     strip.hidden = !many; count.hidden = !many;
     strip.classList.toggle('is-many', items.length > 5);
     var left = strip.scrollLeft;   // drawing the row again would send it back to the start
@@ -5423,6 +5430,98 @@ function aoEntryHref(name) {
     shown = b.getAttribute('data-k'); layout();
     if (typeof gtag === 'function') gtag('event', 'photo_thumb', {});
   });
+  // ---- 12-22 (Yuta 「左右のスライドで写真を入れ替えられるように」): with 2 or more photos, the large one moves by a
+  //      sideways swipe (the photo follows the finger), by ‹ › on the photo (shown where there is a mouse), and by ← →
+  //      on the keyboard; 「2 / 7」 in the photo's corner. No wrap at the ends (the small ones keep their order).
+  //      An up-and-down move still scrolls the page (touch-action: pan-y), and a plain tap still opens the photo whole.
+  var nav = document.createElement('div'); nav.className = 'gallery-nav';
+  nav.innerHTML = '<button type="button" class="gallery-nav__btn gallery-nav__btn--prev" data-go="-1">‹</button>'
+    + '<button type="button" class="gallery-nav__btn gallery-nav__btn--next" data-go="1">›</button>'
+    + '<span class="gallery-nav__count num" aria-live="polite"></span>';
+  function placeNav(cur, i, n) {
+    var frame = cur.querySelector('.gallery__img');
+    if (n < 2 || !frame) { if (nav.parentNode) nav.parentNode.removeChild(nav); return; }
+    if (nav.parentNode !== frame) frame.appendChild(nav);
+    var en = window.currentLang === 'en';
+    var prev = nav.querySelector('[data-go="-1"]'), next = nav.querySelector('[data-go="1"]');
+    prev.setAttribute('aria-label', en ? 'Previous photo' : '前の写真'); next.setAttribute('aria-label', en ? 'Next photo' : '次の写真');
+    prev.hidden = i <= 0; next.hidden = i >= n - 1;
+    nav.querySelector('.gallery-nav__count').textContent = (i + 1) + ' / ' + n;
+  }
+  function photos() { return [].slice.call(gal.querySelectorAll('.gallery__item[data-user-upload]')); }
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // step by one photo; dir -1 = back, 1 = on. A swipe has already moved the photo out of the frame by `from` px.
+  function go(dir, how) {
+    var items = photos(), cur = gal.querySelector('.gallery__item.is-shown') || items[0];
+    var i = items.indexOf(cur), j = i + dir;
+    if (!cur || j < 0 || j >= items.length) { settle(cur); return false; }
+    shown = keyOf(items[j]); layout();
+    var img = items[j].querySelector('.gallery__img > img');
+    if (img && !still) {   // the new photo comes in from the side it was pulled from
+      img.style.transition = 'none'; img.style.transform = 'translateX(' + (dir * 24) + '%)'; img.style.opacity = '0.4';
+      img.getBoundingClientRect();
+      img.style.transition = 'transform .22s ease-out, opacity .22s ease-out'; img.style.transform = ''; img.style.opacity = '';
+    }
+    if (items[i]) { var old = items[i].querySelector('.gallery__img > img'); if (old) { old.style.transition = ''; old.style.transform = ''; old.style.opacity = ''; } }
+    if (typeof gtag === 'function') gtag('event', 'photo_swipe', { how: how || 'swipe' });
+    return true;
+  }
+  function settle(it) {   // back to its place (a short pull, or the first/last photo)
+    var img = it && it.querySelector('.gallery__img > img');
+    if (!img) return;
+    img.style.transition = still ? 'none' : 'transform .2s ease-out'; img.style.transform = '';
+  }
+  nav.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    go(+b.getAttribute('data-go'), 'button');
+  });
+  var car = document.getElementById('gallery-carousel');
+  if (car) car.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (photos().length < 2) return;
+    e.preventDefault();
+    go(e.key === 'ArrowLeft' ? -1 : 1, 'key');
+  });
+  // the finger: pointer events (touch, pen and a mouse drag alike)
+  var drag = null, swipedAt = 0;
+  gal.addEventListener('pointerdown', function (e) {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    var img = e.target.closest && e.target.closest('.gallery--b .gallery__item.is-shown .gallery__img');
+    if (!img || e.target.closest('a, button, input, textarea')) return;
+    if (photos().length < 2) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), on: false, frame: img, img: img.querySelector(':scope > img'), w: img.clientWidth || 1, dx: 0 };
+    if (e.pointerType === 'mouse') e.preventDefault();   // no ghost picture drag on a PC
+  });
+  gal.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }   // a scroll of the page
+      if (Math.abs(dx) < 8) return;
+      drag.on = true;
+      try { drag.frame.setPointerCapture(e.pointerId); } catch (er) {}
+    }
+    var items = photos(), i = items.indexOf(drag.frame.closest('.gallery__item'));
+    var atEnd = (dx > 0 && i <= 0) || (dx < 0 && i >= items.length - 1);
+    drag.dx = dx;
+    if (drag.img) { drag.img.style.transition = 'none'; drag.img.style.transform = 'translateX(' + (atEnd ? dx * 0.3 : dx) + 'px)'; }
+  });
+  function endDrag(e, cancelled) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    if (!d.on) return;
+    swipedAt = Date.now();
+    var step = cancelled ? 0 : swipeStep(d.dx, Date.now() - d.t, d.w);
+    if (!step || !go(step, 'swipe')) settle(d.frame.closest('.gallery__item'));
+  }
+  gal.addEventListener('pointerup', function (e) { endDrag(e, false); });
+  gal.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+  // a swipe ends with a click on the photo: that click does not open it whole, nor the note
+  gal.addEventListener('click', function (e) {
+    if (Date.now() - swipedAt < 400) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
   // the photo whole, on black; any tap puts it away
   var zoom = null;
   gal.addEventListener('click', function (e) {
