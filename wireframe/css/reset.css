@@ -9,6 +9,9 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  /* 12-22 (Yuta): the page itself does not zoom — no pinch, no double tap (a photo opened by a press zooms instead:
+     .pz-frame and the 図鑑 photos). Scrolling both ways stays. Safari on iPhone also needs js/no-page-zoom.js */
+  touch-action: pan-x pan-y;
   /* no scroll-behavior: smooth here (owner 12-19): every page move put the page at its top with a slide, so the new
      page first showed from the middle of the old position. Moves within a page ask for smooth themselves. */
 }

@@ -1,8 +1,8 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v409';
+var CACHE_VERSION = 'aroid-origins-v410';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261222za';
+var ASSET_VERSION = '20261222zb';
 var OFFLINE_PAGE = './offline.html';
 // 12-14: pages seen are kept for offline use in a cache of their own, the newest PAGE_LIMIT only (each is ~190KB;
 // with no cap, a reader who opened many pages between two updates kept them all on the phone)
@@ -15,6 +15,7 @@ var STATIC_ASSETS = [
   './index.html',
   OFFLINE_PAGE,
   './js/textsize.js?v=' + ASSET_VERSION,
+  './js/no-page-zoom.js?v=' + ASSET_VERSION,
   './js/story-early.js?v=' + ASSET_VERSION,
   './js/tool-gate.js?v=' + ASSET_VERSION,
   './js/entry-meta.js?v=' + ASSET_VERSION,

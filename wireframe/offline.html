@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#F4F1EA">
   <title>電波がありません · Aroid Origins</title>
@@ -27,6 +27,8 @@
     <button type="button" id="r" onclick="location.reload()">もう一度</button>
   </main>
   <script>
+    // 12-22: the page does not zoom (Safari on iPhone ignores the viewport for two fingers; js/no-page-zoom.js)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
     // the same language as the site (forms.js currentLang): the choice kept on this device, else the browser's
     (function () {
       var lang = null;

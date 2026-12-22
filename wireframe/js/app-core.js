@@ -126,6 +126,110 @@ function sciNameHtml(name) {
   return html.replace(/<\/i> <i>/g, ' ').replace(/ +<\/i>/g, '</i> ').trim();
 }
 window.sciNameHtml = sciNameHtml;
+
+// ---- 12-22 (Yuta 「画像を押した後に拡大できるようにして欲しいが、ページ自体は拡大しないように。全てのページ」):
+//      the page itself does not zoom (no-page-zoom.js, the viewport, touch-action on html); a photo opened by a press
+//      zooms instead. zoomMath is shared by the 図鑑 photos (archive.js), the plant page (plants.js) and the parent
+//      photo (dialogs.js); aoPinch gives one enlarged photo two-finger zoom, a double tap / double click, moving a
+//      zoomed photo with one finger or the mouse, and a trackpad pinch (ctrl + wheel).
+// zoomMath: the scale and offset of a photo being pinched, and the offset kept inside the frame
+//   (tests/gallery-zoom.test.js). The photo is drawn as translate(tx, ty) scale(s) from its top left corner.
+function zoomMath() {
+  var MAX = 5;
+  function clampPan(s, tx, ty, w, h) {
+    if (!(s > 1)) return { s: 1, tx: 0, ty: 0 };
+    return { s: s, tx: Math.min(0, Math.max(w - s * w, tx)), ty: Math.min(0, Math.max(h - s * h, ty)) };
+  }
+  // the point under the fingers' middle at the start stays under their middle now
+  function pinch(s0, tx0, ty0, mid0, dist0, mid, dist, w, h) {
+    var s = Math.max(1, Math.min(MAX, s0 * (dist0 > 0 ? dist / dist0 : 1)));
+    var qx = (mid0.x - tx0) / s0, qy = (mid0.y - ty0) / s0;
+    return clampPan(s, mid.x - s * qx, mid.y - s * qy, w, h);
+  }
+  // a double tap: zoomed out → 2.5 times on the tapped point; zoomed in → back to the whole photo
+  function toggle(s, tx, ty, x, y, w, h) {
+    if (s > 1) return { s: 1, tx: 0, ty: 0 };
+    var to = 2.5;
+    return clampPan(to, x - to * ((x - tx) / s), y - to * ((y - ty) / s), w, h);
+  }
+  return { clampPan: clampPan, pinch: pinch, toggle: toggle, MAX: MAX };
+} // end zoomMath
+window.aoZoomMath = zoomMath;
+// frame: the box the photo fills (its size is the photo's room); getImg(): the <img> to scale. Returns reset().
+window.aoPinch = function (frame, getImg) {
+  var ZM = zoomMath(), zs = { s: 1, tx: 0, ty: 0 }, g = null, lastTap = null, touchAt = 0, drag = null;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  frame.classList.add('pz-frame');
+  function draw(anim) {
+    var im = getImg(); if (!im) return;
+    im.style.transformOrigin = '0 0';
+    im.style.transition = anim && !still ? 'transform .2s ease' : '';
+    im.style.transform = zs.s > 1 ? 'translate(' + zs.tx + 'px,' + zs.ty + 'px) scale(' + zs.s + ')' : '';
+    frame.classList.toggle('is-pz-zoomed', zs.s > 1);
+  }
+  function rect() { return frame.getBoundingClientRect(); }
+  function pt(t, r) { return { x: t.clientX - r.left, y: t.clientY - r.top }; }
+  frame.addEventListener('touchstart', function (e) {
+    touchAt = Date.now();
+    var r = rect();
+    if (e.touches.length === 2) {
+      var a = pt(e.touches[0], r), b = pt(e.touches[1], r);
+      g = { k: 'pinch', s0: zs.s, tx0: zs.tx, ty0: zs.ty, mid0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d0: Math.hypot(a.x - b.x, a.y - b.y) };
+    } else if (e.touches.length === 1) {
+      g = { k: 'one', p0: pt(e.touches[0], r), tx0: zs.tx, ty0: zs.ty, at: Date.now(), moved: false };
+    }
+  }, { passive: true });
+  frame.addEventListener('touchmove', function (e) {
+    if (!g) return;
+    var r = rect();
+    if (g.k === 'pinch' && e.touches.length === 2) {
+      e.preventDefault();
+      var a = pt(e.touches[0], r), b = pt(e.touches[1], r);
+      zs = ZM.pinch(g.s0, g.tx0, g.ty0, g.mid0, g.d0, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, Math.hypot(a.x - b.x, a.y - b.y), r.width, r.height);
+      draw(false);
+    } else if (g.k === 'one' && e.touches.length === 1) {
+      var p = pt(e.touches[0], r);
+      if (Math.abs(p.x - g.p0.x) + Math.abs(p.y - g.p0.y) > 10) g.moved = true;
+      if (zs.s > 1) { e.preventDefault(); zs = ZM.clampPan(zs.s, g.tx0 + p.x - g.p0.x, g.ty0 + p.y - g.p0.y, r.width, r.height); draw(false); }
+    }
+  }, { passive: false });
+  frame.addEventListener('touchend', function (e) {
+    if (!g) return;
+    if (g.k === 'pinch') { if (e.touches.length) return; if (zs.s < 1.05) { zs = { s: 1, tx: 0, ty: 0 }; draw(true); } g = null; return; }
+    if (!g.moved && Date.now() - g.at < 300) {
+      var now = Date.now(), p = g.p0;
+      if (lastTap && now - lastTap.at < 320 && Math.abs(p.x - lastTap.p.x) + Math.abs(p.y - lastTap.p.y) < 40) {
+        var r = rect(); zs = ZM.toggle(zs.s, zs.tx, zs.ty, p.x, p.y, r.width, r.height); draw(true);
+        if (e.cancelable) e.preventDefault();
+        lastTap = null;
+      } else lastTap = { at: now, p: p };
+    }
+    g = null;
+  });
+  frame.addEventListener('touchcancel', function () { g = null; });
+  frame.addEventListener('dblclick', function (e) {
+    if (Date.now() - touchAt < 1000) return;
+    if (e.target.closest && e.target.closest('button, a')) return;
+    var r = rect(); zs = ZM.toggle(zs.s, zs.tx, zs.ty, e.clientX - r.left, e.clientY - r.top, r.width, r.height); draw(true);
+  });
+  frame.addEventListener('mousedown', function (e) {
+    if (zs.s <= 1 || e.button !== 0 || (e.target.closest && e.target.closest('button, a'))) return;
+    e.preventDefault(); drag = { x: e.clientX, y: e.clientY, tx0: zs.tx, ty0: zs.ty };
+  });
+  window.addEventListener('mousemove', function (e) {
+    if (!drag) return; var r = rect();
+    zs = ZM.clampPan(zs.s, drag.tx0 + e.clientX - drag.x, drag.ty0 + e.clientY - drag.y, r.width, r.height); draw(false);
+  });
+  window.addEventListener('mouseup', function () { drag = null; });
+  frame.addEventListener('wheel', function (e) {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    var r = rect(), m = { x: e.clientX - r.left, y: e.clientY - r.top };
+    zs = ZM.pinch(zs.s, zs.tx, zs.ty, m, 100, m, 100 * Math.exp(-e.deltaY / 100), r.width, r.height); draw(false);
+  }, { passive: false });
+  frame.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  return { reset: function () { zs = { s: 1, tx: 0, ty: 0 }; g = null; drag = null; draw(false); } };
+};
 // the stored name of the entry on the detail page (the heading may show sp. "…" instead, T69)
 // the plant page has drawn: the stub's first screen gives way without moving the screen
 window.releaseStaticEntry = function() {

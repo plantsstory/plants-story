@@ -2340,6 +2340,11 @@ html.ao-new #page-cultivar #gallery-carousel .gallery.gallery--snap > .gallery__
 /* 12-22 (改善提案 2): the enlarged photos of a 図鑑 page side by side, a swipe to the next one (the page's own scroll-snap),
    two fingers or a double tap to zoom. A tap does not close it: 閉じる, Esc or Back. ‹ › only with a mouse */
 .photo-zoom--gal { overflow: hidden; overscroll-behavior: contain; }
+/* a photo that zooms by itself (app-core.js aoPinch: the plant page, the parent photo) */
+.pz-frame { touch-action: none; -webkit-user-select: none; user-select: none; }
+.pz-frame img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.pz-frame.is-pz-zoomed img { cursor: grab; }
+.pl-zoom.pz-frame { overflow: hidden; }
 .photo-zoom__track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-x; }
 .photo-zoom__track::-webkit-scrollbar { display: none; }
 .photo-zoom.is-zoomed .photo-zoom__track { overflow-x: hidden; touch-action: none; }

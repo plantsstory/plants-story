@@ -16,14 +16,15 @@
       }
     });
 
-    // Close on image click (tap again to close)
-    dlgImg.addEventListener('click', function() {
-      dialog.close();
-    });
+    // 12-22 (Yuta: the page does not zoom, the photo does): a tap on the photo no longer closes it; two fingers or a
+    // double tap zoom it (app-core.js aoPinch, in the frame round the photo). × , a tap outside it, Esc and Back close it
+    var dlgFrame = dlgImg.parentNode;
+    var pinch = window.aoPinch && dlgFrame && dlgFrame.classList.contains('dialog-photo') ? window.aoPinch(dlgFrame, function() { return dlgImg; }) : null;
 
     // Clean up on close
     dialog.addEventListener('close', function() {
       dlgImg.src = '';
+      if (pinch) pinch.reset();
     });
 
     // Open on parent photo click/tap, or Enter / Space on its button (12-15). The enlarged view shows the original

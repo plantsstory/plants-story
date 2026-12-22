@@ -5,6 +5,13 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
+### 12-22 ページ自体は拡大しない・押した写真だけ拡大（20261222zb・sw v410、クラウド側。Yuta さん「画像を押した後に拡大できるようにして欲しいが、ページ自体は拡大しないようにして欲しい。全てのページです」）
+
+- ページの拡大を止める: viewport に maximum-scale=1.0, user-scalable=no（index・admin・offline・login-check。静的ページは index から作るので同じ）、html に touch-action: pan-x pan-y（reset.css・admin.css。ダブルタップ拡大も止まる）、iPhone の Safari は両方を無視するので js/no-page-zoom.js が gesturestart/change/end を止める（offline.html は同じ 1 行を中に）。入力欄を押したときの自動拡大も maximum-scale=1 で起きない。
+- 写真の拡大は 3 か所: 図鑑の写真（archive.js、前の節）、株ページの写真（plants.js zoomPhoto）、実生の親株の丸い写真（dialogs.js、index.html の .dialog-photo）。後の 2 つは app-core.js の `window.aoPinch(frame, getImg)`（ピンチ・ダブルタップ・拡大中のドラッグ・ctrl+wheel、最大 5 倍）。zoomMath は app-core.js に移した（archive.js は window.aoZoomMath）。
+- 株ページの写真と親株の写真も、写真のタップでは閉じない（ダブルタップと重なるため）。閉じるボタン・Esc・戻る、親株は写真の外を押しても閉じる。
+- アクセシビリティ: ページの拡大ができないので、文字を大きくしたい人は下の「文字サイズ（標準・大・特大）」を使う。
+
 ### 12-22 英語ページに残っていた日本語 3 か所（20261222za・sw v409、クラウド側。Yuta さん「それも直して」）
 
 - 写真の撮影者の行の日付の前: 英語は「, 」（forms.js `creditSep`）。

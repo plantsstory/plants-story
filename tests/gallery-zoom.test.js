@@ -6,8 +6,9 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'wireframe/js/archive.js'), 'utf8');
-const m = SRC.match(/function zoomMath\(\) \{[\s\S]*?\} \/\/ end zoomMath/);
-assert.ok(m, 'zoomMath is in archive.js');
+const CORE = fs.readFileSync(path.join(ROOT, 'wireframe/js/app-core.js'), 'utf8');
+const m = CORE.match(/function zoomMath\(\) \{[\s\S]*?\} \/\/ end zoomMath/);
+assert.ok(m, 'zoomMath is in app-core.js (shared since 12-22)');
 const ZM = new Function(m[0].replace(/ \/\/ end zoomMath$/, '') + '; return zoomMath();')();
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
@@ -79,4 +80,25 @@ test('the photo date follows a comma in English', () => {
   const F = fs.readFileSync(path.join(ROOT, 'wireframe/js/forms.js'), 'utf8');
   assert.ok(/function creditSep\(\) \{ return window\.currentLang === 'en' \? ', ' : '、'; \}/.test(F));
   assert.ok(!/data-ui-keep>、' \+ escHtml\(ym\)/.test(F));
+});
+
+// 12-22 (Yuta 「画像を押した後に拡大できるようにして欲しいが、ページ自体は拡大しないようにして欲しい。全てのページです」)
+test('no page zooms: the viewport, touch-action on html and Safari pinch stopped, on every page', () => {
+  const W = p => fs.readFileSync(path.join(ROOT, 'wireframe', p), 'utf8');
+  for (const f of ['index.html', 'admin.html', 'offline.html', 'login-check.html']) {
+    assert.match(W(f), /name="viewport" content="width=device-width, initial-scale=1\.0, maximum-scale=1\.0, user-scalable=no/, f);
+  }
+  for (const f of ['index.html', 'admin.html', 'login-check.html']) assert.match(W(f), /src="js\/no-page-zoom\.js/, f);
+  assert.match(W('offline.html'), /'gesturestart', 'gesturechange', 'gestureend'/);
+  assert.match(W('js/no-page-zoom.js'), /'gesturestart', 'gesturechange', 'gestureend'/);
+  assert.match(W('css/reset.css'), /html \{[^}]*touch-action: pan-x pan-y;/);
+  assert.match(W('css/admin.css'), /html \{ touch-action: pan-x pan-y; \}/);
+});
+test('the plant page photo and the parent photo zoom in their own view, a tap does not close them', () => {
+  const W = p => fs.readFileSync(path.join(ROOT, 'wireframe', p), 'utf8');
+  assert.match(CORE, /window\.aoPinch = function \(frame, getImg\)/);
+  assert.match(W('js/plants.js'), /_zoomPinch = window\.aoPinch\(_zoom,/);
+  assert.match(W('js/plants.js'), /closest\('\.pl-zoom__close'\)\) \{ _zoom\.close\(\); return; \}/);
+  assert.ok(!/dlgImg\.addEventListener\('click', function\(\) \{\s*dialog\.close\(\);/.test(W('js/dialogs.js')));
+  assert.match(W('index.html'), /<div class="dialog-photo"><img src="" alt=""><\/div>/);
 });

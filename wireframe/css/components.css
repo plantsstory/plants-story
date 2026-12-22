@@ -1761,6 +1761,12 @@ dialog.parent-photo-dialog img {
   border-radius: var(--radius-lg);
   box-shadow: 0 8px 32px rgba(0,0,0,0.5);
 }
+/* 12-22: the photo zooms inside its own frame (app-core.js aoPinch) */
+dialog.parent-photo-dialog .dialog-photo {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  line-height: 0;
+}
 dialog.parent-photo-dialog .dialog-close {
   position: absolute;
   top: -12px;

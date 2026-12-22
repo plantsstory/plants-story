@@ -1,3 +1,5 @@
+/* 12-22 (Yuta): no page zoom on any page (js/no-page-zoom.js for Safari) */
+html { touch-action: pan-x pan-y; }
 /* ========================================
    ADMIN DASHBOARD STYLES
    Extracted from admin.html <style> tag

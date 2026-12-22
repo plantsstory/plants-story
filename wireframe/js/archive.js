@@ -5553,29 +5553,7 @@ function aoEntryHref(name) {
   //      double tap zooms in and out, one finger moves a zoomed photo. A tap no longer closes it (it closed by
   //      accident when a swipe was meant): the 閉じる button, Esc and Back close it. On closing, the page's row is
   //      on the photo last seen. ‹ › only with a mouse, as on the page; ← → keys too.
-  // zoomMath: the scale and offset of a photo being pinched, and the offset kept inside the frame
-  //   (tests/gallery-zoom.test.js). The photo is drawn as translate(tx, ty) scale(s) from its top left corner.
-  function zoomMath() {
-    var MAX = 5;
-    function clampPan(s, tx, ty, w, h) {
-      if (!(s > 1)) return { s: 1, tx: 0, ty: 0 };
-      return { s: s, tx: Math.min(0, Math.max(w - s * w, tx)), ty: Math.min(0, Math.max(h - s * h, ty)) };
-    }
-    // the point under the fingers' middle at the start stays under their middle now
-    function pinch(s0, tx0, ty0, mid0, dist0, mid, dist, w, h) {
-      var s = Math.max(1, Math.min(MAX, s0 * (dist0 > 0 ? dist / dist0 : 1)));
-      var qx = (mid0.x - tx0) / s0, qy = (mid0.y - ty0) / s0;
-      return clampPan(s, mid.x - s * qx, mid.y - s * qy, w, h);
-    }
-    // a double tap: zoomed out → 2.5 times on the tapped point; zoomed in → back to the whole photo
-    function toggle(s, tx, ty, x, y, w, h) {
-      if (s > 1) return { s: 1, tx: 0, ty: 0 };
-      var to = 2.5;
-      return clampPan(to, x - to * ((x - tx) / s), y - to * ((y - ty) / s), w, h);
-    }
-    return { clampPan: clampPan, pinch: pinch, toggle: toggle, MAX: MAX };
-  } // end zoomMath
-  var ZM = zoomMath();
+  var ZM = window.aoZoomMath();   // app-core.js (shared with the plant page and the parent photo, 12-22)
   var zoom = null, zTrack = null, zSlides = [], zAt = 0, zItems = [], zPushed = false, zSkipPop = false;
   var zs = { s: 1, tx: 0, ty: 0 };   // the zoom of the photo in view
   function zEn() { return window.currentLang === 'en'; }
