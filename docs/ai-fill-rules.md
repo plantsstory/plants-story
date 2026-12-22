@@ -60,7 +60,7 @@
 | 由来の調査（Clone・Hybrid） | `supabase/functions/research-origin/index.ts` ルート B（`buildKeywordResearchPrompt`） | 新しい Clone・Hybrid（個体・「写真と名前だけ」も）ができたとき自動で 1 回、管理者の調べ直し | Secret `AI_MODEL`（`openai`=gpt-5-mini、または claude-opus-5-6 / sonnet-5-6 / opus-5-5 / sonnet-5-5 / haiku-5-5）。12-22 Yuta さん決定で claude-opus-5-6。管理者は 1 回ごとに選べる | あり（最大 4 回、`RESEARCH_MAX_SEARCHES` で上限） |
 | DB にない原種の調査 | research-origin ルート B（`buildUndescribedSpeciesPrompt`） | sp.・aff. など種小名の決まっていない新しい原種ができたとき自動で 1 回、管理者の調べ直し | 同上 | あり（同上） |
 | 投稿の点検（区分と綴り） | `supabase/functions/post-check` ＋ `_shared/post-check.mjs` | 新しい行ができたとき 1 回だけ（Secret `POSTCHECK_AI` が on のときだけ AI） | `POSTCHECK_MODEL`（既定 claude-sonnet-5-6） | なし |
-| 原種の生え方・葉柄の断面 | `supabase/functions/species-traits` ＋ `_shared/species-traits.mjs` | データベースにある新しい原種名ができたとき自動で 1 回、管理者が原種の記録ページで「AI で記載文から調べる」を押したとき（空いている項目だけ） | `SPECIES_TRAITS_MODEL`（既定 claude-opus-5-6） | あり（検索 4 回・読む 4 回まで） |
+| 原種の生え方・葉柄の断面 | `supabase/functions/species-traits` ＋ `_shared/species-traits.mjs` | データベースにある新しい原種名ができたとき自動で 1 回、管理者が原種の記録ページで「AI で生え方・葉柄の断面を調べる」を押したとき（空いている項目だけ） | `SPECIES_TRAITS_MODEL`（既定 claude-opus-5-6） | あり（検索 4 回・読む 4 回まで） |
 | 翻訳の下書き | `supabase/functions/translate-origin` | 30 分ごと（`TRANSLATE_ENABLED` が on のとき） | `TRANSLATE_MODEL`（既定 claude-sonnet-5-6） | なし |
 
 - 実生は AI 調査の対象外（サーバーで断る）。

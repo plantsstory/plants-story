@@ -69,7 +69,7 @@ Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ �
 - 憶測で書けない仕組み: 値ごとに「記載文に必要な言葉」を決めてあり（Terrestrial/terrestris → 地生、sulcate/canaliculatus → 上面に溝 など）、**一節にその言葉が無い値は DB の check 制約で保存できない**（管理者・AI・SQL Editor でも）。出典なしも不可。言葉の表は 3 か所に同じものがある: DB `species_trait_ok`、`wireframe/js/traits.js`、`supabase/functions/_shared/species-traits.mjs`（tests/species-traits.test.js が一致を確かめる）。値の種類を足すときは 3 か所とも。
 - 図鑑（archive.js `fillTraits`）: 原種のラベルで「検証」の前に 生え方・葉柄の断面。値の下の「記載文 ▾」で原文の一節と出典。行のない種は何も出さない（「記録なし」も出さない）。sp./aff. の原種には出さない。
 - 管理画面（admin-traits.js）: 原種の記録ページに「生え方・葉柄の断面」。値を選び一節と出典を貼ると、その場で「書かれていない値」を知らせ、DB も同じ確かめをする（admin_set_species_trait / admin_clear_species_trait）。
-- AI（edge function `species-traits`、12-22 本番済み）: 管理画面の「AI で記載文から調べる」から 1 種ずつ。Sonnet 5.5 が web search と web fetch で記載文を読み、**そのとき読んだページの文字（引用の cited_text か取得したテキスト）に一節がそのままある**、URL がそのとき取得したページ、値の言葉が一節にある、の全部が揃った項目だけ保存。空いている項目だけ（管理者の行は上書きしない）。月の AI 予算で止まる。
+- AI（edge function `species-traits`、12-22 本番済み）: 管理画面の「AI で生え方・葉柄の断面を調べる」（原種のページの青い枠と、下の同じ項目の所。空いているときだけ）から 1 種ずつ。Sonnet 5.5 が web search と web fetch で記載文を読み、**そのとき読んだページの文字（引用の cited_text か取得したテキスト）に一節がそのままある**、URL がそのとき取得したページ、値の言葉が一節にある、の全部が揃った項目だけ保存。空いている項目だけ（管理者の行は上書きしない）。月の AI 予算で止まる。
 - 最初の 5 種（2026-12-22 にスレッドが記載文で確認）: carlablackiae・kunayalense・luxurians・papillilaminum（原記載）、dressleri（Croat & Vannini 2010 の再記載）。clarinervium は出典の書かれていないページの文しか見つからず空欄。
 - 一節は値を言う最短の部分で、大きさ（cm・mm）は入れない（docs/ai-fill-rules.md 0 章。SQL 20261222210000 で最初の 5 種を短くした。papillilaminum の葉柄は「petiolus subteres」だけ＝ほぼ円い）。基準は docs/ai-fill-rules.md 3-1a。
 - 手元の検査: `tests/sql/species-traits-run.sh`（35 件）。

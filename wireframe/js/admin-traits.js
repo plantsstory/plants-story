@@ -2,7 +2,7 @@
    Owner: 「どのように生えているかと葉柄の断面の2つの項目がほしい。記載があれば書く、憶測では書かないような仕組みにして欲しい」
    Each field is saved only with the description's own words and a source: the box under the words says at once
    whether they say the values ticked (js/traits.js), and the database checks it again (admin_set_species_trait).
-   「記載文から調べる」 asks the species-traits function (AI) for the fields still empty; it saves only words it read
+   「AI で…を調べる」 asks the species-traits function (AI) for the fields still empty; it saves only words it read
    on a page in that run. Uses admin.html globals: sb, toast, escapeHtml, SUPABASE_URL, SUPABASE_ANON_KEY. */
 (function () {
   'use strict';
@@ -82,8 +82,8 @@
       top.hidden = !empty.length;
       top.innerHTML = empty.length ? '<button type="button" class="adm-btn adm-btn--solid" data-trait-act="ai"' + (busy ? ' disabled>調べています…' : '>AI で' + names + 'を調べる') + '</button>' : '';
     }
-    if (empty.length) h += '<div class="item-actions"><button type="button" class="adm-btn adm-btn--solid" data-trait-act="ai"' + (busy ? ' disabled' : '') + '>AI で記載文から調べる（空いている ' + names + '）</button>'
-      + ' <span class="desc-text" data-trait-ai-note role="status">' + (busy ? '調べています（1 分ほどかかります）…' : '記載文の言葉がそのまま見つかったときだけ入ります。見つからなければ空のままです。') + '</span></div>';
+    if (empty.length) h += '<div class="adm-acts"><button type="button" class="adm-btn adm-btn--solid" data-trait-act="ai"' + (busy ? ' disabled>調べています…' : '>AI で' + names + 'を調べる') + '</button></div>'
+      + '<p class="desc-text" style="margin:6px 0 0;" data-trait-ai-note role="status">' + (busy ? '記載文を探して読んでいます（1 分ほどかかります）…' : '記載文の言葉がそのまま見つかったときだけ入ります。見つからなければ空のままです。') + '</p>';
     el.innerHTML = h;
     var form = el.querySelector('[data-trait-form]');
     if (form) check(form);
