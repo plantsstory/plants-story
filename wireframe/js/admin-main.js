@@ -269,15 +269,17 @@ document.getElementById('btn-logout').addEventListener('click', async function()
 // so a remembered admin session alone never opens the panel without passing the gate
 (async function() {
   if (sessionStorage.getItem('admin_gate_passed') !== 'true') return;
-  var result = await sb.auth.getSession();
+  var result = await sb.auth.getSession().catch(function() { return { data: {} }; });
   if (result.data.session) {
     var user = result.data.session.user;
     var role = user && user.app_metadata && user.app_metadata.role;
     if (role === 'admin') {
       currentSession = result.data.session;
       enterAdmin(user);
+      return;
     }
   }
+  if (window.admBootDone) admBootDone();   // not signed in: the login box (admin-boot.js)
 })();
 
 function enterAdmin(user) {
@@ -288,6 +290,8 @@ function enterAdmin(user) {
   var navEmail = document.getElementById('nav-email');
   if (navEmail) navEmail.textContent = user.email;
   window._adminUser = user;
+  // the new layout is drawn already: show it. Otherwise admin-shell.js does, when it has run (admin-boot.js)
+  if (window.admBootDone && document.documentElement.classList.contains('adm-shell')) admBootDone();
   // the records first (the inbox and the lists read them), then what waits for the owner
   loadAllCultivars().then(function() { if (window.refreshInbox) window.refreshInbox(); });
   showSection('inbox');

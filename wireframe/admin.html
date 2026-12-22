@@ -14,7 +14,13 @@
   <link rel="stylesheet" href="css/utilities.css?v=20261219a">
   <link rel="stylesheet" href="css/admin.css?v=20261222zj">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
-  <style>#login-screen.hidden,#admin-app.hidden{display:none!important}</style>
+  <style>#login-screen.hidden,#admin-app.hidden{display:none!important}
+  /* until the new layout is there, only 「読み込み中…」 (js/admin-boot.js) */
+  html:not(.adm-shell):not(.adm-late) #admin-app{visibility:hidden}
+  html.adm-boot #access-gate,html.adm-boot #login-screen{display:none!important}
+  #adm-loading{display:none}
+  html.adm-boot #adm-loading{display:block;position:fixed;top:40%;left:0;right:0;text-align:center;font-size:var(--fs-small);color:var(--color-mid)}</style>
+  <script src="js/admin-boot.js?v=20261222zk"></script>
   <script src="js/no-page-zoom.js?v=20261222zb"></script>
   <script src="js/vendor/supabase-js-2.99.1.js"></script>
   <script src="js/record-gate.js?v=20261213a"></script>
@@ -35,6 +41,7 @@
   <script src="js/admin-visits.js?v=20261213a"></script>
 </head>
 <body>
+<p id="adm-loading" role="status">読み込み中…</p>
 
 <!-- ============ ACCESS GATE (Basic Auth equivalent) ============ -->
 <div id="access-gate" class="login-container">
@@ -892,7 +899,7 @@
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast"></div>
 
-<script src="js/admin-main.js?v=20261222zi"></script>
+<script src="js/admin-main.js?v=20261222zk"></script>
 <script src="js/admin-entry.js?v=20261222zi"></script>
 <script src="js/admin-reports.js?v=20261219b"></script>
 <script src="js/admin-inbox.js?v=20261222zi"></script>
@@ -909,6 +916,6 @@
 <script src="js/admin-plants.js?v=20261222o"></script>
 <script src="js/admin-push.js?v=20261222s"></script>
 <script src="js/admin-person.js?v=20261222q"></script>
-<script src="js/admin-shell.js?v=20261222zi"></script>
+<script src="js/admin-shell.js?v=20261222zk"></script>
 </body>
 </html>

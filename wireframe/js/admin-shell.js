@@ -169,4 +169,5 @@
   // where the admin is now (the page that is showing when this script runs)
   var shown = content.querySelector(':scope > section:not(.hidden)');
   mark(shown ? shown.id.replace(/^sec-/, '') : 'inbox');
+  if (window._adminUser && window.admBootDone) window.admBootDone();   // the new layout is complete (admin-boot.js)
 })();
