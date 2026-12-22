@@ -7,6 +7,40 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261222zc**（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
+### 12-22 夜 AI の埋め方の 11 件の修正（途中で止めた・枝 `handoff/ai-fill-fixes`、クラウド側）
+
+Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ 同日「止めて引き継ぎを書いて」。**本番には何も出していない。** コードは枝 `handoff/ai-fill-fixes`（コミット a8e02b5、master adaec9e の上）。テストは post-check だけ通した（`npm test` 全体は未実行）。
+
+| # | 内容 | 状態 | 場所 |
+|---|---|---|---|
+| 1 | 交配式を名前の中の x でも切る | コード済み（枝） | 新しい `supabase/functions/_shared/parentage.mjs` の `splitParentage`（× か前後に空白のある x だけ、2 つでなければ null）。research-origin の Clone・Hybrid で使う |
+| 2 | AI の Clone で名付けた人が「作出者」 | 済み（枝） | `wireframe/js/archive.js` describe の `d.breeder`（Clone で namer があり breeder が無ければ discoverer_or_breeder を使わない）、`scripts/generate-static-pages.js` のラベル |
+| 3 | DB に無い原種で AI の記載者・年・タイプ産地 | コード済み（枝） | research-origin の未記載種ルート: 記載者・年は described かつ tier A/S のときだけ、タイプ産地は AI から入れない |
+| 4 | 未記載種の場所が日本語 | 指示文済み（枝） | `buildUndescribedSpeciesPrompt`: origin_region / native_region は英語だけ |
+| 5 | 旧 POWO が別の種を拾う | 済み（枝） | `_shared/species-db.ts` searchPOWO の「どの種でも」を削除 |
+| 6 | ラベルは trust 最上位の説 1 件 | 済み（枝） | archive.js `d.recordCount` と表の下の 1 行（`spec_from_top`、translations.json、archive.css `.specimen__from`）。説が 2 件以上のときだけ。画面で未確認 |
+| 7 | 不明・Clone に「親を作らない」 | 済み（枝） | research-origin の parentageContext（`unknownKind`） |
+| 8 | post-check の Clone の定義 | 済み（枝） | `_shared/post-check.mjs` SYSTEM（茎からの組織培養だけ、不明は Clone） |
+| 9 | 使っていない古い指示文 | 済み（枝） | `buildCultivarResearchPrompt` を削除、未記載種ルートは species だけ |
+| 10 | プレビューの記録者名 | 済み（枝） | research-origin `aiAuthorName()` |
+| 11 | DB の説も isAI: true | **変えない判断** | 表示（pages.js `isDb`）はすでに「IPNI / Kew」と出す。isAI を false にすると archive.js・research-origin が「人の記録」と扱い、翻訳待ちで本文が消えるなどの害がある |
+
+既存のデータ（12-22 にブラウザで公開の行だけ確認。非公開の行は未確認）:
+- #1: AI の説を持つ Clone・Hybrid は 9 行（id 5, 7, 8, 16, 21, 24, 131, 140, 144）。保存された `structured.formula` が割れているかは**まだ見ていない**。直すなら、各 AI の説の `parentage`（元の文字列が残っている）から `splitParentage` と同じ規則で formula を作り直す SQL を `supabase/migrations/` に足す（push で本番に流れる）。
+- #3: id 26 Philodendron rubrijuvenile の AI の説に、AI が入れたタイプ産地 "Colombia"、発表年 2020（同じ説の first_description と IPNI では 2022）、記載者に括弧書き「(Ron Kaufmann involved in cultivated material)」。直すなら type_locality を null、publication_year と discovery_year を 2022、author_name を "T. B. Croat & R. Kaufmann" に。未着手。
+- #4: 未記載種の AI の説（id 59, 127, 138）の場所はすでに英語。直すデータなし。
+
+残りの手順:
+1. 枝を master に rebase し、`npm test`。
+2. 公開の版上げ（下の 6 章の手順）: archive.js・archive.css・translations.json が変わるので必要。会員・未ログインで名前ページの表と下の 1 行を 375/1280 で確認。
+3. 関数のデプロイ（PC で夜）: `supabase functions deploy research-origin post-check`（species-db.ts と parentage.mjs はこの 2 つに含まれる）。
+4. 上の #1・#3 のデータの SQL（件数と中身を Yuta さんに報告）。
+5. `docs/ai-fill-rules.md` の 3 章・5 章を直した内容に合わせる（5 章の各項目を「直した」に、#11 は理由つきで残す）。Claude Doc「図鑑の項目と AI の埋め方（基準）」https://claude.ai/artifact/5bbitXTKGemtByCDpNwsL6 も同じ内容に（PC から直せなければクラウド側に頼む）。どちらも**未更新**。
+
+### 12-22 夜 原種に「生え方」「葉柄の断面」の残り
+
+- 夜に PC で `supabase functions deploy species-traits` を流す（関数はリポジトリにあるが未デプロイ。AI で記載文から調べる管理画面のボタンはデプロイ後に動く）。
+
 ### 12-22 原種の「生え方」「葉柄の断面」（20261222zc・sw v411、クラウド側。Yuta さん「どのように生えているかと葉柄の断面の2つの項目がほしい。記載があれば書く、憶測では書かないような仕組みにして欲しい」）
 
 - 表 `species_traits`（SQL 20261222200000、push で自動適用）: 原種 1 種 × 項目（habit / petiole）で 1 行。値（vals）・**記載文の一節（quote）**・**出典（source）**・読んだページ（url）・原記載/再記載・AI か管理者か。
