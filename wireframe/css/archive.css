@@ -3095,3 +3095,12 @@ dialog:modal { overscroll-behavior: contain; }
 /* 12-21: no seedling record left to see — the list shows its names without the 名前／実生ノート tabs */
 html.ao-no-seedlings .genus-tabs { display: none; }
 
+
+/* 生え方・葉柄の断面 (12-22): the value, then the description's own words and their source behind a small toggle */
+.trait-src { margin-top: 2px; }
+.trait-src summary { display: inline-block; cursor: pointer; font-size: var(--fs-label); color: var(--color-mid); list-style: none; }
+.trait-src summary::-webkit-details-marker { display: none; }
+.trait-src summary::after { content: ' ▾'; }
+.trait-src[open] summary::after { content: ' ▴'; }
+.trait-src__q { display: block; margin: 4px 0 2px; font-size: var(--fs-label); font-style: italic; color: var(--color-ink); line-height: 1.5; quotes: '“' '”'; }
+.trait-src__cite { display: block; font-size: var(--fs-label); color: var(--color-mid); line-height: 1.5; }

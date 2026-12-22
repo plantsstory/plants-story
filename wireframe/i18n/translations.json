@@ -2988,5 +2988,25 @@
   "ph_delete_detail": {
     "jp": "詳細を入力...",
     "en": "Add details..."
+  },
+  "spec_habit": {
+    "jp": "生え方",
+    "en": "Growth habit"
+  },
+  "spec_petiole": {
+    "jp": "葉柄の断面",
+    "en": "Petiole cross-section"
+  },
+  "trait_quote": {
+    "jp": "記載文",
+    "en": "From the description"
+  },
+  "trait_protologue": {
+    "jp": "原記載",
+    "en": "Original description"
+  },
+  "trait_redescription": {
+    "jp": "再記載",
+    "en": "Later description"
   }
 }

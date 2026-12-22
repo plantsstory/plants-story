@@ -5,7 +5,17 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261222zc**（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+
+### 12-22 原種の「生え方」「葉柄の断面」（20261222zc・sw v411、クラウド側。Yuta さん「どのように生えているかと葉柄の断面の2つの項目がほしい。記載があれば書く、憶測では書かないような仕組みにして欲しい」）
+
+- 表 `species_traits`（SQL 20261222200000、push で自動適用）: 原種 1 種 × 項目（habit / petiole）で 1 行。値（vals）・**記載文の一節（quote）**・**出典（source）**・読んだページ（url）・原記載/再記載・AI か管理者か。
+- 憶測で書けない仕組み: 値ごとに「記載文に必要な言葉」を決めてあり（Terrestrial/terrestris → 地生、sulcate/canaliculatus → 上面に溝 など）、**一節にその言葉が無い値は DB の check 制約で保存できない**（管理者・AI・SQL Editor でも）。出典なしも不可。言葉の表は 3 か所に同じものがある: DB `species_trait_ok`、`wireframe/js/traits.js`、`supabase/functions/_shared/species-traits.mjs`（tests/species-traits.test.js が一致を確かめる）。値の種類を足すときは 3 か所とも。
+- 図鑑（archive.js `fillTraits`）: 原種のラベルで「検証」の前に 生え方・葉柄の断面。値の下の「記載文 ▾」で原文の一節と出典。行のない種は何も出さない（「記録なし」も出さない）。sp./aff. の原種には出さない。
+- 管理画面（admin-traits.js）: 原種の記録ページに「生え方・葉柄の断面」。値を選び一節と出典を貼ると、その場で「書かれていない値」を知らせ、DB も同じ確かめをする（admin_set_species_trait / admin_clear_species_trait）。
+- AI（edge function `species-traits`、**未デプロイ**。`supabase functions deploy species-traits` が要る）: 管理画面の「AI で記載文から調べる」から 1 種ずつ。Sonnet 5.5 が web search と web fetch で記載文を読み、**そのとき読んだページの文字（引用の cited_text か取得したテキスト）に一節がそのままある**、URL がそのとき取得したページ、値の言葉が一節にある、の全部が揃った項目だけ保存。空いている項目だけ（管理者の行は上書きしない）。月の AI 予算で止まる。
+- 最初の 5 種（2026-12-22 にスレッドが記載文で確認）: carlablackiae・kunayalense・luxurians・papillilaminum（原記載）、dressleri（Croat & Vannini 2010 の再記載）。clarinervium は出典の書かれていないページの文しか見つからず空欄。
+- 手元の検査: `tests/sql/species-traits-run.sh`（32 件）。
 
 ### 12-22 ページ自体は拡大しない・押した写真だけ拡大（20261222zb・sw v410、クラウド側。Yuta さん「画像を押した後に拡大できるようにして欲しいが、ページ自体は拡大しないようにして欲しい。全てのページです」）
 

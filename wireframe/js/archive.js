@@ -1913,6 +1913,49 @@ function aoEntryHref(name) {
     var age = seedlingAge(sowing);
     return age ? '<span class="specimen__since">' + esc(T('seedling_since_sowing').replace('{n}', age)) + '</span>' : '';
   }
+  // 生え方・葉柄の断面 (12-22): only what a description says, with its source (traits.js, table species_traits).
+  // A species with nothing found shows nothing: no 「記録なし」 for these two.
+  var _traits = {};
+  function traitCell(row) {
+    var lang = window.currentLang === 'en' ? 'en' : 'jp';
+    var kind = row.source_kind === 'protologue' ? T('trait_protologue') + ': ' : row.source_kind === 'redescription' ? T('trait_redescription') + ': ' : '';
+    var src = row.url && /^https?:\/\//i.test(row.url)
+      ? '<a href="' + esc(row.url) + '" target="_blank" rel="noopener">' + esc(row.source) + '</a>' : esc(row.source);
+    return '<div class="specimen__cell specimen__cell--trait"><span class="specimen__k">' + esc(T(row.field === 'habit' ? 'spec_habit' : 'spec_petiole')) + '</span>'
+      + '<span class="specimen__v">' + esc(window.AoTraits.valueText(row, lang))
+      + '<details class="trait-src"><summary>' + esc(T('trait_quote')) + '</summary>'
+      + '<q lang="la-x-en" class="trait-src__q">' + esc(row.quote) + '</q>'
+      + '<span class="trait-src__cite">' + kind + src + '</span></details></span></div>';
+  }
+  function placeTraits(el, id, rows) {
+    if (!rows || !rows.length || !el.isConnected) return;
+    var box = el.querySelector('.specimen');
+    if (!box || box.querySelector('.specimen__cell--trait')) return;
+    // the page may have moved on to another name meanwhile
+    if (!window._aoSpecD || window._aoSpecD.id !== id) return;
+    var html = ['habit', 'petiole'].map(function (f) {
+      var r = rows.filter(function (x) { return x.field === f && window.AoTraits.showable(x); })[0];
+      return r ? traitCell(r) : '';
+    }).join('');
+    if (!html) return;
+    var ver = box.querySelector('.specimen__cell--verify');
+    if (ver) ver.insertAdjacentHTML('beforebegin', html); else box.insertAdjacentHTML('beforeend', html);
+  }
+  function fillTraits(el, id) {
+    if (!window.AoTraits) return;
+    if (_traits[id] && _traits[id].rows) { placeTraits(el, id, _traits[id].rows); return; }
+    if (_traits[id] && _traits[id].wait) { _traits[id].wait.then(function () { placeTraits(el, id, (_traits[id] || {}).rows); }); return; }
+    var sbc = window._supabaseClient;
+    if (!sbc) return;
+    var p = sbc.from('species_traits').select('field, vals, quote, source, url, source_kind').eq('cultivar_id', id)
+      .then(function (r) {
+        // a missing table (before the SQL runs) or an error: nothing is shown, and the next visit tries again
+        if (r && !r.error && Array.isArray(r.data)) _traits[id] = { rows: r.data };
+        else delete _traits[id];
+      }, function () { delete _traits[id]; });
+    _traits[id] = { wait: p };
+    p.then(function () { placeTraits(el, id, (_traits[id] || {}).rows); });
+  }
   function renderSpecimen(d, all) {
     var el = document.getElementById('specimen-label');
     if (!el) return;
@@ -1986,6 +2029,7 @@ function aoEntryHref(name) {
     aoNoteToChip();
     // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
     window._aoSpecD = d; window._aoSpecPath = location.pathname;
+    try { if (d.type === 'species' && !undescribed && d.id) fillTraits(el, d.id); } catch (e) { /* the label stands without them */ }
     try { document.dispatchEvent(new CustomEvent('ao:specimen')); } catch (e) { /* ignore */ }
   }
   /* ---------- name-confusion pages (BOARD 10-07b T99): /names/<slug>/ from data/names.json ---------- */

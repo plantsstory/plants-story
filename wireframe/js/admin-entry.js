@@ -119,6 +119,8 @@
     html += '<div class="entry-block" id="entry-reports"></div>';
     html += '<div class="entry-block" id="entry-suggest"></div>';
     html += window.recordEditHtml ? window.recordEditHtml(c) : '<div class="entry-block"><h3>由来</h3>' + originsTableHtml([c]) + '</div>';
+    // 生え方・葉柄の断面 (12-22): admin-traits.js fills it
+    if (c.type === 'species') html += '<div class="entry-block" id="entry-traits"></div>';
     if (c.type !== 'seedling') {
       html += '<div class="entry-block"><h3>検証</h3><div class="stat-card" style="font-size:var(--font-size-sm);">'
         + (c.verified_at ? (reCheck ? '<strong style="color:#a8712e;">要再確認</strong> ' : '✓ 検証済 ') + esc(fmtDate(c.verified_at)) + ' — ' + esc(String(c.verification_note || '').replace(/^\[要再確認\]\s*/, ''))
@@ -155,6 +157,7 @@
       var rows = (s && s.data) || [];
       sg.innerHTML = rows.length && window.aiSuggestionRowHtml ? '<h3>AI の提案（' + rows.length + '）</h3><div class="stat-card">' + rows.map(window.aiSuggestionRowHtml).join('') + '</div>' : '';
     }
+    if (window.loadEntryTraits && c.type === 'species') window.loadEntryTraits(c);
     if (window.loadOriginHistory) window.loadOriginHistory({ host: document.getElementById('entry-history'), cultivarId: c.id, limit: 30, open: true });
   };
 
