@@ -82,7 +82,7 @@
       top.hidden = !empty.length;
       top.innerHTML = empty.length ? '<button type="button" class="adm-btn adm-btn--solid" data-trait-act="ai"' + (busy ? ' disabled>調べています…' : '>AI で' + names + 'を調べる') + '</button>' : '';
     }
-    if (empty.length) h += '<div class="item-actions"><button type="button" class="btn btn-outline btn-sm" data-trait-act="ai"' + (busy ? ' disabled' : '') + '>AI で記載文から調べる（空いている ' + names + '）</button>'
+    if (empty.length) h += '<div class="item-actions"><button type="button" class="adm-btn adm-btn--solid" data-trait-act="ai"' + (busy ? ' disabled' : '') + '>AI で記載文から調べる（空いている ' + names + '）</button>'
       + ' <span class="desc-text" data-trait-ai-note role="status">' + (busy ? '調べています（1 分ほどかかります）…' : '記載文の言葉がそのまま見つかったときだけ入ります。見つからなければ空のままです。') + '</span></div>';
     el.innerHTML = h;
     var form = el.querySelector('[data-trait-form]');
