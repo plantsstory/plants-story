@@ -19,7 +19,7 @@ function sum(g, min) {
   if (v.length < min) return o; const e = rng(v.map(x => x.label)); if (e[1] - e[0] > 2000) { o.wide = 1; return o; }
   o.e = R(e, 10); o.t = R(rng(v.map(x => x.bio1)), 1); o.lo = R(rng(v.map(x => x.bio6)), 1)[0]; o.hi = R(rng(v.map(x => x.bio5)), 1)[1]; o.r = R(rng(v.map(rain)), 100); if (o.r[1] >= 6500) { o.r = [Math.min(o.r[0], 6500), 6500]; o.over = 1; } if (v.length >= 10) o.mid = 1; o.m = months(v); return o;
 }
-const out = { made: '2026-12-22', sp: {}, c: {}, all: { size: SZ.all, n: P.length, s: new Set(P.map(e => e.id)).size } };
+const out = { made: process.env.MADE || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sp: {}, c: {}, all: { size: SZ.all, n: P.length, s: new Set(P.map(e => e.id)).size } };
 for (const id of [...new Set(P.map(e => e.id))].sort((a, b) => a - b)) if (SZ[id]) { const g = P.filter(e => e.id === id); out.sp[id] = { size: SZ[id], ...sum(g, 3), inst: [...new Set(g.flatMap(e => e.inst.map(code)))].sort() }; }
 const ids = g => { const c = {}; g.forEach(e => c[e.id] = (c[e.id] || 0) + 1); return Object.keys(c).sort((a, b) => c[b] - c[a]).map(Number); };
 for (const c of new Set(P.map(e => e.country))) { const g = P.filter(e => e.country === c), k = c.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-'); if (!SZ[k]) continue;

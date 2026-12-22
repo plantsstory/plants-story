@@ -25,8 +25,8 @@ for (const r of R) {
   ev.set(k, e);
 }
 // only the countries of the range recorded in the archive (POWO); a specimen elsewhere is grown or another species
-const ISL = { 'Netherlands Antilles': ['Curaçao', 'Bonaire', 'Aruba', 'Sint Maarten', 'Netherlands'], 'Trinidad-Tobago': ['Trinidad and Tobago'], 'Windward Is.': ['Saint Lucia', 'Grenada', 'Saint Vincent and the Grenadines', 'Martinique', 'France', 'Dominica', 'Barbados'], 'Venezuelan Antilles': ['Venezuela'], 'Brazil North': ['Brazil'], 'Brazil Northeast': ['Brazil'], 'Mexico Southeast': ['Mexico'], 'Mexico Oaxaca': ['Mexico'] };
-const RANGE = e => { const h = S.find(s => s.id === e.id).hab; return h.split(/,\s*/).some(x => (ISL[x] || [x]).includes(e.country)); };
+const ISL = { 'Netherlands Antilles': ['Curaçao', 'Bonaire', 'Aruba', 'Sint Maarten', 'Netherlands'], 'Trinidad-Tobago': ['Trinidad and Tobago'], 'Windward Is.': ['Saint Lucia', 'Grenada', 'Saint Vincent and the Grenadines', 'Martinique', 'France', 'Dominica', 'Barbados'], 'Venezuelan Antilles': ['Venezuela'], 'Leeward Is.': ['Antigua and Barbuda', 'Saint Kitts and Nevis', 'Montserrat', 'Anguilla', 'Guadeloupe', 'France', 'Saint Martin', 'Sint Maarten', 'United States Virgin Islands', 'British Virgin Islands'], 'Brazil North': ['Brazil'], 'Brazil Northeast': ['Brazil'], 'Mexico Southeast': ['Mexico'], 'Mexico Oaxaca': ['Mexico'] };
+const RANGE = e => { const h = S.find(s => s.id === e.id).hab; return h.split(/,\s*/).some(x => (ISL[x] || [/^(Mexico|Brazil) /.test(x) ? x.split(' ')[0] : x]).includes(e.country)); };
 const out = [];
 for (const e of ev.values()) {
   let f = at(e.lon, e.lat), ok = f ? same(e.state, f.properties.name) : null, near = null;

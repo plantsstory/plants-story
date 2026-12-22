@@ -1,0 +1,50 @@
+{
+ "checked": "2026-12-23",
+ "hold": [],
+ "waiting": [],
+ "missing": [
+  {
+   "id": 128,
+   "name": "Anthurium besseae",
+   "n": 0,
+   "why": "few"
+  },
+  {
+   "id": 1,
+   "name": "Anthurium carlablackiae",
+   "n": 2,
+   "why": "few"
+  },
+  {
+   "id": 57,
+   "name": "Anthurium luxurians",
+   "n": 0,
+   "why": "few"
+  },
+  {
+   "id": 130,
+   "name": "Anthurium metallicum",
+   "n": 1,
+   "why": "few"
+  },
+  {
+   "id": 33,
+   "name": "Anthurium nutibarense",
+   "n": 1,
+   "why": "few"
+  },
+  {
+   "id": 32,
+   "name": "Anthurium papillilaminum",
+   "n": 1,
+   "why": "few"
+  },
+  {
+   "id": 148,
+   "name": "Anthurium yetlense",
+   "n": 1,
+   "why": "few"
+  }
+ ],
+ "runs": []
+}

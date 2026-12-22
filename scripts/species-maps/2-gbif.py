@@ -14,7 +14,7 @@ def one(s):
         for r in d["results"]:
             out.append({"id": s["id"], "key": r["key"], "lat": r["decimalLatitude"], "lon": r["decimalLongitude"], "unc": r.get("coordinateUncertaintyInMeters"), "year": r.get("year"), "cc": r.get("countryCode"), "state": r.get("stateProvince"), "label": r.get("elevation"), "inst": r.get("institutionCode"), "license": r.get("license"), "ds": r.get("datasetKey"), "dsn": r.get("datasetName"), "issues": r.get("issues"), "loc": " ".join(str(r.get(k) or "") for k in ("locality", "verbatimLocality", "occurrenceRemarks", "habitat")), "em": r.get("establishmentMeans") or r.get("degreeOfEstablishment"), "rec": r.get("recordedBy"), "num": r.get("recordNumber"), "type": r.get("typeStatus")})
         off += 300
-        if d.get("endOfRecords") or off > 3000: return s, d["count"], out
+        if d.get("endOfRecords") or off > 20000: return s, d["count"], out
 S = json.load(open("species.json", encoding="utf-8")); R = []
 with ThreadPoolExecutor(4) as ex:
     for s, n, o in ex.map(one, S): R += o; print(s["name"], n, len(o))

@@ -1,0 +1,97 @@
+name: Maps of where specimens were collected (monthly)
+
+# Owner 12-23 「両方お願い」. The scripts are scripts/species-maps/ (read run.js and README.md there).
+# Once a month: read the specimens of every described species on the site again (GBIF). When a species has three checked
+# collections for the first time, make its map and climate, and the country and overview maps with it, and publish.
+# With nothing new only wireframe/data/species-maps-changes.json is written (the admin page shows it).
+# Public endpoints only, no secrets, no AI. Coordinates stay in the runner's temporary folder.
+# A push made with GITHUB_TOKEN starts no other workflow, so the deploy is started here (as species-dict.yml does).
+on:
+  schedule:
+    - cron: '41 3 6 * *'   # the 6th of each month, 03:41 UTC (12:41 JST), the day after the name dictionary
+  workflow_dispatch:
+    inputs:
+      try_only:
+        description: 'Make every map but publish nothing; the pictures are attached to the run'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # commit the table and the pictures
+  actions: write    # start deploy.yml
+
+concurrency:
+  group: species-maps
+  cancel-in-progress: false
+
+jobs:
+  maps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tools (raster reader, browser driver, fonts)
+        run: |
+          pip install --quiet rasterio==1.5.2
+          mkdir -p "$RUNNER_TEMP/tools" && npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund --silent puppeteer-core@24.43.1
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+
+      - name: Make the maps
+        env:
+          PYTHON: python
+          CHROME: /usr/bin/google-chrome
+          TRY: ${{ inputs.try_only }}
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/tools/node_modules"
+          if [ "$TRY" = "true" ]; then node scripts/species-maps/run.js "$RUNNER_TEMP/maps" --all
+          else node scripts/species-maps/run.js "$RUNNER_TEMP/maps" --publish; fi
+
+      # the pictures and the table only: the other files in that folder hold coordinates
+      - name: Attach the pictures (try only)
+        if: inputs.try_only
+        uses: actions/upload-artifact@v4
+        with:
+          name: species-maps
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/maps/out/*.webp
+            ${{ runner.temp }}/maps/species-maps.json
+            ${{ runner.temp }}/maps/species-maps-changes.json
+
+      - name: Check what will be published
+        if: ${{ !inputs.try_only }}
+        run: node --test tests/species-maps.test.js
+
+      - name: Commit when something changed
+        id: commit
+        if: ${{ !inputs.try_only }}
+        run: |
+          git add -A wireframe/images/maps wireframe/data/species-maps.json wireframe/data/species-maps-changes.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "標本が採れた場所の地図を点検（GBIF の月次の取り直し）"
+          git pull --rebase origin master
+          git push origin HEAD:master
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Start the deploy
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml -R "${{ github.repository }}" --ref master

@@ -35,7 +35,7 @@ for (const j of list) {
 (async () => {
   fs.mkdirSync('tiles', { recursive: true }); fs.mkdirSync('out', { recursive: true }); const need = [...new Set(list.flatMap(j => j.tiles.map(t => [j.z, ...t].join('_'))))].filter(t => !fs.existsSync('tiles/' + t + '.png')); console.log('maps', list.length, 'tiles to fetch', need.length);
   await Promise.all(Array.from({ length: 12 }, async () => { while (need.length) { const t = need.pop(); for (let i = 0; i < 4; i++) try { const r = await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + t.replace(/_/g, '/') + '.png', { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw 0; fs.writeFileSync('tiles/' + t + '.png', Buffer.from(await r.arrayBuffer())); break; } catch (e) { if (i === 3) console.log('no tile', t); } } }));
-  const b = await pp.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' }), q = list.slice();
+  const b = await pp.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: process.env.CI ? ['--no-sandbox'] : [] }), q = list.slice();
   await Promise.all([1, 2, 3].map(async () => { const p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); await p.setContent('<meta charset=utf-8><body></body>');
     while (q.length) { const j = q.shift(); const url = await p.evaluate(async (j, T, W) => {
       const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, tx = Math.min(...j.tiles.map(t => t[0])), ty = Math.min(...j.tiles.map(t => t[1])), w = (Math.max(...j.tiles.map(t => t[0])) - tx + 1) * 256, h = (Math.max(...j.tiles.map(t => t[1])) - ty + 1) * 256;

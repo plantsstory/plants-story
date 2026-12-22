@@ -30,3 +30,27 @@ test('the 12 months: complete, in order, and in step with the yearly values', ()
   });
   Object.values(D.c).forEach(c => assert.ok(!c.m, 'no average of a whole country: lowland and mountain mixed'));
 });
+
+const { plan, keepOld, report } = require('../scripts/species-maps/plan.js');
+const pts = (id, n, q) => Array.from({ length: n }, () => ({ id, q: q || 'sure' }));
+test('monthly job: a first map from three checked collections; the rest is listed with its reason', () => {
+  const old = { sp: { 1: { n: 10 } }, c: {}, all: {} }, sp = [{ id: 1, name: 'A', hab: 'Peru' }, { id: 2, name: 'B', hab: 'Peru' }, { id: 3, name: 'C', hab: 'Peru' }, { id: 4, name: 'D', hab: '' }];
+  const p = plan(old, sp, [...pts(1, 10), ...pts(2, 3), ...pts(3, 2), ...pts(3, 5, 'doubt'), ...pts(4, 9, 'doubt')]);
+  assert.deepStrictEqual(p, { added: [{ id: 2, name: 'B', n: 3 }], missing: [{ id: 3, name: 'C', n: 2, why: 'few' }, { id: 4, name: 'D', n: 0, why: 'range' }], hold: [] });
+  const r = report({ runs: [{ date: '2027-01-06', added: [] }] }, p, [{ id: 9, name: 'Z', why: 'name' }], '2027-02-06', true);
+  assert.deepStrictEqual([r.checked, r.waiting.length, r.runs.map(x => x.date), r.missing.map(x => x.name)], ['2027-02-06', 0, ['2027-02-06', '2027-01-06'], ['C', 'D', 'Z']]);
+  assert.strictEqual(report({}, p, [], '2027-02-06', false).waiting.length, 1);
+});
+test('monthly job: a map on the site is never lost or thinned out without a look', () => {
+  const old = { sp: { 1: { n: 10 }, 2: { n: 10 }, 3: { n: 10 } }, c: {}, all: {} }, sp = [{ id: 1, name: 'A', hab: 'Peru' }, { id: 2, name: 'B', hab: 'Peru' }];
+  assert.deepStrictEqual(plan(old, sp, [...pts(1, 8), ...pts(2, 7)]).hold.map(h => [h.id, h.was, h.n]), [[2, 10, 7], [3, 10, 0]]);
+});
+test('monthly job: only pictures that changed are replaced, and a dropped country takes its picture along', () => {
+  const e = (n, slug) => ({ n, size: [10, 10], slug }), r = keepOld({ sp: { 1: e(5), 2: e(6) }, c: { X: e(5, 'x'), Y: e(5, 'y') }, all: e(20) }, { sp: { 1: e(5), 2: e(7), 3: e(3) }, c: { X: e(5, 'x') }, all: e(21) });
+  assert.deepStrictEqual([r.copy, r.drop], [['2', '3', 'all'], ['y']]);
+});
+test('monthly job: no coordinates in what is committed or attached, and a stop on failure', () => {
+  const y = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'species-maps.yml'), 'utf8');
+  assert.ok(!/points2|rec\.json|s_dem|m_pr/.test(y) && y.includes('node --test tests/species-maps.test.js') && !/secrets\./.test(y));
+  const c = JSON.parse(fs.readFileSync(path.join(W, 'data', 'species-maps-changes.json'), 'utf8')); assert.ok(/^\d{4}-\d\d-\d\d$/.test(c.checked) && Array.isArray(c.missing) && !/-?\d+\.\d+/.test(JSON.stringify(c)));
+});

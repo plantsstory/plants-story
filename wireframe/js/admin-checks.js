@@ -8,6 +8,7 @@
     var host = document.getElementById('name-check-card');
     if (!host) return;
     loadSpeciesDictChanges();
+    loadSpeciesMapChanges();
     host.textContent = '読み込み中...';
     var j;
     try { var r = await fetch('data/name-check.json?t=' + Date.now()); if (!r.ok) throw new Error(r.status); j = await r.json(); }
@@ -21,6 +22,27 @@
     }
     host.innerHTML = html;
   };
+  // 12-23 the maps of where specimens were collected: which species got one, which have too few specimens, and what
+  // stopped the monthly job (.github/workflows/species-maps.yml, scripts/species-maps/run.js)
+  async function loadSpeciesMapChanges() {
+    var host = document.getElementById('species-maps-card');
+    if (!host) return;
+    var j;
+    try { var r = await fetch('data/species-maps-changes.json?t=' + Date.now()); if (!r.ok) throw new Error(r.status); j = await r.json(); }
+    catch (e) { host.textContent = '標本が採れた場所の地図: 結果を読めませんでした'; return; }
+    var hold = j.hold || [], wait = j.waiting || [], miss = j.missing || [], runs = j.runs || [], small = 'font-size:var(--font-size-xs);';
+    var list = function (a, f) { return '<ul style="margin:6px 0 0;padding-left:18px;' + small + '">' + a.map(function (x) { return '<li>' + f(x) + '</li>'; }).join('') + '</ul>'; };
+    var late = Date.now() - Date.parse(j.checked) > 40 * 86400000;
+    var html = '<strong>標本が採れた場所の地図</strong> — 地図がない原種 ' + miss.length + ' 件 <span style="' + small + 'color:var(--color-gray);">（' + esc(j.checked || '-') + ' 点検、毎月 6 日に更新）</span>';
+    if (late) html += '<p style="margin:6px 0 0;' + small + '"><strong>40 日以上更新されていません。</strong>自動の点検が止まっているかもしれません。</p>';
+    if (hold.length) html += '<p style="margin:8px 0 0;' + small + '"><strong>確認が必要（地図の更新を止めています）</strong></p>' + list(hold, function (x) { return x.name ? esc(x.name) + ' — 標本が ' + esc(x.was) + ' 回から ' + esc(x.n) + ' 回に減った' : '図鑑の ' + esc(x.id) + ' 番 — 地図があるのに、原種の一覧にない（名前や種類が変わった）'; });
+    if (wait.length) html += '<p style="margin:8px 0 0;' + small + '"><strong>地図を作れるが、まだ出していない</strong></p>' + list(wait, function (x) { return esc(x.name) + ' — 標本 ' + esc(x.n) + ' 回'; });
+    if (runs.length) html += '<p style="margin:8px 0 0;' + small + '"><strong>新しく地図が付いた</strong></p>' + list(runs.slice(0, 6), function (x) { return esc(x.date) + ' — ' + x.added.map(function (a) { return esc(a.name) + '（標本 ' + esc(a.n) + ' 回）'; }).join('、'); });
+    if (miss.length) html += '<details style="margin-top:6px;"><summary style="cursor:pointer;">地図がない原種と理由</summary>' + list(miss, function (x) {
+      return esc(x.name) + ' — ' + (x.why === 'name' ? 'GBIF で名前を確かめられない' + (x.gbif ? '（' + esc(x.gbif) + '）' : '') : x.why === 'range' ? '図鑑に分布の国の記録がないため、標本を確かめられない' : '場所を確かめられた標本が ' + esc(x.n) + ' 回（3 回から地図を出します）');
+    }) + '</details>';
+    host.innerHTML = html;
+  }
   // 12-20 the species-name dictionary (株を追加): names that were accepted and no longer are upstream stay in the list
   // (hold) until the admin lists them in scripts/species-dict/overrides.json acceptUpstream. Written monthly by
   // .github/workflows/species-dict.yml (scripts/refresh-species-dict.mjs)

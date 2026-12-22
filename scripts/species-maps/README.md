@@ -2,16 +2,19 @@
 
 原種ページと産地ページの「標本が採れた場所」の素材を作る。出来上がりは `wireframe/images/maps/*.webp` と `wireframe/data/species-maps.json`。AI は使わない。
 
-**作業はリポジトリの外のフォルダで行う**（標本 1 件ごとの座標が入った rec.json・points2.json はコミットしない。サイトに出す位置は約 11km 単位まで）。
+## 自動（12-23、Yuta さん「両方お願い」）
+毎月 6 日に `.github/workflows/species-maps.yml` が `run.js` を流す。
+1. サイトの原種（sp.・aff.・cf.・異名を除く）の標本を GBIF から取り直し、下の基準で場所を確かめる（約 3 分）
+2. **初めて 3 回に届いた原種があるときだけ**、気候を読み、地図と表を作り直して公開する（約 15 分）。絵は、標本の回数か大きさが変わったものだけ差し替える
+3. 結果を `wireframe/data/species-maps-changes.json` に書く。管理画面の「データ点検」に、地図がない原種と理由・新しく付いた原種・確認が必要なものが出る
 
-1. `1-species.js rows.json` 図鑑の記載種と GBIF の番号
-2. `2-gbif.py` GBIF から標本（写真だけの観察は取らない）
-3. `3-sample.py dem|bio1|bio5|bio6|bio12|bio14` 標高（Terrain Tiles z11）と気候（CHELSA v2.1 1981–2010、CC0）。rasterio が要る。6 つを同時に流して約 1 分
-4. `4-outlines.js` 海岸・国境・川（Natural Earth 1:10m v5.1.2）
-5. `5-points.js` 位置の点検（下）→ points2.json
-   - `3b-monthly.py` 月ごとの雨と気温（CHELSA の pr・tas・tasmin・tasmax、points2.json の後に流す）→ m_*.json。約 10 分
-6. `6-render.js [名前]` 地図（puppeteer-core と Chrome）→ out/ と sizes.json
-7. `7-json.js` → species-maps.json
+- いま地図のある原種の標本が 2 割を超えて減る・3 回を切る・一覧から消えるときは、公開を止めて管理画面に出す（判断は `plan.js`）
+- 試すだけなら Actions で try_only を付けて動かす（絵が実行結果に付く。公開しない）
+- 手元で作るとき: `node scripts/species-maps/run.js <リポジトリの外の空のフォルダ> [--publish] [--all]`（`NODE_PATH` に puppeteer-core、`PYTHON` に rasterio の入った python）
+
+**作業はリポジトリの外のフォルダで行う**（標本 1 件ごとの座標が入った rec.json・points2.json などはコミットも添付もしない。サイトに出す位置は約 11km 単位まで）。
+
+順番: `1-species.js` 記載種と GBIF の番号 → `2-gbif.py` 標本（写真だけの観察は取らない）→ `3-sample.py` 地形の標高（Terrain Tiles z11）→ `4-outlines.js` 海岸・国境・川（Natural Earth 1:10m v5.1.2）→ `5-points.js` 位置の点検 → `3b-monthly.py` 気候（CHELSA v2.1 1981–2010、CC0。年の値と 12 か月）→ `5-points.js` もう一度（気候を結ぶ）→ `6-render.js` 地図 → `7-json.js` 表
 
 ## 載せる標本
 - 使用条件が CC0 か CC BY のものだけ（NC は外す。サイトに広告リンクがあるため）
