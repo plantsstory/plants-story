@@ -74,6 +74,35 @@ test('the AI fill keeps only words read from a fetched page', () => {
   assert.ok(shared.checkAnswer('habit', a, ['Terres-\ntrial;  stem\nshort, less than 20 cm long;'], [url]));
 });
 
+test('12-23 the petiole quote names the petiole, and one "…" may leave out the sizes', () => {
+  const url = 'https://archive.org/details/biostor-12340';
+  const read = ['LEAVES erect-spreading; petioles 28-45 cm long, 4-7 mm diam., te-\nrete, heavily tinged red-violet; geniculum 2.3-2.5 cm long, weakly sulcate; INFLORESCENCE spreading; peduncle 30 cm long, terete'];
+  const a = { vals: ['terete'], quote: 'petioles … terete', source: 'Croat 1983, Ann. Missouri Bot. Gard. 70(2): 211-420', url, source_kind: 'redescription' };
+  const check = (o, texts) => shared.checkAnswer('petiole', { ...a, ...o }, texts || read, [url]);
+  assert.strictEqual(check({}).quote, 'petioles … terete');
+  assert.ok(check({ quote: 'petioles ... terete' }));
+  assert.ok(check({ quote: 'petioles terete' }, ['petioles terete, sometimes tinged red-violet at base']));
+  assert.ok(check({ quote: 'petiolis teres' }, ['foliorum petiolis teres']));
+  // a sheathed petiole is still the petiole
+  assert.ok(check({}, ['petioles sheathed 3-7 cm at base, terete, green']));
+  // the shape alone: could be the peduncle
+  assert.strictEqual(check({ quote: 'terete' }), null);
+  // the words of another part of the plant
+  assert.strictEqual(check({ vals: ['sulcate'], quote: 'petioles … weakly sulcate' }), null);
+  assert.strictEqual(check({}, ['petioles 28-45 cm long, green; peduncle 30 cm long, terete']), null);
+  // too far apart, the wrong way round, in two texts, or more than one part left out
+  assert.strictEqual(check({}, ['petioles green, ' + 'matte, '.repeat(40) + 'terete']), null);
+  assert.strictEqual(check({}, ['terete stems; petioles green']), null);
+  assert.strictEqual(check({}, ['petioles green', 'terete']), null);
+  assert.strictEqual(check({ quote: 'petioles … 4-7 mm diam., … rete' }), null);
+  // a later petiole clause still counts when the first one does not fit
+  assert.ok(check({}, ['petioles longer than the blade; ' + read[0]]));
+  // the page and the database accept the same quote
+  assert.ok(page.supported('petiole', ['terete'], 'petioles … terete'));
+  // the habit needs no organ
+  assert.ok(shared.checkAnswer('habit', { ...a, vals: ['terrestrial'], quote: 'Terrestrial;' }, ['Terrestrial; stem short'], [url]));
+});
+
 test('the site loads traits.js before archive.js, and the service worker keeps it', () => {
   const idx = fs.readFileSync(path.join(R, 'wireframe', 'index.html'), 'utf8');
   assert.ok(idx.indexOf('js/traits.js') > 0 && idx.indexOf('<script src="js/traits.js') < idx.indexOf('<script src="js/archive.js'));

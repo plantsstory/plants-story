@@ -45,11 +45,32 @@ export function norm(s) {
     .toLowerCase();
 }
 
-// the quote must be words the server itself read from a page in this run (a citation's cited_text or a fetched text page)
+// the quote must be words the server itself read from a page in this run (a citation's cited_text or a fetched text page).
+// "petioles … terete" (12-23): one "…" may stand for a short part left out (the sizes). Both parts must then be in the
+// same text, in this order, close together, with no other organ named between them ("petioles green; peduncle terete").
+const GAP_MAX = 200;
+const OTHER_ORGAN = /pedunc|spath|spadi|blade|lamina|limb|genicul|cataphyll|midrib|stem|caud|internod/;
 export function quoteFound(quote, texts) {
-  const q = norm(quote);
-  if (q.length < 4) return false;
-  return (texts || []).some((t) => norm(t).includes(q));
+  const parts = norm(quote).split(/\s*(?:…|\.\.\.)\s*/);
+  if (parts.length > 2 || parts.some((p) => p.length < 4)) return false;
+  return (texts || []).some((text) => {
+    const t = norm(text);
+    if (parts.length === 1) return t.includes(parts[0]);
+    for (let i = t.indexOf(parts[0]); i >= 0; i = t.indexOf(parts[0], i + 1)) {
+      const from = i + parts[0].length;
+      const j = t.indexOf(parts[1], from);
+      if (j < 0) return false;
+      const gap = t.slice(from, j);
+      if (gap.length <= GAP_MAX && !OTHER_ORGAN.test(gap)) return true;
+    }
+    return false;
+  });
+}
+
+// the words about the petiole must say it is the petiole (12-23, yetlense: the quote was only "terete", which
+// descriptions also say of the peduncle)
+export function namesOrgan(field, quote) {
+  return field !== 'petiole' || /petiol/i.test(String(quote || ''));
 }
 
 // one field of the model's answer, checked; null when anything is missing or not shown by the page text
@@ -63,6 +84,7 @@ export function checkAnswer(field, a, texts, fetchedUrls) {
   if (quote.length > 600 || source.length < 3 || source.length > 300) return null;
   if (!/^https?:\/\//i.test(url) || !(fetchedUrls || []).includes(url)) return null;
   if (!supported(field, vals, quote)) return null;
+  if (!namesOrgan(field, quote)) return null;
   if (!quoteFound(quote, texts)) return null;
   return { vals, quote, source, url, source_kind: kind };
 }

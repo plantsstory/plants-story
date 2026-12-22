@@ -14,6 +14,7 @@ import { checkAnswer, PATTERNS } from "../_shared/species-traits.mjs";
  *   - the quote is words the server itself read from a page in this run (a citation's cited_text, or the text of a
  *     fetched page), not words the model wrote;
  *   - the page is one fetched in this run;
+ *   - the petiole quote has the word petiole in it ("petioles … terete", 12-23: "terete" alone could be the peduncle);
  *   - the quote contains the word for every value (Terrestrial → terrestrial, sulcate → sulcate …, _shared/species-traits.mjs);
  *   - it has a citation.
  * The table's own check (species_trait_ok) says the same again. A field already filled (by the admin or before) is
@@ -53,10 +54,15 @@ clause ("terete", "subterete", "D-shaped", "sulcate adaxially", "ribbed" …). L
 Rules, all of them strict:
 - Use web_search to find the description and web_fetch to read it. Only a page you fetched counts.
 - Quote the description's own words, copied exactly as they are on the fetched page (no paraphrase, no translation,
-  no fixing). Quote the shortest unbroken part that says it: for the habit the first words of the description
-  ("Terrestrial;"), for the petiole the words of the petiole clause about its shape ("sharply sulcate adaxially,
-  markedly 3-ribbed abaxially"). Leave lengths and widths (cm, mm) out of the quote when the words allow; never join
-  separate parts. Each quote must be cited from the fetched page.
+  no fixing). Quote the shortest part that says it: for the habit the first words of the description
+  ("Terrestrial;"), for the petiole the word petiole itself and the words of the same clause about its shape
+  ("petioles subterete, sharply sulcate adaxially"). A petiole quote without the word petiole (petioles, petiolis,
+  petiolus) is thrown away: "terete" alone could be the peduncle.
+- Leave lengths and widths (cm, mm) out. When they stand between the word petiole and its shape, put one "…" in
+  their place: "petioles 20-40 cm long, 5 mm diam., terete" is quoted as "petioles … terete". Only one "…", only in
+  the petiole quote, only inside the petiole clause, never across another part of the plant (peduncle, geniculum,
+  blade). Everything else is one unbroken part.
+- Each quote must be cited from the fetched page; with a "…", cite the whole petiole clause.
 - The words must belong to this species' own description, not to a related species, a key couplet, a discussion,
   a nursery or a growing guide. Never infer: not from the section or the relatives, not from photos, not from how it
   is grown. If the description does not say it, answer null for that field. Null is a good answer.
@@ -68,7 +74,7 @@ ${WORDS}
 Write your answer text with each quote once, cited. Then end with a JSON block exactly like this, and nothing after it:
 \`\`\`json
 {"habit": {"vals": ["terrestrial"], "quote": "...", "source": "...", "url": "the fetched page", "source_kind": "protologue"} or null,
- "petiole": {"vals": ["sulcate"], "quote": "...", "source": "...", "url": "...", "source_kind": "protologue"} or null}
+ "petiole": {"vals": ["terete"], "quote": "petioles … terete", "source": "...", "url": "...", "source_kind": "protologue"} or null}
 \`\`\``;
 
 // deno-lint-ignore no-explicit-any
