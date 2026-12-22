@@ -157,3 +157,21 @@ test('the mail and the notification say the name, the kind, GBIF and who; link t
   // a line break in a name cannot break the subject
   assert.doesNotMatch(p.arrivalMail([{ row: { ...row, cultivar_name: 'Anthurium a\nBcc: x' }, dbc: null }]).subject, /\n/);
 });
+
+test('a repeated database record is not added again (12-22, the three records of that day)', async () => {
+  const { nothingNew } = await mod;
+  const wOld = {"source_type":"ipni_powo","first_description":"G.M.Barroso, Bol. Soc. Venez. Ci. Nat. 26: 151, fig (1965)","native_region":"Panama, Colombia, Costa Rica, Nicaragua","structured":{"author_name":"G.M.Barroso","publication_year":1965,"type_locality":"Pavones (published as 'Turones' in the protologue), near Turrialba, Cartago, Costa Rica, 700 m","collector":"K. Wendlinger","known_habitats":"Panama, Colombia, Costa Rica, Nicaragua"}};
+  const wNew = {"source_type":"ipni_powo","first_description":"G.M.Barroso, Bol. Soc. Venez. Ci. Nat. 26: 151 (1965)","native_region":"Colombia, Costa Rica, Nicaragua, Panama","structured":{"author_name":"G.M.Barroso","publication_year":1965,"type_locality":null,"collector":null,"known_habitats":"Colombia, Costa Rica, Nicaragua, Panama"}};
+  const yOld = {"source_type":"ipni_powo","first_description":"Matuda, Anales Inst. Biol. Univ. Nac. México 32: 151 (1962)","native_region":"Mexico","structured":{"author_name":"Matuda","publication_year":1962,"type_locality":null,"collector":null,"known_habitats":"Mexico"}};
+  const rOld = {"source_type":"ipni_powo","first_description":"Linden, Belgique Hort. xvi. 200 (1866)","native_region":"Peru","structured":{"author_name":"Linden","publication_year":1866,"type_locality":null,"collector":null,"known_habitats":"Peru"}};
+  const rNew = {"source_type":"ipni_powo","first_description":"Linden, Ann. Hort. Belge Étrangère 16: 200 (1866)","native_region":"Peru","structured":{"author_name":"Linden","publication_year":1866,"type_locality":null,"collector":null,"known_habitats":"Peru"}};
+  assert.equal(nothingNew(wNew, [wOld]), true, 'the figure, the order of the countries and a fuller old record do not matter');
+  assert.equal(nothingNew(yOld, [yOld]), true);
+  assert.equal(nothingNew(rNew, [rOld]), false, 'another publication is news');
+  assert.equal(nothingNew({ ...rNew, first_description: 'Linden, Belgique Hort. 16: 200 (1866)' }, [rOld]), true, 'xvi is 16');
+  assert.equal(nothingNew(wOld, [wNew]), false, 'a type locality and a collector are news');
+  assert.equal(nothingNew({ ...yOld, native_region: 'Mexico, Guatemala' }, [yOld]), false, 'a new country is news');
+  assert.equal(nothingNew(yOld, [{ ...yOld, source_type: 'manual' }]), false, "a person's record never counts");
+  assert.equal(nothingNew(yOld, []), false);
+  assert.equal(nothingNew(yOld, null), false);
+});

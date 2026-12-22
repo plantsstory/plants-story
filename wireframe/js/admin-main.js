@@ -865,7 +865,7 @@ async function reresearchCultivar(id) {
 
   // Show progress on the button — the research takes 30-90s with web search
   var btns = document.querySelectorAll('[id="rr-btn-' + id + '"]');
-  btns.forEach(function(b) { b.disabled = true; b.textContent = '調査中…'; });
+  btns.forEach(function(b) { b._aoLabel = b.textContent; b.disabled = true; b.textContent = '調査中…'; });
   toast(actionLabel + 'を開始しました（30〜90秒お待ちください）');
   // the AI researches the name and adds one record of its own; nobody's words are sent (由来モデル 11-30)
   var payload = { cultivar_id: c.id, cultivar_name: c.cultivar_name, genus: c.genus, type: c.type };
@@ -879,14 +879,14 @@ async function reresearchCultivar(id) {
     });
     var data = await res.json();
     if (data.success) {
-      toast('✅ ' + actionLabel + '完了: ' + (data.origins_count || 0) + '件の由来を更新しました');
+      toast(data.nothing_new ? '新しい情報はありませんでした。同じ内容の記録がもうあるので、足していません' : data.origins_count ? '✅ ' + actionLabel + '完了: 由来の記録を 1 件足しました' : '新しい情報は見つかりませんでした。記録は足していません');
     } else {
       toast('リサーチ失敗: ' + (data.error || 'Unknown'));
     }
   } catch (e) {
     toast('エラー: ' + e.message);
   }
-  btns.forEach(function(b) { b.disabled = false; b.textContent = 'AI再調査'; });
+  btns.forEach(function(b) { b.disabled = false; b.textContent = b._aoLabel; });
   await loadAllCultivars();
   loadDashboard();
 }

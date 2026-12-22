@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { budgetGate, budgetRefusal } from "../_shared/ai-budget.ts";
-import { parseSpeciesName, queryBotanicalDBs, speciesDbRecord } from "../_shared/species-db.ts";
+import { nothingNew, parseSpeciesName, queryBotanicalDBs, speciesDbRecord } from "../_shared/species-db.ts";
 import { splitParentage } from "../_shared/parentage.mjs";
 import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
 
@@ -1566,9 +1566,16 @@ serve(async (req: Request) => {
     }
 
     const modelName = _llm === "openai" ? OPENAI_MODEL : _llm;
-    const best = originEntries[0] || null;
+    let best = originEntries[0] || null;
     let updateError: any = null;
-    if (best) {
+    // a 原種 whose database record says the same already: nothing is added (12-22)
+    let same = false;
+    if (best && researchSource === "ipni-powo") {
+      const { data: row, error } = await supabase.from("cultivars").select("origins").eq("id", cultivar_id).maybeSingle();
+      if (error) updateError = error;
+      else if (nothingNew(best, row?.origins)) { same = true; best = null; }
+    }
+    if (best && !updateError) {
       const aiRecord: any = { ...best, author: { isAI: true, name: "AI", date: new Date().toISOString().split("T")[0] }, provenance: "ai" };
       delete aiRecord.verified;
       const { data: appended, error: appendError } = await supabase.rpc("append_ai_origin", { p_cultivar_id: cultivar_id, p_origin: aiRecord });
@@ -1610,6 +1617,7 @@ serve(async (req: Request) => {
         success: true,
         cultivar_id,
         origins_count: best ? 1 : 0,
+        nothing_new: same,
         best_trust: bestTrust,
         research_source: researchSource,
         ai_status: "completed",

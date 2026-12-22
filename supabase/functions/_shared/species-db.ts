@@ -410,6 +410,32 @@ const TIER_S = { label_en: "IPNI / POWO (Kew)", label_jp: "IPNI / POWO（キュ�
 
 // the one database record for an accepted species name (research-origin route A, unchanged)
 // deno-lint-ignore no-explicit-any
+// 12-22 (owner: 「両方OK」): a database record that says nothing the archive's own database record does not already say is
+// not added a second time. Compared with database records only (source_type ipni_powo); a person's record never counts.
+// A different author, year, publication, type locality, collector or country is new, so it is added.
+// deno-lint-ignore no-explicit-any
+export function nothingNew(rec: any, origins: any[] | null | undefined): boolean {
+  const flat = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/\b[ivxlc]+(?=\.?[\s:.])/g, (m) => {
+      const V: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
+      return String([...m].reduce((n, ch, i, a) => n + (V[ch] < (V[a[i + 1]] || 0) ? -V[ch] : V[ch]), 0));
+    }).replace(/[^a-z0-9]+/g, "");
+  const within = (a: unknown, b: unknown) => !flat(a) || flat(b).includes(flat(a));
+  const places = (v: unknown) => String(v ?? "").split(",").map(flat).filter(Boolean);
+  // "Matuda, Anales … 32: 151 (1962)" → the publication alone, without the year and the figure
+  // deno-lint-ignore no-explicit-any
+  const pub = (o: any) => String(o.first_description || "").replace(/\s*\(\d{4}\)\s*$/, "").replace(/,\s*(?:figs?|t|tab|pl)\b.*$/i, "");
+  const n = rec?.structured || {};
+  return (origins || []).some((o) => {
+    if (!o || o._type || o.source_type !== "ipni_powo") return false;
+    const s = o.structured || {};
+    const has = places([o.native_region, s.known_habitats].filter(Boolean).join(","));
+    return within(n.author_name, s.author_name) && (!n.publication_year || Number(n.publication_year) === Number(s.publication_year))
+      && within(pub(rec), pub(o)) && within(n.type_locality, s.type_locality) && within(n.collector, s.collector)
+      && places(rec.native_region).every((p) => has.includes(p));
+  });
+}
+
 export function speciesDbRecord(botResult: BotanicalResult & { gbifKey?: number }): any {
   // Build body text from structured data for backward compatibility
   const dist = botResult.nativeDistribution.join(", ");

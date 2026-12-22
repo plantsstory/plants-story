@@ -110,7 +110,8 @@
       + '<span class="adm-state__acts">'
       + (c.is_private ? '' : '<a class="adm-btn" href="' + esc(entryUrl(c.cultivar_name)) + '" target="_blank" rel="noopener">公開ページ ↗</a>')
       + '<details class="adm-more"><summary>その他の操作</summary><div class="adm-more__in">'
-      + '<div class="adm-acts"><button class="adm-btn" id="rr-btn-' + c.id + '" data-entry-act="research">AI で調べ直す</button>'
+      + '<div class="adm-acts"><button class="adm-btn" id="rr-btn-' + c.id + '" data-entry-act="research">由来を AI で調べ直す</button>'
+      + (c.type === 'species' ? '<button class="adm-btn" data-entry-act="traits">生え方・葉柄の断面へ</button>' : '')
       + '<button class="adm-btn adm-btn--danger" data-entry-act="delete">この名前を消す</button></div>'
       + '<p class="adm-facts">#' + c.id + ' · 投稿 ' + esc(personName(c.user_id)) + ' · 登録 ' + esc(fmtDate(c.created_at)) + ' · 更新 ' + esc(fmtDate(c.changed_at || c.updated_at))
       + ' · 写真 ' + photos.length + ' 枚' + (c.ai_status ? ' · AI 調査 ' + esc(c.ai_status) : '')
@@ -169,6 +170,12 @@
     var act = b.getAttribute('data-entry-act');
     if (act === 'edit') return editCultivar(c.id);
     if (act === 'research') return reresearchCultivar(c.id);
+    if (act === 'traits') {   // further down this page (admin-traits.js), with its own AI button
+      var more = b.closest('details'), tr = document.getElementById('entry-traits');
+      if (more) more.open = false;
+      if (tr) { tr.style.scrollMarginTop = '72px'; tr.scrollIntoView({ block: 'start' }); }
+      return;
+    }
     if (act === 'delete') {
       var done = await deleteCultivar(c.id, c.cultivar_name);
       if (done) showSection('cultivars');
