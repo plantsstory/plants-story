@@ -2480,6 +2480,82 @@ function aoEntryHref(name) {
     }
     host.innerHTML = html;
   }
+  /* 標本が採れた場所 (12-22, Yuta さん): the map, the elevation and the climate of the places where checked herbarium
+     specimens were collected: a 原種's page and the 産地 pages. The table (data/species-maps.json) and the pictures
+     (images/maps/) are made by scripts/species-maps/ from GBIF, CHELSA, Terrain Tiles and Natural Earth: no person and
+     no AI fills them (docs/ai-fill-rules.md). Places are rounded to about 11 km; no coordinates are in the files. */
+  var _spMaps = null, _spMapsWait = null;
+  function loadSpMaps() {
+    if (_spMaps) return Promise.resolve(_spMaps);
+    if (_spMapsWait) return _spMapsWait;
+    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
+    _spMapsWait = fetch(root + 'data/species-maps.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { _spMaps = j; return j; }, function () { _spMapsWait = null; return null; });
+    return _spMapsWait;
+  }
+  function mapNum(n) { return Number(n).toLocaleString('en-US'); }
+  function mapRange(a, unit) { return (a[0] === a[1] ? mapNum(a[0]) : mapNum(a[0]) + L('〜', '–') + mapNum(a[1])) + unit; }
+  function mapRain(o) { return (o.r[0] === o.r[1] ? mapNum(o.r[0]) : mapNum(o.r[0]) + L('〜', '–') + mapNum(o.r[1])) + ' mm' + (o.over ? L('以上', ' or more') : ''); }
+  function mapFigure(name, o, alt) {
+    return '<img class="ao-spmap__img" src="' + esc(root + 'images/maps/' + name + '.webp?v=' + _spMaps.made) + '" width="' + o.size[0] + '" height="' + o.size[1] + '" loading="lazy" decoding="async" alt="' + esc(alt) + '">';
+  }
+  function mapFacts(o) {
+    var f = [[L('標本', 'Specimens'), L(mapNum(o.n) + ' 回', mapNum(o.n) + (o.n === 1 ? ' collection' : ' collections')) + (o.y ? L('（', ' (') + (o.y[0] === o.y[1] ? o.y[0] : o.y[0] + L('〜', '–') + o.y[1]) + L(' 年）', ')') : '')]];
+    if (o.e) f.push([L('標高', 'Elevation'), mapRange(o.e, ' m')]);
+    if (o.t) f.push([L('年平均気温', 'Mean temperature'), mapRange(o.t, '℃')], [L('最も寒い月の最低', 'Coldest month, low'), o.lo + '℃'], [L('最も暑い月の最高', 'Warmest month, high'), o.hi + '℃']);
+    if (o.r) f.push([L('年間の雨', 'Rain in a year'), mapRain(o)]);
+    return '<dl class="ao-spmap__facts">' + f.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>';
+  }
+  function mapNotes(o) {
+    var n = [L('位置を確かめられない標本、栽培株の標本、写真だけの観察は載せていません。印のない所にも生えていることがあります。', 'Specimens whose place could not be checked, specimens of grown plants and photo-only sightings are left out. It may also grow where there is no mark.')];
+    if (o.wide) n.push(L('標高の幅が広すぎて確かめられないため、標高と気候は載せていません。', 'The elevations are too far apart to be relied on, so elevation and climate are not shown.'));
+    if (o.t) n.push(L('気候は 1981〜2010 年の平均を地形から計算した値で、林の中や葉のまわりの実際の温度とは違います。' + (o.mid ? '標高・気温・雨は、両端の 1 割ずつを除いた範囲です。' : ''), 'The climate is a 1981–2010 average worked out from the terrain, not the temperature inside the forest.' + (o.mid ? ' Elevation, temperature and rain leave out the lowest and highest tenth.' : '')));
+    n.push(L('記録: ', 'Records: ') + 'GBIF.org' + L('（2026-12-22 取得）', ' (read 2026-12-22)') + (o.t ? L('・気候: ', ' · Climate: ') + 'CHELSA v2.1' : '') + L('・地形: ', ' · Terrain: ') + 'Terrain Tiles (SRTM ' + L('ほか', 'and others') + ')' + L('・海岸と国境: ', ' · Coasts and borders: ') + 'Natural Earth');
+    return '<div class="ao-spmap__note">' + n.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('')
+      + (o.inst && o.inst.length ? '<details><summary>' + esc(L('標本を持つ機関', 'Where the specimens are kept')) + '</summary><p>' + esc(o.inst.join(', ')) + '</p></details>' : '') + '</div>';
+  }
+  var MAP_KEY = function () { return '<p class="ao-spmap__key"><i aria-hidden="true"></i>' + esc(L('標本が採られた所（位置は約 11km 単位）', 'Where specimens were collected (to about 11 km)')) + '</p>'; };
+  function renderSpeciesMap(d) {
+    var old = document.getElementById('species-map');
+    if (old && old.getAttribute('data-id') !== String(d.id || '')) old.remove();
+    if (!aoNew() || d.type !== 'species' || d.isIndividual || !d.id) return;
+    var draw = function () {
+      var o = _spMaps && _spMaps.sp[d.id], host = document.getElementById('label-extras'), h1 = document.querySelector('#page-cultivar h1');
+      if (!o || !host || !_detailArgs || !h1 || h1Key(h1).trim() !== _detailArgs[0] || _detailArgs[0] !== d.displayName) return;   // the page moved on
+      var sec = document.getElementById('species-map');
+      if (!sec) { sec = document.createElement('section'); sec.id = 'species-map'; sec.className = 'ao-spmap'; host.insertAdjacentElement('beforebegin', sec); }
+      sec.setAttribute('data-id', d.id);
+      var html = '<h2 class="section-title">' + esc(L('標本が採れた場所', 'Where specimens were collected')) + '</h2><div class="ao-spmap__card">'
+        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFacts(o) + mapNotes(o) + '</div></div>';
+      if (sec._aoHtml !== html) { sec._aoHtml = html; sec.innerHTML = html; }
+    };
+    if (_spMaps) draw(); else loadSpMaps().then(draw);
+  }
+  // a country's page: its map, then each region: how often, which species, how high, how warm, how wet
+  function countryMapHtml(country, all) {
+    var o = _spMaps && _spMaps.c[country];
+    if (!o) return '';
+    var byId = {}; all.forEach(function (x) { if (x.id) byId[x.id] = x; });
+    var row = function (r) {
+      var line = [r.e ? L('標高 ', 'Elevation ') + mapRange(r.e, ' m') : '', r.t ? L('年平均 ', 'mean ') + mapRange(r.t, '℃') : '', r.t ? L('最低 ', 'low ') + r.lo + '℃' + L('・最高 ', ', high ') + r.hi + '℃' : '', r.r ? L('雨 ', 'rain ') + mapRain(r) + L('／年', ' a year') : ''].filter(Boolean);
+      var names = r.s.map(function (id) { return byId[id]; }).filter(Boolean).map(function (x) { return link(x, sciNameHtml(x.shownName).replace('Anthurium', 'A.')); });
+      if (r.wide) line.push(L('標高の幅が広いため、標高と気候は省略', 'elevations too far apart to show'));
+      return '<li><p class="ao-spregion__h"><b>' + esc(L(r.j, r.a)) + '</b><span>' + esc(L('標本 ' + r.n + ' 回', r.n + (r.n === 1 ? ' specimen' : ' specimens'))) + '</span></p>'
+        + (line.length ? '<p class="ao-spregion__env">' + line.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p>' : '') + (names.length ? '<p class="ao-spregion__sp">' + names.join('') + '</p>' : '') + '</li>';
+    };
+    var many = o.rows.length > 7, first = many ? o.rows.slice(0, 5) : o.rows, rest = many ? o.rows.slice(5) : [];
+    return '<section class="ao-spmap" id="locality-map"><h2 class="section-title">' + esc(L('標本が採れた場所と環境', 'Where specimens were collected, and the climate there')) + '</h2><div class="ao-spmap__card">'
+      + mapFigure(o.slug, o, L(countryLabel(country) + 'で標本が採られた場所の地図', 'Map of the places where specimens were collected in ' + country)) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFacts(o) + mapNotes(o) + '</div></div>'
+      + (o.rows.length > 1 ? '<h3 class="ao-spregion__title">' + esc(L('地域ごとの環境', 'Region by region')) + '</h3><ol class="ao-spregion">' + first.map(row).join('') + '</ol>' : '')
+      + (rest.length ? '<details class="ao-spregion__more"><summary>' + esc(L('ほかの ' + rest.length + ' 地域を見る', 'Show ' + rest.length + ' more regions')) + '</summary><ol class="ao-spregion">' + rest.map(row).join('') + '</ol></details>' : '') + '</section>';
+  }
+  function indexMapHtml() {
+    var o = _spMaps && _spMaps.all;
+    if (!o) return '';
+    return '<section class="ao-spmap" id="locality-map"><h2 class="section-title">' + esc(L('標本が採れた場所', 'Where specimens were collected')) + '</h2><div class="ao-spmap__card">'
+      + mapFigure('all', o, L('この図鑑の原種の標本が採られた場所の地図', 'Map of the places where specimens of the species on this site were collected')) + '<div class="ao-spmap__body">' + MAP_KEY()
+      + '<p class="ao-spmap__lead">' + esc(L('この図鑑の原種 ' + o.s + ' 種、標本 ' + mapNum(o.n) + ' 回分です。標本の多い ' + Object.keys(_spMaps.c).length + ' か国（コロンビア、エクアドル、ペルーなど）のページでは、地域ごとの標高・気温・雨が見られます。', o.s + ' species on this site, ' + mapNum(o.n) + ' collections. The pages of the ' + Object.keys(_spMaps.c).length + ' countries with the most specimens (Colombia, Ecuador, Peru and others) show the elevation, temperature and rain of each region.')) + '</p>' + mapNotes({}) + '</div></div></section>';
+  }
   function renderRelated(d, all) {
     var section = document.getElementById('related-section');
     var el = document.getElementById('related-container');
@@ -2752,6 +2828,12 @@ function aoEntryHref(name) {
       + '</section>';
     return h;
   }
+  // the map goes in once its table is read; not when another place was opened, or the page drawn again, meanwhile
+  function placeMap(slug, put) {
+    if (!aoNew()) return;
+    var go = function () { if ((_placeSlug ? decodeURIComponent(_placeSlug) : '') === slug && !document.getElementById('locality-map')) put(); };
+    if (_spMaps) go(); else loadSpMaps().then(function (j) { if (j) go(); });
+  }
   function renderLocalityPageInner() {
     var body = document.getElementById('locality-body');
     var title = document.getElementById('locality-title');
@@ -2774,6 +2856,7 @@ function aoEntryHref(name) {
         else html += '<li><a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(g.key)) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(g.key)) + '">' + esc(countryLabel(g.key)) + '</a><span class="num">' + esc(meta) + '</span></li>';
       });
       body.innerHTML = html + '</ul></div></div>' + powoCountriesHtml(groups);
+      placeMap(slug, function () { var at = body.querySelector('.people__intro'), h = indexMapHtml(); if (at && h) at.insertAdjacentHTML('afterend', h); });
       return;
     }
     var g = groups.filter(function (x) { return countrySlug(x.key) === slug; })[0];
@@ -2797,6 +2880,7 @@ function aoEntryHref(name) {
       + (g.typeItems.length ? '<h2 class="section-title"><span>' + esc(T('locality_group_type')) + '</span></h2><div id="locality-ledger"></div>' : '')
       + (g.rangeItems.length ? '<h2 class="section-title"><span>' + esc(T('locality_group_range')) + '</span></h2><div id="locality-ledger-range"></div>' : '')
       + '<section class="tool-context" id="locality-tools" aria-label="道具">' + (window._toolsOpen ? toolContextHtml('locality') : '') + '</section>';
+    placeMap(slug, function () { var at = body.querySelector('.people__facts'), h = countryMapHtml(g.key, all); if (at && h) at.insertAdjacentHTML('afterend', h); });
     if (typeof window.loadCultivarThumbnails === 'function') window.loadCultivarThumbnails();
     if (g.typeItems.length) window.renderEntriesLedger(document.getElementById('locality-ledger'), toLedgerItems(byYear(g.typeItems)), {}, { noCountry: true, cards: true });
     if (g.rangeItems.length) window.renderEntriesLedger(document.getElementById('locality-ledger-range'), toLedgerItems(byYear(g.rangeItems)), {}, { cards: true });
@@ -2870,7 +2954,7 @@ function aoEntryHref(name) {
     var d = describe(key in store ? key : (store[displayName] ? displayName : (store[displayName + ' [Seedling]'] ? displayName + ' [Seedling]' : key)), entry, entry._type || _detailArgs[2]);
     window._seedlingSowing = d.type === 'seedling' ? d.sowing : '';
     renderSpecimen(d, all);
-    if (LABEL) { window._labelLast = { d: d, all: all }; renderLabelExtras(d, all); }
+    if (LABEL) { window._labelLast = { d: d, all: all }; renderLabelExtras(d, all); renderSpeciesMap(d); }
     if (window.releaseStaticEntry) setTimeout(window.releaseStaticEntry, 0);
     _labelEntry = d.type === 'seedling' ? null : d;
     // 「この品種を親に実生を記録」: the seedling form opens with this name as the mother

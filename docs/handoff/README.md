@@ -17,8 +17,8 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 - 気温・雨量の取り込み（**Yuta さん承認済みの方法: master とは別の試作用の枝＋その枝だけで動く GitHub の自動処理、本番に触れない、終わったら枝を消す**）: 枝 `proto/species-env` に `tools/species_env_proto.py` と `.github/workflows/species-env-proto.yml`（その枝への push でだけ動く。master の workflow は master でしか動かない）を置いた。GBIF API から 5 種を直接取り直し、各記録で CHELSA bio1・5・6・12・14・15（/vsicurl/ で点だけ読む）と Open-Meteo の標高（Copernicus DEM）を引き、`data/species-env-proto/out.json` を同じ枝に commit する。**12-22 21:23 JST に 1 回目（run 51056482044）を開始し、止めた時点では実行中**。結果の確認・CHELSA の温度の単位（scale/offset を meta に記録）の確認・build.py への組み込みはまだ。枝を消すかは PC 側で判断。
 - **12-22 夜 PC で追加**: 1 回目の取り込みは計算後の push がぶつかって失敗していた。workflow に pull --rebase を足して 2 回目が成功（枝の `data/species-env-proto/out.json`）。種ごとの気温・雨量は `scripts/climate.py` → `out/climate.json`、結果と注意は `out/精度メモ.md`。わかったこと: 標本ラベルの標高と座標の地形が 300m 以上ずれる採取がある（veitchii 6/13、warocqueanum 10/43、crystallinum 2/12）ので、その分は気候に使わない。年降水量 6,553.5mm は 16bit の上限で「6,550 以上」。forgetii・carlablackiae は使える採取が 1 回ずつで幅を出せない。地図の画像・HTML にはまだ気候を足していない。
 - **12-22 夜 Yuta さん「地図の精度が低すぎる。地図自体を正確にするところから」→ 地図を描き直した**: 枝 `proto/species-env` の `docs/species-env-proto/map2/`（README あり）。0.5° マスの旧版は使わない。Yuta さん「全部おすすめで」= この正確さで進める・緑の標本だけ出す。原種ページに置いた見本（map2/mock-*.png）を見せて、見た目の了承待ち。そのあと公開 → ほかの原種へ → 気候。
-- 置き場所の相談（未決）: Yuta さん「南米の環境というページか何かを作り地図を載せる部分を作ります。もしくは情報をまとめているページに追加するか」。既存の **産地索引（/locality/、archive.js の locality pages、国ごとのページと POWO の国別の種数あり）** が近い。案: 国のページに「標本の見つかったマス」の地図を足し、原種ページには自分のマス目の小さな地図と標高・気温・雨量の幅、そこから産地索引の国ページへつなぐ。まだ Yuta さんに出していない。
-- 次の手順: ①（済）② 気温・雨量の幅は計算済み。地図の試作に足すのはこれから ③ 置き場所の案を Yuta さんに出す ④ 精度の確認を Yuta さんが見てから、全原種への展開（月 1 回の自動処理、species-dict.yml と同じ形が候補）を決める。
+- 置き場所（**産地のページに決定・公開済み**）: Yuta さん「南米の環境というページか何かを作り地図を載せる部分を作ります。もしくは情報をまとめているページに追加するか」。既存の **産地索引（/locality/、archive.js の locality pages、国ごとのページと POWO の国別の種数あり）** が近い。案: 国のページに「標本の見つかったマス」の地図を足し、原種ページには自分のマス目の小さな地図と標高・気温・雨量の幅、そこから産地索引の国ページへつなぐ。まだ Yuta さんに出していない。
+- **12-22 夜 公開（20261222zf）**: Yuta さん「すべて進めてください」。原種 21 種のページに地図と標高・気温・雨、産地（/locality/）に全体の地図、9 か国のページに国の地図と地域ごとの環境。作り方と載せる基準は `scripts/species-maps/README.md`。標本 3 回未満の種（carlablackiae・papillilaminum・nutibarense・luxurians・besseae・metallicum・yetlense）は地図なし。warocqueanum・vittariifolium は標高の幅が広すぎるので標高と気候なし。論文の採集地は carlablackiae だけ照合済みで、ほかはまだ。
 
 ### 12-22 夜 AI の埋め方の 11 件の修正（PC で master に入れた。20261222zd・sw v412）
 
@@ -206,13 +206,13 @@ Yuta さんの PC の Chrome で Supabase の SQL Editor に1本ずつ貼る。�
 
 ## 7. まだ決まっていない・確かめていないこと
 
-- ほかの人の株にも「画像で共有」を付けるか（今は自分の株だけ。Yuta さんの答え待ち）。
+- ほかの人の公開の株にも「画像で共有」を付けた（12-22、Yuta さん「すべて進めて」。画像には持ち主の名前が入る）。
 - iPhone の共有画面に画像が直接渡せるか（実機で未確認）。
 - 全員に開く前に: 株ページだけの写真（private-images）をほかの人にどう見せるか、新しい見た目も全員にするか。
 - 図鑑の別名に略称（例 KOS → 'King of Spades'）が入っているか、管理画面で確認してほしい。
 - 実機（スマホ）での確認全般。
 - 12-19 夜（20261219zv）: シートを開いている間は裏のページを止めた（640px 以下は html:has(dialog:modal) で overflow:hidden）。iPhone 実機で裏が動かないか未確認。
-- 「自分だけ」の株で「図鑑にも使う」のチェックを自動で外すか（いまは注意書きだけ。Yuta さんの答え待ち）。
+- 「自分だけ」にすると「図鑑の写真にも使う」のチェックが自動で外れる（12-22、plants.js `privateTicks`。手で付け直せる。公開に戻すと、自動で外した分だけ戻る）。
 
 ## 8. 次にやる候補
 

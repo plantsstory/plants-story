@@ -2319,3 +2319,35 @@ html.ao-new #page-cultivar #origins-container .record__source a { max-width: 100
 
 /* 12-22 the line under the label of a name with two or more records: clear of the white card above it */
 html.ao-new .specimen__from { margin: 8px 4px var(--s3); line-height: 1.6; }
+
+/* 12-22 標本が採れた場所: the map card of a species page and of the 産地 pages (archive.js renderSpeciesMap / countryMapHtml) */
+html.ao-new .ao-spmap { margin: var(--s4) 0; }
+html.ao-new .ao-spmap > h2.section-title { border: 0; padding: 0; margin: 0 0 var(--s2); }
+html.ao-new #locality-body .ao-spmap > h2.section-title { font-family: var(--font-heading); font-size: var(--ao-fs-title); line-height: 1.35; text-transform: none; font-weight: 700; letter-spacing: 0; }
+html.ao-new .ao-spmap__card { max-width: 640px; overflow: hidden; background: var(--ao-surface); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
+html.ao-new .ao-spmap__img { display: block; width: 100%; height: auto; background: #cfe0ea; }
+html.ao-new .ao-spmap__body { padding: 12px var(--ao-pad) 14px; }
+html.ao-new .ao-spmap__key { margin: 0 0 4px; font-size: var(--fs-small); line-height: 1.6; }
+html.ao-new .ao-spmap__key i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; background: #1f5a35; vertical-align: -1px; }
+html.ao-new .ao-spmap__facts { margin: 0; }
+html.ao-new .ao-spmap__facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new .ao-spmap__facts dt { flex: none; margin: 0; font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); }
+html.ao-new .ao-spmap__facts dd { margin: 0; text-align: right; font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+html.ao-new .ao-spmap__lead { margin: 6px 0 0; font-size: var(--fs-body); line-height: 1.8; }
+html.ao-new .ao-spmap__note { margin-top: 10px; font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
+html.ao-new .ao-spmap__note p { margin: 0 0 6px; }
+html.ao-new .ao-spmap__note summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .ao-spregion__title { margin: var(--s3) 0 var(--s2); font-family: var(--font-heading); font-size: var(--fs-body); font-weight: 700; }
+html.ao-new .ao-spregion { max-width: 640px; margin: 0; padding: 0 var(--ao-pad); list-style: none; background: var(--ao-surface); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
+html.ao-new .ao-spregion > li { padding: 12px 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new .ao-spregion > li:last-child { border-bottom: 0; }
+html.ao-new .ao-spregion p { margin: 0; }
+html.ao-new .ao-spregion__h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+html.ao-new .ao-spregion__h > span { flex: none; font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .ao-spregion__env { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: var(--fs-small); line-height: 1.7; font-variant-numeric: tabular-nums; }
+html.ao-new .ao-spregion__sp { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-small); }
+html.ao-new .ao-spregion__sp a { display: inline-flex; align-items: center; min-height: 36px; color: var(--color-primary-dark); }
+html.ao-new .ao-spregion__sp a > * { white-space: nowrap; }
+html.ao-new .ao-spregion__more > summary::after { content: "›" / ""; margin-left: 6px; transform: rotate(90deg); }
+html.ao-new .ao-spregion__more[open] > summary::after { transform: rotate(-90deg); }
+html.ao-new .ao-spregion__more > summary { min-height: 48px; display: flex; align-items: center; font-size: var(--fs-small); font-weight: 600; color: var(--color-primary-dark); cursor: pointer; }

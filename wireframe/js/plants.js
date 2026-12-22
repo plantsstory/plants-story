@@ -809,6 +809,7 @@
     if (ql) ql.classList.toggle('d-none', quiet);
     $('pl-quick-vis-note').classList.toggle('d-none', quiet);
     box.classList.remove('d-none');
+    privateTicks();
   }
   // the one form (「自分の株を記録」, forms.js register mode)
   function composing() { return !!(window.aoPhotoSheet && window.aoPhotoSheet.composing && window.aoPhotoSheet.composing()); }
@@ -999,10 +1000,27 @@
       lab.innerHTML = '<input type="checkbox" data-pl-pub> <span>' + (composing() ? L('図鑑の写真にも使う', 'Also use in the archive photos') : isNew() ? L('図鑑の写真にも使う（あなたの名前が出ます）', 'Also use in the archive photos (your name shows)') : L('図鑑の写真にも使う', 'Also use in the archive photos')) + '</span>';
       var box = lab.querySelector('input');
       box.checked = fig.dataset.plPub !== '0';
-      box.addEventListener('change', function (ev) { fig.dataset.plPub = ev.target.checked ? '1' : '0'; });
+      box.addEventListener('change', function (ev) { fig.dataset.plPub = ev.target.checked ? '1' : '0'; delete fig.dataset.plPubAuto; });
       fig.appendChild(lab);
     });
+    privateTicks();
   }
+  // 自分だけ takes the 図鑑 ticks off (Yuta さん 12-22), so a photo of an only-me plant is not public by default; each can
+  // be ticked again by hand. Back to 公開, the ticks taken off here come back; the ones the person took off stay off
+  function privateTicks() {
+    var only = editing() ? visVal() === 'private' : !!(_pick && _pick.value === 'new' && !_pick.loose && quickVis() === 'private');
+    if (_privOn === only && !only) return;
+    var turned = _privOn !== only;
+    _privOn = only;
+    document.querySelectorAll('#photo-sheet-plates figure').forEach(function (fig) {
+      var c = fig.querySelector('[data-pl-pub]');
+      if (!c) return;
+      if (only && c.checked && (turned || !fig.dataset.plPubSeen)) { c.checked = false; fig.dataset.plPub = '0'; fig.dataset.plPubAuto = '1'; }
+      else if (!only && fig.dataset.plPubAuto) { c.checked = true; fig.dataset.plPub = '1'; delete fig.dataset.plPubAuto; }
+      if (only) fig.dataset.plPubSeen = '1'; else delete fig.dataset.plPubSeen;
+    });
+  }
+  var _privOn = false;
   function pubTicks() {
     return Array.prototype.map.call(document.querySelectorAll('#photo-sheet-plates figure'), function (fig) {
       var c = fig.querySelector('[data-pl-pub]');
@@ -1567,6 +1585,7 @@
     // only public is possible: no 見せる相手 at all, unless saving opens a private page (owner 12-21)
     var g = $('pl-edit-vis-g'); if (g) g.classList.toggle('d-none', seedOnly && !_form.isPrivate && !was);
     note.classList.toggle('d-none', !note.textContent);
+    privateTicks();
   }
   function setProp(v) {
     if (!_form) return;
@@ -2788,8 +2807,9 @@
       + (NEWL ? askHtml : '')
       + '<div class="pl-head"><p class="pl-kicker">' + kicker
       +   ((p.mine && p.visibility === 'public') || (PLANTS_PUBLIC && p.visibility === 'public') ? '<span class="pl-kicker__acts">'
-            // 画像で共有 (12-19, A 名札 12-21): the owner's own public plant; 共有 (the address): any public plant
-            + (p.mine && p.visibility === 'public' ? '<button type="button" class="pl-share pl-share--img" data-pl-go="card">' + L('画像で共有', 'Share as image') + '</button>' : '')
+            // 画像で共有 (12-19, A 名札 12-21; other people's plants too, Yuta さん 12-22: the picture always names the
+            // owner) and 共有 (the address): any public plant
+            + (p.visibility === 'public' && (p.mine || PLANTS_PUBLIC) ? '<button type="button" class="pl-share pl-share--img" data-pl-go="card">' + L('画像で共有', 'Share as image') + '</button>' : '')
             + (PLANTS_PUBLIC && p.visibility === 'public' ? '<button type="button" class="pl-share" data-pl-go="share">' + L('共有', 'Share') + '</button>' : '') + '</span>' : '') + '</p>'
       + (isNew()
           // a person's plant is named by them; the species is the 図鑑's, one tap away (デザイン役 12-19)
@@ -2870,7 +2890,7 @@
         if (window.aoShareOrCopy) window.aoShareOrCopy({ title: text, text: text, url: url }, text + ' ' + url, null, function () { toast(L('アドレスをコピーしました', 'Link copied')); });
         return;
       }
-      if (a === 'card') { if (p.mine && p.visibility === 'public') openCardDialog(p); return; }
+      if (a === 'card') { if (p.visibility === 'public' && (p.mine || PLANTS_PUBLIC)) openCardDialog(p); return; }
       if (a === 'from-archive') { openFromArchive(p); return; }
       if (a === 'ev-add') { openEventSheet(p, null); return; }
       if (a === 'report') { if (!p.mine) openPlantReport(p, name); return; }
