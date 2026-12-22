@@ -38,7 +38,11 @@
     return m ? m[1] + ' sp. "' + m[2] + '"' : name;
   }
   function kana(rec) { return ((rec && rec.aliases) || []).filter(function (a) { return KATAKANA.test(a); })[0] || ''; }
-  function breederOf(rec) { var o = records(rec)[0] || {}, s = o.structured || {}; return clean(s.breeder) || clean(o.discoverer_or_breeder); }
+  // a Clone with a namer and no breeder: discoverer_or_breeder is that namer (12-22, docs/ai-fill-rules.md 5-2; as archive.js describe)
+  function breederOf(rec) {
+    var o = records(rec)[0] || {}, s = o.structured || {}, type = (rec && rec.type) || s.origin_type;
+    return clean(s.breeder) || (type === 'clone' && clean(s.namer) ? '' : clean(o.discoverer_or_breeder));
+  }
   function whoAndYear(rec) {
     var o = records(rec)[0] || {}, s = o.structured || {};
     var type = (rec && rec.type) || s.origin_type || 'species';

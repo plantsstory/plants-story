@@ -5,7 +5,7 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261222zc**（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261222zd**（sw v412）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
 ### 12-22 原種の採取地・環境の地図（試作、本番には未公開、クラウド側。途中で PC へ引き継ぎ）
 
@@ -18,7 +18,13 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 - 置き場所の相談（未決）: Yuta さん「南米の環境というページか何かを作り地図を載せる部分を作ります。もしくは情報をまとめているページに追加するか」。既存の **産地索引（/locality/、archive.js の locality pages、国ごとのページと POWO の国別の種数あり）** が近い。案: 国のページに「標本の見つかったマス」の地図を足し、原種ページには自分のマス目の小さな地図と標高・気温・雨量の幅、そこから産地索引の国ページへつなぐ。まだ Yuta さんに出していない。
 - 次の手順: ① run の結果（out.json）を確かめる ② 温度・雨量の幅を種ごとに足し、地図の試作を作り直す ③ 置き場所の案を Yuta さんに出す ④ 精度の確認を Yuta さんが見てから、全原種への展開（月 1 回の自動処理、species-dict.yml と同じ形が候補）を決める。
 
-### 12-22 夜 AI の埋め方の 11 件の修正（途中で止めた・枝 `handoff/ai-fill-fixes`、クラウド側）
+### 12-22 夜 AI の埋め方の 11 件の修正（PC で master に入れた。20261222zd・sw v412）
+
+**PC で済ませたこと**: 枝 `handoff/ai-fill-fixes` を master に載せ、ページの題（entry-meta.js）も #2 に揃え、tests/parentage.test.js を足し、docs/ai-fill-rules.md 3・5 章を直した。species-traits.test.js が Windows で動かなかったのも直した。関数 research-origin・post-check・species-traits のデプロイも PC の夜の作業。
+**残り**: 既存データの直し 2 件（Yuta さんの了承待ち）: id 8 'Queen of Hearts' の AI の説の formula（parentA に「Unknown; reportedly arose in …」という文が入り、公開の表に交配式として出ている）を null に／id 26 Philodendron rubrijuvenile（下の #3）。#1 の「割れた交配式」は 23 行を見て 1 件も無かった。Claude Doc の更新もまだ。
+
+以下はクラウド側が止めた時点の記録。
+
 
 Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ 同日「止めて引き継ぎを書いて」。**本番には何も出していない。** コードは枝 `handoff/ai-fill-fixes`（コミット a8e02b5、master adaec9e の上）。テストは post-check だけ通した（`npm test` 全体は未実行）。
 

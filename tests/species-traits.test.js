@@ -9,7 +9,7 @@ const page = require(path.join(R, 'wireframe', 'js', 'traits.js'));
 const sql = fs.readFileSync(path.join(R, 'supabase', 'migrations', '20261222200000_species_traits.sql'), 'utf8');
 
 let shared;
-test.before(async () => { shared = await import(path.join(R, 'supabase', 'functions', '_shared', 'species-traits.mjs')); });
+test.before(async () => { shared = await import(require('url').pathToFileURL(path.join(R, 'supabase', 'functions', '_shared', 'species-traits.mjs')).href); });
 
 test('the page and the AI fill use the same words, and the database has each of them', () => {
   assert.deepStrictEqual(page.PATTERNS, shared.PATTERNS);
