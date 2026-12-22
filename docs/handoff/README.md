@@ -16,14 +16,14 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 - 成果物: **枝 `proto/species-env` の `docs/species-env-proto/`**（raw・scripts・out/map_5species.png・out/map_prototype.html・out/精度メモ.md、README あり）。クラウドの /mnt/project-files/species-env-map-2026-12-22/ にも同じものがあるが PC からは見えない。
 - 気温・雨量の取り込み（**Yuta さん承認済みの方法: master とは別の試作用の枝＋その枝だけで動く GitHub の自動処理、本番に触れない、終わったら枝を消す**）: 枝 `proto/species-env` に `tools/species_env_proto.py` と `.github/workflows/species-env-proto.yml`（その枝への push でだけ動く。master の workflow は master でしか動かない）を置いた。GBIF API から 5 種を直接取り直し、各記録で CHELSA bio1・5・6・12・14・15（/vsicurl/ で点だけ読む）と Open-Meteo の標高（Copernicus DEM）を引き、`data/species-env-proto/out.json` を同じ枝に commit する。**12-22 21:23 JST に 1 回目（run 51056482044）を開始し、止めた時点では実行中**。結果の確認・CHELSA の温度の単位（scale/offset を meta に記録）の確認・build.py への組み込みはまだ。枝を消すかは PC 側で判断。
 - **12-22 夜 PC で追加**: 1 回目の取り込みは計算後の push がぶつかって失敗していた。workflow に pull --rebase を足して 2 回目が成功（枝の `data/species-env-proto/out.json`）。種ごとの気温・雨量は `scripts/climate.py` → `out/climate.json`、結果と注意は `out/精度メモ.md`。わかったこと: 標本ラベルの標高と座標の地形が 300m 以上ずれる採取がある（veitchii 6/13、warocqueanum 10/43、crystallinum 2/12）ので、その分は気候に使わない。年降水量 6,553.5mm は 16bit の上限で「6,550 以上」。forgetii・carlablackiae は使える採取が 1 回ずつで幅を出せない。地図の画像・HTML にはまだ気候を足していない。
-- **12-22 夜 Yuta さん「地図の精度が低すぎる。地図自体を正確にするところから」→ 地図を描き直した**: 枝 `proto/species-env` の `docs/species-env-proto/map2/`（README あり）。0.5° マスの旧版は使わない。次は Yuta さんの確認。気候を足すのはそのあと。
+- **12-22 夜 Yuta さん「地図の精度が低すぎる。地図自体を正確にするところから」→ 地図を描き直した**: 枝 `proto/species-env` の `docs/species-env-proto/map2/`（README あり）。0.5° マスの旧版は使わない。Yuta さん「全部おすすめで」= この正確さで進める・緑の標本だけ出す。原種ページに置いた見本（map2/mock-*.png）を見せて、見た目の了承待ち。そのあと公開 → ほかの原種へ → 気候。
 - 置き場所の相談（未決）: Yuta さん「南米の環境というページか何かを作り地図を載せる部分を作ります。もしくは情報をまとめているページに追加するか」。既存の **産地索引（/locality/、archive.js の locality pages、国ごとのページと POWO の国別の種数あり）** が近い。案: 国のページに「標本の見つかったマス」の地図を足し、原種ページには自分のマス目の小さな地図と標高・気温・雨量の幅、そこから産地索引の国ページへつなぐ。まだ Yuta さんに出していない。
 - 次の手順: ①（済）② 気温・雨量の幅は計算済み。地図の試作に足すのはこれから ③ 置き場所の案を Yuta さんに出す ④ 精度の確認を Yuta さんが見てから、全原種への展開（月 1 回の自動処理、species-dict.yml と同じ形が候補）を決める。
 
 ### 12-22 夜 AI の埋め方の 11 件の修正（PC で master に入れた。20261222zd・sw v412）
 
-**PC で済ませたこと**: 枝 `handoff/ai-fill-fixes` を master に載せ、ページの題（entry-meta.js）も #2 に揃え、tests/parentage.test.js を足し、docs/ai-fill-rules.md 3・5 章を直した。species-traits.test.js が Windows で動かなかったのも直した。**関数 research-origin・post-check・species-traits は未デプロイ**: Supabase CLI が「本番を変える前に本人に確認」と止める（`--yes` は Yuta さんの了承のあとだけ）。それまで AI 側の #1・3・4・5・7・8・9・10 は本番で古いまま動く（画面側の #2・6 は公開済み）。
-**残り**: 既存データの直し 2 件（Yuta さんの了承待ち）: id 8 'Queen of Hearts' の AI の説の formula（parentA に「Unknown; reportedly arose in …」という文が入り、公開の表に交配式として出ている）を null に／id 26 Philodendron rubrijuvenile（下の #3）。#1 の「割れた交配式」は 23 行を見て 1 件も無かった。Claude Doc の更新もまだ。
+**PC で済ませたこと**: 枝 `handoff/ai-fill-fixes` を master に載せ、ページの題（entry-meta.js）も #2 に揃え、tests/parentage.test.js を足し、docs/ai-fill-rules.md 3・5 章を直した。species-traits.test.js が Windows で動かなかったのも直した。**関数 research-origin（v112）・post-check（v6）・species-traits（v1）は 12-22 に Yuta さんの了承のあとデプロイ済み**（CLI は本人の了承後に `--yes`）。
+既存データの直し 2 件（id 8・26）も SQL 20261222220000 で済み。**残り**: Claude Doc の更新だけ。
 
 以下はクラウド側が止めた時点の記録。
 
@@ -58,7 +58,7 @@ Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ �
 
 ### 12-22 夜 原種に「生え方」「葉柄の断面」の残り
 
-- 夜に PC で `supabase functions deploy species-traits` を流す（関数はリポジトリにあるが未デプロイ。AI で記載文から調べる管理画面のボタンはデプロイ後に動く）。
+- 12-22 にデプロイ済み。管理画面のボタンから実際に 1 種調べる確認は、Yuta さん（ログインが要る）がまだ。
 
 ### 12-22 原種の「生え方」「葉柄の断面」（20261222zc・sw v411、クラウド側。Yuta さん「どのように生えているかと葉柄の断面の2つの項目がほしい。記載があれば書く、憶測では書かないような仕組みにして欲しい」）
 
