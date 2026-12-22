@@ -751,8 +751,9 @@ body {
 .entry-meta-line { margin-bottom: var(--space-md); line-height: 1.7; }
 .pe-page { background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-md); padding: var(--space-lg) var(--space-xl) 0; margin-top: var(--space-md); }
 .pe-hint { font-size: var(--font-size-xs); color: var(--color-mid); background: var(--color-lighter); border-radius: 6px; padding: 8px 12px; margin: 0 0 var(--space-md); }
-.pe-edit { position: relative; border-radius: 4px; cursor: text; outline: 1px dashed transparent; outline-offset: 3px; transition: background .12s, outline-color .12s; }
-.pe-edit:hover, .pe-edit:focus-visible { background: #F1EDE2; outline-color: var(--color-rule-strong); }
+/* the dashes are always there, on a PC too (Yuta 12-22: with nothing to see before hovering, it did not look editable) */
+.pe-edit { position: relative; border-radius: 4px; cursor: text; outline: 1px dashed var(--color-rule-strong); outline-offset: 3px; transition: background .12s, outline-color .12s; }
+.pe-edit:hover, .pe-edit:focus-visible { background: #F1EDE2; outline-color: var(--color-primary); }
 .pe-edit:not(.editing):hover::after { content: '✎'; position: absolute; right: -2px; top: -12px; font-size: 12px; color: var(--color-primary); background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: 10px; padding: 0 5px; line-height: 18px; }
 .pe-edit.editing { background: transparent; outline: 2px solid var(--color-primary); outline-offset: 4px; cursor: default; }
 .pe-edit.pe-changed:not(.editing) { background: #FBF1D9; box-shadow: inset 3px 0 0 #C9962E; padding-left: 6px; }
@@ -824,7 +825,6 @@ body {
   .pe-page { padding: var(--space-md) var(--space-md) 0; margin-left: calc(-1 * var(--space-sm)); margin-right: calc(-1 * var(--space-sm)); }
   .pe-title { font-size: 1.5rem; }
   .pe-in, .pe-in--body { font-size: 16px; } /* no zoom on iPhone */
-  .pe-edit:not(.editing) { outline-color: var(--color-rule); } /* tappable is visible without hover */
   .pe-edit:not(.editing):hover::after { display: none; }
   .pe-date { margin-left: 0; }
   .pe-row { grid-template-columns: minmax(0, 1fr) 40px; }
@@ -1026,7 +1026,7 @@ a.inbox-status__item { color: var(--color-primary-dark); }
 .adm-pencil { color: var(--adm-pencil); }
 .adm-rec { position: relative; }
 .adm-rec--dim > :not(.adm-note) { opacity: .55; }
-.adm-rec .adm-locked { cursor: pointer; }
+.adm-rec .adm-locked { cursor: pointer; border-radius: 4px; outline: 1px dashed var(--color-rule); outline-offset: 3px; }
 .adm-votes { margin: 6px 0 0; font-size: var(--fs-label); color: var(--color-mid); }
 .adm-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--adm-pencil); border-radius: 0 10px 10px 0; background: var(--adm-pencil-tint); color: var(--adm-pencil); font-size: var(--fs-small); line-height: 1.6; }
 .adm-note b { font-weight: 700; }

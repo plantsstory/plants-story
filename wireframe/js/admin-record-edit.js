@@ -442,7 +442,7 @@
       if (opened) st.unlock = opened;
     }
     var h = '<div class="pe-page" id="pe-page">';
-    h += '<p class="pe-hint">公開ページと同じ並びです。<b>文字をタップすると、その場で書き換えられます。</b>保存するまで公開ページは変わりません。</p>';
+    h += '<p class="pe-hint">公開ページと同じ並びです。<b>点線の枠の中を押すと、その場で書き換えられます。</b>保存するまで公開ページは変わりません。</p>';
     h += editable('b.name', displayHtml('b.name'), { tag: 'h1', cls: 'pe-title' });
     h += '<div class="pe-line">' + editable('b.genus', displayHtml('b.genus'), { tag: 'span', cls: 'pe-inline pe-badge' })
       + editable('b.kind', displayHtml('b.kind'), { tag: 'span', cls: 'pe-inline pe-badge' }) + '</div>';
