@@ -217,7 +217,9 @@ function aoEntryHref(name) {
     d.country = countryOf(d.locality) || countryOf(d.habitat);
     // no type locality and a range of several countries: the one shown is only the first of them (board 16 T6)
     d.countryMore = !countryOf(d.locality) && countriesOf(d.habitat).length > 1;
-    d.breeder = clean(s.breeder) || clean(o && o.discoverer_or_breeder);
+    // a Clone with a namer and no breeder: the record's discoverer_or_breeder is that namer, not a breeder (12-22,
+    // docs/ai-fill-rules.md 5-2: AI Clone records showed the person who named the plant as 作出者)
+    d.breeder = clean(s.breeder) || (type === 'clone' && clean(s.namer) ? '' : clean(o && o.discoverer_or_breeder));
     d.namer = clean(s.namer);
     d.namingYear = yearOf(s.naming_year);
     d.sowing = clean(s.sowing_date);
@@ -226,6 +228,8 @@ function aoEntryHref(name) {
     var byPerson = o && (o.source_type === 'manual' || (o.author && o.author.isAI === false)) && !o.body_generated;
     d.text = byPerson ? (clean(o.body) || clean(s.notes) || '') : (clean(s.notes) || clean(o && o.body) || '');
     // a % is shown only for a record that cites something (same rule as the record head)
+    // records a reader sees (AI drafts left out): two or more → the label says it is drawn from the top one
+    d.recordCount = window.RecordGate ? window.RecordGate.visibleCount({ origins: entry.origins || [] }) : 0;
     d.hasSources = !!o && (o.source_type === 'ipni_powo' || (o.sources || []).some(function (x) { return x && clean(x.url); }) || !!clean(o.source_url));
     d.textEn = clean(o && o.body_en) || d.text;
     // a person's words in each language: the body where it is written in that language, an approved translation,
@@ -2025,7 +2029,10 @@ function aoEntryHref(name) {
     }
     // a dispute is said once, in the note under the label
     var note = d.nameStatus === 'disputed' ? T('name_status_disputed') : d.formulaStatus === 'disputed' ? T('formula_disputed') : d.nameStatus === 'trade' ? T('name_status_trade') : d.nameStatus === 'informal' ? T('name_status_informal') : '';
-    el.innerHTML = (cells ? '<div class="specimen">' + cells + '</div>' : '') + (note ? '<p class="specimen__note">' + esc(note) + '</p>' : '');
+    // 由来はひとつ、説は複数 (12-22, docs/ai-fill-rules.md 5-6): with two or more records the label says it is drawn
+    // from one of them, so its cells do not read as the settled answer
+    var fromLine = d.type !== 'seedling' && cells && d.recordCount >= 2 ? '<p class="specimen__from">' + esc(T('spec_from_top')) + '</p>' : '';
+    el.innerHTML = (cells ? '<div class="specimen">' + cells + '</div>' : '') + fromLine + (note ? '<p class="specimen__note">' + esc(note) + '</p>' : '');
     aoNoteToChip();
     // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
     window._aoSpecD = d; window._aoSpecPath = location.pathname;

@@ -1321,6 +1321,10 @@
     "jp": "交配式",
     "en": "Parentage"
   },
+  "spec_from_top": {
+    "jp": "この表は、信頼度がいちばん高い説からまとめています。ほかの説は下に並んでいます。",
+    "en": "This table is drawn from the record with the highest trust. Other records are listed below."
+  },
   "spec_sowing": {
     "jp": "播種",
     "en": "Sown"

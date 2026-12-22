@@ -49,11 +49,8 @@ async function searchPOWO(genus: string, species: string): Promise<{ name: strin
       if (match) {
         return { name: match.name, fqId: match.fqId, accepted: true };
       }
-      // Try any species result
-      const any = results.find((r: any) => r.rank === "Species");
-      if (any) {
-        return { name: any.name, fqId: any.fqId, accepted: any.accepted ?? false };
-      }
+      // (12-22) no "any species" fallback: another species' result would put that species' author, year and range
+      // under this name (the same rule as GBIF: only the accepted name asked for).
       return null;
     } catch (e) {
       console.error(`POWO search error:`, e);
