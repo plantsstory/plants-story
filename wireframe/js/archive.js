@@ -5449,13 +5449,17 @@ function aoEntryHref(name) {
     nav.querySelector('.gallery-nav__count').textContent = (i + 1) + ' / ' + n;
   }
   function photos() { return [].slice.call(gal.querySelectorAll('.gallery__item[data-user-upload]')); }
+  var car = document.getElementById('gallery-carousel');
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // step by one photo; dir -1 = back, 1 = on. A swipe has already moved the photo out of the frame by `from` px.
   function go(dir, how) {
     var items = photos(), cur = gal.querySelector('.gallery__item.is-shown') || items[0];
     var i = items.indexOf(cur), j = i + dir;
     if (!cur || j < 0 || j >= items.length) { settle(cur); return false; }
+    var act = document.activeElement, held = act && nav.contains(act) ? act.getAttribute('data-go') : '';
     shown = keyOf(items[j]); layout();
+    // ‹ › move with the photo: the pressed one keeps the focus (or the gallery, when it is hidden at the end), so ← → go on working
+    if (held) { var again = nav.querySelector('[data-go="' + held + '"]'); try { (again && !again.hidden ? again : car).focus({ preventScroll: true }); } catch (er) {} }
     var img = items[j].querySelector('.gallery__img > img');
     if (img && !still) {   // the new photo comes in from the side it was pulled from
       img.style.transition = 'none'; img.style.transform = 'translateX(' + (dir * 24) + '%)'; img.style.opacity = '0.4';
@@ -5476,7 +5480,6 @@ function aoEntryHref(name) {
     e.preventDefault(); e.stopPropagation();
     go(+b.getAttribute('data-go'), 'button');
   });
-  var car = document.getElementById('gallery-carousel');
   if (car) car.addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     if (e.target.closest && e.target.closest('input, textarea, select')) return;
