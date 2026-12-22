@@ -52,6 +52,7 @@
 | 由来の調査（Clone・Hybrid） | `supabase/functions/research-origin/index.ts` ルート B（`buildKeywordResearchPrompt`） | Clone の投稿で由来を書かなかったとき（自動）、管理者の再調査、承認した再調査の依頼 | Secret `AI_MODEL`（`openai`=gpt-5-mini、または claude-opus-5-5 / sonnet-5-5 / haiku-5-5）。チャンネルの記録では claude-opus-5-5。管理者は 1 回ごとに選べる | あり（最大 4 回、`RESEARCH_MAX_SEARCHES` で上限） |
 | DB にない原種の調査 | research-origin ルート B（`buildUndescribedSpeciesPrompt`） | 原種の「AI自動記入」で DB に無いとき、管理者の再調査 | 同上 | あり（同上） |
 | 投稿の点検（区分と綴り） | `supabase/functions/post-check` ＋ `_shared/post-check.mjs` | 新しい行ができたとき 1 回だけ（Secret `POSTCHECK_AI` が on のときだけ AI） | `POSTCHECK_MODEL`（既定 claude-sonnet-5-5） | なし |
+| 原種の生え方・葉柄の断面 | `supabase/functions/species-traits` ＋ `_shared/species-traits.mjs` | 管理者が原種の記録ページで「AI で記載文から調べる」を押したときだけ（1 種ずつ、空いている項目だけ） | `SPECIES_TRAITS_MODEL`（既定 claude-sonnet-5-5） | あり（検索 4 回・読む 4 回まで） |
 | 翻訳の下書き | `supabase/functions/translate-origin` | 30 分ごと（`TRANSLATE_ENABLED` が on のとき） | `TRANSLATE_MODEL`（既定 claude-sonnet-5-5） | なし |
 
 - 実生は AI 調査の対象外（サーバーで断る）。
@@ -96,6 +97,20 @@ DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で�
 - 投稿フォームの「AI自動記入」（`forms-post.js`）はこの結果を記載者・発表年・採集者・採集年・タイプ産地・分布の欄に入れる。本文（メモ）は入れない。人が確かめて保存する（AI が入れた欄は `_aiAutofillValues` で印がつく）。
 - 異名（シノニム）や DOUBTFUL、綴りの近い別の種は、この道を通さない（別の種の事実が入るため）。
 - 節（section）はどこにも書かない。
+
+### 3-1a. 原種（記載種）の生え方・葉柄の断面（12-22〜）
+
+表 `species_traits`（`cultivars` の説とは別、1 種 × 項目で 1 行）。記載文（原記載、または後の分類学の論文・フローラの再記載）に書いてあるときだけ。図鑑のラベルでは「検証」の前、値の下の「記載文 ▾」で原文の一節と出典。行のない種は何も出さない（「記録なし」も出さない）。sp. / aff. / cf. には出さない。
+
+| 画面の表示名 | DB の項目 | 誰が | 根拠 | 空欄 |
+|---|---|---|---|---|
+| 生え方 | `species_traits` field `habit`、`vals`（epiphytic 着生 / terrestrial 地生 / hemiepiphytic 半着生 / lithophytic 岩上生） | 管理者 / AI | 記載文の一節（`quote`）にその言葉（Epiphytic・Terrestrial・terrestris・lithophytic など）がある | 可 |
+| 葉柄の断面 | field `petiole`、`vals`（terete 円い / subterete ほぼ円い / d_shaped D字形 / sulcate 上面に溝 / flattened 上面が平ら / angular 角ばる / ribbed 縦に稜 / winged 翼） | 管理者 / AI | 同上（terete・subteres・sulcate・canaliculatus・ribbed など） | 可 |
+| （出典） | `source`（著者 年, 雑誌 巻: ページ）、`url`、`source_kind`（protologue 原記載 / redescription 再記載） | 管理者 / AI | 必須 | 不可（出典なしは保存できない） |
+
+- 憶測で書けない仕組み: 値ごとに一節に要る言葉を決めてあり、言葉が無い値・出典の無い行は **DB の check 制約**（`species_trait_ok`）で保存できない。同じ言葉の表が `wireframe/js/traits.js` と `_shared/species-traits.mjs` にもある（`tests/species-traits.test.js` が一致を確かめる）。
+- AI（`species-traits`）: 一節は、その回に web fetch で読んだページの文字（引用の cited_text か取得したテキスト）にそのまま無ければ捨てる。URL もその回に読んだページだけ。節・近縁種・写真・育て方からの推測は禁止（指示文）。管理者が書いた項目は上書きしない。
+- 一節は値を言う最短の部分にし、大きさ（cm・mm）は入れない（0 章「数字（大きさ）は書かない」）。
 
 ### 3-2. 原種（未記載・暫定名・DB に無い名前）
 
@@ -179,7 +194,6 @@ AI は動かない（サーバーが断る）。項目（作出者 `structured.b
 
 ## 4. 追加予定（別の作業で進行中、2026-12-22）
 
-- 原種に「生え方」「葉柄の断面」: 記載文（原記載）に書いてあるときだけ、出典つきで入れる。
 - 分布地図: 試作中。
 入ったら、この章を 3-1・3-2 の表へ移すこと。
 

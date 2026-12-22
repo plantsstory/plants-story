@@ -35,7 +35,7 @@
     var vals = r.vals || [];
     var h = '<div class="stat-card" data-trait-box="' + f + '" data-trait-form="' + f + '" style="margin-bottom:8px;font-size:var(--font-size-sm);">';
     h += '<b>' + NAMES[f] + '</b>';
-    h += '<p class="desc-text" style="margin:4px 0;">記載文に書かれている言葉だけを選び、その一節をそのまま貼ってください。書かれていない値は保存できません。</p>';
+    h += '<p class="desc-text" style="margin:4px 0;">記載文に書かれている言葉だけを選び、その言葉を含む一節を原文のまま貼ってください（大きさの数字は入れず、値を言う短い部分で）。書かれていない値は保存できません。</p>';
     h += '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 8px;">' + Object.keys(window.AoTraits.PATTERNS[f]).map(function (v) {
       return '<label style="white-space:nowrap;"><input type="checkbox" data-trait-val="' + v + '"' + (vals.indexOf(v) !== -1 ? ' checked' : '') + '> '
         + esc(window.AoTraits.label(v, 'jp')) + ' <small style="color:var(--color-mid);">' + esc(window.AoTraits.label(v, 'en')) + '</small></label>';

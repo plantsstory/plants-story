@@ -53,8 +53,10 @@ clause ("terete", "subterete", "D-shaped", "sulcate adaxially", "ribbed" …). L
 Rules, all of them strict:
 - Use web_search to find the description and web_fetch to read it. Only a page you fetched counts.
 - Quote the description's own words, copied exactly as they are on the fetched page (no paraphrase, no translation,
-  no fixing). Quote the clause that says it: for the habit the first words of the description, for the petiole the
-  petiole clause (up to about 250 characters). Each quote must be cited from the fetched page.
+  no fixing). Quote the shortest unbroken part that says it: for the habit the first words of the description
+  ("Terrestrial;"), for the petiole the words of the petiole clause about its shape ("sharply sulcate adaxially,
+  markedly 3-ribbed abaxially"). Leave lengths and widths (cm, mm) out of the quote when the words allow; never join
+  separate parts. Each quote must be cited from the fetched page.
 - The words must belong to this species' own description, not to a related species, a key couplet, a discussion,
   a nursery or a growing guide. Never infer: not from the section or the relatives, not from photos, not from how it
   is grown. If the description does not say it, answer null for that field. Null is a good answer.

@@ -3,6 +3,9 @@ create function pg_temp.ok(name text, cond boolean) returns void language plpgsq
 begin raise notice '%', case when cond then 'ok   ' else 'FAIL ' end || name; end $$;
 set client_min_messages = notice;
 select pg_temp.ok('seeded 10 rows for 5 species', (select count(*) = 10 from public.species_traits));
+select pg_temp.ok('quotes without sizes', (select bool_and(quote !~ '[0-9.]+ *(cm|mm)') from public.species_traits));
+select pg_temp.ok('papillilaminum petiole kept to what its words say', (select vals = array['subterete'] and quote = 'petiolus subteres' from public.species_traits where cultivar_id = 5 and field = 'petiole'));
+select pg_temp.ok('every seeded row passes the check', (select bool_and(public.species_trait_ok(field, vals, quote)) from public.species_traits));
 select pg_temp.ok('dressleri habit', (select vals = array['terrestrial','lithophytic'] from public.species_traits where cultivar_id = 2 and field = 'habit'));
 select pg_temp.ok('word check: terrestrial', public.species_trait_ok('habit', array['terrestrial'], 'Terrestrial; stem short'));
 select pg_temp.ok('word check: Latin terrestris', public.species_trait_ok('habit', array['terrestrial'], 'Planta terrestris; caudex brevis'));

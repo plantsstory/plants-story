@@ -15,7 +15,8 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 - 管理画面（admin-traits.js）: 原種の記録ページに「生え方・葉柄の断面」。値を選び一節と出典を貼ると、その場で「書かれていない値」を知らせ、DB も同じ確かめをする（admin_set_species_trait / admin_clear_species_trait）。
 - AI（edge function `species-traits`、**未デプロイ**。`supabase functions deploy species-traits` が要る）: 管理画面の「AI で記載文から調べる」から 1 種ずつ。Sonnet 5.5 が web search と web fetch で記載文を読み、**そのとき読んだページの文字（引用の cited_text か取得したテキスト）に一節がそのままある**、URL がそのとき取得したページ、値の言葉が一節にある、の全部が揃った項目だけ保存。空いている項目だけ（管理者の行は上書きしない）。月の AI 予算で止まる。
 - 最初の 5 種（2026-12-22 にスレッドが記載文で確認）: carlablackiae・kunayalense・luxurians・papillilaminum（原記載）、dressleri（Croat & Vannini 2010 の再記載）。clarinervium は出典の書かれていないページの文しか見つからず空欄。
-- 手元の検査: `tests/sql/species-traits-run.sh`（32 件）。
+- 一節は値を言う最短の部分で、大きさ（cm・mm）は入れない（docs/ai-fill-rules.md 0 章。SQL 20261222210000 で最初の 5 種を短くした。papillilaminum の葉柄は「petiolus subteres」だけ＝ほぼ円い）。基準は docs/ai-fill-rules.md 3-1a。
+- 手元の検査: `tests/sql/species-traits-run.sh`（35 件）。
 
 ### 12-22 ページ自体は拡大しない・押した写真だけ拡大（20261222zb・sw v410、クラウド側。Yuta さん「画像を押した後に拡大できるようにして欲しいが、ページ自体は拡大しないようにして欲しい。全てのページです」）
 
