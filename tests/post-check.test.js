@@ -111,3 +111,28 @@ test('admin record edit: opened words stay open, own words are not locked', func
   assert.match(s, /var opened = st && st\.id === c\.id \? st\.unlock : null;\s*start\(c\);\s*if \(opened\) st\.unlock = opened;/);
   assert.match(s, /var locked = person && !own && saved/);
 });
+
+// 12-22 (owner: 1図鑑に1回、図鑑作成時に自動で調査): what a new entry gets
+test('the one automatic investigation: species → its description, others → the web, never twice', async function () {
+  var m = await mod, ok = { result: 'matched' };
+  assert.equal(m.autoResearch(row('Anthurium regale', 'species'), ok), 'traits');
+  assert.equal(m.autoResearch(row('Anthurium regale', 'species', { ai_research_data: { researched_at: 'x', db_check: ok } }), ok), 'traits');
+  assert.equal(m.autoResearch(row('Anthurium sp. "Peru"', 'species'), { result: 'not_found', reason: 'qualifier' }), 'research');
+  assert.equal(m.autoResearch(row('Anthurium regale', 'species'), { result: 'error', reason: 'timeout' }), 'research');
+  // a full name the databases do not know: the owner looks at the spelling first
+  assert.equal(m.autoResearch(row('Anthurium crystalinum', 'species'), { result: 'not_found', reason: 'no_match' }), null);
+  assert.equal(m.autoResearch(row("Anthurium 'Ace of Spades'", 'clone', { origins: [{ body: 'a person wrote this', source_type: 'manual' }], tags: ['quick_post'] }), null), 'research');
+  assert.equal(m.autoResearch(row("Anthurium 'Red'", 'hybrid'), null), 'research');
+  assert.equal(m.autoResearch(row("Anthurium 'Red'", 'hybrid', { ai_research_data: { researched_at: 'x' } }), null), null);
+  assert.equal(m.autoResearch(row("Anthurium 'Red'", 'hybrid', { ai_research_data: { auto_at: 'x' } }), null), null);
+  assert.equal(m.autoResearch(row('Anthurium a × b [Seedling]', 'seedling'), null), null);
+  assert.equal(m.autoResearch(row("Anthurium 'Red'", 'clone', { is_private: true }), null), null);
+});
+test('nobody but the admin and the automatic run can start the origin research', function () {
+  var fs = require('fs'), s = fs.readFileSync(__dirname + '/../supabase/functions/research-origin/index.ts', 'utf8');
+  var gate = s.indexOf('if (authUser.app_metadata?.role !== "admin") {');
+  assert.ok(gate > 0 && gate < s.indexOf('budgetGate(serviceClient)'));
+  ['app-core.js', 'forms-post.js', 'archive.js', 'plants.js'].forEach(function (f) {
+    assert.equal(/functions\/v1\/research-origin/.test(fs.readFileSync(__dirname + '/../wireframe/js/' + f, 'utf8')), false, f);
+  });
+});

@@ -296,6 +296,21 @@ export function hasMarks(flags) {
 
 // ---- the mail to the operator when someone else adds a name (owner 12-20: 新着が来たら必ず最速で通知、管理人だけ) ----
 
+// The one automatic investigation of a new entry (owner 12-22: 「1図鑑に1回…図鑑作成時に自動で調査」), started by
+// post-check when it finishes the row. 'traits': a species the databases know (its record is in already) — the AI
+// reads its description for the growth habit and the petiole. 'research': everything else, the web research. null: a
+// 実生, a private name, a name researched before, or a full species name the databases do not know: likely a slip in the
+// spelling, and the one run would be spent on a wrong name. The owner is told of it and researches it in the admin.
+export function autoResearch(row, dbc) {
+  if (!row || row.is_private || !['species', 'clone', 'hybrid'].includes(row.type)) return null;
+  const d = row.ai_research_data || {};
+  if (d.auto_at) return null;
+  const known = (dbc && dbc.result === 'matched') || (Array.isArray(row.origins) ? row.origins : []).some((o) => o && !o._type && o.source_type === 'ipni_powo');
+  if (row.type === 'species' && known) return 'traits';
+  if (row.type === 'species' && dbc && dbc.result === 'not_found' && dbc.reason === 'no_match') return null;
+  return d.researched_at ? null : 'research';
+}
+
 export const ADMIN_URL = 'https://aroidorigins.com/admin.html';
 const oneLine = (s, n) => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, n || 120);
 

@@ -990,7 +990,16 @@ serve(async (req: Request) => {
     }
 
     // manual_origins / user_text / user_sources are no longer read (2026-11-30): the AI never sees or rewrites a person's record
-    const { cultivar_id, genus, cultivar_name, type, preview, keywords, youtube_channels, llm, searches } = await req.json();
+    const { cultivar_id, genus, cultivar_name, type, preview, keywords, youtube_channels, llm, searches, auto } = await req.json();
+    // 12-22 (owner: 「1図鑑に1回…図鑑作成時に自動で調査。ユーザーはAI調査できないように。やり直す場合はadminで」): the
+    // runs are the one post-check starts for a new entry (auto, with the service key) and the admin's own. Nobody else's.
+    if (authUser.app_metadata?.role !== "admin") {
+      return new Response(
+        JSON.stringify({ error: "AI の調査は、名前が登録されたときに自動で 1 回だけ動きます" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const isAuto = auto === true && !preview && String(authHeader).replace(/^Bearer /, "") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     _usageCultivar = cultivar_name || "";
     // engine: the Secret AI_MODEL ("openai" or a Claude model id); an admin may pick one per request (model comparison)
     const defaultLlm = Deno.env.get("AI_MODEL") || "openai";
@@ -1020,11 +1029,31 @@ serve(async (req: Request) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
-    const isAdmin = authUser.app_metadata?.role === "admin";
+    // the automatic run of a new entry: once, claimed here. An entry researched before, or claimed already, is left alone.
+    // autoStop: it could not run (a limit, the budget); the entry says so in the admin, who can run it by hand
+    let poster: string | null = null;
+    let had: Record<string, unknown> = {};
+    const autoStop = async (why: string) => {
+      if (!isAuto) return;
+      await serviceClient.from("cultivars").update({ ai_status: "failed", ai_research_data: { ...had, auto_at: new Date().toISOString(), auto_stopped: why } }).eq("id", cultivar_id);
+    };
+    if (isAuto) {
+      const { data: got, error: e0 } = await serviceClient.from("cultivars").select("user_id, cultivar_name, ai_research_data").eq("id", cultivar_id).maybeSingle();
+      had = got?.ai_research_data || {};
+      const skip = (reason: string) => new Response(JSON.stringify({ success: false, reason }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (e0 || !got || got.cultivar_name !== cultivar_name) return skip("no such entry");
+      if (had.researched_at || had.auto_at) return skip("researched already");
+      const { data: mine, error: e1 } = await serviceClient.from("cultivars")
+        .update({ ai_research_data: { ...had, auto_at: new Date().toISOString() } })
+        .eq("id", cultivar_id).is("ai_research_data->>auto_at", null).is("ai_research_data->>researched_at", null).select("id");
+      if (e1 || !mine?.length) return skip("claimed already");
+      poster = got.user_id;
+    }
     // Monthly AI budget (Japan-time month): every run stops at AI_MONTHLY_BUDGET_YEN, the admin's included
     const gate = await budgetGate(serviceClient);
     if (!gate.ok) {
       console.log(`[Budget] refused: spent ¥${gate.spent} of ¥${gate.budget}`);
+      await autoStop("budget");
       return new Response(
         JSON.stringify({ error: budgetRefusal(gate.spent, gate.budget) }),
         { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -1033,12 +1062,13 @@ serve(async (req: Request) => {
     // Log this request first and count afterwards (this one included), so requests sent at the same
     // moment all see each other and cannot slip past the limits together. A refused request removes its row.
     const { data: logRow } = await serviceClient.from("research_origin_requests")
-      .insert({ user_id: authUser.id, cultivar_name: cultivar_name }).select("id").single();
+      .insert({ user_id: poster || authUser.id, cultivar_name: cultivar_name }).select("id").single();
     const refuse = async (message: string) => {
+      await autoStop("limit");
       if (logRow?.id) await serviceClient.from("research_origin_requests").delete().eq("id", logRow.id);
       return new Response(JSON.stringify({ error: message }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     };
-    const rateLimit = isAdmin ? 200 : 10; // Admin: 200/hour, User: 10/hour
+    const rateLimit = 200; // the admin's own runs, an hour
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { count: recentCount } = await serviceClient
       .from("research_origin_requests")
@@ -1046,37 +1076,22 @@ serve(async (req: Request) => {
       .eq("user_id", authUser.id)
       .gte("requested_at", oneHourAgo);
 
-    if ((recentCount ?? 0) > rateLimit) {
+    if (!isAuto && (recentCount ?? 0) > rateLimit) {
       return await refuse(`Rate limit exceeded. Maximum ${rateLimit} research requests per hour.`);
     }
-    // Same name, same user: at most 3 runs per day (each run costs ~¥20 in web searches)
-    if (!isAdmin && cultivar_name) {
-      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { count: sameNameCount } = await serviceClient
-        .from("research_origin_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", authUser.id)
-        .eq("cultivar_name", cultivar_name)
-        .gte("requested_at", oneDayAgo);
-      if ((sameNameCount ?? 0) > 3) {
-        return await refuse("この品種の AI 調査は1日3回までです。時間をおいてお試しください。");
-      }
-    }
-    // Cost guardrails (each run costs roughly ¥15–20 in web searches):
-    //  - a non-admin user gets 5 runs per day
-    //  - the whole site stops at RESEARCH_DAILY_CAP runs per day (default 30) and alerts the owner
-    //  - a cultivar researched by the AI within the last 30 days is not re-researched by non-admins
+    // Cost guardrails for the automatic runs (each about ¥45): one person's new names, 10 a day; the whole site,
+    // RESEARCH_DAILY_CAP a day (default 30), with one mail to the owner
     const oneDayAgoAll = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    if (!isAdmin) {
-      const { count: userDayCount } = await serviceClient
-        .from("research_origin_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", authUser.id)
-        .gte("requested_at", oneDayAgoAll);
-      if ((userDayCount ?? 0) > 3) {
-        return await refuse("AI 調査は1日3回までです。明日以降にお試しください。");
+    if (isAuto) {
+      if (poster && poster !== authUser.id) {
+        const { count: userDayCount } = await serviceClient
+          .from("research_origin_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", poster)
+          .gte("requested_at", oneDayAgoAll);
+        if ((userDayCount ?? 0) > 10) return await refuse("one person's new names: 10 runs a day");
       }
-      const dailyCap = parseInt(Deno.env.get("RESEARCH_DAILY_CAP") || "15", 10);
+      const dailyCap = parseInt(Deno.env.get("RESEARCH_DAILY_CAP") || "30", 10);
       const { count: siteDayCount } = await serviceClient
         .from("research_origin_requests")
         .select("id", { count: "exact", head: true })
@@ -1090,31 +1105,18 @@ serve(async (req: Request) => {
               await sendMail(resendKey, {
                 to: [Deno.env.get("ALERT_EMAIL") || "plantsstory2026@gmail.com"],
                 subject: "[Aroid Origins] AI 調査の1日上限に達しました",
-                text: `本日の AI 調査回数がサイト全体の上限 ${dailyCap} 回に達したため、一般ユーザーの調査を停止しました（管理者は引き続き可能）。上限は Supabase Secrets の RESEARCH_DAILY_CAP で変更できます。`,
+                text: `本日の AI 調査回数がサイト全体の上限 ${dailyCap} 回に達したため、今日これから登録される名前の自動の調査を止めました（管理画面からは調べられます）。上限は Supabase Secrets の RESEARCH_DAILY_CAP で変更できます。`,
               });
             } catch { /* best effort */ }
           }
         }
         return await refuse("本日の AI 調査枠が上限に達しました。明日以降にお試しください（登録自体は可能です）。");
       }
-      if (cultivar_id) {
-        const { data: recentRow } = await serviceClient
-          .from("cultivars")
-          .select("ai_research_data")
-          .eq("id", cultivar_id)
-          .maybeSingle();
-        const researchedAt = recentRow?.ai_research_data?.researched_at;
-        if (researchedAt && Date.now() - new Date(researchedAt).getTime() < 30 * 24 * 60 * 60 * 1000) {
-          return await refuse("この品種は30日以内に AI 調査済みです。内容の修正は「由来を追加」からお願いします。");
-        }
-      }
     }
 
     // (this request was logged above, before the counts)
 
-    // ── A run with cultivar_id adds one AI record to that entry. A non-admin may start one only for an entry
-    //    that is theirs (registration of a Clone posted without words), under the entry's own name.
-    //    (The old "added an origin within the hour" permission is gone: adding a record no longer starts the AI.) ──
+    // ── A run with cultivar_id adds one AI record to that entry, under the entry's own name ──
     let entryTags: string[] = [];
     if (cultivar_id && !preview) {
       const forbid = async (message: string, status = 403) => {
@@ -1130,23 +1132,6 @@ serve(async (req: Request) => {
         return await forbid("Permission denied: cultivar_id and cultivar_name do not match");
       }
       entryTags = Array.isArray(target.tags) ? target.tags : [];
-      if (!isAdmin) {
-        if (!target.user_id || target.user_id !== authUser.id) {
-          return await forbid("Permission denied: only the entry's poster or an admin can start AI research");
-        }
-        if (String(target.type || "").toLowerCase() !== "clone") {
-          return await forbid("AI research on posting is for Clones only");
-        }
-        // safety valve: the entry already has a person's words (an old page still open, a second tap) → nothing to do
-        const hasPersonText = (Array.isArray(target.origins) ? target.origins : []).some((o: any) =>
-          o && typeof o === "object" && !o._type && String(o.body || "").trim() &&
-          (o.source_type === "manual" || o.provenance === "contributor" || o.provenance === "generated" || (o.author && o.author.isAI === false)));
-        if (hasPersonText) {
-          if (logRow?.id) await serviceClient.from("research_origin_requests").delete().eq("id", logRow.id);
-          return new Response(JSON.stringify({ success: false, reason: "has_person_record" }),
-            { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-        }
-      }
     }
 
     // Skip AI research for seedlings
@@ -1592,6 +1577,8 @@ serve(async (req: Request) => {
             origins_count: best ? 1 : 0,
             best_trust: bestTrust,
             researched_at: new Date().toISOString(),
+            ...(isAuto ? { auto: true } : {}),
+            ...(had.db_check ? { db_check: had.db_check } : {}),   // what the databases said when the entry was made
           },
         })
         .eq("id", cultivar_id);

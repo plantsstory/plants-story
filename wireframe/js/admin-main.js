@@ -314,7 +314,6 @@ var SECTION_LOADERS = {
   'contact': function() { if (window.loadContactMessages) window.loadContactMessages(); },
   'ai-suggest': function() { if (window.loadAiSuggestions) window.loadAiSuggestions(); },
   'translations': function() { if (window.loadTranslations) window.loadTranslations(); },
-  'research-requests': function() { loadResearchRequests(); },
   'genus-requests': function() { loadGenusRequests().then(function() { if (window.markInboxSeen) window.markInboxSeen('genus'); }); },
   'new-posts': function() { if (window.loadNewPosts) window.loadNewPosts(); },
   'post-checks': function() { if (window.loadPostChecks) window.loadPostChecks(); },
@@ -436,7 +435,7 @@ window.photosOf = photosOf;
 function gateState(c) {
   if (!window.RecordGate) return '';
   var st = RecordGate.state(c);
-  if ((c.ai_status === 'pending' || c.ai_status === 'researching') && st === 'none') return 'failed';
+  if ((c.ai_status === 'pending' || c.ai_status === 'researching' || c.ai_status === 'failed') && st === 'none') return 'failed';
   return st;
 }
 window.gateState = gateState;
@@ -1709,7 +1708,7 @@ async function loadGateList() {
   var MISS = { record: '記録', author: '記載者', year: '年', place: '産地/分布', source: '出典', locality: '産地', context: '近縁種/導入者/補足', parents: '親', person: '作出者/命名者', evidence: '出典/補足', clone_facts: '事実2項目', sowing: '播種日', breeder: '作出者' };
   var rows = (res.data || []).filter(function(r) { return r.type !== 'seedling' || !r.is_private; }).map(function(r) {
     var st = RecordGate.state(r);
-    var failed = (r.ai_status === 'pending' || r.ai_status === 'researching') && st === 'none';
+    var failed = (r.ai_status === 'pending' || r.ai_status === 'researching' || r.ai_status === 'failed') && st === 'none';
     return { r: r, st: failed ? 'failed' : st, missing: st === 'unrecorded' ? RecordGate.gate(r).missing : [] };
   }).filter(function(x) { return x.st !== 'ok'; });
   emptyEl.style.display = rows.length ? 'none' : '';
@@ -1745,66 +1744,6 @@ async function loadGenusRequests() {
   });
 }
 
-async function loadResearchRequests() {
-  var listEl = document.getElementById('rr-list'), emptyEl = document.getElementById('rr-empty'), doneEl = document.getElementById('rr-done-list');
-  var res = await sb.from('research_requests').select('*').order('created_at', { ascending: false }).limit(100);
-  if (res.error) { toast('リクエスト取得エラー: ' + res.error.message); return; }
-  var rows = res.data || [];
-  var open = rows.filter(function(r) { return r.status === 'pending' || r.status === 'approved'; });
-  var done = rows.filter(function(r) { return r.status !== 'pending' && r.status !== 'approved'; }).slice(0, 20);
-  var badge = document.getElementById('rr-badge');
-  if (badge) { badge.textContent = open.length; badge.classList.toggle('d-none', open.length === 0); }
-  emptyEl.style.display = open.length ? 'none' : '';
-  // requester names
-  var ids = []; rows.forEach(function(r) { if (r.user_id && ids.indexOf(r.user_id) === -1) ids.push(r.user_id); });
-  var names = {};
-  if (ids.length) { var pr = await sb.from('profiles').select('id, display_name').in('id', ids); (pr.data || []).forEach(function(x) { names[x.id] = x.display_name || x.id.slice(0, 8); }); }
-  function card(r, withActions) {
-    var d = new Date(r.created_at).toLocaleString('ja-JP');
-    var st = { pending: '承認待ち', approved: '実行中', done: '完了', failed: '失敗', rejected: '却下' }[r.status] || r.status;
-    var html = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-md);flex-wrap:wrap;">';
-    html += '<div style="min-width:0;flex:1;"><div style="font-weight:600;margin-bottom:4px;">' + escapeHtml(r.cultivar_name) + ' <span style="font-size:0.7rem;color:var(--color-gray);">#' + r.cultivar_id + '</span></div>';
-    html += '<div style="font-size:var(--font-size-sm);margin-bottom:4px;white-space:pre-wrap;">' + (r.reason ? escapeHtml(r.reason) : '<span style="color:var(--color-gray)">（理由なし）</span>') + '</div>';
-    html += '<div style="font-size:var(--font-size-xs);color:var(--color-gray);">' + escapeHtml(names[r.user_id] || r.user_id.slice(0, 8)) + ' · ' + d + ' · ' + st + (r.admin_note ? ' · ' + escapeHtml(r.admin_note) : '') + '</div></div>';
-    if (withActions) {
-      html += '<div style="display:flex;gap:var(--space-sm);flex-shrink:0;">';
-      html += '<button class="btn btn-sm btn-primary" data-rr-approve="' + r.id + '" data-rr-cid="' + r.cultivar_id + '" id="rr-approve-' + r.id + '"' + (r.status === 'approved' ? ' disabled' : '') + '>' + (r.status === 'approved' ? '実行中…' : '承認して再調査') + '</button>';
-      html += '<button class="btn btn-sm" style="background:var(--color-gray);color:#fff;border:none;" data-rr-reject="' + r.id + '">却下</button></div>';
-    }
-    return html + '</div>';
-  }
-  listEl.innerHTML = ''; doneEl.innerHTML = '';
-  open.forEach(function(r) { var c = document.createElement('div'); c.style.cssText = 'background:var(--color-white);border:1px solid var(--color-light);border-radius:var(--radius-md);padding:var(--space-md);'; c.innerHTML = card(r, true); listEl.appendChild(c); });
-  done.forEach(function(r) { var c = document.createElement('div'); c.style.cssText = 'background:var(--color-bg);border:1px solid var(--color-lighter);border-radius:var(--radius-md);padding:var(--space-sm) var(--space-md);opacity:0.8;'; c.innerHTML = card(r, false); doneEl.appendChild(c); });
-}
-
-document.getElementById('sec-research-requests').addEventListener('click', async function(e) {
-  var ap = e.target.closest('[data-rr-approve]'), rj = e.target.closest('[data-rr-reject]');
-  if (rj) {
-    var rid = parseInt(rj.getAttribute('data-rr-reject'));
-    var note = prompt('却下理由（任意・ユーザーには表示されません）', '') || null;
-    await sb.from('research_requests').update({ status: 'rejected', admin_note: note, decided_at: new Date().toISOString(), decided_by: await adminUid() }).eq('id', rid);
-    toast('却下しました'); loadResearchRequests(); return;
-  }
-  if (!ap) return;
-  var reqId = parseInt(ap.getAttribute('data-rr-approve')), cid = parseInt(ap.getAttribute('data-rr-cid'));
-  if (!confirm('承認して AI 再調査を実行しますか？（約15円・30〜90秒）')) return;
-  ap.disabled = true; ap.textContent = '実行中…';
-  await sb.from('research_requests').update({ status: 'approved', decided_at: new Date().toISOString(), decided_by: await adminUid() }).eq('id', reqId);
-  if (!allCultivars || !allCultivars.length) await loadAllCultivars();
-  var c = allCultivars.find(function(x) { return x.id === cid; });
-  if (!c) { toast('品種が見つかりません'); await sb.from('research_requests').update({ status: 'failed', admin_note: 'cultivar not found' }).eq('id', reqId); loadResearchRequests(); return; }
-  var ok = false, err = '';
-  try {
-    var payload = { cultivar_id: c.id, cultivar_name: c.cultivar_name, genus: c.genus, type: c.type };
-    var session = (await sb.auth.getSession()).data.session;
-    var r = await fetch(SUPABASE_URL + '/functions/v1/research-origin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (session ? session.access_token : SUPABASE_ANON_KEY) }, body: JSON.stringify(payload) });
-    var data = await r.json(); ok = !!data.success; err = data.error || '';
-  } catch (ex) { err = ex.message; }
-  await sb.from('research_requests').update({ status: ok ? 'done' : 'failed', admin_note: ok ? null : ('error: ' + err).slice(0, 200) }).eq('id', reqId);
-  toast(ok ? '✅ 再調査が完了しました' : '再調査に失敗: ' + err);
-  await loadAllCultivars(); loadResearchRequests();
-});
 async function adminUid() { try { var s = (await sb.auth.getSession()).data.session; return s && s.user ? s.user.id : null; } catch (e) { return null; } }
 
 // ========================================

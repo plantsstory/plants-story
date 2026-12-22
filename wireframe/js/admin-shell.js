@@ -16,8 +16,8 @@
   // [entrance, label, pages [section, label], other sections that belong here, badge ids summed onto the entrance]
   var TABS = [
     ['todo', 'やること', [['inbox', 'やること'], ['new-posts', '新しい投稿'], ['delete-requests', '報告・お問い合わせ'], ['verify', '新しい名前'],
-      ['ai-suggest', 'AI の提案・翻訳'], ['research-requests', '依頼']],
-      ['post-checks', 'contact', 'translations', 'genus-requests'], ['inbox-badge']],
+      ['ai-suggest', 'AI の提案・翻訳'], ['genus-requests', '収録の依頼']],
+      ['post-checks', 'contact', 'translations'], ['inbox-badge']],
     ['zukan', '図鑑', [['cultivars', '図鑑の一覧'], ['gate', '未収録・点検'], ['official-post', '運営として載せる']],
       ['entry', 'name-checks', 'photo-permissions'], []],
     ['kabu', '株', [['plants', '株ページ'], ['images', '写真']], ['photo-owners'], []],
@@ -62,7 +62,7 @@
     }).join('') + (tab === 'settei' ? '<button type="button" class="adm-page adm-page--quiet" data-adm-logout>ログアウト</button>' : '');
   }
   // a page reached through another page's tabs (投稿の点検 under 新しい投稿 …) lights the page it sits under
-  var HEAD = { 'post-checks': 'new-posts', contact: 'delete-requests', translations: 'ai-suggest', 'genus-requests': 'research-requests',
+  var HEAD = { 'post-checks': 'new-posts', contact: 'delete-requests', translations: 'ai-suggest',
     'name-checks': 'gate', 'photo-permissions': 'official-post', 'photo-owners': 'images', poster: 'users', suspensions: 'cases',
     visits: 'dashboard', shops: 'nurseries', entry: 'cultivars', person: 'users' };
   function groupHead(s) { return HEAD[s] || s; }

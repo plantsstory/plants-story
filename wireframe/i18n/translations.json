@@ -565,8 +565,8 @@
     "en": "Article 4: AI-Generated Content"
   },
   "terms_4_body": {
-    "jp": "原種およびクローンについては、AIが公開情報および学名データベースをもとに「AIの記録」を1件追加する場合があります。AIはほかの人が書いた記録を書き換えたり、検証したりしません。Clone の印のない Hybrid と不明は投稿内容をそのまま掲載し、AI調査は運営が承認したリクエストに対してのみ実行します。実生にAI調査は行いません。AIの記録には「AI」の表示と出典・信頼度を付けます。運営者はAI生成コンテンツの正確性を保証しません。重要な判断に使う場合は、ご自身でも情報を確かめてください。",
-    "en": "For species and clones, AI may add one record of its own (an \"AI record\") from public information and botanical name databases. AI never rewrites or verifies records written by other people. Hybrid entries are published as submitted; AI research runs only on requests approved by the operator. No AI research is performed on seedling records. AI records are labelled \"AI\" and shown with their sources and trust score. The operator does not guarantee the accuracy of AI-generated content; check the information yourself before relying on it."
+    "jp": "図鑑に新しい名前が登録されると、AIが公開情報および学名データベースをもとに自動で1回だけ調べ、「AIの記録」を1件追加する場合があります。AIはほかの人が書いた記録を書き換えたり、検証したりしません。利用者がAI調査を実行することはできず、調べ直しが必要なときは運営が行います。実生にAI調査は行いません。AIの記録には「AI」の表示と出典・信頼度を付けます。運営者はAI生成コンテンツの正確性を保証しません。重要な判断に使う場合は、ご自身でも情報を確かめてください。",
+    "en": "When a new name is registered, AI looks it up once, automatically, in public information and botanical name databases, and may add one record of its own (an \"AI record\"). AI never rewrites or verifies records written by other people. Users cannot run AI research; when a name needs another look, the operator does it. No AI research is performed on seedling records. AI records are labelled \"AI\" and shown with their sources and trust score. The operator does not guarantee the accuracy of AI-generated content; check the information yourself before relying on it."
   },
   "terms_5_title": {
     "jp": "第5条 画像の投稿と著作権",
@@ -1040,10 +1040,6 @@
   "toast_profile_saved": {
     "jp": "プロフィールを保存しました",
     "en": "Profile saved"
-  },
-  "toast_ai_research_failed": {
-    "jp": "AI調査の開始に失敗しました",
-    "en": "AI research failed to start"
   },
   "toast_user_search_failed": {
     "jp": "ユーザー検索に失敗しました",
@@ -1580,42 +1576,6 @@
   "nb_hybrid_name": {
     "jp": "ハイブリッド名",
     "en": "Hybrid name"
-  },
-  "rerun_request_btn": {
-    "jp": "再調査を依頼",
-    "en": "Request a re-check"
-  },
-  "rerun_title": {
-    "jp": "再調査を依頼",
-    "en": "Request re-research"
-  },
-  "rerun_desc": {
-    "jp": "管理者が内容を確認して承認すると、AI が Web 検索つきで調べ、新しい記録をもう1件足します。前の記録はそのまま残ります。気になる点（誤り・追加してほしい出典など）があれば書いてください。",
-    "en": "Once the admin approves, the AI researches the entry again (with web search) and adds one new record. Earlier records stay as they are. Tell us what looks wrong or which sources to check."
-  },
-  "rerun_submit": {
-    "jp": "依頼を送る",
-    "en": "Send the request"
-  },
-  "rerun_pending": {
-    "jp": "再調査リクエスト受付中（承認待ち）",
-    "en": "Re-research requested (awaiting approval)"
-  },
-  "rerun_approved": {
-    "jp": "再調査を実行中",
-    "en": "Re-research in progress"
-  },
-  "rerun_sent": {
-    "jp": "リクエストを送りました。承認されると自動で再調査が走ります",
-    "en": "Request sent. Research runs once approved."
-  },
-  "rerun_login": {
-    "jp": "リクエストにはログインが必要です",
-    "en": "Sign in to request re-research"
-  },
-  "rerun_exists": {
-    "jp": "この品種には受付中のリクエストがあります",
-    "en": "There is already an open request for this entry"
   },
   "private_note_detail": {
     "jp": "自分だけの記録です。ほかの人には表示されません。",
@@ -2845,10 +2805,6 @@
     "jp": "トップに載り、この名前のページにコメント欄が出ます。あとから編集で変えられます。",
     "en": "It is listed on the top page and this name's page gets a comment box. You can change this later with Edit."
   },
-  "clone_ai_hint": {
-    "jp": "由来を書かずに投稿すると、AIが調べて「AIの記録」を1件付けます。書いた由来はそのまま載ります",
-    "en": "Post without an origin and the AI researches the name and adds one \"AI record\". An origin you write is published as you wrote it"
-  },
   "pv_group": {
     "jp": "公開の設定",
     "en": "Who can see it"
@@ -2981,10 +2937,6 @@
     "jp": "例: コロンビア、エクアドル、ペルーの熱帯雨林",
     "en": "e.g. Rainforests of Colombia, Ecuador and Peru"
   },
-  "ph_research_reason": {
-    "jp": "例: 作出者が違う気がします。NSE の記事に別の親が書かれています",
-    "en": "e.g. I think the breeder is wrong. An NSE article names different parents"
-  },
   "ph_genus_note": {
     "jp": "例: 'Thai Constellation' の由来を調べたい",
     "en": "e.g. I want to look into where 'Thai Constellation' comes from"
@@ -3012,5 +2964,9 @@
   "trait_redescription": {
     "jp": "再記載",
     "en": "Later description"
+  },
+  "new_name_ai_hint": {
+    "jp": "登録すると、AI が由来を自動で1回だけ調べ、わかったことを「AIの記録」として付けます。書いた由来はそのまま載ります",
+    "en": "Once registered, the name is looked up once by AI, and what it finds is added as an \"AI record\". An origin you write is published as you wrote it"
   }
 }

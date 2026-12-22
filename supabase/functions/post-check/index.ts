@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { budgetGate } from "../_shared/ai-budget.ts";
 import {
-  arrivalMail, arrivalPush, freeChecks, gbifFlag, gbifQuery, hasMarks, parseAiReply, recordText, similarNames, SYSTEM, tidy, userPrompt,
+  arrivalMail, arrivalPush, autoResearch, freeChecks, gbifFlag, gbifQuery, hasMarks, parseAiReply, recordText, similarNames, SYSTEM, tidy, userPrompt,
 } from "../_shared/post-check.mjs";
 import { speciesCheckOnCreate } from "../_shared/species-db.ts";
 import { pushToAdmins } from "../_shared/web-push.mjs";
@@ -126,6 +126,8 @@ const handle = async (req: Request): Promise<Response> => {
   // deno-lint-ignore no-explicit-any
   const arrivals: any[] = [];   // finished rows of entries other people added: mailed after the loop
   // deno-lint-ignore no-explicit-any
+  const toResearch: any[] = [];   // finished rows, for the one automatic AI investigation (12-22)
+  // deno-lint-ignore no-explicit-any
   const finish = async (pc: any, fields: Record<string, unknown>) => {
     // the claim: only the run that holds the row (still "checking", this run's attempt) finishes it
     const { data, error } = await db.from("post_checks").update(fields)
@@ -198,6 +200,7 @@ const handle = async (req: Request): Promise<Response> => {
         checked_at: new Date().toISOString(),
       });
       if (mine && byOthers(row)) arrivals.push({ row, dbc, flags: shown, failed: false });
+      if (mine) toResearch.push({ row, dbc });
       done.push({ id: pc.id, ok: true, ai: !!model });
     } catch (e) {
       // before the AI was asked: try again on the next call (3 times at most). After: never again.
@@ -205,6 +208,7 @@ const handle = async (req: Request): Promise<Response> => {
       const again = !aiAsked && (pc.attempts || 0) < 3;
       const mine = await finish(pc, { status: again ? "queued" : "failed", error: msg, ...(again ? {} : { checked_at: new Date().toISOString() }) });
       // given up for good: the operator still hears of the entry (once, as above)
+      if (mine && !again && row) toResearch.push({ row, dbc });
       if (mine && !again && byOthers(row)) arrivals.push({ row, dbc, flags: [], failed: true });
       done.push({ id: pc.id, ok: false });
     }
@@ -237,8 +241,38 @@ const handle = async (req: Request): Promise<Response> => {
       console.log("[post-check] the arrival push failed:", String((e as Error)?.message || e));
     }
   }
+  // started last and not waited for: each takes a minute or so, and nothing above may hang on it
+  const work = Promise.all(toResearch.map((x) => researchOnce(url, x.row, x.dbc).catch((e) => console.log("[post-check] research:", String(e?.message || e)))));
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(work); else await work;
   return json({ ok: true, checked: done.filter((d: any) => d.ok).length, tried: done.length, ai: aiOn, mailed, pushed });
 };
+
+// The one automatic investigation of a new entry (autoResearch in _shared/post-check.mjs). research-origin claims the
+// entry, keeps the limits and the budget, and marks an entry it could not do; the admin can run it by hand.
+// deno-lint-ignore no-explicit-any
+async function researchOnce(url: string, row: any, dbc: any): Promise<void> {
+  const what = autoResearch(row, dbc);
+  if (!what) return;
+  const call = async (fn: string, body: unknown) => {
+    const r = await fetch(url + "/functions/v1/" + fn, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "") },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    console.log("[post-check]", fn, row.id, r.status, JSON.stringify(j).slice(0, 160));
+    return j;
+  };
+  let traits = what === "traits";
+  if (what === "research") {
+    const j = await call("research-origin", { cultivar_id: row.id, cultivar_name: row.cultivar_name, genus: row.genus, type: row.type, auto: true });
+    // the databases were slow at the first look, and knew the species after all
+    traits = row.type === "species" && j?.success === true && j.research_source === "ipni-powo";
+  }
+  if (traits) await call("species-traits", { cultivar_id: row.id });
+}
 
 function vapidKeys() {
   return {

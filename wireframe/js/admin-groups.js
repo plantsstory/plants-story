@@ -12,7 +12,7 @@
     incoming: [['delete-requests', '報告', 'dr-badge'], ['contact', 'お問い合わせ', 'contact-badge']],
     names: [['verify', '新しい名前と検証', ['vq-badge', 'needs-badge']]],
     ai: [['ai-suggest', 'AI の提案', 'ais-badge'], ['translations', '翻訳の確認', 'tr-badge']],
-    requests: [['research-requests', '再調査の依頼', 'rr-badge'], ['genus-requests', '収録の依頼', 'gr-badge']],
+    requests: [['genus-requests', '収録の依頼', 'gr-badge']],
     gatecheck: [['gate', '未収録', null], ['name-checks', 'データ点検', null]],
     official: [['official-post', '載せる', null], ['photo-permissions', '許可の記録', null]],
     photos: [['images', '写真', null]],   // 写真の持ち主 left the menu 12-22 (job finished; the page stays)

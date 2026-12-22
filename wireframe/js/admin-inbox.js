@@ -120,7 +120,7 @@
       sb.from('deletion_requests').select('id, target_type, target_name, reason', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: false }).limit(3),
       sb.rpc('admin_contact_messages', { p_limit: 500 }),
       sb.from('ai_suggestions').select('id, cultivar_name, field', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: false }).limit(3),
-      sb.from('research_requests').select('id, cultivar_name', { count: 'exact' }).in('status', ['pending', 'approved']).order('created_at', { ascending: false }).limit(3),
+      null,   // 再調査の依頼 (gone 12-22; the place in the list is kept)
       sb.rpc('genus_request_summary'),
       sb.from('origin_translations').select('id, cultivar_name, src_lang', { count: 'exact' }).eq('status', 'drafted').order('created_at').limit(3),
       sb.from('post_checks').select('id, cultivar_name', { count: 'exact' }).or('marked.eq.true,status.eq.failed').is('reviewed_at', null).order('created_at', { ascending: false }).limit(3),
@@ -134,7 +134,7 @@
       sb.from('origin_history').select('cultivar_id, changed_at, changed_by').order('changed_at', { ascending: false }).limit(8)
     ]);
     function part(r) { return { n: r.error ? null : (r.count || 0), rows: r.error ? [] : (r.data || []), err: r.error }; }
-    var reports = part(res[0]), ais = part(res[2]), rr = part(res[3]), trs = part(res[5]);
+    var reports = part(res[0]), ais = part(res[2]), trs = part(res[5]);
     // 投稿の点検 (11-27): before its migration the table is missing, which is 0 here, not a failure
     var pcs = res[6].error && /post_checks/.test(res[6].error.message || '') ? { n: 0, rows: [] } : part(res[6]);
     // 受付簿 (11-28): before its migration the function is missing, which is 0 here, not a failure
@@ -186,8 +186,6 @@
         items: ais.rows.map(function (r) { return r.cultivar_name + ' · ' + (FIELD[r.field] || r.field); }) },
       { key: 'translations', badge: 'tr-badge', act: '英語の下書きを確かめる', icon: 'lang', title: '翻訳の確認', p: trs, sub: '反映を待っている英訳・和訳の下書き',
         items: trs.rows.map(function (r) { return r.cultivar_name + (r.src_lang === 'en' ? ' · 英語 → 日本語' : ' · 日本語 → 英語'); }) },
-      { key: 'research-requests', badge: 'rr-badge', act: '再調査の依頼を見る', icon: 'spark', title: '再調査の依頼', p: rr, sub: '利用者からの AI 再調査の依頼',
-        items: rr.rows.map(function (r) { return r.cultivar_name; }) },
       { key: 'genus-requests', badge: 'gr-badge', act: '収録の依頼を見る', icon: 'inbox', title: '収録の依頼', p: genus, sub: '前に開いてから新しく届いた属・名前の依頼',
         items: genus.rows.map(function (r) { return r.genus + '（' + r.count + ' 件）'; }) },
       { key: 'cases', badge: 'cases-badge', act: '受付簿の期限を見る', icon: 'mail', title: '受付簿', p: cases, sub: '対応中の申出' + (caseDue.length ? '・3日以内に期限 ' + caseDue.length + ' 件' : ''),

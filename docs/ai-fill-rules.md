@@ -56,18 +56,20 @@
 
 | 仕事 | 場所 | いつ動くか | モデル | Web 検索 |
 |---|---|---|---|---|
-| 原種のデータベース照会 | `supabase/functions/_shared/species-db.ts`（research-origin のルート A） | 原種の「AI自動記入」、管理者の再調査、新しい原種名の作成時（post-check から） | **AI なし**（GBIF → IPNI → WCVP。旧 POWO 検索は最後の手） | なし |
-| 由来の調査（Clone・Hybrid） | `supabase/functions/research-origin/index.ts` ルート B（`buildKeywordResearchPrompt`） | Clone の投稿で由来を書かなかったとき（自動）、管理者の再調査、承認した再調査の依頼 | Secret `AI_MODEL`（`openai`=gpt-5-mini、または claude-opus-5-6 / sonnet-5-6 / opus-5-5 / sonnet-5-5 / haiku-5-5）。12-22 Yuta さん決定で claude-opus-5-6。管理者は 1 回ごとに選べる | あり（最大 4 回、`RESEARCH_MAX_SEARCHES` で上限） |
-| DB にない原種の調査 | research-origin ルート B（`buildUndescribedSpeciesPrompt`） | 原種の「AI自動記入」で DB に無いとき、管理者の再調査 | 同上 | あり（同上） |
+| 原種のデータベース照会 | `supabase/functions/_shared/species-db.ts`（research-origin のルート A） | 新しい原種名ができたとき自動で 1 回（post-check から）、管理者の調べ直し | **AI なし**（GBIF → IPNI → WCVP。旧 POWO 検索は最後の手） | なし |
+| 由来の調査（Clone・Hybrid） | `supabase/functions/research-origin/index.ts` ルート B（`buildKeywordResearchPrompt`） | 新しい Clone・Hybrid（個体・「写真と名前だけ」も）ができたとき自動で 1 回、管理者の調べ直し | Secret `AI_MODEL`（`openai`=gpt-5-mini、または claude-opus-5-6 / sonnet-5-6 / opus-5-5 / sonnet-5-5 / haiku-5-5）。12-22 Yuta さん決定で claude-opus-5-6。管理者は 1 回ごとに選べる | あり（最大 4 回、`RESEARCH_MAX_SEARCHES` で上限） |
+| DB にない原種の調査 | research-origin ルート B（`buildUndescribedSpeciesPrompt`） | sp.・aff. など種小名の決まっていない新しい原種ができたとき自動で 1 回、管理者の調べ直し | 同上 | あり（同上） |
 | 投稿の点検（区分と綴り） | `supabase/functions/post-check` ＋ `_shared/post-check.mjs` | 新しい行ができたとき 1 回だけ（Secret `POSTCHECK_AI` が on のときだけ AI） | `POSTCHECK_MODEL`（既定 claude-sonnet-5-6） | なし |
-| 原種の生え方・葉柄の断面 | `supabase/functions/species-traits` ＋ `_shared/species-traits.mjs` | 管理者が原種の記録ページで「AI で記載文から調べる」を押したときだけ（1 種ずつ、空いている項目だけ） | `SPECIES_TRAITS_MODEL`（既定 claude-opus-5-6） | あり（検索 4 回・読む 4 回まで） |
+| 原種の生え方・葉柄の断面 | `supabase/functions/species-traits` ＋ `_shared/species-traits.mjs` | データベースにある新しい原種名ができたとき自動で 1 回、管理者が原種の記録ページで「AI で記載文から調べる」を押したとき（空いている項目だけ） | `SPECIES_TRAITS_MODEL`（既定 claude-opus-5-6） | あり（検索 4 回・読む 4 回まで） |
 | 翻訳の下書き | `supabase/functions/translate-origin` | 30 分ごと（`TRANSLATE_ENABLED` が on のとき） | `TRANSLATE_MODEL`（既定 claude-sonnet-5-6） | なし |
 
 - 実生は AI 調査の対象外（サーバーで断る）。
-- 「写真と名前だけ」の投稿は自動で調べない（`app-core.js` の `AUTO_RESEARCH_QUICK_POSTS = false`、Yuta さんの判断待ち）。
-- 原種・Clone（`individual`）は投稿時に自動では調べない（管理者の再調査だけ）。
-- Hybrid は承認した再調査の依頼か、管理者の再調査だけ。
-- 毎月の上限 `AI_MONTHLY_BUDGET_YEN`（全部の AI で共通）。ほかに 1 時間・1 日・同じ名前の回数の上限がある（一般の人は Clone の自分の投稿だけ）。
+- **1 図鑑に 1 回**（12-22 Yuta さん決定「図鑑作成時に自動で調査。ユーザーはAI調査できないように。やり直す場合はadminで管理者がやります」）。
+  名前ができると post-check が 1 回だけ始める（`_shared/post-check.mjs` の `autoResearch`）。印は `ai_research_data.auto_at` / `researched_at` で、あれば二度と自動では動かない。本人が由来を書いていても調べ、AI の説を別に 1 件足すだけ。
+- 利用者が AI を動かす入口はない（「AI自動記入」「再調査を依頼」は廃止。サーバーも管理者と自動の 1 回のほかは断る）。
+- 自動で調べないもの: 実生、「自分だけ」の名前、**種小名まであるのにデータベースに無い原種名**（綴りの間違いのことが多く、まちがった名前で 1 回を使わないため。管理者が名前を確かめてから調べる）。
+- 予算・上限で動けなかった名前は `ai_status = failed`、`auto_stopped` に理由。管理画面の「未収録・点検」に「調査失敗」で出る。
+- 毎月の上限 `AI_MONTHLY_BUDGET_YEN`（全部の AI で共通）。ほかに 1 時間・1 日・同じ名前の回数の上限がある（自動の分は 1 人 1 日 10 件、サイト全体で 1 日 `RESEARCH_DAILY_CAP` 既定 30 件）。
 
 ### 根拠の取り方（調査 AI に共通）
 
@@ -103,7 +105,7 @@ DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で�
 | 出典 | `sources` / `structured.citation_links` | DB | IPNI・POWO・GBIF のページ | 不可 |
 | 本文 | `body`（日本語）/ `body_en` | DB（定型文） | 上の項目から組み立てる。日本語の本文だけ国名がカタカナ | |
 
-- 投稿フォームの「AI自動記入」（`forms-post.js`）はこの結果を記載者・発表年・採集者・採集年・タイプ産地・分布の欄に入れる。本文（メモ）は入れない。人が確かめて保存する（AI が入れた欄は `_aiAutofillValues` で印がつく）。
+- （12-22 に廃止）投稿フォームの「AI自動記入」はこの結果を記載者・発表年・採集者・採集年・タイプ産地・分布の欄に入れる。本文（メモ）は入れない。人が確かめて保存する（AI が入れた欄は `_aiAutofillValues` で印がつく）。
 - 異名（シノニム）や DOUBTFUL、綴りの近い別の種は、この道を通さない（別の種の事実が入るため）。
 - 節（section）はどこにも書かない。
 
@@ -145,14 +147,14 @@ sp. / aff. / cf. の名前、または DB で見つからない原種。調査 A
 | 画面の表示名 | DB の項目 | 誰が | 根拠 | 空欄 |
 |---|---|---|---|---|
 | 種 | `cultivars.selected_from_id` | 人 / 管理者 | | 不可（未収録になる） |
-| 番号・名前をつけた人 | `structured.namer` | 人（AI は管理者の再調査のときだけ） | | 可 |
+| 番号・名前をつけた人 | `structured.namer` | 人 / AI | | 可 |
 | つけた年 | `structured.naming_year` | 人 / AI | | 可 |
 | 導入者 | `structured.introduced_by` | 人 | | 可 |
 | 株の由来 | `structured.acquisition` | 人 | | 可 |
 | 入手先 | `structured.acquired_from` | 人 | | 可 |
 | 採集地・産地 | `structured.origin_region` など | 人 | 英語の地名 | 可 |
 
-- 投稿時に AI は自動で動かない。管理者が再調査したときは 3-4 の Clone の調べ方になり、`parentage:species` があれば「Hybrid の親を作らない。種の記載は背景にだけ使い、その株を誰がいつどこで選んだか・名付けたかを書く」が指示に足される。
+- 名前ができたとき自動で 1 回調べる（12-22〜）。そのときと管理者が調べ直したときは 3-4 の Clone の調べ方になり、`parentage:species` があれば「Hybrid の親を作らない。種の記載は背景にだけ使い、その株を誰がいつどこで選んだか・名付けたかを書く」が指示に足される。
 
 ### 3-4. Clone（Hybrid・Clone / 不明・Clone）
 

@@ -84,7 +84,9 @@ const handle = async (req: Request): Promise<Response> => {
   const auth = req.headers.get("Authorization") || "";
   const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") || "", { global: { headers: { Authorization: auth } } });
   const { data: who } = await userClient.auth.getUser().catch(() => ({ data: { user: null } }));
-  if (who?.user?.app_metadata?.role !== "admin") return json({ ok: false, error: "admin only" }, 403);
+  // or post-check, for a new species (12-22): the service key
+  const byServer = auth.replace(/^Bearer /, "") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!byServer && who?.user?.app_metadata?.role !== "admin") return json({ ok: false, error: "admin only" }, 403);
 
   const body = await req.json().catch(() => ({}));
   const id = Number(body?.cultivar_id);

@@ -531,14 +531,6 @@
 
   // Show/hide structured fields based on type
   var originAiHint = document.getElementById('origin-ai-hint');
-  function updateAiAutofillVisibility() {
-    var aiContainer = document.getElementById('ai-autofill-container');
-    if (!aiContainer) return;
-    var checkedRadio = document.querySelector('#page-contribute input[name="cultivar-type"]:checked');
-    var currentType = checkedRadio ? checkedRadio.value : 'species';
-    aiContainer.classList.toggle('d-none', currentType !== 'species');
-  }
-
   function showTypeFields(type) {
     if (speciesFields) speciesFields.classList.toggle('d-none', type !== 'species');
     if (cloneFields) cloneFields.classList.toggle('d-none', type !== 'clone');
@@ -558,17 +550,13 @@
       if (type === 'species') setSubcategory('species');
     }
     if (originAiHint) {
-      // AI research covers species (auto-fill button) and clones (on registration).
-      // Hybrids are researched only on request; seedlings never are.
-      if (type === 'species') { originAiHint.textContent = '「AI自動記入」で学名データベースから記載者・発表年・産地を取得できます'; originAiHint.classList.remove('d-none'); }
-      else if (type === 'clone') { originAiHint.textContent = t('clone_ai_hint'); originAiHint.classList.remove('d-none'); }
-      else if (type === 'hybrid') { originAiHint.textContent = 'Hybrid は書いた内容のまま載ります。AI の調査が要るときは、登録のあと名前のページの「その他」から「再調査を依頼」できます'; originAiHint.classList.remove('d-none'); }
-      else { originAiHint.classList.add('d-none'); }
+      // one automatic look-up for every new name but a 実生 (owner 12-22)
+      if (type !== 'seedling') originAiHint.textContent = t('new_name_ai_hint');
+      originAiHint.classList.toggle('d-none', type === 'seedling');
     }
     // Show/hide parent photos section for seedlings
     var parentPhotosSection = document.getElementById('parent-photos-section');
     if (parentPhotosSection) parentPhotosSection.style.display = type === 'seedling' ? '' : 'none';
-    updateAiAutofillVisibility();
   }
   // Revert the type selection back to species (used when seedling is not allowed)
   function revertToSpecies(radio) {
@@ -835,91 +823,6 @@
       document.querySelectorAll('.type-hint.active').forEach(function(h) { h.classList.remove('active'); });
     }
   });
-
-  // AI auto-fill: show/hide button when name changes
-  if (contributeName) {
-    contributeName.addEventListener('input', updateAiAutofillVisibility);
-  }
-
-  // AI auto-fill click handler
-  var aiAutofillBtn = document.getElementById('ai-autofill-btn');
-  var aiAutofillStatus = document.getElementById('ai-autofill-status');
-  if (aiAutofillBtn) {
-    aiAutofillBtn.addEventListener('click', function() {
-      var genus = contributeGenus ? contributeGenus.value : '';
-      var nameVal = contributeName ? contributeName.value.trim() : '';
-      if (!nameVal) { showToast('品種名を入力してください', true); return; }
-      if (!genus) { showToast('属を選択してください', true); return; }
-      var fullName = genus + ' ' + nameVal;
-
-      aiAutofillBtn.disabled = true;
-      aiAutofillBtn.textContent = '調査中...';
-      if (aiAutofillStatus) aiAutofillStatus.textContent = 'IPNI/POWOデータベースを検索中...';
-
-      var edgeFnUrl = 'https://jpgbehsrglsiwijglhjo.supabase.co/functions/v1/research-origin';
-      // Get auth token (user JWT if logged in, fallback to anon key)
-      var tokenPromise;
-      try {
-        tokenPromise = window._supabaseClient.auth.getSession().then(function(r) {
-          return (r.data.session && r.data.session.access_token) ? r.data.session.access_token : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwZ2JlaHNyZ2xzaXdpamdsaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzQwNzAsImV4cCI6MjA4ODkxMDA3MH0.Up-z0b60_81GoLBpzoXZI01mPBSbvUS7t5MbrEWXkXA';
-        });
-      } catch(e) {
-        tokenPromise = Promise.resolve('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwZ2JlaHNyZ2xzaXdpamdsaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzQwNzAsImV4cCI6MjA4ODkxMDA3MH0.Up-z0b60_81GoLBpzoXZI01mPBSbvUS7t5MbrEWXkXA');
-      }
-      tokenPromise.then(function(authToken) {
-      return fetch(edgeFnUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
-        body: JSON.stringify({ cultivar_name: fullName, genus: genus, type: 'species', preview: true })
-      });
-      })
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
-        if (data.success && data.structured) {
-          var s = data.structured;
-          var el;
-          el = document.getElementById('sf-author-name');
-          if (el && s.author_name && s.author_name !== '不明') el.value = s.author_name;
-          el = document.getElementById('sf-publication-year');
-          if (el && s.publication_year) el.value = s.publication_year;
-          el = document.getElementById('sf-collector');
-          if (el && s.collector && s.collector !== '不明') el.value = s.collector;
-          el = document.getElementById('sf-collection-year');
-          if (el && s.collection_year) el.value = s.collection_year;
-          el = document.getElementById('sf-type-locality');
-          if (el && s.type_locality && s.type_locality !== '不明') el.value = s.type_locality;
-          el = document.getElementById('sf-known-habitats');
-          if (el && s.known_habitats) el.value = s.known_habitats;
-          // Notes: skip auto-fill for species (user should write manually)
-          // Fill citation links
-          if (s.citation_links && s.citation_links.length > 0) {
-            s.citation_links.forEach(function(link) {
-              var url = typeof link === 'string' ? link : link.url;
-              if (url && contributeSources.indexOf(url) === -1) contributeSources.push(url);
-            });
-            renderContributeSources();
-          }
-          window._aiAutofillUsed = true;
-          // remember what the AI wrote, field by field, to mark it on the record (BOARD 10-08)
-          window._aiAutofillValues = {};
-          ['author_name', 'publication_year', 'collector', 'collection_year', 'type_locality', 'known_habitats'].forEach(function(f) {
-            var v = s[f]; if (v != null && v !== '' && v !== '不明') window._aiAutofillValues[f] = String(v);
-          });
-          if (aiAutofillStatus) aiAutofillStatus.textContent = '記入完了 — 内容を確認してください';
-        } else {
-          if (aiAutofillStatus) aiAutofillStatus.textContent = 'データが見つかりませんでした';
-        }
-      })
-      .catch(function(err) {
-        console.error('AI autofill error:', err);
-        if (aiAutofillStatus) aiAutofillStatus.textContent = 'エラーが発生しました';
-      })
-      .finally(function() {
-        aiAutofillBtn.disabled = false;
-        aiAutofillBtn.textContent = 'AI自動記入';
-      });
-    });
-  }
 
   // Parent photo upload handlers
   var motherPhotoFile = null, fatherPhotoFile = null;
@@ -1464,11 +1367,6 @@
           author: { isAI: false, name: 'User', date: new Date().toISOString().slice(0, 10) },
           votes: { agree: 0, disagree: 0 }
         };
-        // D: values the AI auto-fill put in, still unchanged at submit, are marked as an AI draft
-        if (window._aiAutofillValues) {
-          var aiFields = Object.keys(window._aiAutofillValues).filter(function(f) { return String(structured[f] == null ? '' : structured[f]) === String(window._aiAutofillValues[f]); });
-          if (aiFields.length) origin.structured = Object.assign({}, origin.structured, { ai_draft_fields: aiFields });
-        }
       } else if (!isSeedling && type !== 'species') {
         // nothing written: no record. A Clone gets the AI's own record after posting (由来モデル 11-30);
         // the page shows 「AI 調査中」 meanwhile, not a placeholder record
@@ -1577,7 +1475,6 @@
         contributeSources = [];
         renderContributeSources();
         if (duplicateAlert) duplicateAlert.style.display = 'none';
-        window._aiAutofillUsed = false;
         if (typeof window.resetContributeImages === 'function') window.resetContributeImages();
         motherPhotoFile = null; fatherPhotoFile = null;
         ['mother', 'father'].forEach(function(p) {

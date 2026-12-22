@@ -2996,7 +2996,6 @@ function aoEntryHref(name) {
         else showToast(T('post_intent_species_only'), true);
       }, 700);
     }
-    if (window.refreshRerunButton) window.refreshRerunButton(entry);
     if (window.refreshPrivateButton) window.refreshPrivateButton(entry);
     var pnote = document.getElementById("detail-private-note");
     if (pnote) pnote.classList.toggle("d-none", !entry._isPrivate || !!(window._currentUser && entry._userId === window._currentUser.id));
@@ -3893,63 +3892,6 @@ function aoEntryHref(name) {
   });
 
   /* ============================================================
-     AI RE-RESEARCH REQUESTS (free; admin approves in admin.html)
-     ============================================================ */
-  function rerunRequestsInit() {
-    var btn = $id('detail-rerun-btn'), status = $id('detail-rerun-status'), dlg = $id('research-request-dialog');
-    if (!btn || !dlg) return;
-    var reason = $id('research-request-reason'), submit = $id('research-request-submit'), cancel = $id('research-request-cancel');
-    function $id(i) { return document.getElementById(i); }
-    function sb() { return window._supabaseClient; }
-    function cultivarId() { return parseInt(document.getElementById('page-cultivar').getAttribute('data-cultivar-id'), 10) || null; }
-    function setStatus(kind) {
-      btn.classList.toggle('d-none', kind !== 'none');
-      status.classList.toggle('d-none', kind === 'none');
-      status.textContent = kind === 'pending' ? T('rerun_pending') : kind === 'approved' ? T('rerun_approved') : '';
-    }
-    // Called after the detail page renders: show the button only for entries that already had an AI run
-    window.refreshRerunButton = function (cData) {
-      // Seedlings are personal records and never researched; every other type
-      // can be requested (hybrids are no longer researched automatically).
-      var id = cultivarId();
-      var isSeedling = cData && cData._type === 'seedling';
-      // an individual has no literature of its own to research (§3)
-      var isInd = cData && (cData._tags || []).indexOf('individual') !== -1;
-      if (!id || isSeedling || isInd || !sb()) { btn.classList.add('d-none'); status.classList.add('d-none'); return; }
-      sb().from('research_requests').select('status').eq('cultivar_id', id).in('status', ['pending', 'approved']).limit(1)
-        .then(function (res) { setStatus(res.data && res.data[0] ? res.data[0].status : 'none'); })
-        .catch(function () { setStatus('none'); });
-    };
-    btn.addEventListener('click', function () {
-      if (!window._currentUser) { showToast(T('rerun_login'), true); return; }
-      var h1 = document.querySelector('#page-cultivar h1');
-      $id('research-request-target').textContent = h1 ? h1Key(h1) : '';
-      reason.value = '';
-      dlg.showModal();
-    });
-    cancel.addEventListener('click', function () { dlg.close(); });
-    submit.addEventListener('click', function () {
-      var id = cultivarId(), h1 = document.querySelector('#page-cultivar h1');
-      if (!id || !sb() || !window._currentUser) return;
-      submit.disabled = true;
-      sb().from('research_requests').insert({ cultivar_id: id, cultivar_name: h1 ? h1Key(h1).trim() : '', user_id: window._currentUser.id, reason: reason.value.trim() || null })
-        .then(function (res) {
-          submit.disabled = false;
-          if (res.error) {
-            var msg = /one_open|duplicate key/i.test(res.error.message) ? T('rerun_exists') : res.error.message;
-            showToast(msg, true); return;
-          }
-          dlg.close();
-          showToast(T('rerun_sent'));
-          setStatus('pending');
-          if (typeof gtag === 'function') gtag('event', 'rerun_request', { cultivar_id: id });
-        });
-    });
-  }
-  // the dialog markup sits after this script tag, so wait for the DOM
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rerunRequestsInit); else rerunRequestsInit();
-
-  /* ============================================================
      GENUS REQUESTS: "add this genus" — no login needed, demand decides
      ============================================================ */
   function genusRequestsInit() {
@@ -4748,7 +4690,6 @@ function aoEntryHref(name) {
     var pp = type === 'clone' ? pair('#formula-inputs') : type === 'hybrid' ? pair('#hybrid-formula-inputs') : type === 'seedling' ? pair('#seedling-formula-inputs') : ['', ''];
     var known = function (n) { if (!n) return ''; var hit = window.findContributeDuplicate ? window.findContributeDuplicate(/^[A-Z][a-z]+ /.test(n) ? n : genus + ' ' + n, genus).exact : null; return sciHtml(n) + ' <span class="cstep-tag">' + (hit ? '登録済み' : '未登録') + '</span>'; };
     var cross = pp[0] || pp[1] ? known(pp[0] || '不明') + ' × ' + known(pp[1] || '不明') : '';
-    var aiFields = window._aiAutofillValues ? Object.keys(window._aiAutofillValues) : [];
     var FIELD = { author_name: '記載者', publication_year: '発表年', collector: '採集者', collection_year: '採集年', type_locality: 'タイプ産地', known_habitats: '分布' };
     // what the record gate will say about this draft
     var hfu = $('hybrid-formula-unknown'), hfc = $('hybrid-formula-complex');
@@ -4782,7 +4723,6 @@ function aoEntryHref(name) {
       + (spHit ? '' : '<span class="cstep-note">名前だけの原種のページを一緒に作ります。この株の由来や写真は、原種のページには入りません</span>') : '<span class="absent">（種小名がありません）</span>', 1]);
     // only the rows that belong to this kind (board 17 T216)
     if (type !== 'species') rows.push(['交配式', crossText ? (cross ? crossText : esc(crossText)) : '<span class="absent">（なし）</span>', 2]);
-    if (aiFields.length) rows.push(['AI 下書き', esc(aiFields.map(function (f) { return FIELD[f] || f; }).join('・')) + ' <span class="cstep-tag">確かめてください</span>', 2]);
     rows.push(['公開の範囲', esc(scope), 1]);
     var photos = document.querySelectorAll('#contribute-preview img').length;
     var html = '<div class="specimen">' + rows.map(function (r) {

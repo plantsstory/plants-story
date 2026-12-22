@@ -3235,28 +3235,9 @@ if (false) {
         try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) {}
         saved[fullName] = { entry: entry, meta: meta };
         safeLSSet(STORAGE_KEY, JSON.stringify(saved));
-        // AI research runs on registration for CLONES only (owner decision 2026-09-05).
-        // Species uses the AI auto-fill button before registration; hybrids can be
-        // researched later through an admin-approved request; seedlings never are.
-        var isIndividual = !!(meta.meta && meta.meta.tags && meta.meta.tags.indexOf('individual') !== -1);
-        var autoResearch = meta.type === 'clone' && !isIndividual;
-        // 写真と名前だけ (quick_post) of a Hybrid, 不明 or a species: researched too once AUTO_RESEARCH_QUICK_POSTS
-        // is turned on (prepared 2026-11-27, OFF until the owner decides; about ¥2–9 a post, inside the monthly
-        // budget and the daily caps the research function already keeps)
-        var isQuick = !!(meta.meta && meta.meta.tags && meta.meta.tags.indexOf('quick_post') !== -1);
-        if (AUTO_RESEARCH_QUICK_POSTS && isQuick && !isIndividual && (meta.type === 'hybrid' || meta.type === 'species')) autoResearch = true;
-        // 由来モデル (11-30): the AI adds its one record only when the poster wrote no origin; a record that is written
-        // is shown as it is, and the AI never checks or copies it
-        var wroteOrigin = (entry.origins || []).some(function(o) {
-          return o && !o._type && (String(o.body || '').trim() || (o.author && o.author.isAI === false && o.structured && Object.keys(o.structured).some(function(k) { var v = o.structured[k]; return k !== 'origin_type' && v && v !== '不明' && !(Array.isArray(v) && !v.length); })));
-        });
-        if (autoResearch && !wroteOrigin) {
-          var insertedId = rpcResult && rpcResult.id;
-          if (insertedId) {
-            entry._aiStatus = 'researching';
-            triggerAIResearch(insertedId, meta.genus, fullName, meta.type || 'Hybrid');
-          }
-        }
+        // the AI looks a new name up once by itself, on the server (post-check → research-origin, owner 12-22); the
+        // browser starts nothing. Read the entry again a few times, so the record shows without a reload
+        if (rpcResult && rpcResult.id && !isSeedling && !meta.is_private) watchNewEntry(rpcResult.id, fullName);
         return rpcResult;
       });
     } else {
@@ -3269,46 +3250,10 @@ if (false) {
   };
 
   // ========== AI Research Functions ==========
-  // OFF: the quick-post research above waits for the owner (2026-11-27). true turns it on, nothing else changes
-  var AUTO_RESEARCH_QUICK_POSTS = false;
-  var EDGE_FUNCTION_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co/functions/v1/research-origin';
-  var aiPollingTimers = {};
 
-  // Get auth token for Edge Function calls (user JWT if available, fallback to anon key)
-  async function getEdgeFnToken() {
-    try {
-      var sess = (await supabase.auth.getSession()).data.session;
-      if (sess && sess.access_token) return sess.access_token;
-    } catch(e) {}
-    return SUPABASE_ANON_KEY;
-  }
-
-  // Trigger AI research for a cultivar
-  // the AI looks the name up and adds one record of its own; nobody's words are sent
-  async function triggerAIResearch(cultivarId, genus, cultivarName, type) {
-    var payload = {
-      cultivar_id: cultivarId,
-      genus: genus,
-      cultivar_name: cultivarName,
-      type: type
-    };
-    var token = await getEdgeFnToken();
-    fetch(EDGE_FUNCTION_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token
-      },
-      body: JSON.stringify(payload)
-    }).then(function(res) { return res.json(); })
-    .then(function(data) {
-      // done, found nothing, or not run: read the entry again so 「AI 調査中」 goes away
-      refreshCultivarFromDB(cultivarId, cultivarName);
-      if (data && data.error) showToast(t('toast_ai_research_failed'), true);
-    }).catch(function(err) {
-      console.error('AI research trigger error:', err);
-      showToast(t('toast_ai_research_failed'), true);
-    });
+  // a name just registered: the research starts within seconds and takes a minute or two
+  function watchNewEntry(cultivarId, cultivarName) {
+    [15, 60, 120, 200].forEach(function(s) { setTimeout(function() { if (!document.hidden) refreshCultivarFromDB(cultivarId, cultivarName); }, s * 1000); });
   }
 
   // Refresh a single cultivar from Supabase after AI completes
