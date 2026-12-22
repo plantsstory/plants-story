@@ -1,0 +1,208 @@
+# 図鑑の項目と AI の埋め方（基準）
+
+**AI の入力（調査・自動記入・投稿の点検・翻訳）や図鑑の項目に触る作業の前に、必ずこのファイルを読むこと。**
+**AI への指示文（プロンプト）・AI が書く項目・項目の表示名を変えるときは、このファイルも同じコミットで直すこと。**
+（2026-12-22 に master bca7609 のコードと指示文を読んでまとめた。コードの挙動はこの文書を書いたときに何も変えていない。）
+
+---
+
+## 0. 運営の方針（Yuta さんの言葉）
+
+この基準はすべて下の方針に従う。AI の指示文がこれとずれていたら、指示文の方を直す（直すかどうかは Yuta さんが決める）。
+
+- 「憶測の情報入れないように」。出典に書いていないことは書かない。わからない項目は空欄でよい。
+- 「正確では無いなら記載しません」: Anthurium の節（section）は書かない（多くの種は節が決まっておらず、DNA でも支持されていない）。
+- 「由来はひとつ。証明できないから説が複数並ぶ」: 由来の説は何件並んでもよい。どれか 1 件を「正解」として書き換えない。
+- 「不明は必ず clone の中にある」: 不明の名前はいつも Clone として登録する。
+- 「組織培養も茎からの増殖でないと clone にならない。TC の多くは実生（種から）」。
+- 場所の名前は DB の項目では英語（例: "Colombia (no precise locality)"）。
+- 命名者・年は空欄でよい。
+- 数字（大きさ）は書かない。好みのランキングは作らない。
+
+---
+
+## 1. 区分の持ち方（DB）
+
+図鑑の行は `cultivars` 表。区分は `type` 列とタグで決まる（`wireframe/js/entry-meta.js` の `parentage()` / `kind()`）。
+
+| 画面の区分 | `type` | タグ | メモ |
+|---|---|---|---|
+| 原種（記載種） | `species` | なし | sp. / aff. / cf. は `species_qualifier` 列、または名前の中 |
+| 原種（未記載・暫定名 sp. / aff. / cf.） | `species` | なし | DB（GBIF）で見つからない原種もここ |
+| 異名 | `species` | `synonym`, `synonym_of:<id>` | |
+| 原種・Clone（個体名・番号） | `clone` | `individual`（区分は原種として扱う） | 例 papillilaminum 'Fort Sherman' |
+| Hybrid | `hybrid` | （`parentage:hybrid`） | 交配でできた株の名前（グループ） |
+| Hybrid・Clone | `clone` | `parentage:hybrid` | 例 'King of Spades' |
+| 不明・Clone | `clone` | `parentage:unknown`（タグなしの Clone も不明） | 不明は必ず Clone。推測で Hybrid にしない |
+| 実生 | `seedling` | | 個人の記録。AI は調べない |
+| 区分待ち（株ページから来た新しい名前） | 仮の `type` | `needs_kind`, `from_plant` | 区分は管理者が決める。AI に自動で調べさせない |
+
+由来の説は `cultivars.origins`（jsonb の配列）の 1 件ずつ。項目はその中の `structured`（下の表の `structured.*`）と、上の段の `body`・`body_en`・`sources`・`trust` など。
+交配式は `cultivars.parent_a_text` / `parent_b_text` / `formula_status`（人と管理者が入れる）と、説の中の `structured.formula`（AI も入れる）の 2 か所にある。
+
+**図鑑のラベル（名前ページの表）は、`trust` がいちばん高い説 1 件の項目だけで作る**（`archive.js` の `topOrigin()` → `describe()`）。
+
+---
+
+## 2. AI が動くとき・使うモデル
+
+| 仕事 | 場所 | いつ動くか | モデル | Web 検索 |
+|---|---|---|---|---|
+| 原種のデータベース照会 | `supabase/functions/_shared/species-db.ts`（research-origin のルート A） | 原種の「AI自動記入」、管理者の再調査、新しい原種名の作成時（post-check から） | **AI なし**（GBIF → IPNI → WCVP。旧 POWO 検索は最後の手） | なし |
+| 由来の調査（Clone・Hybrid） | `supabase/functions/research-origin/index.ts` ルート B（`buildKeywordResearchPrompt`） | Clone の投稿で由来を書かなかったとき（自動）、管理者の再調査、承認した再調査の依頼 | Secret `AI_MODEL`（`openai`=gpt-5-mini、または claude-opus-5-5 / sonnet-5-5 / haiku-5-5）。チャンネルの記録では claude-opus-5-5。管理者は 1 回ごとに選べる | あり（最大 4 回、`RESEARCH_MAX_SEARCHES` で上限） |
+| DB にない原種の調査 | research-origin ルート B（`buildUndescribedSpeciesPrompt`） | 原種の「AI自動記入」で DB に無いとき、管理者の再調査 | 同上 | あり（同上） |
+| 投稿の点検（区分と綴り） | `supabase/functions/post-check` ＋ `_shared/post-check.mjs` | 新しい行ができたとき 1 回だけ（Secret `POSTCHECK_AI` が on のときだけ AI） | `POSTCHECK_MODEL`（既定 claude-sonnet-5-5） | なし |
+| 翻訳の下書き | `supabase/functions/translate-origin` | 30 分ごと（`TRANSLATE_ENABLED` が on のとき） | `TRANSLATE_MODEL`（既定 claude-sonnet-5-5） | なし |
+
+- 実生は AI 調査の対象外（サーバーで断る）。
+- 「写真と名前だけ」の投稿は自動で調べない（`app-core.js` の `AUTO_RESEARCH_QUICK_POSTS = false`、Yuta さんの判断待ち）。
+- 原種・Clone（`individual`）は投稿時に自動では調べない（管理者の再調査だけ）。
+- Hybrid は承認した再調査の依頼か、管理者の再調査だけ。
+- 毎月の上限 `AI_MONTHLY_BUDGET_YEN`（全部の AI で共通）。ほかに 1 時間・1 日・同じ名前の回数の上限がある（一般の人は Clone の自分の投稿だけ）。
+
+### 根拠の取り方（調査 AI に共通）
+
+- **人の記録には触らない**。AI は自分の説を 1 件だけ最後に足す（RPC `append_ai_origin`）。人の言葉を AI に送らない（11-30 由来モデル）。
+- 指示文: 「読んだページ（またはこちらが渡した YouTube・論文・Wikidata の項目）が書いていることだけ。記憶・学習知識で埋めない。出典に無いことは null（日本語は「不明」）」。
+- 出典の URL は、**その回の Web 検索が引用したか返したページ**で、AI が使ったと名指ししたものだけ残す。検索が返していない URL（記憶・推測）は消す。
+- 出典の格（tier）はサーバーがドメインから決める（S: IPNI/POWO、A: 論文・分類学、B: 学会・専門家、C: ナーセリー・SNS・Wikipedia など、D: なし）。AI の自己申告は格を**下げる**ことしかできない。何も読んでいなければ D。
+- `trust`（%）= 格の幅 × AI の確からしさ。trust 40 未満で出典 URL なしの AI の説は「下書き」として折りたたみ、収録の数に入れない（`record-gate.js` `isDraft`）。
+- 販売店（NSE Tropicals、Ecuagenera など）を作出者にしない。マーケット（ヤフオク・メルカリ・eBay・Etsy）は根拠にしない。
+- 日本語の文中でも学名・人名・地名はアルファベット（カタカナにしない）。
+
+---
+
+## 3. 種類ごとの項目
+
+表の見方: 「誰が」= AI（調査 AI）/ DB（データベース照会、AI なし）/ 人（投稿した人）/ 管理者。「空欄」= 空欄のままでよい。
+
+### 3-1. 原種（記載種）
+
+DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で見つかったとき、**AI は使わない**。説 1 件（`source_type: ipni_powo`、tier S、trust 95、`verified: true`）を足す。
+見つからないときは 3-2 の調べ方になる。
+
+| 画面の表示名 | DB の項目 | 誰が | 根拠 | 空欄 |
+|---|---|---|---|---|
+| 記載者 | `structured.author_name` | DB / 人 | GBIF の authorship | 不可（未収録になる） |
+| 発表年 | `structured.publication_year`（と説の `discovery_year`） | DB / 人 | IPNI の発表年（無ければ GBIF） | 不可 |
+| 採集者 | `structured.collector` | DB / 人 | **IPNI のタイプ標本の記録だけ**（GBIF の標本からは取らない） | 可 |
+| 採集年 | `structured.collection_year` | DB / 人 | 同上 | 可 |
+| タイプ産地 | `structured.type_locality` | DB / 人 | IPNI のタイプ標本の Locality だけ（"sine loc." は入れない） | 可（無ければ分布で代える） |
+| 分布 | `structured.known_habitats`（と説の `native_region`） | DB / 人 | WCVP（POWO のもと）の自生分布だけ、英語の国名。GBIF の標本の国は使わない | 可 |
+| 記載文献 | 説の `first_description` | DB | IPNI の掲載誌・ページ | 不可 |
+| 出典 | `sources` / `structured.citation_links` | DB | IPNI・POWO・GBIF のページ | 不可 |
+| 本文 | `body`（日本語）/ `body_en` | DB（定型文） | 上の項目から組み立てる。日本語の本文だけ国名がカタカナ | |
+
+- 投稿フォームの「AI自動記入」（`forms-post.js`）はこの結果を記載者・発表年・採集者・採集年・タイプ産地・分布の欄に入れる。本文（メモ）は入れない。人が確かめて保存する（AI が入れた欄は `_aiAutofillValues` で印がつく）。
+- 異名（シノニム）や DOUBTFUL、綴りの近い別の種は、この道を通さない（別の種の事実が入るため）。
+- 節（section）はどこにも書かない。
+
+### 3-2. 原種（未記載・暫定名・DB に無い名前）
+
+sp. / aff. / cf. の名前、または DB で見つからない原種。調査 AI（`buildUndescribedSpeciesPrompt`）。
+
+| 画面の表示名 | DB の項目 | 誰が | 根拠・指示 | 空欄 |
+|---|---|---|---|---|
+| 名前の状態 | `structured.species_status`（undescribed / provisional_name / unresolved / described） | AI / 人 | まず IPNI・POWO・Tropicos・Aroideana で正式な発表を確かめる | 可 |
+| 報告されている産地 | `structured.origin_region`（と `known_habitats`、説の `native_region`） | AI / 人 | 出典が言う範囲だけ | 可（ただし未収録になる） |
+| 近縁とされる種 | `structured.closest_species` | AI / 人 | 出典がそう言うときだけ「aff. X」 | 可 |
+| 導入者 | `structured.introduced_by` | AI / 人 | 持ち込んだ採集者・ナーセリー（ナーセリーは「証人」で発見者ではない） | 可 |
+| 流通名 | `structured.trade_names`（配列） | AI / 人 | | 可 |
+| 名前の由来 | `structured.working_name_origin` | AI / 人 | 誰がいつ何にちなんで付けた暫定名か | 可 |
+| （表示なし） | `structured.first_seen_year` | AI | | 可 |
+| 記載者・発表年・タイプ産地 | `author_name` / `publication_year` / `type_locality` | AI（`described` と答えたときだけ） | 下の「食い違い」#3 を参照 | 可 |
+| 本文 | `body` / `body_en` | AI | 冒頭で名前の状態を一言、次に産地・導入・名前の由来・流通名・近縁種。大きさは書かない | |
+
+- 禁止: 未記載種に記載者・原記載・採集番号・タイプ産地を作ること。
+- 出典が食い違うときは本文でそう書き、確からしさを下げる。
+
+### 3-3. 原種・Clone（個体名・番号、タグ `individual`）
+
+| 画面の表示名 | DB の項目 | 誰が | 根拠 | 空欄 |
+|---|---|---|---|---|
+| 種 | `cultivars.selected_from_id` | 人 / 管理者 | | 不可（未収録になる） |
+| 番号・名前をつけた人 | `structured.namer` | 人（AI は管理者の再調査のときだけ） | | 可 |
+| つけた年 | `structured.naming_year` | 人 / AI | | 可 |
+| 導入者 | `structured.introduced_by` | 人 | | 可 |
+| 株の由来 | `structured.acquisition` | 人 | | 可 |
+| 入手先 | `structured.acquired_from` | 人 | | 可 |
+| 採集地・産地 | `structured.origin_region` など | 人 | 英語の地名 | 可 |
+
+- 投稿時に AI は自動で動かない。管理者が再調査したときは 3-4 の Clone の調べ方になり、`parentage:species` があれば「Hybrid の親を作らない。種の記載は背景にだけ使い、その株を誰がいつどこで選んだか・名付けたかを書く」が指示に足される。
+
+### 3-4. Clone（Hybrid・Clone / 不明・Clone）
+
+調査 AI（`buildKeywordResearchPrompt`、CLONE 用）。管理者のキーワード・YouTube のチャンネルをヒントにでき、Wikidata・CrossRef（論文）・YouTube（題名と説明だけ。見ていない）も渡す。
+
+| 画面の表示名 | DB の項目 | 誰が | 根拠・指示 | 空欄 |
+|---|---|---|---|---|
+| 命名者（または作出者） | `structured.namer`（と説の `discoverer_or_breeder`） | AI / 人 | 見つけた人・選んだ人・最初に増やした人。販売店は不可 | 可（「不明」は空として扱う） |
+| 命名年 | `structured.naming_year`（と `discovery_year`） | AI / 人 | | 可 |
+| 交配式 | `structured.formula`（parentA / parentB）、人は `parent_a_text` / `parent_b_text` | AI / 人 | 出典があるときだけ | 可 |
+| 元の株 | `cultivars.selected_from_id` | 人 / 管理者 | | 可 |
+| 本文 | `body` / `body_en` | AI | **由来だけ**: 誰が作出・選抜・発見・命名したか、親、場所、年。文ごとに「〈出典〉によると…」。見た目・大きさ・育て方は書かない。何も無ければ「由来は不明。」だけ | |
+| 出典 | `sources` / `citation_links` / `source_url` | AI（サーバーが確かめた分だけ） | 2 章 | |
+
+- CLONE 用の指示: 枝変わり（sport）・組織培養の変異・選抜のどれか、植物特許（USPP）があれば番号と発明者。
+- 収録済みの条件: 命名者・年・親（争いのないもの）・80 字以上の人の文・出典のうち 2 つ以上。
+
+### 3-5. Hybrid
+
+調査 AI（`buildKeywordResearchPrompt`、HYBRID 用）。Clone と同じ出典の決まり。
+
+| 画面の表示名 | DB の項目 | 誰が | 根拠・指示 | 空欄 |
+|---|---|---|---|---|
+| 作出者 | `structured.breeder`（と `discoverer_or_breeder`）、人は `formula.creatorName` も | AI / 人 | 交配した人。販売店は不可。管理者が `breeder_unconfirmed` タグを付けると「とされる（出典未確認）」と出る | 可 |
+| 命名年 | `structured.naming_year` | AI / 人 | 交配・登録・命名の年 | 可 |
+| 交配式 | `parent_a_text` / `parent_b_text`（人）、`structured.formula`（AI） | 人 / AI | 出典が書く親だけ。「親が不明」「複雑」は `formula_status` | 可（「親が不明」を選ぶ） |
+| 本文 | `body` / `body_en` | AI | 由来だけ、出典ごとに書く | |
+
+- 収録済みの条件: 両親（未確認でない）か「親が不明・複雑」、作出者か年、出典か 80 字以上の人の文。
+
+### 3-6. 不明
+
+不明は必ず Clone（`type: clone` ＋ `parentage:unknown`）。AI の調べ方・項目は 3-4 と同じ。
+画面の説明: 「不明＝野生の種か交配か、確かめられる出典がない名前。推測で Hybrid にはしません。」
+
+### 3-7. 実生
+
+AI は動かない（サーバーが断る）。項目（作出者 `structured.breeder`、播種日 `structured.sowing_date`、交配式）はすべて人が入れる。
+株ページ（`plants` 表）の実生は図鑑に載らない。
+
+### 3-8. どの区分でも
+
+- 区分は AI が決めない。投稿の点検（post-check）は「区分の疑い」「綴りの疑い」「同じ名前かも」の印をつけるだけで、行は何も変えない。決めるのは管理者。
+- 翻訳は下書きだけ。管理者が承認するまで画面は変わらない。名前はアルファベットのまま。
+- 大きさ（cm など）が本文にあると未収録になる。
+
+---
+
+## 4. 追加予定（別の作業で進行中、2026-12-22）
+
+- 原種に「生え方」「葉柄の断面」: 記載文（原記載）に書いてあるときだけ、出典つきで入れる。
+- 分布地図: 試作中。
+入ったら、この章を 3-1・3-2 の表へ移すこと。
+
+---
+
+## 5. 今のコードの食い違い・推測で埋めうる所（直していない。直すかは Yuta さんが決める）
+
+1. **交配式の分け方の誤り**: AI の答え「A × B」を `/\s*[×x]\s*/i` で分けているため、名前の中の文字 x でも切れる。例「Anthurium luxurians × Anthurium magnificum」→ 母「Anthurium lu」・父「urians」。（research-origin の Clone・Hybrid の 4 か所）
+2. **AI の Clone の説で「作出者」と表示される**: AI は Clone でも説の `discoverer_or_breeder` を入れ、ラベルはそれを作出者として先に使う。名付けた人・選んだ人が「作出者」と出る（`archive.js` の `d.breeder` と `spec_namer` の条件）。
+3. **DB に無い原種で AI が「記載済み」と答えたとき**: 記載者・発表年・タイプ産地を AI の答えで埋める。DB の裏付けがなく、タイプ産地には AI の `native_region`（分布の意味）が入る。3-1 の「タイプ産地は IPNI だけ」と食い違う。この結果は「AI自動記入」で投稿フォームにも入る。
+4. **場所の項目が日本語で入る**: 未記載種の指示文は `origin_region`・`introduced_by`・`closest_species`・`working_name_origin` を「日本語で 60 字まで」と頼んでいる。「場所名は DB では英語」とずれる。同じ値が分布（`known_habitats`）にも入り、国の判定（`archive.js` の `countryOf`）は英語の国名を探すので、日本語だと国が出ない。
+5. **旧 POWO 検索が別の種を拾いうる**: GBIF で見つからないとき、旧 POWO 検索は同じ名前が無いと「最初に出た種」を返す。GBIF 側で禁じた「別の種の事実が入る」ことが起こりうる（POWO はサーバーから届かないことが多く、今はほぼ動いていない）。
+6. **ラベルは trust の最も高い説 1 件**: 「由来はひとつ。証明できないから説が複数並ぶ」と比べると、AI の説の trust が高いとラベルの命名者・年・交配式は AI の説から出る（説そのものは並ぶ）。
+7. **不明・Clone に「Hybrid の親を作らない」の一言がない**: `parentage:species` にだけ付く。不明（`parentage:unknown`）では指示文が「交配式（parentage）」を求める欄を持つので、出典があれば親が入り、ラベルに交配式が出る。
+8. **post-check の Clone の定義**: 「its divisions or tissue culture」とだけ書き、「茎からの組織培養だけ」が入っていない。
+9. **使っていない古い指示文**: `buildCultivarResearchPrompt`（原種・Clone・Hybrid・実生 以外の区分のときだけ）は「学習データの知識を使ってよい」「由来が不明でも見た目を書く」と書いている。今の区分では通らないが、残っている。
+10. **プレビューの記録者名**: 「AI自動記入」の返事では、Claude で調べても記録者名が「AI (gpt-5-mini + Web検索)」と出る（保存する説は「AI」なので画面には出ない）。
+11. **DB の説も `author.isAI: true`**: データベースの説（tier S）も記録者が AI の印を持つ。
+
+---
+
+## 6. 変えるときのルール
+
+- AI の指示文（research-origin・post-check・translate）、AI が書く項目、項目の表示名（`wireframe/i18n/translations.json` の `spec_*`）、収録の判定（`record-gate.js`）を変えたら、**このファイルを同じコミットで直す**。
+- 新しい項目を足すときは、3 章の該当する表に「画面の表示名・DB の項目・誰が・根拠・空欄」を足す。
+- 0 章の方針とずれる変更は作らずに Yuta さんに提案する。
