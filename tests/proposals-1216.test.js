@@ -31,6 +31,7 @@ test('記録を追加: mother and father, year range', () => {
 
 test('photo zoom: close in the page language, the photo named', () => {
   const a = read('js/archive.js');
-  assert.match(a, /btn\.textContent = en \? 'Close' : '閉じる'/);
-  assert.match(a, /zi\.setAttribute\('alt', plant \?/);
+  // 12-22: the enlarged view became a row of photos (tests/gallery-zoom.test.js); the same words, per photo
+  assert.match(a, /cl\.textContent = en \? 'Close' : '閉じる'/);
+  assert.match(a, /im\.setAttribute\('alt', p \?/);
 });

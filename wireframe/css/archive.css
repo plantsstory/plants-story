@@ -2337,6 +2337,23 @@ html.ao-new #page-cultivar #gallery-carousel .gallery.gallery--snap > .gallery__
 .photo-zoom::backdrop { background: #000; }
 .photo-zoom img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .photo-zoom button { position: absolute; right: 12px; top: calc(12px + env(safe-area-inset-top)); min-height: var(--tap); padding: 0 var(--s4); background: rgba(0, 0, 0, .55); color: #fff; border: 1px solid rgba(255, 255, 255, .6); border-radius: 0; font: inherit; font-size: var(--fs-small); cursor: pointer; }
+/* 12-22 (改善提案 2): the enlarged photos of a 図鑑 page side by side, a swipe to the next one (the page's own scroll-snap),
+   two fingers or a double tap to zoom. A tap does not close it: 閉じる, Esc or Back. ‹ › only with a mouse */
+.photo-zoom--gal { overflow: hidden; overscroll-behavior: contain; }
+.photo-zoom__track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-x; }
+.photo-zoom__track::-webkit-scrollbar { display: none; }
+.photo-zoom.is-zoomed .photo-zoom__track { overflow-x: hidden; touch-action: none; }
+.photo-zoom__slide { flex: 0 0 100%; width: 100%; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+.photo-zoom--gal .photo-zoom__slide img { transform-origin: 0 0; will-change: transform; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.photo-zoom.is-zoomed .photo-zoom__slide img { cursor: grab; }
+.photo-zoom__count { position: absolute; left: 12px; top: calc(12px + env(safe-area-inset-top)); padding: 2px 10px; background: rgba(0, 0, 0, .55); color: #fff; font-family: var(--font-primary); font-size: var(--fs-label); line-height: 1.8; border-radius: 999px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.photo-zoom__count[hidden] { display: none; }
+.photo-zoom button.photo-zoom__nav { top: 50%; right: auto; transform: translateY(-50%); width: 48px; height: 48px; min-height: 0; padding: 0 0 3px; display: none; align-items: center; justify-content: center; border-radius: 999px; background: rgba(0, 0, 0, .5); font: 400 30px/1 var(--font-primary); opacity: .85; }
+.photo-zoom button.photo-zoom__nav--prev { left: 12px; }
+.photo-zoom button.photo-zoom__nav--next { left: auto; right: 12px; }
+.photo-zoom button.photo-zoom__nav[hidden] { display: none !important; }
+.photo-zoom button.photo-zoom__nav:focus-visible { display: inline-flex; outline: 2px solid #fff; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .photo-zoom button.photo-zoom__nav { display: inline-flex; } .photo-zoom button.photo-zoom__nav:hover { opacity: 1; } }
 /* the frame in the photo sheet */
 .photo-sheet__plates { flex-direction: column; align-items: center; gap: var(--s3); }
 .photo-sheet__plates figure.framer-fig { flex: none; width: 100%; aspect-ratio: auto; display: block; border: 0; background: none; overflow: visible; }

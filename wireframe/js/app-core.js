@@ -1325,6 +1325,8 @@ function aoCloseSheetOnBack() {
 
 // Handle browser back/forward
 window.addEventListener('popstate', function(e) {
+  // the enlarged photo of a 図鑑 page (archive.js, 12-22): Back closes it and stays on the page
+  if (window.aoZoomPop && window.aoZoomPop(e)) return;
   if (_aoUndoBack) { _aoUndoBack = false; return; }
   if (aoCloseSheetOnBack()) return;
   var state = e.state || parseRoute();

@@ -5405,6 +5405,10 @@ function aoEntryHref(name) {
     if (many && !noAlign) alignTo(items.indexOf(cur), false);
     strip.hidden = !many; count.hidden = !many;
     strip.classList.toggle('is-many', items.length > 5);
+    var en = window.currentLang === 'en';
+    // 12-22 (改善提案 3): the gallery named for a screen reader in the page's language
+    var carEl = document.getElementById('gallery-carousel');
+    if (carEl) carEl.setAttribute('aria-label', en ? 'Image gallery' : '画像ギャラリー');
     var left = strip.scrollLeft;   // drawing the row again would send it back to the start
     // a seedling's photos are its growth: each small one carries its day and the plant's age then (12-01)
     var page = document.getElementById('page-cultivar'), seed = !!(page && page.classList.contains('is-seedling'));
@@ -5414,7 +5418,10 @@ function aoEntryHref(name) {
       var im = it.querySelector('img');
       var day = it.getAttribute('data-day') || '', n = seed && window.aoSeedlingDay ? window.aoSeedlingDay(sowing, day) : null;
       var cap = seed && day ? '<span class="gallery-thumbs__cap"><span class="num">' + esc(day.slice(2).replace(/-/g, '.')) + '</span>' + (n !== null ? '<span class="gallery-thumbs__age">' + esc(T('seedling_day_n').replace('{n}', n)) + '</span>' : '') + '</span>' : '';
-      return '<button type="button" data-k="' + esc(keyOf(it)) + '" aria-pressed="' + (it === cur) + '" aria-label="写真 ' + (i + 1) + (day ? ' ' + esc(day) : '') + '"><img src="' + esc(im ? im.getAttribute('src') : '') + '" alt="" decoding="async">' + cap + '</button>';
+      // 12-22 (改善提案 1): a small copy (240) loaded when it comes into view, not the 1200 photo of the large frame
+      var tp = it.getAttribute('data-storage-path'), small = tp && window.galleryImg ? window.galleryImg(tp, 240) : '';
+      var src = small || (im ? (im.getAttribute('src') || '') : '');
+      return '<button type="button" data-k="' + esc(keyOf(it)) + '" aria-pressed="' + (it === cur) + '" aria-label="' + (en ? 'Photo ' : '写真 ') + (i + 1) + (day ? ' ' + esc(day) : '') + '"><img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" width="96" height="96">' + cap + '</button>';
     }).join('') : '';
     strip.scrollLeft = left;
     var on = strip.querySelector('[aria-pressed="true"]');
@@ -5422,10 +5429,13 @@ function aoEntryHref(name) {
       var x = on.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
       if (x < strip.scrollLeft || x + on.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = x - (strip.clientWidth - on.offsetWidth) / 2;
     }
-    count.textContent = many ? (seed ? T('seedling_growth_count').replace('{n}', items.length) : '写真 ' + items.length + ' 枚') + (items.length > 5 ? '（小さな写真は横にずらせます）' : '') : '';
+    count.textContent = many ? (seed ? T('seedling_growth_count').replace('{n}', items.length) : (en ? items.length + ' photos' : '写真 ' + items.length + ' 枚'))
+      + (items.length > 5 ? (en ? ' (the small photos scroll sideways)' : '（小さな写真は横にずらせます）') : '') : '';
   }
   // at once, before the next paint: a 30 ms wait let every photo show at full height for a frame and push the page down (CLS, 11-26)
   new MutationObserver(function () { layout(); }).observe(gal, { childList: true });
+  // the language switched: the count, the small photos' names and ‹ › in the new language
+  document.addEventListener('ao:lang', function () { layout(true); if (zoom && zoom.open) zTexts(); });
   strip.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-k]'); if (!b) return;
     shown = b.getAttribute('data-k'); layout(true);
@@ -5512,28 +5522,220 @@ function aoEntryHref(name) {
     e.preventDefault();
     go(e.key === 'ArrowLeft' ? -1 : 1, 'key');
   });
-  // the photo whole, on black; any tap puts it away
-  var zoom = null;
+  // ---- 12-22 (改善提案 2, Yuta 「全部進めて」): the photo whole, on black, and the others beside it. A sideways swipe
+  //      goes to the next photo without closing (the same scroll-snap row as the page), two fingers zoom in, a
+  //      double tap zooms in and out, one finger moves a zoomed photo. A tap no longer closes it (it closed by
+  //      accident when a swipe was meant): the 閉じる button, Esc and Back close it. On closing, the page's row is
+  //      on the photo last seen. ‹ › only with a mouse, as on the page; ← → keys too.
+  // zoomMath: the scale and offset of a photo being pinched, and the offset kept inside the frame
+  //   (tests/gallery-zoom.test.js). The photo is drawn as translate(tx, ty) scale(s) from its top left corner.
+  function zoomMath() {
+    var MAX = 5;
+    function clampPan(s, tx, ty, w, h) {
+      if (!(s > 1)) return { s: 1, tx: 0, ty: 0 };
+      return { s: s, tx: Math.min(0, Math.max(w - s * w, tx)), ty: Math.min(0, Math.max(h - s * h, ty)) };
+    }
+    // the point under the fingers' middle at the start stays under their middle now
+    function pinch(s0, tx0, ty0, mid0, dist0, mid, dist, w, h) {
+      var s = Math.max(1, Math.min(MAX, s0 * (dist0 > 0 ? dist / dist0 : 1)));
+      var qx = (mid0.x - tx0) / s0, qy = (mid0.y - ty0) / s0;
+      return clampPan(s, mid.x - s * qx, mid.y - s * qy, w, h);
+    }
+    // a double tap: zoomed out → 2.5 times on the tapped point; zoomed in → back to the whole photo
+    function toggle(s, tx, ty, x, y, w, h) {
+      if (s > 1) return { s: 1, tx: 0, ty: 0 };
+      var to = 2.5;
+      return clampPan(to, x - to * ((x - tx) / s), y - to * ((y - ty) / s), w, h);
+    }
+    return { clampPan: clampPan, pinch: pinch, toggle: toggle, MAX: MAX };
+  } // end zoomMath
+  var ZM = zoomMath();
+  var zoom = null, zTrack = null, zSlides = [], zAt = 0, zItems = [], zPushed = false, zSkipPop = false;
+  var zs = { s: 1, tx: 0, ty: 0 };   // the zoom of the photo in view
+  function zEn() { return window.currentLang === 'en'; }
+  function zSlide() { return zSlides[zAt]; }
+  function zDraw(anim) {
+    var sl = zSlide(), im = sl && sl.querySelector('img'); if (!im) return;
+    im.style.transition = anim && !still ? 'transform .2s ease' : '';
+    im.style.transform = zs.s > 1 ? 'translate(' + zs.tx + 'px,' + zs.ty + 'px) scale(' + zs.s + ')' : '';
+    zoom.classList.toggle('is-zoomed', zs.s > 1);
+  }
+  function zReset(anim) { zs = { s: 1, tx: 0, ty: 0 }; zDraw(anim); }
+  function zPlant(it) {
+    var im = it.querySelector('img'), h1 = document.querySelector('#page-cultivar h1');
+    return ((im && im.getAttribute('alt')) || it.getAttribute('data-for') || (h1 ? h1.textContent : '') || '').replace(' [Seedling]', '').trim();
+  }
+  // the large copy of a photo, set only on the photo in view and its two neighbours (not all of them at once)
+  function zLoad(i) {
+    var sl = zSlides[i], it = zItems[i]; if (!sl || !it) return;
+    var im = sl.querySelector('img'); if (im.getAttribute('src')) return;
+    var path = it.getAttribute('data-storage-path'), small = it.querySelector('img');
+    var big = path && window.galleryImg ? window.galleryImg(path, 1600) : '';
+    im.src = big || (small ? (small.currentSrc || small.getAttribute('src')) : '');
+  }
+  function zTexts() {
+    var en = zEn(), n = zItems.length;
+    zoom.setAttribute('aria-label', en ? 'Photo, full size' : '写真（拡大）');
+    var cl = zoom.querySelector('.photo-zoom__close'); cl.textContent = en ? 'Close' : '閉じる'; cl.setAttribute('aria-label', cl.textContent);
+    zoom.querySelector('[data-zgo="-1"]').setAttribute('aria-label', en ? 'Previous photo' : '前の写真');
+    zoom.querySelector('[data-zgo="1"]').setAttribute('aria-label', en ? 'Next photo' : '次の写真');
+    zSlides.forEach(function (sl, i) {
+      var p = zPlant(zItems[i]), im = sl.querySelector('img');
+      im.setAttribute('alt', p ? (en ? 'Photo of ' + p + ', full size' : p + ' の写真（拡大）') : (en ? 'Photo, full size' : '写真（拡大）'));
+      if (n > 1) im.setAttribute('aria-label', (en ? 'Photo ' : '写真 ') + (i + 1) + ' / ' + n);
+    });
+  }
+  function zMark(i) {
+    var n = zItems.length;
+    if (i !== zAt) { zReset(false); zAt = i; }
+    [i, i + 1, i - 1].forEach(function (j) { if (j >= 0 && j < n) zLoad(j); });
+    var c = zoom.querySelector('.photo-zoom__count'); c.hidden = n < 2; c.textContent = (i + 1) + ' / ' + n;
+    zoom.querySelector('[data-zgo="-1"]').hidden = n < 2 || i <= 0;
+    zoom.querySelector('[data-zgo="1"]').hidden = n < 2 || i >= n - 1;
+  }
+  function zAlign(i, smooth) {
+    var w = zTrack.clientWidth; if (!w) return;
+    if (smooth && !still && zTrack.scrollTo) zTrack.scrollTo({ left: i * w, behavior: 'smooth' }); else zTrack.scrollLeft = i * w;
+  }
+  function zGo(dir) {
+    var j = zAt + dir; if (j < 0 || j >= zItems.length) return;
+    zReset(false); zAlign(j, true); zMark(j);
+    if (typeof gtag === 'function') gtag('event', 'photo_zoom_next', {});
+  }
+  function zBuild() {
+    zoom = document.createElement('dialog'); zoom.className = 'photo-zoom photo-zoom--gal';
+    zoom.innerHTML = '<div class="photo-zoom__track"></div>'
+      + '<button type="button" class="photo-zoom__nav photo-zoom__nav--prev" data-zgo="-1">‹</button>'
+      + '<button type="button" class="photo-zoom__nav photo-zoom__nav--next" data-zgo="1">›</button>'
+      + '<span class="photo-zoom__count num" aria-live="polite"></span>'
+      + '<button type="button" class="photo-zoom__close"></button>';
+    document.body.appendChild(zoom);
+    zTrack = zoom.querySelector('.photo-zoom__track');
+    zoom.addEventListener('click', function (e) {
+      if (e.target.closest('.photo-zoom__close')) { zoom.close(); return; }
+      var b = e.target.closest('[data-zgo]'); if (b) zGo(+b.getAttribute('data-zgo'));
+    });
+    zoom.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); zGo(e.key === 'ArrowLeft' ? -1 : 1); }
+    });
+    // closed by the button, Esc or Back: the page's row shows the photo last seen, and the history step goes
+    zoom.addEventListener('close', function () {
+      zReset(false);
+      var it = zItems[zAt];
+      if (it && keyOf(it) !== shown) { shown = keyOf(it); layout(true); alignTo(photos().indexOf(it), false); }
+      if (zPushed) { zPushed = false; if (history.state && history.state.aoZoom) { zSkipPop = true; history.back(); } }
+    });
+    var scT = null;
+    zTrack.addEventListener('scroll', function () {
+      clearTimeout(scT);
+      scT = setTimeout(function () {
+        if (zoom.classList.contains('is-zoomed')) return;
+        var i = slideAt(zTrack.scrollLeft, zTrack.clientWidth, zItems.length);
+        if (i !== zAt) { zMark(i); if (typeof gtag === 'function') gtag('event', 'photo_zoom_next', { how: 'swipe' }); }
+      }, 60);
+    }, { passive: true });
+    // fingers: two pinch, one moves a zoomed photo, a quick second tap zooms in or out
+    var g = null, lastTap = null, touchAt = 0;
+    function pt(t, r) { return { x: t.clientX - r.left, y: t.clientY - r.top }; }
+    function rect() { var sl = zSlide(); return sl ? sl.getBoundingClientRect() : null; }
+    zTrack.addEventListener('touchstart', function (e) {
+      touchAt = Date.now();
+      var r = rect(); if (!r) return;
+      if (e.touches.length === 2) {
+        var a = pt(e.touches[0], r), b = pt(e.touches[1], r);
+        g = { k: 'pinch', s0: zs.s, tx0: zs.tx, ty0: zs.ty, mid0: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d0: Math.hypot(a.x - b.x, a.y - b.y) };
+        zDraw(false); zoom.classList.add('is-zoomed');   // the row stops scrolling while the fingers pinch
+      } else if (e.touches.length === 1) {
+        var p = pt(e.touches[0], r);
+        g = { k: 'one', p0: p, tx0: zs.tx, ty0: zs.ty, at: Date.now(), moved: false };
+      }
+    }, { passive: true });
+    zTrack.addEventListener('touchmove', function (e) {
+      if (!g) return;
+      var r = rect(); if (!r) return;
+      if (g.k === 'pinch' && e.touches.length === 2) {
+        e.preventDefault();
+        var a = pt(e.touches[0], r), b = pt(e.touches[1], r);
+        zs = ZM.pinch(g.s0, g.tx0, g.ty0, g.mid0, g.d0, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, Math.hypot(a.x - b.x, a.y - b.y), r.width, r.height);
+        zDraw(false); zoom.classList.add('is-zoomed');
+      } else if (g.k === 'one' && e.touches.length === 1) {
+        var p = pt(e.touches[0], r);
+        if (Math.abs(p.x - g.p0.x) + Math.abs(p.y - g.p0.y) > 10) g.moved = true;
+        if (zs.s > 1) { e.preventDefault(); zs = ZM.clampPan(zs.s, g.tx0 + p.x - g.p0.x, g.ty0 + p.y - g.p0.y, r.width, r.height); zDraw(false); }
+      }
+    }, { passive: false });
+    zTrack.addEventListener('touchend', function (e) {
+      if (!g) return;
+      if (g.k === 'pinch') {
+        if (e.touches.length) return;   // one finger still down: wait for it
+        if (zs.s < 1.05) { zReset(true); zAlign(zAt, false); }
+        g = null; return;
+      }
+      if (g.k === 'one' && !g.moved && Date.now() - g.at < 300) {
+        var now = Date.now(), p = g.p0;
+        if (lastTap && now - lastTap.at < 320 && Math.abs(p.x - lastTap.p.x) + Math.abs(p.y - lastTap.p.y) < 40) {
+          var r = rect();
+          if (r) { zs = ZM.toggle(zs.s, zs.tx, zs.ty, p.x, p.y, r.width, r.height); zDraw(true); if (zs.s === 1) zAlign(zAt, false); }
+          if (e.cancelable) e.preventDefault();
+          lastTap = null;
+          if (typeof gtag === 'function') gtag('event', 'photo_zoom_pinch', { how: 'double_tap' });
+        } else lastTap = { at: now, p: p };
+      }
+      g = null;
+    });
+    zTrack.addEventListener('touchcancel', function () { g = null; if (zs.s < 1.05) { zReset(false); zAlign(zAt, false); } });
+    // Safari would zoom the whole page with two fingers
+    zoom.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    // a mouse: a double click zooms in and out, a drag moves a zoomed photo; a trackpad pinch (ctrl + wheel) zooms
+    zTrack.addEventListener('dblclick', function (e) {
+      if (Date.now() - touchAt < 1000) return;   // a phone's double tap is handled above
+      var r = rect(); if (!r) return;
+      zs = ZM.toggle(zs.s, zs.tx, zs.ty, e.clientX - r.left, e.clientY - r.top, r.width, r.height); zDraw(true);
+      if (zs.s === 1) zAlign(zAt, false);
+    });
+    var drag = null;
+    zTrack.addEventListener('mousedown', function (e) {
+      if (zs.s <= 1 || e.button !== 0) return;
+      e.preventDefault(); drag = { x: e.clientX, y: e.clientY, tx0: zs.tx, ty0: zs.ty };
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!drag) return; var r = rect(); if (!r) return;
+      zs = ZM.clampPan(zs.s, drag.tx0 + e.clientX - drag.x, drag.ty0 + e.clientY - drag.y, r.width, r.height); zDraw(false);
+    });
+    window.addEventListener('mouseup', function () { drag = null; });
+    zTrack.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      var r = rect(); if (!r) return;
+      var m = { x: e.clientX - r.left, y: e.clientY - r.top };
+      zs = ZM.pinch(zs.s, zs.tx, zs.ty, m, 100, m, 100 * Math.exp(-e.deltaY / 100), r.width, r.height); zDraw(false);
+      if (zs.s === 1) zAlign(zAt, false);
+    }, { passive: false });
+  }
+  // Back closes the photo (app-core.js asks here first): the step that opening it added is the one Back takes
+  window.aoZoomPop = function (e) {
+    if (zSkipPop) { zSkipPop = false; return true; }
+    if (zoom && zoom.open && zPushed) { zPushed = false; zoom.close(); return true; }
+    // Forward onto the step a closed photo left: the same page, nothing to do
+    if (e && e.state && e.state.aoZoom) return true;
+    return false;
+  };
   gal.addEventListener('click', function (e) {
     var im = e.target.closest && e.target.closest('.gallery--b .gallery__item .gallery__img img');
     if (!im || e.target.closest('a')) return;
-    if (!zoom) {
-      zoom = document.createElement('dialog'); zoom.className = 'photo-zoom';
-      zoom.innerHTML = '<img alt=""><button type="button" aria-label="閉じる">閉じる</button>';
-      document.body.appendChild(zoom);
-      zoom.addEventListener('click', function () { zoom.close(); });
-    }
+    if (!zoom) zBuild();
     if (typeof zoom.showModal !== 'function') return;
-    var it = im.closest('.gallery__item'), path = it && it.getAttribute('data-storage-path');
-    // 12-16: the close button in the page's language, and the photo named for a screen reader (its plant)
-    var en = window.currentLang === 'en', btn = zoom.querySelector('button');
-    btn.textContent = en ? 'Close' : '閉じる'; btn.setAttribute('aria-label', btn.textContent);
-    var h1 = document.querySelector('#page-cultivar h1');
-    var plant = (im.getAttribute('alt') || (it && it.getAttribute('data-for')) || (h1 ? h1.textContent : '') || '').replace(' [Seedling]', '').trim();
-    var zi = zoom.querySelector('img');
-    zi.setAttribute('alt', plant ? (en ? 'Photo of ' + plant + ', full size' : plant + ' の写真（拡大）') : (en ? 'Photo, full size' : '写真（拡大）'));
-    zi.src = path && window.galleryImg ? window.galleryImg(path, 1600) : im.getAttribute('src');
+    zItems = photos();
+    var at = Math.max(0, zItems.indexOf(im.closest('.gallery__item')));
+    zTrack.innerHTML = zItems.map(function () { return '<div class="photo-zoom__slide"><img alt="" decoding="async"></div>'; }).join('');
+    zSlides = [].slice.call(zTrack.children);
+    zoom.classList.toggle('is-one', zItems.length < 2);
+    zs = { s: 1, tx: 0, ty: 0 }; zAt = at;
+    zTexts();
     zoom.showModal();
+    zAlign(at, false); zMark(at);
+    try { history.pushState(Object.assign({}, history.state || {}, { aoZoom: 1 }), '', location.href); zPushed = true; } catch (er) { zPushed = false; }
+    if (typeof gtag === 'function') gtag('event', 'photo_zoom_open', { n: zItems.length });
   });
   layout();
 })();
