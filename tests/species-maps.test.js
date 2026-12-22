@@ -16,3 +16,17 @@ test('a species needs three collections; ranges run upward; no climate without a
   const rows = all.map(x => x[1]).concat(Object.values(D.c).flatMap(c => c.rows));
   rows.forEach(o => { ['y', 'e', 't', 'r'].forEach(k => { if (o[k]) assert.ok(o[k][0] <= o[k][1], k); }); if (o.t) assert.ok(o.e && o.lo <= o.t[0] && o.hi >= o.t[1]); });
 });
+test('the 12 months: complete, in order, and in step with the yearly values', () => {
+  const rows = Object.values(D.sp).concat(Object.values(D.c).flatMap(c => c.rows)).filter(o => o.t || o.m);
+  assert.ok(rows.length > 50);
+  rows.forEach(o => {
+    const m = o.m; assert.ok(m && o.t, 'months exactly where the yearly climate is shown');
+    ['r', 't10', 'lo', 'hi'].forEach(k => { assert.strictEqual(m[k].length, 12, k); assert.ok(m[k].every(Number.isInteger), k); });
+    m.t10.forEach((t, i) => assert.ok(m.lo[i] <= t / 10 + 0.5 && t / 10 <= m.hi[i] + 0.5 && m.r[i] >= 0));
+    const year = m.t10.reduce((a, b) => a + b, 0) / 120, rain = m.r.reduce((a, b) => a + b, 0);
+    assert.ok(year >= o.t[0] - 2 && year <= o.t[1] + 2, 'mean ' + year + ' in ' + o.t);
+    assert.ok(o.over || (rain >= o.r[0] * 0.8 && rain <= o.r[1] * 1.2), 'rain ' + rain + ' in ' + o.r);
+    assert.ok(m.k >= 1 && m.k <= o.n);
+  });
+  Object.values(D.c).forEach(c => assert.ok(!c.m, 'no average of a whole country: lowland and mountain mixed'));
+});

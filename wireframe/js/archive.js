@@ -2510,10 +2510,41 @@ function aoEntryHref(name) {
     if (o.r) f.push([L('年間の雨', 'Rain in a year'), mapRain(o)]);
     return '<dl class="ao-spmap__facts">' + f.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>';
   }
+  /* 12-23 (Yuta さん「1ヶ月単位である程度の平均値」): the 12 months, averaged over the places. Rain and temperature are two
+     plots on one row of months, never two scales in one plot. A month is a button: its numbers go to the line below. */
+  function monthName(i) { return L((i + 1) + '月', ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i]); }
+  function monthSay(m, i) { return monthName(i) + L('：雨 ', ': rain ') + mapNum(m.r[i]) + ' mm' + L('・気温 ', ', mean ') + Math.round(m.t10[i] / 10) + '℃' + L('（最低 ', ' (low ') + m.lo[i] + L('・最高 ', ', high ') + m.hi[i] + L('）', ')'); }
+  function mapMonths(m) {
+    if (!m) return '';
+    var top = Math.max.apply(null, m.r), step = [50, 100, 200, 250, 500].filter(function (s) { return top / s <= 4; })[0] || 1000, rMax = Math.ceil(top / step) * step || step;
+    var tMin = Math.floor((Math.min.apply(null, m.lo) - 1) / 5) * 5, tMax = Math.ceil((Math.max.apply(null, m.hi) + 1) / 5) * 5;
+    var ticks = function (a, b, s) { var h = ''; for (var x = a; x <= b; x += s) h += '<i style="bottom:' + ((x - a) / (b - a) * 100).toFixed(1) + '%"><span>' + mapNum(x) + '</span></i>'; return h; };
+    var pct = function (x) { return ((x - tMin) / (tMax - tMin) * 100).toFixed(1); };
+    var wet = m.r.indexOf(top), dry = m.r.indexOf(Math.min.apply(null, m.r));
+    var col = function (r, i) {
+      return '<button type="button" class="ao-months__m" data-month="' + i + '" data-say="' + esc(monthSay(m, i)) + '" aria-label="' + esc(monthSay(m, i)) + '"><span class="ao-months__rain"><i style="height:' + (r / rMax * 100).toFixed(1) + '%"></i></span><span class="ao-months__n">' + (i + 1) + '</span>'
+        + '<span class="ao-months__temp"><i style="bottom:' + pct(m.lo[i]) + '%;height:' + (pct(m.hi[i]) - pct(m.lo[i])).toFixed(1) + '%"></i><b style="bottom:' + pct(m.t10[i] / 10) + '%"></b></span></button>';
+    };
+    return '<div class="ao-months"><h3>' + esc(L('月ごとの平均', 'Month by month')) + '</h3>'
+      + '<p class="ao-months__sum">' + esc(L('雨が最も多いのは ' + monthName(wet) + '（' + mapNum(top) + ' mm）、最も少ないのは ' + monthName(dry) + '（' + mapNum(m.r[dry]) + ' mm）', 'Wettest: ' + monthName(wet) + ' (' + mapNum(top) + ' mm). Driest: ' + monthName(dry) + ' (' + mapNum(m.r[dry]) + ' mm).')) + '</p>'
+      + (m.mx ? '<p class="ao-months__mx">' + esc(L('雨の多い月は場所によって違います。平均すると差が小さく見えます。', 'The wet months differ from place to place, so the average looks more even than any one place.')) + '</p>' : '')
+      + '<p class="ao-months__cap">' + esc(L('雨（mm）', 'Rain (mm)')) + '</p><div class="ao-months__plot"><div class="ao-months__axis ao-months__axis--r" aria-hidden="true">' + ticks(0, rMax, step) + '</div><p class="ao-months__cap ao-months__cap--t">' + esc(L('気温（℃）帯は最低〜最高、横線は平均', 'Temperature (℃): bar low to high, line mean')) + '</p><div class="ao-months__axis ao-months__axis--t" aria-hidden="true">' + ticks(tMin, tMax, tMax - tMin > 20 ? 10 : 5) + '</div><div class="ao-months__cols">' + m.r.map(col).join('') + '</div></div>'
+      + '<p class="ao-months__say" aria-live="polite">' + esc(L('月を押すと、その月の数字が出ます', 'Press a month for its numbers')) + '</p>'
+      + '<details class="ao-months__table"><summary>' + esc(L('12 か月の数字を見る', 'All 12 months in numbers')) + '</summary><table><thead><tr><th scope="col">' + esc(L('月', 'Month')) + '</th><th scope="col">' + esc(L('雨 mm', 'Rain mm')) + '</th><th scope="col">' + esc(L('平均 ℃', 'Mean ℃')) + '</th><th scope="col">' + esc(L('最低 ℃', 'Low ℃')) + '</th><th scope="col">' + esc(L('最高 ℃', 'High ℃')) + '</th></tr></thead><tbody>'
+      + m.r.map(function (r, i) { return '<tr><th scope="row">' + esc(monthName(i)) + '</th><td>' + mapNum(r) + '</td><td>' + Math.round(m.t10[i] / 10) + '</td><td>' + m.lo[i] + '</td><td>' + m.hi[i] + '</td></tr>'; }).join('') + '</tbody></table></details></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.ao-months__m');
+    if (!b) return;
+    var box = b.closest('.ao-months'), was = box.querySelector('.ao-months__m[aria-pressed="true"]');
+    if (was) was.removeAttribute('aria-pressed');
+    b.setAttribute('aria-pressed', 'true');
+    box.querySelector('.ao-months__say').textContent = b.getAttribute('data-say');
+  });
   function mapNotes(o) {
     var n = [L('位置を確かめられない標本、栽培株の標本、写真だけの観察は載せていません。印のない所にも生えていることがあります。', 'Specimens whose place could not be checked, specimens of grown plants and photo-only sightings are left out. It may also grow where there is no mark.')];
     if (o.wide) n.push(L('標高の幅が広すぎて確かめられないため、標高と気候は載せていません。', 'The elevations are too far apart to be relied on, so elevation and climate are not shown.'));
-    if (o.t) n.push(L('気候は 1981〜2010 年の平均を地形から計算した値で、林の中や葉のまわりの実際の温度とは違います。' + (o.mid ? '標高・気温・雨は、両端の 1 割ずつを除いた範囲です。' : ''), 'The climate is a 1981–2010 average worked out from the terrain, not the temperature inside the forest.' + (o.mid ? ' Elevation, temperature and rain leave out the lowest and highest tenth.' : '')));
+    if (o.t) n.push(L('気候は 1981〜2010 年の平均を地形から計算した値で、林の中や葉のまわりの実際の温度とは違います。' + (o.mid ? '標高・気温・雨は、両端の 1 割ずつを除いた範囲です。' : '') + (o.m ? '月ごとの値は、標本が採れた場所 ' + o.m.k + ' か所（約 11km ごとに 1 か所）の平均で、最低と最高は 1 日の最低気温・最高気温の平均です。' : ''), 'The climate is a 1981–2010 average worked out from the terrain, not the temperature inside the forest.' + (o.mid ? ' Elevation, temperature and rain leave out the lowest and highest tenth.' : '') + (o.m ? ' The monthly values are the average of ' + o.m.k + ' places (one per 11 km or so); low and high are the average daily low and high.' : '')));
     n.push(L('記録: ', 'Records: ') + 'GBIF.org' + L('（2026-12-22 取得）', ' (read 2026-12-22)') + (o.t ? L('・気候: ', ' · Climate: ') + 'CHELSA v2.1' : '') + L('・地形: ', ' · Terrain: ') + 'Terrain Tiles (SRTM ' + L('ほか', 'and others') + ')' + L('・海岸と国境: ', ' · Coasts and borders: ') + 'Natural Earth');
     return '<div class="ao-spmap__note">' + n.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('')
       + (o.inst && o.inst.length ? '<details><summary>' + esc(L('標本を持つ機関', 'Where the specimens are kept')) + '</summary><p>' + esc(o.inst.join(', ')) + '</p></details>' : '') + '</div>';
@@ -2530,7 +2561,7 @@ function aoEntryHref(name) {
       if (!sec) { sec = document.createElement('section'); sec.id = 'species-map'; sec.className = 'ao-spmap'; host.insertAdjacentElement('beforebegin', sec); }
       sec.setAttribute('data-id', d.id);
       var html = '<h2 class="section-title">' + esc(L('標本が採れた場所', 'Where specimens were collected')) + '</h2><div class="ao-spmap__card">'
-        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFacts(o) + mapNotes(o) + '</div></div>';
+        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFacts(o) + mapMonths(o.m) + mapNotes(o) + '</div></div>';
       if (sec._aoHtml !== html) { sec._aoHtml = html; sec.innerHTML = html; }
     };
     if (_spMaps) draw(); else loadSpMaps().then(draw);
@@ -2545,7 +2576,8 @@ function aoEntryHref(name) {
       var names = r.s.map(function (id) { return byId[id]; }).filter(Boolean).map(function (x) { return link(x, sciNameHtml(x.shownName).replace('Anthurium', 'A.')); });
       if (r.wide) line.push(L('標高の幅が広いため、標高と気候は省略', 'elevations too far apart to show'));
       return '<li><p class="ao-spregion__h"><b>' + esc(L(r.j, r.a)) + '</b><span>' + esc(L('標本 ' + r.n + ' 回', r.n + (r.n === 1 ? ' specimen' : ' specimens'))) + '</span></p>'
-        + (line.length ? '<p class="ao-spregion__env">' + line.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p>' : '') + (names.length ? '<p class="ao-spregion__sp">' + names.join('') + '</p>' : '') + '</li>';
+        + (line.length ? '<p class="ao-spregion__env">' + line.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p>' : '') + (names.length ? '<p class="ao-spregion__sp">' + names.join('') + '</p>' : '')
+        + (r.m ? '<details class="ao-spregion__months"><summary>' + esc(L('月ごとの雨と気温', 'Rain and temperature by month')) + '</summary>' + mapMonths(r.m) + '</details>' : '') + '</li>';
     };
     var many = o.rows.length > 7, first = many ? o.rows.slice(0, 5) : o.rows, rest = many ? o.rows.slice(5) : [];
     return '<section class="ao-spmap" id="locality-map"><h2 class="section-title">' + esc(L('標本が採れた場所と環境', 'Where specimens were collected, and the climate there')) + '</h2><div class="ao-spmap__card">'

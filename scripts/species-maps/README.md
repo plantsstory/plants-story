@@ -9,6 +9,7 @@
 3. `3-sample.py dem|bio1|bio5|bio6|bio12|bio14` 標高（Terrain Tiles z11）と気候（CHELSA v2.1 1981–2010、CC0）。rasterio が要る。6 つを同時に流して約 1 分
 4. `4-outlines.js` 海岸・国境・川（Natural Earth 1:10m v5.1.2）
 5. `5-points.js` 位置の点検（下）→ points2.json
+   - `3b-monthly.py` 月ごとの雨と気温（CHELSA の pr・tas・tasmin・tasmax、points2.json の後に流す）→ m_*.json。約 10 分
 6. `6-render.js [名前]` 地図（puppeteer-core と Chrome）→ out/ と sizes.json
 7. `7-json.js` → species-maps.json
 
@@ -19,4 +20,6 @@
 ## 標高と気候
 - ラベルの標高が地形と合った標本だけで計算（種は 3 回以上）。10 回以上なら両端の 1 割ずつを除く
 - 標高の幅が 2,000m を超えたら標高も気候も出さない（warocqueanum・vittariifolium。同定の誤りが混ざると幅が広がるため）
+- 月ごとの平均（12-23、Yuta さん「1ヶ月単位である程度の平均値」）: 約 11km ごとに 1 か所と数えて平均する（標本の多い場所に偏らせない）。2 割以上の場所で雨の時期が平均と逆なら「雨の多い月は場所によって違います」と出す。国全体の平均は出さない（低地と高地が混ざる）
+- 気候の値は地図の印と同じ座標で読む（同じ採集の標本が複数あるときは 1 枚目）
 - 雨量の 6,553.5mm は元データの上限なので「6,500 mm 以上」と出す

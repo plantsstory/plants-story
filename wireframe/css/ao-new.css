@@ -2333,6 +2333,35 @@ html.ao-new .ao-spmap__facts { margin: 0; }
 html.ao-new .ao-spmap__facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--color-rule); }
 html.ao-new .ao-spmap__facts dt { flex: none; margin: 0; font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); }
 html.ao-new .ao-spmap__facts dd { margin: 0; text-align: right; font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 月ごとの平均 (12-23): rain above, the months, temperature below; one button per month */
+html.ao-new .ao-months { margin: 16px 0 4px; font-variant-numeric: tabular-nums; }
+html.ao-new .ao-months h3 { margin: 0 0 4px; font-family: var(--font-heading); font-size: var(--fs-body); font-weight: 700; }
+html.ao-new .ao-months p { margin: 0; }
+html.ao-new .ao-months__sum { font-size: var(--fs-small); line-height: 1.7; }
+html.ao-new .ao-months__mx { font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
+html.ao-new .ao-months p.ao-months__cap { margin: 10px 0 12px; font-size: var(--fs-label); line-height: 1.5; color: var(--color-mid); }
+html.ao-new .ao-months p.ao-months__cap--t { position: absolute; z-index: 1; pointer-events: none; left: 0; right: 0; top: 140px; margin: 0; }
+html.ao-new .ao-months__plot { position: relative; padding-left: 36px; }
+html.ao-new .ao-months__cols { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); }
+html.ao-new .ao-months__m { display: block; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+html.ao-new .ao-months__m[aria-pressed="true"] { background: var(--ao-tint); }
+html.ao-new .ao-months__m:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+html.ao-new .ao-months__rain, html.ao-new .ao-months__temp { position: relative; display: block; height: 104px; }
+html.ao-new .ao-months__n { display: block; height: 72px; line-height: 32px; text-align: center; font-size: var(--fs-label); }
+html.ao-new .ao-months__rain i { position: absolute; bottom: 0; left: 50%; width: min(62%, 24px); transform: translateX(-50%); border-radius: 4px 4px 0 0; background: #3D7396; }
+html.ao-new .ao-months__temp i { position: absolute; left: 50%; width: min(44%, 16px); transform: translateX(-50%); border-radius: 4px; background: #D9A877; }
+html.ao-new .ao-months__temp b { position: absolute; left: 50%; width: min(70%, 24px); height: 3px; transform: translate(-50%, 50%); border-radius: 2px; background: #7A4A12; }
+html.ao-new .ao-months__axis { position: absolute; left: 0; right: 0; height: 104px; }
+html.ao-new .ao-months__axis--r { top: 0; }
+html.ao-new .ao-months__axis--t { top: 176px; }
+html.ao-new .ao-months__axis i { position: absolute; left: 36px; right: 0; height: 1px; background: var(--color-lighter); }
+html.ao-new .ao-months__axis i span { position: absolute; right: 100%; top: 0; padding-right: 6px; transform: translateY(-50%); font-size: var(--fs-label); font-style: normal; line-height: 1; color: var(--color-mid); }
+html.ao-new .ao-months p.ao-months__say { margin-top: 12px; min-height: 1.7em; font-size: var(--fs-small); line-height: 1.7; font-weight: 600; }
+html.ao-new .ao-months__table summary, html.ao-new .ao-spregion__months > summary { min-height: 40px; display: flex; align-items: center; font-size: var(--fs-small); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .ao-months__table table { width: 100%; border-collapse: collapse; font-size: var(--fs-label); }
+html.ao-new .ao-months__table th, html.ao-new .ao-months__table td { padding: 6px 2px; border-bottom: 1px solid var(--color-rule); text-align: right; font-weight: 400; }
+html.ao-new .ao-months__table th:first-child { text-align: left; }
+html.ao-new .ao-spregion__months .ao-months h3 { display: none; }
 html.ao-new .ao-spmap__lead { margin: 6px 0 0; font-size: var(--fs-body); line-height: 1.8; }
 html.ao-new .ao-spmap__note { margin-top: 10px; font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
 html.ao-new .ao-spmap__note p { margin: 0 0 6px; }
