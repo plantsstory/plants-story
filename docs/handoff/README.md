@@ -18,6 +18,7 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 - **12-22 夜 PC で追加**: 1 回目の取り込みは計算後の push がぶつかって失敗していた。workflow に pull --rebase を足して 2 回目が成功（枝の `data/species-env-proto/out.json`）。種ごとの気温・雨量は `scripts/climate.py` → `out/climate.json`、結果と注意は `out/精度メモ.md`。わかったこと: 標本ラベルの標高と座標の地形が 300m 以上ずれる採取がある（veitchii 6/13、warocqueanum 10/43、crystallinum 2/12）ので、その分は気候に使わない。年降水量 6,553.5mm は 16bit の上限で「6,550 以上」。forgetii・carlablackiae は使える採取が 1 回ずつで幅を出せない。地図の画像・HTML にはまだ気候を足していない。
 - **12-22 夜 Yuta さん「地図の精度が低すぎる。地図自体を正確にするところから」→ 地図を描き直した**: 枝 `proto/species-env` の `docs/species-env-proto/map2/`（README あり）。0.5° マスの旧版は使わない。Yuta さん「全部おすすめで」= この正確さで進める・緑の標本だけ出す。原種ページに置いた見本（map2/mock-*.png）を見せて、見た目の了承待ち。そのあと公開 → ほかの原種へ → 気候。
 - 置き場所（**産地のページに決定・公開済み**）: Yuta さん「南米の環境というページか何かを作り地図を載せる部分を作ります。もしくは情報をまとめているページに追加するか」。既存の **産地索引（/locality/、archive.js の locality pages、国ごとのページと POWO の国別の種数あり）** が近い。案: 国のページに「標本の見つかったマス」の地図を足し、原種ページには自分のマス目の小さな地図と標高・気温・雨量の幅、そこから産地索引の国ページへつなぐ。まだ Yuta さんに出していない。
+- **12-22 夜（20261222zg、Yuta さん「両方OK」）**: 管理画面の「AI で調べ直す」を「由来を AI で調べ直す」に変え、「生え方・葉柄の断面へ」を横に置いた。原種の再調査は、同じ内容のデータベースの記録があれば足さない（`nothingNew`、関数も本番済み）。重なった 3 件は削除済み。**答え待ち**: ① AI のモデルを 5.6 に上げるか ② regale の原記載の誌名を IPNI の Ann. Hort. Belge Étrangère 16: 200 に直すか（今の記録は前の誌名 Belgique Hort.）。
 - **12-22 夜 公開（20261222zf）**: Yuta さん「すべて進めてください」。原種 21 種のページに地図と標高・気温・雨、産地（/locality/）に全体の地図、9 か国のページに国の地図と地域ごとの環境。作り方と載せる基準は `scripts/species-maps/README.md`。標本 3 回未満の種（carlablackiae・papillilaminum・nutibarense・luxurians・besseae・metallicum・yetlense）は地図なし。warocqueanum・vittariifolium は標高の幅が広すぎるので標高と気候なし。論文の採集地は carlablackiae だけ照合済みで、ほかはまだ。
 
 ### 12-22 夜 AI の埋め方の 11 件の修正（PC で master に入れた。20261222zd・sw v412）
@@ -66,7 +67,7 @@ Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ �
 - 憶測で書けない仕組み: 値ごとに「記載文に必要な言葉」を決めてあり（Terrestrial/terrestris → 地生、sulcate/canaliculatus → 上面に溝 など）、**一節にその言葉が無い値は DB の check 制約で保存できない**（管理者・AI・SQL Editor でも）。出典なしも不可。言葉の表は 3 か所に同じものがある: DB `species_trait_ok`、`wireframe/js/traits.js`、`supabase/functions/_shared/species-traits.mjs`（tests/species-traits.test.js が一致を確かめる）。値の種類を足すときは 3 か所とも。
 - 図鑑（archive.js `fillTraits`）: 原種のラベルで「検証」の前に 生え方・葉柄の断面。値の下の「記載文 ▾」で原文の一節と出典。行のない種は何も出さない（「記録なし」も出さない）。sp./aff. の原種には出さない。
 - 管理画面（admin-traits.js）: 原種の記録ページに「生え方・葉柄の断面」。値を選び一節と出典を貼ると、その場で「書かれていない値」を知らせ、DB も同じ確かめをする（admin_set_species_trait / admin_clear_species_trait）。
-- AI（edge function `species-traits`、**未デプロイ**。`supabase functions deploy species-traits` が要る）: 管理画面の「AI で記載文から調べる」から 1 種ずつ。Sonnet 5.5 が web search と web fetch で記載文を読み、**そのとき読んだページの文字（引用の cited_text か取得したテキスト）に一節がそのままある**、URL がそのとき取得したページ、値の言葉が一節にある、の全部が揃った項目だけ保存。空いている項目だけ（管理者の行は上書きしない）。月の AI 予算で止まる。
+- AI（edge function `species-traits`、12-22 本番済み）: 管理画面の「AI で記載文から調べる」から 1 種ずつ。Sonnet 5.5 が web search と web fetch で記載文を読み、**そのとき読んだページの文字（引用の cited_text か取得したテキスト）に一節がそのままある**、URL がそのとき取得したページ、値の言葉が一節にある、の全部が揃った項目だけ保存。空いている項目だけ（管理者の行は上書きしない）。月の AI 予算で止まる。
 - 最初の 5 種（2026-12-22 にスレッドが記載文で確認）: carlablackiae・kunayalense・luxurians・papillilaminum（原記載）、dressleri（Croat & Vannini 2010 の再記載）。clarinervium は出典の書かれていないページの文しか見つからず空欄。
 - 一節は値を言う最短の部分で、大きさ（cm・mm）は入れない（docs/ai-fill-rules.md 0 章。SQL 20261222210000 で最初の 5 種を短くした。papillilaminum の葉柄は「petiolus subteres」だけ＝ほぼ円い）。基準は docs/ai-fill-rules.md 3-1a。
 - 手元の検査: `tests/sql/species-traits-run.sh`（35 件）。
