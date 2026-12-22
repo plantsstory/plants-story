@@ -1739,8 +1739,36 @@ function rpcRowToItem(row) {
   return { fullName: row.cultivar_name, entry: entry, meta: meta };
 }
 
+// Yuta さん 12-22: opened before the page's data was in, the list was drawn from the names alone (a long list with no
+// photos), then again and again until the photos were known (4 draws in 1 to 4 s). It is drawn once now, when both the
+// archive and the photo list are in; until then its place holds blank cards in the cards' own shape. Never longer than
+// LIST_WAIT_MS: after that it is drawn with what there is, as before.
+var LIST_WAIT_MS = 10000, _listWaitTimer = null, _listWaitOver = false;
+function listReady() { return _listWaitOver || !!(_dataFullyLoaded && window._thumbsReady); }
+function listWaitHtml(cards) {
+  if (!cards) return '<div class="p-md">' + skeletonRows(6) + '</div>';
+  return '<div class="ao-listwait" aria-hidden="true">' + new Array(7).join('<span class="ao-listwait__card"><i class="skeleton ao-listwait__img"></i><i class="skeleton ao-listwait__l"></i><i class="skeleton ao-listwait__l ao-listwait__l--s"></i></span>') + '</div>';
+}
+function listWait(genusEl) {
+  var genusPage = document.getElementById('page-genus');
+  if (!genusPage || !genusPage.classList.contains('active')) return;   // a hidden list is drawn when it is opened (showGenus)
+  var scope = getActiveView(genusEl), seedlings = scope.getAttribute('data-genus-view') === 'seedlings';
+  var container = seedlings ? scope.querySelector('.seedling-list') : (scope.querySelector('.card.card--no-pad') || scope.querySelector('.card'));
+  if (container && !container.querySelector('.skeleton')) {
+    container._aoHtml = '';
+    container.innerHTML = listWaitHtml(!seedlings && document.documentElement.classList.contains('ao-new'));
+  }
+  // the photo list is asked for now, beside the archive, not after it
+  if (!window._thumbsReady) loadCultivarThumbnails();
+  if (!_listWaitTimer) _listWaitTimer = setTimeout(function() {
+    if (listReady()) return;
+    _listWaitOver = true;
+    (window._generaData || []).forEach(function(gObj) { var s = document.getElementById('genus-' + gObj.slug); if (s) paginateGenus(s); });
+  }, LIST_WAIT_MS);
+}
 function paginateGenus(genusEl, page) {
   page = page || 1;
+  if (!listReady()) { listWait(genusEl); return; }
   var scope = getActiveView(genusEl);
   var slug = genusEl.id.replace('genus-', '');
   var allItems = _genusItems[slug] || [];
@@ -1801,7 +1829,7 @@ function paginateGenusFromServer(genusEl, page) {
   } else {
     container = scope.querySelector('.card.card--no-pad') || scope.querySelector('.card');
   }
-  if (container) container.innerHTML = '<div class="p-md">' + skeletonRows(6) + '</div>';
+  if (container) { container._aoHtml = ''; container.innerHTML = '<div class="p-md">' + skeletonRows(6) + '</div>'; }
 
   window._supabaseClient.rpc('get_cultivars_paginated', {
     p_genus: genusName,
@@ -1972,12 +2000,17 @@ function paginateGenusFromMemory(genusEl, page) {
     if (filtered.length === 0) {
       html = '<div class="text-muted empty-state">' + t('no_results') + '</div>';
     }
-    container.innerHTML = html;
-    if (window.aoListSplit) window.aoListSplit(container);
-    observeLazyImages(container);
+    // the same list again (the photo list calls for a redraw after every load): left as it is, so no photo blinks
+    var same = container._aoHtml === html && !!container.firstElementChild && !container.querySelector('.skeleton');
+    if (!same) {
+      container.innerHTML = html;
+      container._aoHtml = html;
+      if (window.aoListSplit) window.aoListSplit(container);
+      observeLazyImages(container);
+    }
 
     // Attach click handlers for locked seedlings
-    if (isSeedlingView) {
+    if (isSeedlingView && !same) {
       container.querySelectorAll('.cultivar-row--locked').forEach(function(row) {
         row.addEventListener('click', function(e) {
           e.preventDefault();
