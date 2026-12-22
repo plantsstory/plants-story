@@ -505,7 +505,7 @@ async function loadAiUsage() {
     var rows = res.data || [];
     // every engine, priced per model as the Edge Functions do (_shared/ai-budget.ts); the old gpt prices stay for old rows
     var used = rows.filter(function(r) { return r.provider === 'openai' || r.provider === 'anthropic'; });
-    var PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.10, 0.50], 'gpt-5-nano': [0.05, 0.40], 'gpt-5-mini': [0.25, 2] };
+    var PRICE = { 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10], 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.10, 0.50], 'gpt-5-nano': [0.05, 0.40], 'gpt-5-mini': [0.25, 2] };
     var priceOf = function(m) { m = String(m || ''); var k = Object.keys(PRICE).sort(function(a, b) { return b.length - a.length; }).filter(function(x) { return m.indexOf(x) === 0; })[0]; return PRICE[k] || PRICE['gpt-5-mini']; };
     var usdTotal = 0;
     used.forEach(function(r) { var p = priceOf(r.model); usdTotal += (r.input_tokens || 0) / 1e6 * p[0] + (r.output_tokens || 0) / 1e6 * p[1] + (r.web_search_calls || 0) * 0.01; });

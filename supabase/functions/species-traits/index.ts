@@ -19,10 +19,10 @@ import { checkAnswer, PATTERNS } from "../_shared/species-traits.mjs";
  * The table's own check (species_trait_ok) says the same again. A field already filled (by the admin or before) is
  * never overwritten here; a field not found stays empty. One species per call: the owner checks a few first.
  * Stops at the shared monthly AI budget. Secrets: ANTHROPIC_API_KEY; optional SPECIES_TRAITS_MODEL
- * (default claude-sonnet-5-5).
+ * (default claude-opus-5-6: owner 12-22, one run a species, accuracy first).
  */
 
-const MODEL = Deno.env.get("SPECIES_TRAITS_MODEL") || "claude-sonnet-5-5";
+const MODEL = Deno.env.get("SPECIES_TRAITS_MODEL") || "claude-opus-5-6";
 
 const ALLOWED_ORIGINS = [
   "https://aroidorigins.com",

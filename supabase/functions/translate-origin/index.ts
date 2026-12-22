@@ -13,10 +13,10 @@ import { checkTranslation, detectLang, parseReply } from "../_shared/translate-c
  * Called every 30 minutes by pg_cron (translate_origin_call, x-cron-token = CRON_TOKEN), or by the owner from the
  * admin (「今すぐ下書きを作る」, an admin JWT). Does nothing unless the secret TRANSLATE_ENABLED is "on", and stops at
  * the shared monthly AI budget (AI_MONTHLY_BUDGET_YEN, same as the origin research).
- * Secrets: ANTHROPIC_API_KEY; optional TRANSLATE_MODEL (default claude-sonnet-5-5), TRANSLATE_BATCH (default 5).
+ * Secrets: ANTHROPIC_API_KEY; optional TRANSLATE_MODEL (default claude-sonnet-5-6), TRANSLATE_BATCH (default 5).
  */
 
-const MODEL = Deno.env.get("TRANSLATE_MODEL") || "claude-sonnet-5-5";
+const MODEL = Deno.env.get("TRANSLATE_MODEL") || "claude-sonnet-5-6";
 const MAX_ATTEMPTS = 3;
 
 // 12-09: browsers may call this only from the site itself (as research-origin). pg_cron sends no Origin header and
@@ -82,7 +82,8 @@ async function callClaude(system: string, user: string) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 4000, system, messages: [{ role: "user", content: user }] }),
+    // the model always thinks first, and that counts toward max_tokens (Sonnet 5.6)
+    body: JSON.stringify({ model: MODEL, max_tokens: 10000, system, messages: [{ role: "user", content: user }] }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Claude ${res.status}: ${String(data?.error?.message || "").slice(0, 200)}`);

@@ -599,7 +599,7 @@ function logAiUsage(entry: {
 // Per-request context for usage attribution (set once at request start)
 let _usageCultivar = "";
 // Which engine answers this request: "openai" (gpt-5-mini) or a Claude model id. Set once per request.
-const CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
+const CLAUDE_MODELS = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
 let _llm = "openai";
 // an admin batch may ask for more searches on the species step (capped by RESEARCH_MAX_SEARCHES)
 let _speciesSearches = 0;
@@ -630,8 +630,8 @@ async function callClaude(
   let inTok = 0, outTok = 0, searches = 0, servedBy = _llm;
   // a long server-side search loop can pause; resume it (at most twice) by sending the turn back
   for (let round = 0; round < 3; round++) {
-    // a declined request is re-run by the API on a fallback model ("default"; Opus/Sonnet 5.5 only)
-    const withFallback = _llm === "claude-opus-5-5" || _llm === "claude-sonnet-5-5";
+    // a declined request is re-run by the API on a fallback model ("default"; Opus and Sonnet 5.5 / 5.6)
+    const withFallback = /^claude-(opus|sonnet)-5-[56]$/.test(_llm);
     const res = await client.beta.messages.create({
       ...(withFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
       model: _llm,

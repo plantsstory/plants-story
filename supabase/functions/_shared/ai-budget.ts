@@ -3,11 +3,13 @@
 // the day the Claude credit renews) reaches AI_MONTHLY_BUDGET_YEN, every AI run stops, the admin's
 // included, until the next period. The Claude Console spend limit, set by the owner, is the second wall.
 
-// USD per 1M tokens (OpenAI and Anthropic price pages, checked 2026-10-08)
+// USD per 1M tokens (OpenAI and Anthropic price pages, checked 2026-10-08; Claude 5.6 checked 2026-12-22)
 const PRICES: Record<string, { in: number; out: number }> = {
   "gpt-5-nano": { in: 0.05, out: 0.40 },
   "gpt-5-mini": { in: 0.25, out: 2.00 },
   "gpt-6-luna": { in: 0.10, out: 0.50 },
+  "claude-opus-5-6": { in: 4.00, out: 20.00 },
+  "claude-sonnet-5-6": { in: 2.00, out: 10.00 },
   "claude-opus-5-5": { in: 4.00, out: 20.00 },
   "claude-sonnet-5-5": { in: 2.00, out: 10.00 },
   "claude-haiku-5-5": { in: 0.10, out: 0.50 },

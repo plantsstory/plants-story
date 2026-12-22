@@ -34,7 +34,7 @@ async function sendMail(resendKey: string, mail: Record<string, unknown>): Promi
  * Nothing in the entry is changed by the checks: the flags wait in the admin (投稿の点検) for the owner. (The one
  * write is the species database record below, 12-20.)
  * Called with x-cron-token = CRON_TOKEN (trigger and sweep), or by the owner from the admin (admin JWT).
- * Secrets: ANTHROPIC_API_KEY; optional POSTCHECK_MODEL (default claude-sonnet-5-5), POSTCHECK_BATCH (default 5).
+ * Secrets: ANTHROPIC_API_KEY; optional POSTCHECK_MODEL (default claude-sonnet-5-6), POSTCHECK_BATCH (default 5).
  *
  * 12-20 (owner): 「作成時の区分で原種であれば原種として調べてほしい…新着が来たら必ず最速で通知」
  * - A new species entry that no research has touched is looked up in the free databases right here (GBIF accepted
@@ -51,7 +51,7 @@ async function sendMail(resendKey: string, mail: Record<string, unknown>): Promi
 
 const OWNER_ID = "629508da-9fdd-4d3a-9ec6-22fd3bdb7346";
 
-const MODEL = Deno.env.get("POSTCHECK_MODEL") || "claude-sonnet-5-5";
+const MODEL = Deno.env.get("POSTCHECK_MODEL") || "claude-sonnet-5-6";
 
 // 12-09: browsers may call this only from the site itself (as research-origin). pg_cron sends no Origin header and
 // is unaffected; the owner's admin page runs on aroidorigins.com.
@@ -91,7 +91,8 @@ async function callClaude(system: string, user: string) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages: [{ role: "user", content: user }] }),
+    // the model always thinks first, and that counts toward max_tokens (Sonnet 5.6)
+    body: JSON.stringify({ model: MODEL, max_tokens: 5000, system, messages: [{ role: "user", content: user }] }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Claude ${res.status}: ${String(data?.error?.message || "").slice(0, 200)}`);
