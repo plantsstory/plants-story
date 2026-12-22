@@ -1742,7 +1742,8 @@ html.ao-new #page-search #search-cultivar-list .ao-none__req .sheet__cta { displ
 
 /* ---- L4 wide screens: the search and the kinds on one line; 調べる with five tiles in a row and the two cards side by side ---- */
 @media (min-width: 641px) {
-  html.ao-new.pv-label #page-genus .genus-content .sort-bar { flex-wrap: nowrap; align-items: center; }
+  /* wraps: the note about the chosen kind goes on its own line (on one line it squeezed the chips, 12-22) */
+  html.ao-new.pv-label #page-genus .genus-content .sort-bar { flex-wrap: wrap; align-items: center; }
   html.ao-new.pv-label #page-genus .genus-content .sort-bar .search-bar { order: 1; flex: 0 1 360px !important; }
   html.ao-new.pv-label #page-genus .genus-content .sort-bar .filter-chips { order: 2; flex: 1 1 auto; margin: 0; padding: 2px; }
   html.ao-new.pv-label #page-genus .genus-content .sort-bar .sort-selects { order: 3; margin-left: auto; }
