@@ -33,5 +33,5 @@ test('photo zoom: close in the page language, the photo named', () => {
   const a = read('js/archive.js');
   // 12-22: the enlarged view became a row of photos (tests/gallery-zoom.test.js); the same words, per photo
   assert.match(a, /cl\.textContent = en \? 'Close' : '閉じる'/);
-  assert.match(a, /im\.setAttribute\('alt', p \?/);
+  assert.match(a, /im\.setAttribute\('alt', \(p \?/);
 });

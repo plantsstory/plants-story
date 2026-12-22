@@ -5581,8 +5581,7 @@ function aoEntryHref(name) {
     zoom.querySelector('[data-zgo="1"]').setAttribute('aria-label', en ? 'Next photo' : '次の写真');
     zSlides.forEach(function (sl, i) {
       var p = zPlant(zItems[i]), im = sl.querySelector('img');
-      im.setAttribute('alt', p ? (en ? 'Photo of ' + p + ', full size' : p + ' の写真（拡大）') : (en ? 'Photo, full size' : '写真（拡大）'));
-      if (n > 1) im.setAttribute('aria-label', (en ? 'Photo ' : '写真 ') + (i + 1) + ' / ' + n);
+      im.setAttribute('alt', (p ? (en ? 'Photo of ' + p + ', full size' : p + ' の写真（拡大）') : (en ? 'Photo, full size' : '写真（拡大）')) + (n > 1 ? ' ' + (i + 1) + ' / ' + n : ''));
     });
   }
   function zMark(i) {
