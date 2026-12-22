@@ -7,6 +7,17 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261222zc**（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
+### 12-22 原種の採取地・環境の地図（試作、本番には未公開、クラウド側。途中で PC へ引き継ぎ）
+
+- Yuta さん 12-22「原種の採取場所と気候が載っている論文をかき集めたら地図上でこの辺はこんな環境みたいな物が作れたりしませんか？」→「数種で試作して」。追加で「原種の図鑑作成時に分布もしくは採取場所の大まかな図鑑（＝地図）を設置したい。今ある図鑑は取り入れたい。精度を確かめてからの方が良いと思う」。**サイトへの組み込みと既存の全原種への展開は、Yuta さんが試作の精度を見てから。**
+- ここまで（5種: crystallinum・warocqueanum・veitchii・forgetii・carlablackiae）: GBIF の座標つき記録 322 件 → 除外後 127 地点（同じ採取の重複はまとめた）。0.5°マス（約55km四方）で、標本は濃い緑・観察記録だけは薄い緑。正確な地点は出さない（盗掘対策）。標高は標本ラベルから幅で。
+- 精度の確かめ: carlablackiae は原記載（Ortiz et al. 2020, Phytotaxa 467）の 08°39′N 77°23′W・約300m と GBIF の模式標本が一致。veitchii の標本は Kew POWO の分布（Chocó・Antioquia）内。食い違い 2 件: crystallinum に Kew の分布にないエクアドルの野生採取の標本が 2 回分（地図から外した）／warocqueanum の標高が低地（700m 以下 20 回）と山地（1,700m 以上 15 回、最高 3,269m）に分かれる（山地側の同定を標本写真で確かめる価値あり）。GBIF の「Holotype」の印は記載年と合わないものがあり、そのまま信じない。
+- **気候データは CHELSA V2.1（CC0）**。指示は WorldClim だったが、WorldClim は「非商用のみ・再配布は許可が必要」で、決済のあるこのサイトに合わないため変えた。
+- 成果物: **枝 `proto/species-env` の `docs/species-env-proto/`**（raw・scripts・out/map_5species.png・out/map_prototype.html・out/精度メモ.md、README あり）。クラウドの /mnt/project-files/species-env-map-2026-12-22/ にも同じものがあるが PC からは見えない。
+- 気温・雨量の取り込み（**Yuta さん承認済みの方法: master とは別の試作用の枝＋その枝だけで動く GitHub の自動処理、本番に触れない、終わったら枝を消す**）: 枝 `proto/species-env` に `tools/species_env_proto.py` と `.github/workflows/species-env-proto.yml`（その枝への push でだけ動く。master の workflow は master でしか動かない）を置いた。GBIF API から 5 種を直接取り直し、各記録で CHELSA bio1・5・6・12・14・15（/vsicurl/ で点だけ読む）と Open-Meteo の標高（Copernicus DEM）を引き、`data/species-env-proto/out.json` を同じ枝に commit する。**12-22 21:23 JST に 1 回目（run 51056482044）を開始し、止めた時点では実行中**。結果の確認・CHELSA の温度の単位（scale/offset を meta に記録）の確認・build.py への組み込みはまだ。枝を消すかは PC 側で判断。
+- 置き場所の相談（未決）: Yuta さん「南米の環境というページか何かを作り地図を載せる部分を作ります。もしくは情報をまとめているページに追加するか」。既存の **産地索引（/locality/、archive.js の locality pages、国ごとのページと POWO の国別の種数あり）** が近い。案: 国のページに「標本の見つかったマス」の地図を足し、原種ページには自分のマス目の小さな地図と標高・気温・雨量の幅、そこから産地索引の国ページへつなぐ。まだ Yuta さんに出していない。
+- 次の手順: ① run の結果（out.json）を確かめる ② 温度・雨量の幅を種ごとに足し、地図の試作を作り直す ③ 置き場所の案を Yuta さんに出す ④ 精度の確認を Yuta さんが見てから、全原種への展開（月 1 回の自動処理、species-dict.yml と同じ形が候補）を決める。
+
 ### 12-22 夜 AI の埋め方の 11 件の修正（途中で止めた・枝 `handoff/ai-fill-fixes`、クラウド側）
 
 Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ 同日「止めて引き継ぎを書いて」。**本番には何も出していない。** コードは枝 `handoff/ai-fill-fixes`（コミット a8e02b5、master adaec9e の上）。テストは post-check だけ通した（`npm test` 全体は未実行）。
