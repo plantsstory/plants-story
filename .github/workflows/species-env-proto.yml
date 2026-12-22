@@ -1,0 +1,30 @@
+# Prototype only (branch proto/species-env). Not part of the site build.
+name: species-env-proto
+on:
+  push:
+    branches: [proto/species-env]
+    paths: ['tools/species_env_proto.py', '.github/workflows/species-env-proto.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install rasterio
+      - run: python tools/species_env_proto.py
+        env:
+          GDAL_HTTP_MAX_RETRY: '5'
+          GDAL_HTTP_RETRY_DELAY: '2'
+          GDAL_DISABLE_READDIR_ON_OPEN: 'EMPTY_DIR'
+          CPL_VSIL_CURL_ALLOWED_EXTENSIONS: '.tif'
+      - run: |
+          git config user.name "species-env-proto"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/species-env-proto/out.json
+          git commit -m "species-env prototype output" || echo nothing
+          git push
