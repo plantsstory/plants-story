@@ -22,6 +22,10 @@ function sum(g, min) {
 }
 const out = { made: process.env.MADE || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sp: {}, c: {}, all: { size: SZ.all, n: P.length, s: new Set(P.map(e => e.id)).size } };
 for (const id of [...new Set(P.map(e => e.id))].sort((a, b) => a - b)) if (SZ[id]) { const g = P.filter(e => e.id === id); out.sp[id] = { size: SZ[id], ...sum(g, 1), inst: [...new Set(g.flatMap(e => e.inst.map(code)))].sort() }; }
+// the countries whose /climate/ page has a climate for the species, most places first (the link from the species' page)
+const path = require('path'), CD = path.join(__dirname, '..', '..', 'wireframe', 'data', 'climate'), NM = JSON.parse(fs.readFileSync('species.json')), CL = {};
+fs.readdirSync(CD).filter(f => f !== 'all.json').sort().forEach(f => { const d = JSON.parse(fs.readFileSync(path.join(CD, f))), n = {}; d.cells.forEach(c => { if (c[5]) for (let i = 0; i < c[6].length; i += 2) n[d.names[c[6][i]]] = (n[d.names[c[6][i]]] || 0) + 1; }); for (const k in n) (CL[k] = CL[k] || []).push([d.slug, n[k]]); });
+NM.forEach(s => { const a = CL[s.name.replace('Anthurium ', '')]; if (a && out.sp[s.id]) out.sp[s.id].cl = a.sort((x, y) => y[1] - x[1]).map(x => x[0]); });
 const ids = g => { const c = {}; g.forEach(e => c[e.id] = (c[e.id] || 0) + 1); return Object.keys(c).sort((a, b) => c[b] - c[a]).map(Number); };
 for (const c of new Set(P.map(e => e.country))) { const g = P.filter(e => e.country === c), k = c.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-'); if (!SZ[k]) continue;
   const by = {}; g.forEach(e => (by[e.adm] = by[e.adm] || []).push(e)); out.c[c] = { slug: k, size: SZ[k], ...sum(g, 3), m: undefined, inst: [...new Set(g.flatMap(e => e.inst.map(code)))].sort(), rows: Object.entries(by).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([n, x]) => ({ a: n, j: x[0].admJa || n, ...sum(x, 1), s: ids(x) })) }; }

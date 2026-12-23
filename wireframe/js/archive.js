@@ -2559,6 +2559,14 @@ function aoEntryHref(name) {
     return '<p class="ao-spmap__lead">' + esc(L('公式の標本の記録で、場所を確かめられたのはこの ' + o.n + ' 回だけです。' + (o.n === 1 ? '生えている範囲の広さは、この地図からはわかりません。' : '生えている範囲は、これより広いことがあります。'),
       o.n === 1 ? 'In the official specimen records, this is the only collection whose place could be checked. The map does not show how widely it grows.' : 'In the official specimen records, only these ' + o.n + ' collections have a place that could be checked. It may grow more widely than this.')) + '</p>';
   }
+  /* 12-23 (Yuta さん「原種のページに現地の気候へのリンクも付けて」): the countries whose /climate/ page has a climate for this species
+     (cl, made by 7-json.js), most places first. The page opens with the species chosen */
+  function mapClimate(d, o) {
+    var sp = (/^Anthurium ([a-z-]+)$/.exec(d.displayName) || [])[1], a = (o.cl || []).map(function (s) { return CLIMATE.filter(function (c) { return c[0] === s; })[0]; }).filter(Boolean);
+    if (!sp || !a.length) return '';
+    return '<div class="ao-spmap__clim"><h3>' + esc(L('現地の気候で見る', 'See it in Climate in the wild')) + '</h3><p>' + esc(L('この原種が採れた場所の雨・気温・湿度・風を、東京とならべて月ごとに見られます。', 'Rain, temperature, humidity and wind, month by month, where this species was collected, beside Tokyo.')) + '</p><ul>'
+      + a.map(function (c) { return '<li><a href="' + esc(base + 'climate/' + c[0] + '/?sp=' + sp) + '" data-nav="climate" data-country="' + c[0] + '" data-climate-sp="' + sp + '">' + esc(L(c[1], c[2])) + '</a></li>'; }).join('') + '</ul></div>';
+  }
   function renderSpeciesMap(d) {
     var old = document.getElementById('species-map');
     if (old && old.getAttribute('data-id') !== String(d.id || '')) old.remove();
@@ -2570,7 +2578,7 @@ function aoEntryHref(name) {
       if (!sec) { sec = document.createElement('section'); sec.id = 'species-map'; sec.className = 'ao-spmap'; host.insertAdjacentElement('beforebegin', sec); }
       sec.setAttribute('data-id', d.id);
       var html = '<h2 class="section-title">' + esc(L('標本が採れた場所', 'Where specimens were collected')) + '</h2><div class="ao-spmap__card">'
-        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFew(o) + mapFacts(o) + mapMonths(o.m) + mapNotes(o, true) + '</div></div>';
+        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFew(o) + mapFacts(o) + mapMonths(o.m) + mapClimate(d, o) + mapNotes(o, true) + '</div></div>';
       if (sec._aoHtml !== html) { sec._aoHtml = html; sec.innerHTML = html; }
     };
     if (_spMaps) draw(); else loadSpMaps().then(draw);
@@ -2844,14 +2852,14 @@ function aoEntryHref(name) {
     var c = CLIMATE.filter(function (x) { return x[2] === country; })[0];
     return c ? '<p class="ao-toclimate"><a href="' + esc(base + 'climate/' + c[0] + '/') + '" data-nav="climate" data-country="' + c[0] + '">' + esc(L(c[1] + 'の気候を月ごとに見る', 'Climate of ' + c[2] + ', month by month')) + '</a></p>' : '';
   }
-  window.renderClimatePage = function (slug) {
+  window.renderClimatePage = function (slug, sp, back) {
     _climateSlug = slug || '';
     if (!_climateWait) {
       var me = document.querySelector('script[src*="archive.js"]').src, at = function (p) { return new URL(p + (me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : ''), me).href; };
       var add = function (tag, set) { return new Promise(function (ok, no) { var e = document.createElement(tag); Object.keys(set).forEach(function (k) { e[k] = set[k]; }); e.onload = ok; e.onerror = no; document.head.appendChild(e); }); };
       _climateWait = Promise.all([add('link', { rel: 'stylesheet', href: at('../css/climate.css') }), add('script', { src: at('climate.js') })]);
     }
-    _climateWait.then(function () { window._aoRenderClimate(_climateSlug); }, function () {
+    _climateWait.then(function () { window._aoRenderClimate(_climateSlug, sp, back); }, function () {
       _climateWait = null; var b = document.getElementById('climate-body');
       if (b) b.innerHTML = '<p class="empty-state">' + esc(L('ページを読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The page could not be loaded. Check the connection and open it again.')) + '</p>';
     });

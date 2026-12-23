@@ -1068,7 +1068,7 @@ function buildPath(page, options) {
   if (page === 'search' && options.q) return _basePath + 'search?q=' + encodeURIComponent(options.q);
   if (page === 'people') return _basePath + 'people/' + (options.person ? encodeURIComponent(options.person) + '/' : '');
   if (page === 'locality') return _basePath + 'locality/' + (options.place ? encodeURIComponent(options.place) + '/' : '');
-  if (page === 'climate') return _basePath + 'climate/' + (options.country ? encodeURIComponent(options.country) + '/' : '');
+  if (page === 'climate') return _basePath + 'climate/' + (options.country ? encodeURIComponent(options.country) + '/' + (options.sp ? '?sp=' + encodeURIComponent(options.sp) : '') : '');
   if (page === 'names') return _basePath + 'names/' + (options.nameSlug ? encodeURIComponent(options.nameSlug) + '/' : '');
   if (page === 'tools') return _basePath + 'tools/' + (options.tool ? encodeURIComponent(options.tool) + '/' : (options.genre ? '?g=' + encodeURIComponent(options.genre) : ''));
   if (page === 'glossary' && options.term) return _basePath + 'glossary/' + options.term + '/';
@@ -1147,7 +1147,8 @@ function parseRoute() {
     return { page: 'names', nameSlug: segments[1] || '' };
   }
   // 現地の気候 (12-23): /climate/ and /climate/<country>/
-  if (first === 'climate') return { page: 'climate', country: segments[1] || '' };
+  // ?sp=<epithet>: that species chosen (12-23, from a 原種's page)
+  if (first === 'climate') return { page: 'climate', country: segments[1] || '', sp: ((new URLSearchParams(location.search).get('sp') || '').match(/^[a-z-]+$/) || [''])[0] };
   if (first === 'locality') {
     return segments[1] ? { page: 'locality', place: segments[1] } : { page: 'locality' };
   }
@@ -1198,7 +1199,7 @@ function navigateTo(page, options, pushHistory) {
   if (page === 'contribute' && !options._editFlow && !options.individual && typeof window.restoreContributeDraft === 'function') setTimeout(window.restoreContributeDraft, 0);
   if (page === 'people' && typeof window.renderPeoplePage === 'function') window.renderPeoplePage(options.person || '');
   if (page === 'locality' && typeof window.renderLocalityPage === 'function') window.renderLocalityPage(options.place || '');
-  if (page === 'climate' && typeof window.renderClimatePage === 'function') window.renderClimatePage(options.country || '');
+  if (page === 'climate' && typeof window.renderClimatePage === 'function') window.renderClimatePage(options.country || '', options.sp || '', !!_isPopstate);
   if (page === 'names' && typeof window.renderNamesPage === 'function') window.renderNamesPage(options.nameSlug || '');
   if (page === 'ig' && typeof window.renderIgPage === 'function') window.renderIgPage();
   if (page === 'reading' && typeof window.renderReadingPage === 'function') window.renderReadingPage();

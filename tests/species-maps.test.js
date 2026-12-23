@@ -47,6 +47,12 @@ test('monthly job: a first map from one checked collection; the rest is listed w
   assert.deepStrictEqual([r.checked, r.waiting.length, r.runs.map(x => x.date), r.missing.map(x => x.name)], ['2027-02-06', 0, ['2027-02-06', '2027-01-06'], ['D', 'E', 'Z']]);
   assert.strictEqual(report({}, p, [], '2027-02-06', false).waiting.length, 2);
 });
+test('the link to 現地の気候: only countries whose page has a climate for that species, and the species is chosen there', () => {
+  const src = fs.readFileSync(path.join(W, 'js', 'archive.js'), 'utf8'); let n = 0;
+  Object.values(D.sp).forEach(o => (o.cl || []).forEach(s => { n++; assert.ok(src.includes("['" + s + "', '") && fs.existsSync(path.join(W, 'data', 'climate', s + '.json')), s); }));
+  assert.ok(n > 25);
+  const core = fs.readFileSync(path.join(W, 'js', 'app-core.js'), 'utf8'); assert.ok(core.includes("'?sp=' + encodeURIComponent(options.sp)") && core.includes(".get('sp')"));
+});
 test('one collection is counted once, however its sheets write the collector', () => {
   const { collectors, sameCollector, numberOf } = require('../scripts/species-maps/plan.js'), same = (a, b) => sameCollector(collectors(a), collectors(b));
   assert.ok(same('Thomas B. Croat', 'Croat, T.B.') && same('Rueda, R.; Coronado, I.', 'R. M. Rueda|I. Coronado G.') && same('J. Jácome', 'Jacome, Jorge'));

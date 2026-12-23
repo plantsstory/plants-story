@@ -2378,7 +2378,7 @@ document.addEventListener('click', function(e) {
       var placeSlug = navEl.getAttribute('data-place');
       if (placeSlug) navOptions.place = placeSlug;
     }
-    if (page === 'climate') navOptions.country = navEl.getAttribute('data-country') || '';
+    if (page === 'climate') { navOptions.country = navEl.getAttribute('data-country') || ''; var climSp = navEl.getAttribute('data-climate-sp'); if (climSp) navOptions.sp = climSp; }
     if (page === 'names') navOptions.nameSlug = navEl.getAttribute('data-name-slug') || '';
     if (page === 'tools') {
       var toolSlug = navEl.getAttribute('data-tool');

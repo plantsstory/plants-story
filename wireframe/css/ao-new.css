@@ -2363,6 +2363,12 @@ html.ao-new .ao-months__table th, html.ao-new .ao-months__table td { padding: 6p
 html.ao-new .ao-months__table th:first-child { text-align: left; }
 html.ao-new .ao-spregion__months .ao-months h3 { display: none; }
 html.ao-new .ao-spmap__lead { margin: 6px 0 0; font-size: var(--fs-body); line-height: 1.8; }
+/* 現地の気候で見る (12-23): the countries, each a link */
+html.ao-new .ao-spmap__clim { margin: 16px 0 4px; }
+html.ao-new .ao-spmap__clim h3 { margin: 0 0 4px; font-family: var(--font-heading); font-size: var(--fs-body); font-weight: 700; }
+html.ao-new .ao-spmap__clim p { margin: 0; font-size: var(--fs-small); line-height: 1.7; }
+html.ao-new .ao-spmap__clim ul { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; list-style: none; }
+html.ao-new .ao-spmap__clim a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-body); font-weight: 600; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 html.ao-new .ao-spmap__note { margin-top: 10px; font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
 html.ao-new .ao-spmap__note p { margin: 0 0 6px; }
 html.ao-new .ao-spmap__note summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

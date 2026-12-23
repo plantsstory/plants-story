@@ -315,11 +315,11 @@
     labels();
     if (first) centre(); else s.scrollTo(x * m.offsetWidth - s.clientWidth / 2, y * m.offsetHeight - s.clientHeight / 2);
   }
-  function pageOne(D, A) {
+  function pageOne(D, A, want, back) {
     var body = document.getElementById('climate-body'), W = 1000, H = Math.round(W / D.asp), b = D.b, cw = W * .1 / (b[2] - b[0]), ch = H * .1 / (b[3] - b[1]), k = Math.max(.5, Math.min(3, 8 / cw));
     C = { d: D, name: nm(D), slug: D.slug, row: A.c.filter(function (c) { return c.slug === D.slug; })[0], draw: drawOne, guide: window._aoClimate.guide(D.names), open: false, n: D.cells.filter(function (c) { return c[5]; }).length,
       mark: function () { return sp ? L('黄色の四角は選んだ原種が採れた場所', 'yellow squares: the chosen species') : L('白い四角は標本が採れた場所', 'white squares: where specimens were collected'); } };
-    if (last !== D.slug) { cell = null; sp = ''; band = -1; more = false; } last = D.slug; zoom = 1;
+    if (last !== D.slug || (want && !back)) { cell = null; sp = want && D.names.indexOf(want) !== -1 ? want : ''; band = -1; more = false; } last = D.slug; zoom = 1;
     var inG = D.names.filter(function (n) { return C.guide[n]; }), opt = function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; };
     var provs = D.prov.map(function (p, i) { return [two(p), i, D.cells.filter(function (c) { return c[2] === i; }).length]; }).sort(function (x, y) { return x[0].localeCompare(y[0], en() ? 'en' : 'ja'); });
     body.innerHTML = '<div class="ao-cl"><p class="ao-cl__lead">' + esc(L('アンスリウムの標本が採れた場所の気候を、1月から12月まで、東京とならべて見られます。', 'The climate, January to December, of the places in ' + C.name + ' where Anthurium specimens were collected, beside Tokyo.')) + '</p>'
@@ -392,7 +392,7 @@
     e.preventDefault(); stop(); month = (month + (e.key === 'ArrowLeft' ? 11 : 1)) % 12; C.draw(); var f = q('.ao-cl__mbtn [data-m="' + month + '"]'); if (f) f.focus({ preventScroll: true });
   }
 
-  window._aoRenderClimate = function (slug) {
+  window._aoRenderClimate = function (slug, want, back) {   // want: the species to open with (?sp=); after 戻る the reader's own last choice stays
     var body = document.getElementById('climate-body'), my = ++seq; if (!body) return;
     if (!body._ao) {
       body._ao = true; body.addEventListener('click', onClick); body.addEventListener('change', onChange); body.addEventListener('keydown', onKey);
@@ -405,6 +405,6 @@
     title.textContent = slug ? L(known[1] + 'の気候', 'Climate of ' + known[2]) : L('現地の気候', 'Climate in the wild');
     cr.innerHTML = slug ? '<a href="' + esc(base() + 'climate/') + '" data-nav="climate">' + esc(L('現地の気候', 'Climate in the wild')) + '</a><span class="breadcrumb__sep">/</span><span>' + esc(L(known[1], known[2])) + '</span>' : '<span>' + esc(L('現地の気候', 'Climate in the wild')) + '</span>';
     body.innerHTML = '<div class="loading-text p-xl">' + esc(L('読み込み中…', 'Loading…')) + '</div>';
-    Promise.all([get(slug || 'all'), get('all')]).then(function (r) { if (my !== seq) return; window._aoClimate.ready(function () { if (my !== seq) return; if (slug) pageOne(r[0], r[1]); else pageAll(r[0]); }); }, function () { if (my === seq) body.innerHTML = '<p class="empty-state">' + esc(L('気候のデータを読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The climate data could not be loaded. Check the connection and open the page again.')) + '</p>'; });
+    Promise.all([get(slug || 'all'), get('all')]).then(function (r) { if (my !== seq) return; window._aoClimate.ready(function () { if (my !== seq) return; if (slug) pageOne(r[0], r[1], want, back); else pageAll(r[0]); }); }, function () { if (my === seq) body.innerHTML = '<p class="empty-state">' + esc(L('気候のデータを読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The climate data could not be loaded. Check the connection and open the page again.')) + '</p>'; });
   };
 })();
