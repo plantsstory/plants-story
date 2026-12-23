@@ -22,6 +22,8 @@ function sum(g, min) {
 }
 const out = { made: process.env.MADE || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sp: {}, c: {}, all: { size: SZ.all, n: P.length, s: new Set(P.map(e => e.id)).size } };
 for (const id of [...new Set(P.map(e => e.id))].sort((a, b) => a - b)) if (SZ[id]) { const g = P.filter(e => e.id === id); out.sp[id] = { size: SZ[id], ...sum(g, 1), inst: [...new Set(g.flatMap(e => e.inst.map(code)))].sort() }; }
+// known only from the words of the paper (described.json): the ring, those words, and no climate
+for (const x of require('./described.json')) { const s = JSON.parse(fs.readFileSync('species.json')).find(s => s.name === x.name); if (s && !out.sp[s.id] && SZ[s.id]) { const { name, lat, lon, country, label, ...d } = x; out.sp[s.id] = { size: SZ[s.id], n: 0, d }; } }
 // the countries whose /climate/ page has a climate for the species, most places first (the link from the species' page)
 const path = require('path'), CD = path.join(__dirname, '..', '..', 'wireframe', 'data', 'climate'), NM = JSON.parse(fs.readFileSync('species.json')), CL = {};
 fs.readdirSync(CD).filter(f => f !== 'all.json').sort().forEach(f => { const d = JSON.parse(fs.readFileSync(path.join(CD, f))), n = {}; d.cells.forEach(c => { if (c[5]) for (let i = 0; i < c[6].length; i += 2) n[d.names[c[6][i]]] = (n[d.names[c[6][i]]] || 0) + 1; }); for (const k in n) (CL[k] = CL[k] || []).push([d.slug, n[k]]); });

@@ -197,13 +197,13 @@
     var all = [].concat.apply([], s.a.concat(s.t)), mx = Math.max.apply(0, all), mn = Math.min.apply(0, all), lo = 0, hi, st;
     if (s.k === 'pr') { hi = Math.max(200, Math.ceil(mx / 100) * 100); st = hi > 800 ? 400 : hi > 300 ? 200 : 100; hi = Math.ceil(hi / st) * st; }
     else if (s.k === 'wind') { hi = Math.max(4, Math.ceil(mx)); hi += hi % 2; st = 2; }
-    else if (s.k === 'tas') { lo = Math.floor(mn / 10) * 10; hi = Math.max(lo + 20, Math.ceil(mx / 10) * 10); st = 10; }
-    else { lo = Math.min(60, Math.floor(mn / 20) * 20); hi = 100; st = 20; }
+    else if (s.k === 'tas') { lo = Math.floor(mn / 5) * 5; hi = Math.max(lo + 15, Math.ceil(mx / 5) * 5); st = 5; }   // 12-23 (Yuta さん「左側の値が粗すぎてわからない」): every 5℃ and every 10%, each with its number
+    else { lo = Math.min(60, Math.floor(mn / 10) * 10); hi = 100; st = 10; }
     return { lo: lo, hi: hi, st: st };
   }
   function rowHtml(s) {
     var sc = scale(s), S = C.d.s[V[s.k].k], two2 = s.a.length === 2, y = function (x) { return ((x - sc.lo) / (sc.hi - sc.lo) * 100).toFixed(1); }, ax = '', n = Math.round((sc.hi - sc.lo) / sc.st), cols = '';
-    for (var j = 0; j <= n; j++) { var v = sc.lo + j * sc.st; ax += '<i style="bottom:' + y(v) + '%">' + (n <= 3 || j % 2 === 0 ? '<em>' + num(v) + '</em>' : '') + '</i>'; }
+    for (var j = 0; j <= n; j++) { var v = sc.lo + j * sc.st; ax += '<i style="bottom:' + y(v) + '%">' + (n <= 3 || s.k === 'tas' || s.k === 'rh' || j % 2 === 0 ? '<em>' + num(v) + '</em>' : '') + '</i>'; }
     var mark = function (tag, a, i, col) {
       var lo = a[0][i], hi = two2 ? a[1][i] : lo, st;
       if (two2) st = 'bottom:' + y(lo) + '%;height:max(4px,' + (y(hi) - y(lo)).toFixed(1) + '%)' + (col ? ';background:' + cls(S, (lo + hi) / 2) : '');
@@ -212,7 +212,7 @@
       return '<' + tag + ' style="' + st + '"></' + tag + '>';
     };
     for (var i = 0; i < 12; i++) cols += '<span' + (i === month ? ' class="on"' : '') + '>' + mark('i', s.a, i, 1) + mark('u', s.t, i, 0) + '</span>';
-    return '<div class="ao-cl__r"><p class="ao-cl__rcap"><b>' + esc(L(V[s.k].ja, V[s.k].en)) + '</b><span>' + esc(V[s.k].u + L('　', ', ') + kind(s.k, two2)) + '</span></p><div class="ao-cl__plot"><div class="ao-cl__ax">' + ax + '</div><div class="ao-cl__cols">' + cols + '</div></div></div>';
+    return '<div class="ao-cl__r ao-cl__r--' + s.k + '"><p class="ao-cl__rcap"><b>' + esc(L(V[s.k].ja, V[s.k].en)) + '</b><span>' + esc(V[s.k].u + L('　', ', ') + kind(s.k, two2)) + '</span></p><div class="ao-cl__plot" style="--n:' + n + '"><div class="ao-cl__ax">' + ax + '</div><div class="ao-cl__cols">' + cols + '</div></div></div>';
   }
   function best(a, f) { var k = 0; for (var i = 1; i < 12; i++) if (f(a[i], a[k])) k = i; return k; }
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }

@@ -2362,6 +2362,7 @@ html.ao-new .ao-months__table table { width: 100%; border-collapse: collapse; fo
 html.ao-new .ao-months__table th, html.ao-new .ao-months__table td { padding: 6px 2px; border-bottom: 1px solid var(--color-rule); text-align: right; font-weight: 400; }
 html.ao-new .ao-months__table th:first-child { text-align: left; }
 html.ao-new .ao-spregion__months .ao-months h3 { display: none; }
+html.ao-new .ao-spmap__key--ring i { border: 2px dashed #1f5a35; border-radius: 50%; width: 16px; height: 16px; background: rgba(31, 90, 53, .16); vertical-align: -3px; }
 html.ao-new .ao-spmap__lead { margin: 6px 0 0; font-size: var(--fs-body); line-height: 1.8; }
 /* 現地の気候で見る (12-23): the countries, each a link */
 html.ao-new .ao-spmap__clim { margin: 16px 0 4px; }

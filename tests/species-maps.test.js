@@ -12,7 +12,7 @@ test('no position finer than the map is in the table', () => {
   assert.ok(!/-?\d+\.\d+/.test(raw), 'no decimal number at all: every value is rounded');
 });
 test('a species needs one checked collection; ranges run upward; no climate without an elevation', () => {
-  Object.entries(D.sp).forEach(([id, o]) => { assert.ok(o.n >= 1, id); if (o.u) assert.ok(o.t && o.u < 3 && o.u < o.n, id); if (o.wide) assert.ok(!o.e && !o.t && !o.r, id); });
+  Object.entries(D.sp).forEach(([id, o]) => { assert.ok(o.d ? o.n === 0 && !o.t && !o.m && !o.e : o.n >= 1, id); if (o.u) assert.ok(o.t && o.u < 3 && o.u < o.n, id); if (o.wide) assert.ok(!o.e && !o.t && !o.r, id); });
   const rows = all.map(x => x[1]).concat(Object.values(D.c).flatMap(c => c.rows));
   rows.forEach(o => { ['y', 'e', 't', 'r'].forEach(k => { if (o[k]) assert.ok(o[k][0] <= o[k][1], k); }); if (o.t) assert.ok(o.e && o.lo <= o.t[0] && o.hi >= o.t[1]); });
 });
@@ -52,6 +52,20 @@ test('the link to 現地の気候: only countries whose page has a climate for t
   Object.values(D.sp).forEach(o => (o.cl || []).forEach(s => { n++; assert.ok(src.includes("['" + s + "', '") && fs.existsSync(path.join(W, 'data', 'climate', s + '.json')), s); }));
   assert.ok(n > 25);
   const core = fs.readFileSync(path.join(W, 'js', 'app-core.js'), 'utf8'); assert.ok(core.includes("'?sp=' + encodeURIComponent(options.sp)") && core.includes(".get('sp')"));
+});
+test('a species known only from the words of its paper: a ring and the words, no position, no climate; a real place replaces it', () => {
+  const X = JSON.parse(fs.readFileSync(path.join(W, '..', 'scripts', 'species-maps', 'described.json'), 'utf8')), P = require('../scripts/species-maps/plan.js');
+  const d = Object.values(D.sp).filter(o => o.d); assert.equal(d.length, X.length);
+  d.forEach(o => { assert.ok(o.d.ja && o.d.en && o.d.src && o.d.km > 0); assert.ok(!('lat' in o.d) && !('lon' in o.d)); });
+  const sp = [{ id: 1, name: 'A x', hab: 'Bolivia' }], none = { sp: {} }, ring = { sp: { 1: { n: 0, d: {} } } };
+  assert.deepEqual(P.plan(none, sp, [], ['A x']).added, [{ id: 1, name: 'A x', n: 0 }]);
+  assert.deepEqual(P.plan(ring, sp, [], ['A x']), { added: [], missing: [], hold: [] });
+  assert.deepEqual(P.plan(ring, sp, [{ id: 1, q: 'sure' }], ['A x']), { added: [{ id: 1, name: 'A x', n: 1 }], missing: [], hold: [] });
+});
+test('the year chart of /climate/ has a line and a number every 5 degrees and every 10 percent', () => {
+  const s = fs.readFileSync(path.join(W, 'js', 'climate.js'), 'utf8'), scale = new Function(s.match(/function scale\(s\) \{[\s\S]*?\n  \}/)[0] + ' return scale;')();
+  assert.deepEqual(scale({ k: 'tas', a: [[21], [31]], t: [[2], [31]] }), { lo: 0, hi: 35, st: 5 });
+  assert.deepEqual(scale({ k: 'rh', a: [[61], [100]], t: [[42], [90]] }), { lo: 40, hi: 100, st: 10 });
 });
 test('one collection is counted once, however its sheets write the collector', () => {
   const { collectors, sameCollector, numberOf } = require('../scripts/species-maps/plan.js'), same = (a, b) => sameCollector(collectors(a), collectors(b));

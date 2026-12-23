@@ -15,8 +15,8 @@ const today = process.env.MADE || new Date(Date.now() + 9 * 3600e3).toISOString(
 const step = f => { console.log('== ' + f); const r = spawnSync(f.endsWith('.py') ? process.env.PYTHON || 'python' : process.execPath, [path.join(HERE, f)], { cwd: WORK, stdio: 'inherit', env: { ...process.env, MADE: today, PYTHONUTF8: '1' } }); if (r.status !== 0) { console.error(f + ' failed'); process.exit(1); } };
 const { plan, report, keepOld } = require('./plan.js');
 ['1-species.js', '2-gbif.py', '3-sample.py', '4-outlines.js', '5-points.js'].forEach(step);
-const old = J(path.join(SITE, 'data', 'species-maps.json')), species = J(path.join(WORK, 'species.json')), points = J(path.join(WORK, 'points2.json'));
-const p = plan(old, species, points); console.log(JSON.stringify(p));
+const old = J(path.join(SITE, 'data', 'species-maps.json')), species = J(path.join(WORK, 'species.json')), points = J(path.join(WORK, 'points2.json')), described = J(path.join(HERE, 'described.json')).map(x => x.name);
+const p = plan(old, species, points, described); console.log(JSON.stringify(p));
 const make = ALL || (p.added.length && (OK || !p.hold.length));
 if (make) {
   ['3b-monthly.py', '3c-correct.py', '5-points.js', '6-render.js', '7-json.js'].forEach(step);

@@ -2567,6 +2567,17 @@ function aoEntryHref(name) {
     return '<div class="ao-spmap__clim"><h3>' + esc(L('現地の気候で見る', 'See it in Climate in the wild')) + '</h3><p>' + esc(L('この原種が採れた場所の雨・気温・湿度・風を、東京とならべて月ごとに見られます。', 'Rain, temperature, humidity and wind, month by month, where this species was collected, beside Tokyo.')) + '</p><ul>'
       + a.map(function (c) { return '<li><a href="' + esc(base + 'climate/' + c[0] + '/?sp=' + sp) + '" data-nav="climate" data-country="' + c[0] + '" data-climate-sp="' + sp + '">' + esc(L(c[1], c[2])) + '</a></li>'; }).join('') + '</ul></div>';
   }
+  /* 12-23 (Yuta さん「besseaeも文章の場所をもとに地図に出して」): no specimen has a position, only the words of the paper
+     (o.d, from scripts/species-maps/described.json): a broken ring round that place, the words, and no climate */
+  function mapDescribed(o) {
+    var p = o.d, n = [L('輪の中のどこで採れたかはわかりません。輪の外にも生えていることがあります。', 'Where inside the ring it was collected is not known. It may also grow outside the ring.'),
+      L('場所をこれより絞れないため、気温と雨は載せていません。', 'The place cannot be narrowed down further, so temperature and rain are not shown.'),
+      L('場所の文章: ', 'Words on the place: ') + p.src + L('・地形: ', ' · Terrain: ') + 'Terrain Tiles (SRTM ' + L('ほか', 'and others') + ')' + L('・海岸と国境: ', ' · Coasts and borders: ') + 'Natural Earth'];
+    return '<p class="ao-spmap__key ao-spmap__key--ring"><i aria-hidden="true"></i>' + esc(L('論文の文章に書かれた場所のまわり（半径 約 ' + p.km + 'km）', 'Around the place named in the paper (radius about ' + p.km + ' km)')) + '</p>'
+      + '<p class="ao-spmap__lead">' + esc(L('野生の株の位置（緯度と経度）がわかる標本はありません。論文には「' + p.ja + '」とだけ書かれているので、' + p.townJa + 'のまわりを輪で示しました。', 'No specimen gives the latitude and longitude of a wild plant. The paper says only: ' + p.en + '. The ring is drawn round ' + p.town + '.')) + '</p>'
+      + '<dl class="ao-spmap__facts"><div><dt>' + esc(L('論文に書かれた標高', 'Elevation in the paper')) + '</dt><dd>' + p.e + ' m</dd></div></dl>'
+      + '<div class="ao-spmap__note">' + n.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>';
+  }
   function renderSpeciesMap(d) {
     var old = document.getElementById('species-map');
     if (old && old.getAttribute('data-id') !== String(d.id || '')) old.remove();
@@ -2578,7 +2589,7 @@ function aoEntryHref(name) {
       if (!sec) { sec = document.createElement('section'); sec.id = 'species-map'; sec.className = 'ao-spmap'; host.insertAdjacentElement('beforebegin', sec); }
       sec.setAttribute('data-id', d.id);
       var html = '<h2 class="section-title">' + esc(L('標本が採れた場所', 'Where specimens were collected')) + '</h2><div class="ao-spmap__card">'
-        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFew(o) + mapFacts(o) + mapMonths(o.m) + mapClimate(d, o) + mapNotes(o, true) + '</div></div>';
+        + mapFigure(String(d.id), o, o.d ? L(d.shownName + ' が採られたと論文に書かれた場所のまわりの地図', 'Map of the area named in the paper as the place where ' + d.shownName + ' was collected') : L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + (o.d ? mapDescribed(o) : MAP_KEY() + mapFew(o) + mapFacts(o) + mapMonths(o.m) + mapClimate(d, o) + mapNotes(o, true)) + '</div></div>';
       if (sec._aoHtml !== html) { sec._aoHtml = html; sec.innerHTML = html; }
     };
     if (_spMaps) draw(); else loadSpMaps().then(draw);

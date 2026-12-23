@@ -5,12 +5,16 @@ const collectors = s => [...new Set(String(s || '').normalize('NFD').replace(/[\
 const sameCollector = (a, b) => a.some(w => b.includes(w));
 const numberOf = s => { const n = String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); return /\d/.test(n) ? n : ''; };   // 's.n.' is no number
 // which species get a first map, which have too few checked specimens, and what must be looked at before publishing
-function plan(old, species, points) {
+// described: the species of described.json, mapped from the words of the paper while no specimen has a place that can be checked
+function plan(old, species, points, described = []) {
   const n = {}; points.forEach(e => { if (e.q !== 'doubt') n[e.id] = (n[e.id] || 0) + 1; });
   const added = [], missing = [], hold = [];
   species.forEach(s => {
     const c = n[s.id] || 0, was = old.sp[s.id];
-    if (was) { if (c < MIN || c < was.n * 0.8) hold.push({ id: s.id, name: s.name, was: was.n, n: c }); }
+    if (was && was.d && c >= MIN) added.push({ id: s.id, name: s.name, n: c });   // a real place at last: its marks replace the ring
+    else if (was && was.d) return;
+    else if (!was && c < MIN && described.includes(s.name)) added.push({ id: s.id, name: s.name, n: 0 });
+    else if (was) { if (c < MIN || c < was.n * 0.8) hold.push({ id: s.id, name: s.name, was: was.n, n: c }); }
     else if (c >= MIN) added.push({ id: s.id, name: s.name, n: c });
     else missing.push({ id: s.id, name: s.name, n: c, why: s.hab ? 'few' : 'range' });
   });

@@ -107,6 +107,7 @@
 .ao-cl__rcap span { font-size: var(--fs-label); color: var(--color-mid); }
 .ao-cl__plot { position: relative; height: 78px; margin: 8px 0 0 var(--gut); }
 .ao-cl__r:nth-of-type(4) .ao-cl__plot { height: 48px; }
+.ao-cl .ao-cl__r--tas .ao-cl__plot, .ao-cl .ao-cl__r--rh .ao-cl__plot { height: calc(var(--n) * 21px); }   /* room for a number on every line */
 .ao-cl__ax i { position: absolute; left: 0; right: 0; height: 1px; background: var(--color-lighter); }
 .ao-cl__ax i:first-child { background: var(--color-rule-strong); }
 .ao-cl__ax em { position: absolute; right: 100%; padding-right: 6px; transform: translateY(-50%); font-size: var(--fs-label); font-style: normal; line-height: 1; color: var(--color-mid); }
