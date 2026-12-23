@@ -25,10 +25,16 @@ test('the 12 months: complete, in order, and in step with the yearly values', ()
     m.t10.forEach((t, i) => assert.ok(m.lo[i] <= t / 10 + 0.5 && t / 10 <= m.hi[i] + 0.5 && m.r[i] >= 0));
     const year = m.t10.reduce((a, b) => a + b, 0) / 120, rain = m.r.reduce((a, b) => a + b, 0);
     assert.ok(year >= o.t[0] - 2 && year <= o.t[1] + 2, 'mean ' + year + ' in ' + o.t);
-    assert.ok(o.over || (rain >= o.r[0] * 0.8 && rain <= o.r[1] * 1.2), 'rain ' + rain + ' in ' + o.r);
+    assert.ok((rain >= o.r[0] * 0.8 && rain <= o.r[1] * 1.2), 'rain ' + rain + ' in ' + o.r);
     assert.ok(m.k >= 1 && m.k <= o.n);
   });
   Object.values(D.c).forEach(c => assert.ok(!c.m, 'no average of a whole country: lowland and mountain mixed'));
+});
+
+test('the climate is moved to the official stations before the table is made', () => {
+  const S = path.join(__dirname, '..', 'scripts', 'species-maps'), run = fs.readFileSync(path.join(S, 'run.js'), 'utf8');
+  assert.ok(run.includes("'3b-monthly.py', '3c-correct.py', '5-points.js', '6-render.js', '7-json.js'") && fs.statSync(path.join(S, 'corr.npz')).size > 1e5);
+  assert.ok(fs.readFileSync(path.join(S, '7-json.js'), 'utf8').includes("'c_' + v") && fs.readFileSync(path.join(W, 'js', 'archive.js'), 'utf8').includes('公式の観測所の平年値（1991〜2020 年）に合わせて直した値です'));
 });
 
 const { plan, keepOld, report } = require('../scripts/species-maps/plan.js');

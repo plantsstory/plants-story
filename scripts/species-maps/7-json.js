@@ -1,10 +1,10 @@
 // points2.json + sizes.json → species-maps.json (what the pages show; no coordinates in it)
 const fs = require('fs'), P = JSON.parse(fs.readFileSync('points2.json')).filter(e => e.q !== 'doubt'), SZ = JSON.parse(fs.readFileSync('sizes.json'));
 const q = (a, p) => { a = a.slice().sort((x, y) => x - y); const i = (a.length - 1) * p, l = Math.floor(i); return a[l] + ((a[l + 1] ?? a[l]) - a[l]) * (i - l); };
-const rng = a => a.length >= 10 ? [q(a, .1), q(a, .9)] : [Math.min(...a), Math.max(...a)], R = (a, n) => a.map(x => Math.round(x / n) * n), rain = e => e.bio12 === 65535 ? 6553.5 : e.bio12;
+const rng = a => a.length >= 10 ? [q(a, .1), q(a, .9)] : [Math.min(...a), Math.max(...a)], R = (a, n) => a.map(x => Math.round(x / n) * n);
 const code = s => (s.match(/\(([^)]+)\)\s*$/) || [0, s])[1];
 // 12 months: the average of the places (one per ~11 km square, so a much-visited place does not weigh more)
-const MM = ['01','02','03','04','05','06','07','08','09','10','11','12'], MV = {}; for (const v of ['pr', 'tas', 'tasmin', 'tasmax']) MV[v] = MM.map(m => JSON.parse(fs.readFileSync('m_' + v + '_' + m + '.json')));
+const MM = ['01','02','03','04','05','06','07','08','09','10','11','12'], MV = {}; for (const v of ['pr', 'tas', 'tasmin', 'tasmax']) MV[v] = MM.map(m => JSON.parse(fs.readFileSync('c_' + v + '_' + m + '.json')));
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const corr = (a, b) => { const x = avg(a), y = avg(b); let n = 0, p = 0, q = 0; a.forEach((u, i) => { n += (u - x) * (b[i] - y); p += (u - x) ** 2; q += (b[i] - y) ** 2; }); return n / Math.sqrt(p * q || 1); };
 function months(v) {
@@ -17,7 +17,7 @@ function months(v) {
 function sum(g, min) {
   const v = g.filter(e => e.h === true && e.bio1 != null), y = g.map(e => e.year).filter(Boolean), o = { n: g.length }; if (y.length) o.y = [Math.min(...y), Math.max(...y)];
   if (v.length < min) return o; const e = rng(v.map(x => x.label)); if (e[1] - e[0] > 2000) { o.wide = 1; return o; }
-  o.e = R(e, 10); o.t = R(rng(v.map(x => x.bio1)), 1); o.lo = R(rng(v.map(x => x.bio6)), 1)[0]; o.hi = R(rng(v.map(x => x.bio5)), 1)[1]; o.r = R(rng(v.map(rain)), 100); if (o.r[1] >= 6500) { o.r = [Math.min(o.r[0], 6500), 6500]; o.over = 1; } if (v.length >= 10) o.mid = 1; o.m = months(v); return o;
+  o.e = R(e, 10); o.t = R(rng(v.map(x => x.bio1)), 1); o.lo = R(rng(v.map(x => x.bio6)), 1)[0]; o.hi = R(rng(v.map(x => x.bio5)), 1)[1]; o.r = R(rng(v.map(x => x.bio12)), 100); if (v.length >= 10) o.mid = 1; o.m = months(v); return o;
 }
 const out = { made: process.env.MADE || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sp: {}, c: {}, all: { size: SZ.all, n: P.length, s: new Set(P.map(e => e.id)).size } };
 for (const id of [...new Set(P.map(e => e.id))].sort((a, b) => a - b)) if (SZ[id]) { const g = P.filter(e => e.id === id); out.sp[id] = { size: SZ[id], ...sum(g, 3), inst: [...new Set(g.flatMap(e => e.inst.map(code)))].sort() }; }

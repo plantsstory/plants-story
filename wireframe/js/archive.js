@@ -2486,7 +2486,7 @@ function aoEntryHref(name) {
   }
   /* 標本が採れた場所 (12-22, Yuta さん): the map, the elevation and the climate of the places where checked herbarium
      specimens were collected: a 原種's page and the 産地 pages. The table (data/species-maps.json) and the pictures
-     (images/maps/) are made by scripts/species-maps/ from GBIF, CHELSA, Terrain Tiles and Natural Earth: no person and
+     (images/maps/) are made by scripts/species-maps/ from GBIF, CHELSA (moved to official weather stations), Terrain Tiles and Natural Earth: no person and
      no AI fills them (docs/ai-fill-rules.md). Places are rounded to about 11 km; no coordinates are in the files. */
   var _spMaps = null, _spMapsWait = null;
   function loadSpMaps() {
@@ -2499,7 +2499,7 @@ function aoEntryHref(name) {
   }
   function mapNum(n) { return Number(n).toLocaleString('en-US'); }
   function mapRange(a, unit) { return (a[0] === a[1] ? mapNum(a[0]) : mapNum(a[0]) + L('〜', '–') + mapNum(a[1])) + unit; }
-  function mapRain(o) { return (o.r[0] === o.r[1] ? mapNum(o.r[0]) : mapNum(o.r[0]) + L('〜', '–') + mapNum(o.r[1])) + ' mm' + (o.over ? L('以上', ' or more') : ''); }
+  function mapRain(o) { return (o.r[0] === o.r[1] ? mapNum(o.r[0]) : mapNum(o.r[0]) + L('〜', '–') + mapNum(o.r[1])) + ' mm'; }
   function mapFigure(name, o, alt) {
     return '<img class="ao-spmap__img" src="' + esc(root + 'images/maps/' + name + '.webp?v=' + _spMaps.made) + '" width="' + o.size[0] + '" height="' + o.size[1] + '" loading="lazy" decoding="async" alt="' + esc(alt) + '">';
   }
@@ -2544,8 +2544,8 @@ function aoEntryHref(name) {
   function mapNotes(o) {
     var n = [L('位置を確かめられない標本、栽培株の標本、写真だけの観察は載せていません。印のない所にも生えていることがあります。', 'Specimens whose place could not be checked, specimens of grown plants and photo-only sightings are left out. It may also grow where there is no mark.')];
     if (o.wide) n.push(L('標高の幅が広すぎて確かめられないため、標高と気候は載せていません。', 'The elevations are too far apart to be relied on, so elevation and climate are not shown.'));
-    if (o.t) n.push(L('気候は 1981〜2010 年の平均を地形から計算した値で、林の中や葉のまわりの実際の温度とは違います。' + (o.mid ? '標高・気温・雨は、両端の 1 割ずつを除いた範囲です。' : '') + (o.m ? '月ごとの値は、標本が採れた場所 ' + o.m.k + ' か所（約 11km ごとに 1 か所）の平均で、最低と最高は 1 日の最低気温・最高気温の平均です。' : ''), 'The climate is a 1981–2010 average worked out from the terrain, not the temperature inside the forest.' + (o.mid ? ' Elevation, temperature and rain leave out the lowest and highest tenth.' : '') + (o.m ? ' The monthly values are the average of ' + o.m.k + ' places (one per 11 km or so); low and high are the average daily low and high.' : '')));
-    n.push(L('記録: ', 'Records: ') + 'GBIF.org' + L('（' + _spMaps.made + ' 取得）', ' (read ' + _spMaps.made + ')') + (o.t ? L('・気候: ', ' · Climate: ') + 'CHELSA v2.1' : '') + L('・地形: ', ' · Terrain: ') + 'Terrain Tiles (SRTM ' + L('ほか', 'and others') + ')' + L('・海岸と国境: ', ' · Coasts and borders: ') + 'Natural Earth');
+    if (o.t) n.push(L('気候は、地形に合わせて計算した平均（1981〜2010 年）を、公式の観測所の平年値（1991〜2020 年）に合わせて直した値です。林の中や葉のまわりの実際の温度とは違います。' + (o.mid ? '標高・気温・雨は、両端の 1 割ずつを除いた範囲です。' : '') + (o.m ? '月ごとの値は、標本が採れた場所 ' + o.m.k + ' か所（約 11km ごとに 1 か所）の平均で、最低と最高は 1 日の最低気温・最高気温の平均です。' : ''), 'The climate is a 1981–2010 average worked out from the terrain and moved to the official normals (1991–2020) of weather stations. It is not the temperature inside the forest.' + (o.mid ? ' Elevation, temperature and rain leave out the lowest and highest tenth.' : '') + (o.m ? ' The monthly values are the average of ' + o.m.k + ' places (one per 11 km or so); low and high are the average daily low and high.' : '')));
+    n.push(L('記録: ', 'Records: ') + 'GBIF.org' + L('（' + _spMaps.made + ' 取得）', ' (read ' + _spMaps.made + ')') + (o.t ? L('・気候: ', ' · Climate: ') + 'CHELSA v2.1, WMO Climate Normals 1991–2020 (NOAA NCEI), WMO World Weather Information Service' : '') + L('・地形: ', ' · Terrain: ') + 'Terrain Tiles (SRTM ' + L('ほか', 'and others') + ')' + L('・海岸と国境: ', ' · Coasts and borders: ') + 'Natural Earth');
     return '<div class="ao-spmap__note">' + n.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('')
       + (o.inst && o.inst.length ? '<details><summary>' + esc(L('標本を持つ機関', 'Where the specimens are kept')) + '</summary><p>' + esc(o.inst.join(', ')) + '</p></details>' : '') + '</div>';
   }

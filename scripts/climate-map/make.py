@@ -84,7 +84,7 @@ if CC=="ALL":
     for g in RG:
         if g["cc"] not in evs or not evs[g["cc"]]: continue
         R=squares(evs[g["cc"]],places(evs[g["cc"]])); Q=[r[3] for r in R if r[3]]; dots|={(math.floor(r[0]/5),math.floor(r[1]/5)) for r in R}
-        if Q: O.append({"cc":g["cc"],"slug":g["slug"],"ja":g["ja"],"en":g["en"],"places":len(R),"species":len({e["n"] for e in evs[g["cc"]]}),"times":len(evs[g["cc"]]),"el":[int(q) for q in np.percentile([e["dem"] for e in evs[g["cc"]] if e["dem"] is not None],[10,90])],"at":[round(float(np.median([r[0]/10+.05 for r in R])),2),round(float(np.median([r[1]/10+.05 for r in R])),2)],**row(Q)})
+        if Q: O.append({"cc":g["cc"],"slug":g["slug"],"ja":g["ja"],"en":g["en"],"places":len(R),"species":len({e["n"] for e in evs[g["cc"]]}),"times":len(evs[g["cc"]]),"n":len(Q),"el":[int(q) for q in np.percentile([e["dem"] for e in evs[g["cc"]] if e["dem"] is not None],[10,90])],"at":[round(float(np.median([r[0]/10+.05 for r in R])),2),round(float(np.median([r[1]/10+.05 for r in R])),2)],**row(Q)})
     json.dump(sorted(dots),open(out+"/dots.json","w")); json.dump({"b":b,"w":W,"h":H,"asp":round(asp,4),"s":S,"c":O,"dots":len(dots),"tokyo":[[round(v,1) for v in q] for q in zip(*J("st/tokyo.json"))],"species":len({e["n"] for e in ev})},open(out+"/data.json","w",encoding="utf-8"),ensure_ascii=False,separators=(",",":")); print("ALL",W,H,len(O),round(time.time()-t0),"s"); sys.exit()
 CL=places(ev); R=squares(ev,CL); names=sorted({e["n"] for e in ev}); I={q:i for i,q in enumerate(names)}
 pl=[f for f in J(NE+"ne_10m_populated_places.json")["features"]]

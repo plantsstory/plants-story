@@ -19,7 +19,7 @@ const old = J(path.join(SITE, 'data', 'species-maps.json')), species = J(path.jo
 const p = plan(old, species, points); console.log(JSON.stringify(p));
 const make = ALL || (p.added.length && !p.hold.length);
 if (make) {
-  ['3b-monthly.py', '5-points.js', '6-render.js', '7-json.js'].forEach(step);
+  ['3b-monthly.py', '3c-correct.py', '5-points.js', '6-render.js', '7-json.js'].forEach(step);
   if (PUB && !p.hold.length) {
     const { table, copy, drop } = keepOld(old, J(path.join(WORK, 'species-maps.json'))), dir = path.join(SITE, 'images', 'maps');
     copy.forEach(n => fs.copyFileSync(path.join(WORK, 'out', n + '.webp'), path.join(dir, n + '.webp')));
