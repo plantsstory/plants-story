@@ -105,6 +105,7 @@ DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で�
 | 採集年 | `structured.collection_year` | DB / 人 | 同上 | 可 |
 | タイプ産地 | `structured.type_locality` | DB / 人 | IPNI のタイプ標本の Locality だけ（"sine loc." は入れない） | 可（無ければ分布で代える） |
 | 分布 | `structured.known_habitats`（と説の `native_region`） | DB / 人 | WCVP（POWO のもと）の自生分布だけ、英語の国名。GBIF の標本の国は使わない | 可 |
+| 分布の注記 | `structured.range_notes`（`[{region, basis:'cultivated', count, detail, source, url}]`） | 人（SQL）のみ。AI・DB 照会は入れない | 記載論文などが「その国の記録は栽培株だけ」と書いているとき（12-23、carlablackiae のコロンビア）。国は分布に残し、画面では最後に「（栽培株N点の記録のみ）」と出典へのリンク | 可（ふつうは無い） |
 | 記載文献 | 説の `first_description` | DB | IPNI の掲載誌・ページ | 不可 |
 | 出典 | `sources` / `structured.citation_links` | DB | IPNI・POWO・GBIF のページ | 不可 |
 | 本文 | `body`（日本語）/ `body_en` | DB（定型文） | 上の項目から組み立てる。日本語の本文だけ国名がカタカナ | |

@@ -79,6 +79,24 @@ function sciText(text) {
 function namesTitle(t) { return sciText(t).replace(/(^|[\s・（(])([a-z][a-z-]{3,})(?=[\s・）)]|$)/g, '$1<i>$2</i>'); }
 // the stub photo's shown width: a phone's full width, else the 720 px it has always been drawn at
 const PHOTO_SIZES = '(max-width: 768px) 100vw, 720px';
+// a distribution with a noted region (structured.range_notes, basis 'cultivated'; archive.js rangeNotesOf, 12-23):
+// the plain regions first, the noted one last with its note. null when there is no note to show.
+function notedRange(kh, s, en) {
+  const notes = (Array.isArray(s.range_notes) ? s.range_notes : []).filter(n => n && n.region && n.basis === 'cultivated');
+  if (!notes.length || !kh) return null;
+  const parts = String(kh).split(/\s*,\s*/).filter(Boolean);
+  const plain = [], noted = [];
+  for (const p of parts) {
+    const c = geo.countryOf(p);
+    if (!c) return null;
+    const n = notes.find(x => x.region === p || geo.countryOf(x.region) === c);
+    const label = en ? p : geo.countryJa(c);
+    if (!n) { plain.push(escAttr(label)); continue; }
+    const k = parseInt(n.count, 10) || 1;
+    noted.push(escAttr(label + (en ? ' (' + (k === 1 ? 'one cultivated plant only' : k + ' cultivated plants only') + ')' : '（栽培株' + k + '点の記録のみ）')));
+  }
+  return plain.concat(noted).join(en ? ', ' : '、');
+}
 function staticEntryHtml(c, ctx) {
   // laid out like the plant page (same classes), so the page does not move when the app takes over (BOARD 10-07b T98)
   const os = (c.origins || []).filter(o => o && !o._type).sort((a, b) => (parseInt(b.trust, 10) || 0) - (parseInt(a.trust, 10) || 0));
@@ -104,7 +122,7 @@ function staticEntryHtml(c, ctx) {
     if (tl && kh && tl === kh) cells += cell('タイプ産地・分布', places(tl));
     else {
       cells += cell('タイプ産地', tl ? escAttr(geo.countryJa(tl)) : (absent.type_locality === 'sine_loc' ? '<span class="absent">原記載に記載なし（sine loc.）</span>' : none));
-      cells += cell('分布', kh ? places(kh) : none);
+      cells += cell('分布', kh ? (notedRange(kh, s, false) || places(kh)) : none);
     }
   } else if (undescribed) {
     cells += cell('名前の状態', '未記載種');
@@ -176,7 +194,7 @@ function staticEntryHtmlEn(c, ctx) {
     if (tl && kh && tl === kh && ok(tl)) cells += cell('Type locality and range', escAttr(tl));
     else {
       cells += cell('Type locality', ok(tl) ? escAttr(tl) : (absent.type_locality === 'sine_loc' ? '<span class="absent">Not given in the protologue (sine loc.)</span>' : none));
-      cells += cell('Distribution', ok(kh) ? escAttr(kh) : none);
+      cells += cell('Distribution', ok(kh) ? (notedRange(kh, s, true) || escAttr(kh)) : none);
     }
   } else if (undescribed) {
     cells += cell('Status', 'Undescribed species');

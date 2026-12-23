@@ -5,7 +5,14 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261222zd**（sw v412）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261223l**（sw v429）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+
+### 12-23 carlablackiae の分布にコロンビアの注記（20261223l・sw v429、クラウド側）
+
+- Yuta さん「注記を付けて」。原記載（Ortiz et al. 2020, Phytotaxa 467(1)）の分布は「パナマ南東部と隣のコロンビア」だが、コロンビアの根拠は栽培株 1 点（Croat 103526、トゥルボ近く、旅行者が地元の売り手からもらった種）だけ。コロンビアは外さず注記を付ける。
+- 新しい項目 `structured.range_notes`（`[{region, basis:'cultivated', count, detail, source, url}]`、英語）。図鑑の分布欄は注記のある国を最後にして「パナマ、コロンビア（栽培株1点の記録のみ）」、注記は出典へのリンク（archive.js `rangeNotesOf`・`distributionHtml`、静的ページは generate-static-pages.js `notedRange`）。産地索引の国のページは「分布にこの国を含む」の下に一行（`rangeNotesLine`）。訳語は translations.json `range_note_cultivated(_one)`・`locality_range_note_lead`。
+- データは SQL 20261223200000（push で自動適用）: carlablackiae の IPNI/POWO の説に range_notes を足し、本文の分布の一文を日英とも書き直した。known_habitats（POWO の値）は変えていない。地図・現地の気候はもともとパナマだけ。
+- ほかの種に足すときは同じ形の SQL で。管理画面にはまだ入力欄がない。
 
 ### 12-23 besseae の地図（文章の場所）と、1 年のグラフの目盛り（20261223k・sw v428、PC）
 

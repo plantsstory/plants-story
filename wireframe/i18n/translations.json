@@ -2429,6 +2429,18 @@
     "jp": "ほか{n}地域",
     "en": "+{n} more"
   },
+  "range_note_cultivated_one": {
+    "jp": "栽培株1点の記録のみ",
+    "en": "one cultivated plant only"
+  },
+  "range_note_cultivated": {
+    "jp": "栽培株{n}点の記録のみ",
+    "en": "{n} cultivated plants only"
+  },
+  "locality_range_note_lead": {
+    "jp": "この国は",
+    "en": "in this country, "
+  },
   "genus_short": {
     "jp": "記録が足りない名前（{n}）",
     "en": "Names short of a record ({n})"

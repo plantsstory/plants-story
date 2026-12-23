@@ -1400,6 +1400,11 @@ h2.section-title, .legal-page h2, .section-heading, h2.text-lg.font-bold {
 .dist-more { display: inline; padding: 12px 2px; font-size: var(--fs-small); color: var(--color-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; cursor: pointer; white-space: nowrap; }
 .dist-more:hover { color: var(--color-primary); }
 .specimen__v a.dist-more { border-bottom: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+/* a note on one region of the distribution (range_notes, 12-23): the note links to its source */
+.specimen__v a.dist-note { font-size: var(--fs-small); color: var(--color-text-muted); }
+.locality-range-notes { margin: 0.75rem 0 0; padding: 0; list-style: none; font-size: var(--fs-small); color: var(--color-text-muted); }
+.locality-range-notes li { margin: 0.25rem 0; }
+.locality-range-notes a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 
 /* -- T72: names short of a record, folded at the end of the genus list -- */
 .genus-short { border-top: 1px solid var(--color-ink); margin-top: var(--s4); }

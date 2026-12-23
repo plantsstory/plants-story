@@ -214,6 +214,7 @@ function aoEntryHref(name) {
     d.colYear = yearOf(s.collection_year);
     d.locality = clean(s.type_locality);
     d.habitat = clean(s.known_habitats) || clean(o && o.native_region);
+    d.rangeNotes = rangeNotesOf(s);
     d.country = countryOf(d.locality) || countryOf(d.habitat);
     // no type locality and a range of several countries: the one shown is only the first of them (board 16 T6)
     d.countryMore = !countryOf(d.locality) && countriesOf(d.habitat).length > 1;
@@ -432,15 +433,43 @@ function aoEntryHref(name) {
     if (lang() === 'en') return r;
     return m ? ja + '（' + m[2] + '）' : ja;
   }
+  // a note on one region of a distribution (12-23, owner 「注記を付けて」): structured.range_notes, a list of
+  // { region, basis: 'cultivated', count, detail, source, url }. 'cultivated' = the region's only record is a plant in
+  // cultivation (carlablackiae: Colombia rests on one cultivated collection, Ortiz et al. 2020). The region stays in the
+  // distribution, goes last, and carries the note. Region names are English, as in known_habitats.
+  function rangeNotesOf(s) {
+    var list = s && Array.isArray(s.range_notes) ? s.range_notes : [];
+    return list.filter(function (n) { return n && clean(n.region) && n.basis === 'cultivated'; });
+  }
+  function rangeNoteFor(notes, region) {
+    var c = countryOf(region) || clean(region);
+    return (notes || []).filter(function (n) { return n.region === region || (c && countryOf(n.region) === c); })[0] || null;
+  }
+  function rangeNoteText(n) {
+    var k = parseInt(n.count, 10) || 1;
+    return T(k === 1 ? 'range_note_cultivated_one' : 'range_note_cultivated').replace('{n}', k);
+  }
+  window.aoRangeNoteText = rangeNoteText;
   // the distribution cell: a list of known regions shows four, the rest behind a button; free text stays as written
   var DIST_SHOWN = 4;
-  function distributionHtml(v) {
+  function distributionHtml(v, notes) {
     v = clean(v);
     if (!v) return '';
     var parts = v.split(/\s*,\s*/).filter(Boolean);
     var labels = parts.map(regionLabel);
-    if (parts.length < 2 || labels.some(function (x) { return !x; })) return esc(countryLabel(v));
     var sep = lang() === 'en' ? ', ' : '、';
+    if (notes && notes.length && labels.every(Boolean)) {
+      var plain = [], noted = [];
+      parts.forEach(function (p, i) {
+        var n = rangeNoteFor(notes, p);
+        if (!n) { plain.push(esc(labels[i])); return; }
+        var t = esc(lang() === 'en' ? ' (' + rangeNoteText(n) + ')' : '（' + rangeNoteText(n) + '）');
+        if (clean(n.url) && /^https:\/\//.test(n.url)) t = '<a class="dist-note" href="' + esc(n.url) + '" target="_blank" rel="noopener"' + (clean(n.source) ? ' title="' + esc(n.source) + '"' : '') + '>' + t + '</a>';
+        noted.push(esc(labels[i]) + t);
+      });
+      return plain.concat(noted).join(esc(sep));
+    }
+    if (parts.length < 2 || labels.some(function (x) { return !x; })) return esc(countryLabel(v));
     if (labels.length <= DIST_SHOWN + 1) return esc(labels.join(sep));
     var rest = labels.slice(DIST_SHOWN);
     return esc(labels.slice(0, DIST_SHOWN).join(sep))
@@ -1973,7 +2002,7 @@ function aoEntryHref(name) {
     if (undescribed) {
       var stKey = { undescribed: 'status_undescribed', provisional_name: 'status_provisional', unresolved: 'status_unresolved' }[d.speciesStatus] || 'status_unresolved';
       cells += cell('spec_status', esc(T(stKey)));
-      cells += cell('spec_region', distributionHtml(d.originRegion || d.habitat));
+      cells += cell('spec_region', distributionHtml(d.originRegion || d.habitat, d.rangeNotes));
       cells += cell('spec_closest', esc(d.closestSpecies));
       cells += cell('spec_introduced_by', esc(d.introducedBy));
       cells += cell('spec_trade_names', esc(d.tradeNames.join(' / ')));
@@ -1984,11 +2013,11 @@ function aoEntryHref(name) {
       cells += cell('spec_collector', linkPeople(d.collector));
       cells += cell('spec_col_year', yearSpan(d.colYear));
       // type locality and distribution with the same value take one cell
-      if (d.locality && d.habitat && d.locality === d.habitat) cells += cell('spec_locality_habitat', distributionHtml(d.locality));
+      if (d.locality && d.habitat && d.locality === d.habitat) cells += cell('spec_locality_habitat', distributionHtml(d.locality, d.rangeNotes));
       else {
         cells += cell('spec_locality', d.locality ? esc(countryLabel(d.locality)) : absentHtml(d, 'type_locality'));
         if (!d.locality && d.formLocality) cells += cell('spec_form_locality', esc(d.formLocality));
-        cells += cell('spec_habitat', distributionHtml(d.habitat) || absentHtml(d, 'known_habitats'));
+        cells += cell('spec_habitat', distributionHtml(d.habitat, d.rangeNotes) || absentHtml(d, 'known_habitats'));
       }
     } else {
       if (d.isIndividual) cells += cell('individual_namer', linkPeople(d.namer));
@@ -2940,6 +2969,17 @@ function aoEntryHref(name) {
     var go = function () { if ((_placeSlug ? decodeURIComponent(_placeSlug) : '') === slug && !document.getElementById('locality-map')) put(); };
     if (_spMaps) go(); else loadSpMaps().then(function (j) { if (j) go(); });
   }
+  // under 「分布にこの国を含む」: the names whose record in this country is noted (range_notes), e.g. one cultivated plant
+  function rangeNotesLine(g) {
+    var lines = g.rangeItems.map(function (d) {
+      var n = rangeNoteFor(d.rangeNotes, g.key);
+      if (!n) return '';
+      var t = esc(rangeNoteText(n));
+      if (clean(n.url) && /^https:\/\//.test(n.url)) t = '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">' + t + '</a>';
+      return '<li>' + window.italicizeSciNames(esc(d.displayName)) + esc(lang() === 'en' ? ': ' : '：') + esc(T('locality_range_note_lead')) + t + '</li>';
+    }).filter(Boolean);
+    return lines.length ? '<ul class="locality-range-notes">' + lines.join('') + '</ul>' : '';
+  }
   function renderLocalityPageInner() {
     var body = document.getElementById('locality-body');
     var title = document.getElementById('locality-title');
@@ -2984,7 +3024,7 @@ function aoEntryHref(name) {
     var byYear = function (list) { return list.slice().sort(function (a, b) { return (a.pubYear || 9999) - (b.pubYear || 9999) || a.displayName.localeCompare(b.displayName); }); };
     body.innerHTML = facts
       + (g.typeItems.length ? '<h2 class="section-title"><span>' + esc(T('locality_group_type')) + '</span></h2><div id="locality-ledger"></div>' : '')
-      + (g.rangeItems.length ? '<h2 class="section-title"><span>' + esc(T('locality_group_range')) + '</span></h2><div id="locality-ledger-range"></div>' : '')
+      + (g.rangeItems.length ? '<h2 class="section-title"><span>' + esc(T('locality_group_range')) + '</span></h2><div id="locality-ledger-range"></div>' + rangeNotesLine(g) : '')
       + '<section class="tool-context" id="locality-tools" aria-label="道具">' + (window._toolsOpen ? toolContextHtml('locality') : '') + '</section>';
     placeMap(slug, function () { var at = body.querySelector('.people__facts'), h = countryMapHtml(g.key, all); if (at && h) at.insertAdjacentHTML('afterend', h + climateLink(g.key)); });
     if (typeof window.loadCultivarThumbnails === 'function') window.loadCultivarThumbnails();
