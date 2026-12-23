@@ -1,5 +1,9 @@
 // the decisions of run.js, apart from the reading and drawing (tests/species-maps.test.js)
-const MIN = 3;
+const MIN = 1;   // 12-23, Yuta さん「1点でも場所があれば表示して欲しい」; the page says when it is only one or two
+// are two sheets the same collection? the names on them, without order, initials or accents
+const collectors = s => [...new Set(String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z\u00f8\u00e6\u00df]+/).filter(w => w.length > 3))];
+const sameCollector = (a, b) => a.some(w => b.includes(w));
+const numberOf = s => { const n = String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); return /\d/.test(n) ? n : ''; };   // 's.n.' is no number
 // which species get a first map, which have too few checked specimens, and what must be looked at before publishing
 function plan(old, species, points) {
   const n = {}; points.forEach(e => { if (e.q !== 'doubt') n[e.id] = (n[e.id] || 0) + 1; });
@@ -28,4 +32,4 @@ function report(before, p, skip, today, published) {
   if (published && p.added.length) runs.unshift({ date: today, added: p.added });
   return { checked: today, hold: p.hold, waiting: published ? [] : p.added, missing: p.missing.concat(skip).sort((a, b) => a.name.localeCompare(b.name)), runs: runs.slice(0, 24) };
 }
-module.exports = { plan, keepOld, report, MIN };
+module.exports = { plan, keepOld, report, MIN, collectors, sameCollector, numberOf };

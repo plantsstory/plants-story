@@ -2541,15 +2541,24 @@ function aoEntryHref(name) {
     b.setAttribute('aria-pressed', 'true');
     box.querySelector('.ao-months__say').textContent = b.getAttribute('data-say');
   });
-  function mapNotes(o) {
+  function mapNotes(o, sp) {
     var n = [L('位置を確かめられない標本、栽培株の標本、写真だけの観察は載せていません。印のない所にも生えていることがあります。', 'Specimens whose place could not be checked, specimens of grown plants and photo-only sightings are left out. It may also grow where there is no mark.')];
     if (o.wide) n.push(L('標高の幅が広すぎて確かめられないため、標高と気候は載せていません。', 'The elevations are too far apart to be relied on, so elevation and climate are not shown.'));
+    if (sp && !o.t && !o.wide) n.push(L('標本に標高が書かれていないため、標高と気候は載せていません。', 'The specimens give no elevation, so elevation and climate are not shown.'));
+    if (o.u) n.push(L('標高と気候は、標高まで確かめられた標本 ' + o.u + ' 回の値です。', 'Elevation and climate come from the ' + (o.u === 1 ? 'one collection' : o.u + ' collections') + ' whose elevation could be checked.'));
     if (o.t) n.push(L('気候は、地形に合わせて計算した平均（1981〜2010 年）を、公式の観測所の平年値（1991〜2020 年）に合わせて直した値です。林の中や葉のまわりの実際の温度とは違います。' + (o.mid ? '標高・気温・雨は、両端の 1 割ずつを除いた範囲です。' : '') + (o.m ? '月ごとの値は、標本が採れた場所 ' + o.m.k + ' か所（約 11km ごとに 1 か所）の平均で、最低と最高は 1 日の最低気温・最高気温の平均です。' : ''), 'The climate is a 1981–2010 average worked out from the terrain and moved to the official normals (1991–2020) of weather stations. It is not the temperature inside the forest.' + (o.mid ? ' Elevation, temperature and rain leave out the lowest and highest tenth.' : '') + (o.m ? ' The monthly values are the average of ' + o.m.k + ' places (one per 11 km or so); low and high are the average daily low and high.' : '')));
     n.push(L('記録: ', 'Records: ') + 'GBIF.org' + L('（' + _spMaps.made + ' 取得）', ' (read ' + _spMaps.made + ')') + (o.t ? L('・気候: ', ' · Climate: ') + 'CHELSA v2.1, WMO Climate Normals 1991–2020 (NOAA NCEI), WMO World Weather Information Service' : '') + L('・地形: ', ' · Terrain: ') + 'Terrain Tiles (SRTM ' + L('ほか', 'and others') + ')' + L('・海岸と国境: ', ' · Coasts and borders: ') + 'Natural Earth');
     return '<div class="ao-spmap__note">' + n.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('')
       + (o.inst && o.inst.length ? '<details><summary>' + esc(L('標本を持つ機関', 'Where the specimens are kept')) + '</summary><p>' + esc(o.inst.join(', ')) + '</p></details>' : '') + '</div>';
   }
   var MAP_KEY = function () { return '<p class="ao-spmap__key"><i aria-hidden="true"></i>' + esc(L('標本が採られた所（位置は約 11km 単位）', 'Where specimens were collected (to about 11 km)')) + '</p>'; };
+  /* 12-23 (Yuta さん「1点でも場所があれば表示して欲しい。その上で公式な記録では1点の結果でした。的なのがあればいい」): a map from one
+     collection up, and when there are only one or two the page says so before anything else */
+  function mapFew(o) {
+    if (o.n > 2) return '';
+    return '<p class="ao-spmap__lead">' + esc(L('公式の標本の記録で、場所を確かめられたのはこの ' + o.n + ' 回だけです。' + (o.n === 1 ? '生えている範囲の広さは、この地図からはわかりません。' : '生えている範囲は、これより広いことがあります。'),
+      o.n === 1 ? 'In the official specimen records, this is the only collection whose place could be checked. The map does not show how widely it grows.' : 'In the official specimen records, only these ' + o.n + ' collections have a place that could be checked. It may grow more widely than this.')) + '</p>';
+  }
   function renderSpeciesMap(d) {
     var old = document.getElementById('species-map');
     if (old && old.getAttribute('data-id') !== String(d.id || '')) old.remove();
@@ -2561,7 +2570,7 @@ function aoEntryHref(name) {
       if (!sec) { sec = document.createElement('section'); sec.id = 'species-map'; sec.className = 'ao-spmap'; host.insertAdjacentElement('beforebegin', sec); }
       sec.setAttribute('data-id', d.id);
       var html = '<h2 class="section-title">' + esc(L('標本が採れた場所', 'Where specimens were collected')) + '</h2><div class="ao-spmap__card">'
-        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFacts(o) + mapMonths(o.m) + mapNotes(o) + '</div></div>';
+        + mapFigure(String(d.id), o, L(d.shownName + ' の標本が採られた場所の地図', 'Map of the places where specimens of ' + d.shownName + ' were collected')) + '<div class="ao-spmap__body">' + MAP_KEY() + mapFew(o) + mapFacts(o) + mapMonths(o.m) + mapNotes(o, true) + '</div></div>';
       if (sec._aoHtml !== html) { sec._aoHtml = html; sec.innerHTML = html; }
     };
     if (_spMaps) draw(); else loadSpMaps().then(draw);

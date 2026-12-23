@@ -39,7 +39,7 @@
     if (wait.length) html += '<p style="margin:8px 0 0;' + small + '"><strong>地図を作れるが、まだ出していない</strong></p>' + list(wait, function (x) { return esc(x.name) + ' — 標本 ' + esc(x.n) + ' 回'; });
     if (runs.length) html += '<p style="margin:8px 0 0;' + small + '"><strong>新しく地図が付いた</strong></p>' + list(runs.slice(0, 6), function (x) { return esc(x.date) + ' — ' + x.added.map(function (a) { return esc(a.name) + '（標本 ' + esc(a.n) + ' 回）'; }).join('、'); });
     if (miss.length) html += '<details style="margin-top:6px;"><summary style="cursor:pointer;">地図がない原種と理由</summary>' + list(miss, function (x) {
-      return esc(x.name) + ' — ' + (x.why === 'name' ? 'GBIF で名前を確かめられない' + (x.gbif ? '（' + esc(x.gbif) + '）' : '') : x.why === 'range' ? '図鑑に分布の国の記録がないため、標本を確かめられない' : '場所を確かめられた標本が ' + esc(x.n) + ' 回（3 回から地図を出します）');
+      return esc(x.name) + ' — ' + (x.why === 'name' ? 'GBIF で名前を確かめられない' + (x.gbif ? '（' + esc(x.gbif) + '）' : '') : x.why === 'range' ? '図鑑に分布の国の記録がないため、標本を確かめられない' : '場所を確かめられた標本がない（1 回から地図を出します）');
     }) + '</details>';
     host.innerHTML = html;
   }

@@ -11,8 +11,8 @@ test('no position finer than the map is in the table', () => {
   assert.ok(!/"(lat|lon|decimalLatitude|decimalLongitude)"/.test(raw));
   assert.ok(!/-?\d+\.\d+/.test(raw), 'no decimal number at all: every value is rounded');
 });
-test('a species needs three collections; ranges run upward; no climate without an elevation', () => {
-  Object.entries(D.sp).forEach(([id, o]) => { assert.ok(o.n >= 3, id); if (o.wide) assert.ok(!o.e && !o.t && !o.r, id); });
+test('a species needs one checked collection; ranges run upward; no climate without an elevation', () => {
+  Object.entries(D.sp).forEach(([id, o]) => { assert.ok(o.n >= 1, id); if (o.u) assert.ok(o.t && o.u < 3 && o.u < o.n, id); if (o.wide) assert.ok(!o.e && !o.t && !o.r, id); });
   const rows = all.map(x => x[1]).concat(Object.values(D.c).flatMap(c => c.rows));
   rows.forEach(o => { ['y', 'e', 't', 'r'].forEach(k => { if (o[k]) assert.ok(o[k][0] <= o[k][1], k); }); if (o.t) assert.ok(o.e && o.lo <= o.t[0] && o.hi >= o.t[1]); });
 });
@@ -39,13 +39,23 @@ test('the climate is moved to the official stations before the table is made', (
 
 const { plan, keepOld, report } = require('../scripts/species-maps/plan.js');
 const pts = (id, n, q) => Array.from({ length: n }, () => ({ id, q: q || 'sure' }));
-test('monthly job: a first map from three checked collections; the rest is listed with its reason', () => {
-  const old = { sp: { 1: { n: 10 } }, c: {}, all: {} }, sp = [{ id: 1, name: 'A', hab: 'Peru' }, { id: 2, name: 'B', hab: 'Peru' }, { id: 3, name: 'C', hab: 'Peru' }, { id: 4, name: 'D', hab: '' }];
-  const p = plan(old, sp, [...pts(1, 10), ...pts(2, 3), ...pts(3, 2), ...pts(3, 5, 'doubt'), ...pts(4, 9, 'doubt')]);
-  assert.deepStrictEqual(p, { added: [{ id: 2, name: 'B', n: 3 }], missing: [{ id: 3, name: 'C', n: 2, why: 'few' }, { id: 4, name: 'D', n: 0, why: 'range' }], hold: [] });
+test('monthly job: a first map from one checked collection; the rest is listed with its reason', () => {
+  const old = { sp: { 1: { n: 10 } }, c: {}, all: {} }, sp = [{ id: 1, name: 'A', hab: 'Peru' }, { id: 2, name: 'B', hab: 'Peru' }, { id: 3, name: 'C', hab: 'Peru' }, { id: 4, name: 'D', hab: '' }, { id: 5, name: 'E', hab: 'Peru' }];
+  const p = plan(old, sp, [...pts(1, 10), ...pts(2, 3), ...pts(3, 1), ...pts(3, 5, 'doubt'), ...pts(5, 2, 'doubt'), ...pts(4, 9, 'doubt')]);
+  assert.deepStrictEqual(p, { added: [{ id: 2, name: 'B', n: 3 }, { id: 3, name: 'C', n: 1 }], missing: [{ id: 4, name: 'D', n: 0, why: 'range' }, { id: 5, name: 'E', n: 0, why: 'few' }], hold: [] });
   const r = report({ runs: [{ date: '2027-01-06', added: [] }] }, p, [{ id: 9, name: 'Z', why: 'name' }], '2027-02-06', true);
-  assert.deepStrictEqual([r.checked, r.waiting.length, r.runs.map(x => x.date), r.missing.map(x => x.name)], ['2027-02-06', 0, ['2027-02-06', '2027-01-06'], ['C', 'D', 'Z']]);
-  assert.strictEqual(report({}, p, [], '2027-02-06', false).waiting.length, 1);
+  assert.deepStrictEqual([r.checked, r.waiting.length, r.runs.map(x => x.date), r.missing.map(x => x.name)], ['2027-02-06', 0, ['2027-02-06', '2027-01-06'], ['D', 'E', 'Z']]);
+  assert.strictEqual(report({}, p, [], '2027-02-06', false).waiting.length, 2);
+});
+test('one collection is counted once, however its sheets write the collector', () => {
+  const { collectors, sameCollector, numberOf } = require('../scripts/species-maps/plan.js'), same = (a, b) => sameCollector(collectors(a), collectors(b));
+  assert.ok(same('Thomas B. Croat', 'Croat, T.B.') && same('Rueda, R.; Coronado, I.', 'R. M. Rueda|I. Coronado G.') && same('J. Jácome', 'Jacome, Jorge'));
+  assert.ok(!same('Martha Posada de Robledo', 'Croat T.'));
+  assert.deepStrictEqual([numberOf('s.n.'), numberOf('S.N.'), numberOf(null), numberOf(' 94-013 ')], ['', '', '', '94-013']);
+});
+test('a map of one or two collections says so on the page', () => {
+  const s = fs.readFileSync(path.join(W, 'js', 'archive.js'), 'utf8');
+  assert.ok(s.includes('場所を確かめられたのはこの ') && s.includes('MAP_KEY() + mapFew(o) + mapFacts(o)'));
 });
 test('monthly job: a map on the site is never lost or thinned out without a look', () => {
   const old = { sp: { 1: { n: 10 }, 2: { n: 10 }, 3: { n: 10 } }, c: {}, all: {} }, sp = [{ id: 1, name: 'A', hab: 'Peru' }, { id: 2, name: 'B', hab: 'Peru' }];

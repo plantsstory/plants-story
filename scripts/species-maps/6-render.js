@@ -1,4 +1,4 @@
-// node render2.js [filter]  → out/<name>.webp for every species with 3+ specimens, every country with 5+, and all
+// node render2.js [filter]  → out/<name>.webp for every species with a checked specimen, every country with 5+, and all
 const pp = require('puppeteer-core'), fs = require('fs');
 const P = JSON.parse(fs.readFileSync('points2.json')).filter(e => e.q !== 'doubt'), J = n => JSON.parse(fs.readFileSync('ne/' + n + '.json', 'utf8')).features;
 const bbx = g => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; (function w(x) { if (typeof x[0] === 'number') { a = Math.min(a, x[0]); c = Math.max(c, x[0]); b = Math.min(b, x[1]); d = Math.max(d, x[1]); } else x.forEach(w); })(g.coordinates); return [a, b, c, d]; };
@@ -9,7 +9,7 @@ const inR = (p, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.l
 const at = (x, y) => { const f = adm.find(f => x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && (f.g.type === 'Polygon' ? [f.g.coordinates] : f.g.coordinates).some(P => inR([x, y], P[0]))); return f ? (f.n === 'Guyane française' ? 'French Guiana' : f.c) : null; };
 const W = 1080, mx = l => (l + 180) / 360, my = l => (1 - Math.asinh(Math.tan(l * Math.PI / 180)) / Math.PI) / 2, iy = m => Math.atan(Math.sinh(Math.PI * (1 - 2 * m))) * 180 / Math.PI;
 const jobs = [], by = (k, v) => P.filter(e => e[k] === v);
-for (const id of new Set(P.map(e => e.id))) if (by('id', id).length >= 3) jobs.push({ name: String(id), pts: by('id', id) });
+for (const id of new Set(P.map(e => e.id))) if (by('id', id).length >= 1) jobs.push({ name: String(id), pts: by('id', id) });
 const slug = c => c.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-');
 for (const c of new Set(P.map(e => e.country))) if (by('country', c).length >= 5) jobs.push({ name: slug(c), pts: by('country', c) });
 jobs.push({ name: 'all', pts: P, all: true });
@@ -23,9 +23,9 @@ for (const j of list) {
   // outlines: only what touches the map; outside it every 50th point is kept (it only closes the shape)
   const mg = (B[2] - B[0]) * .1, near = q => q[0] > B[0] - mg && q[0] < B[2] + mg && q[1] > B[1] - mg && q[1] < B[3] + mg, thin = R => R.filter((q, i) => near(q) || i === 0 || i === R.length - 1 || i % 50 === 0).map(q => { const p = f(q[0], q[1]); return [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; });
   const wide = x1 - x0 > 20 / 360; j.geo = {}; for (const key in NE) j.geo[key] = (key === 'b1' && wide ? [] : NE[key]).filter(g => g.bb[0] < B[2] && g.bb[2] > B[0] && g.bb[1] < B[3] && g.bb[3] > B[1]).map(g => g.type === 'LineString' ? [thin(g.coordinates)] : g.coordinates.map(thin));
-  const cell = new Set(j.pts.map(e => Math.floor(e.lon * 10 + 1e-9) + ',' + Math.floor(e.lat * 10 + 1e-9))); const s = Math.max(18, k * .1 / 360); j.s = s; j.clip = k * .1 / 360 >= 14;
+  const cell = new Set(j.pts.map(e => Math.floor(e.lon * 10 + 1e-9) + ',' + Math.floor(e.lat * 10 + 1e-9))); const s = Math.max(18, k * .1 / 360); j.s = s; j.few = cell.size <= 2; j.clip = !j.few && k * .1 / 360 >= 14;   // one or two marks: never cut at the coast, and ringed, or they are easy to miss (12-23)
   j.sq = [...cell].map(c => { const [a, d] = c.split(',').map(Number); return f(a / 10 + .05, d / 10 + .05); });
-  const box = j.sq.map(q => [q[0] - s / 2 - 2, q[1] - s / 2 - 2, q[0] + s / 2 + 2, q[1] + s / 2 + 2]); box.push([W - 260, j.h - 80, W, j.h]); const free = r => r[0] > 6 && r[1] > 6 && r[2] < W - 6 && r[3] < j.h - 6 && !box.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]);
+  const pad = j.few ? 32 : 2, box = j.sq.map(q => [q[0] - s / 2 - pad, q[1] - s / 2 - pad, q[0] + s / 2 + pad, q[1] + s / 2 + pad]); box.push([W - 260, j.h - 80, W, j.h]); const free = r => r[0] > 6 && r[1] > 6 && r[2] < W - 6 && r[3] < j.h - 6 && !box.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]);
   // country names: the open place in each country farthest from the marks and the edges
   j.lab = []; const cand = {}; for (let a = 1; a < 28; a++) for (let d = 1; d < 28; d++) { const x = B[0] + (B[2] - B[0]) * a / 28, y = B[1] + (B[3] - B[1]) * d / 28, c = at(x, y); if (c) (cand[c] = cand[c] || []).push(f(x, y)); }
   for (const c of Object.keys(cand).sort((a, b) => cand[b].length - cand[a].length).slice(0, 12)) { const w = c.length * 25, own = cand[c], ok = own.filter(q => free([q[0] - w / 2 - 6, q[1] - 24, q[0] + w / 2 + 6, q[1] + 24])); if (!ok.length || own.length < 4) continue; const cx = own.reduce((s, q) => s + q[0], 0) / own.length, cy = own.reduce((s, q) => s + q[1], 0) / own.length, q = ok.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy))[0]; j.lab.push({ t: c.toUpperCase(), x: q[0], y: q[1] }); box.push([q[0] - w / 2 - 8, q[1] - 26, q[0] + w / 2 + 8, q[1] + 26]); }
@@ -48,6 +48,7 @@ for (const j of list) {
       const wide = !j.geo.b1.length; c.fillStyle = '#cfe0ea'; path(j.geo.lakes, 1); c.fill('evenodd'); c.strokeStyle = '#8fb4c9'; c.lineWidth = wide ? 1.2 : 1.8; path(j.geo.rivers); c.stroke(); c.strokeStyle = '#6f8ea0'; c.lineWidth = 1.3; path(j.geo.land, 1); c.stroke(); c.strokeStyle = 'rgba(90,80,65,.45)'; c.lineWidth = 1.1; c.setLineDash([5, 5]); path(j.geo.b1); c.stroke(); c.setLineDash([]); c.strokeStyle = '#4d463a'; c.lineWidth = wide ? 1.8 : 2.6; path(j.geo.b0); c.stroke();
       const txt = (t, x, y, f, fs, al) => { c.font = f; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = 'rgba(255,255,255,.82)'; c.strokeText(t, x, y); c.fillStyle = fs; c.fillText(t, x, y); };
       j.lab.forEach(l => txt(l.t, l.x, l.y, '600 36px ' + F, '#6b5f4c', 'center'));
+      if (j.few) j.sq.forEach(q => { [['#fff', 11], ['#1f5a35', 5]].forEach(p => { c.beginPath(); c.arc(q[0], q[1], j.s / 2 + 24, 0, 7); c.strokeStyle = p[0]; c.lineWidth = p[1]; c.stroke(); }); });
       c.save(); if (j.clip) { path(j.geo.land, 1); c.clip('evenodd'); } c.fillStyle = '#1f5a35'; c.strokeStyle = '#fff'; c.lineWidth = j.clip ? 2.6 : 2; j.sq.forEach(q => { c.fillRect(q[0] - j.s / 2, q[1] - j.s / 2, j.s, j.s); c.strokeRect(q[0] - j.s / 2, q[1] - j.s / 2, j.s, j.s); }); c.restore();
       j.city.forEach(l => { c.fillStyle = '#222'; c.beginPath(); c.arc(l.x, l.y, 4.5, 0, 7); c.fill(); txt(l.t, l.x + (l.left ? -11 : 11), l.y, '34px ' + F, '#222', l.left ? 'right' : 'left'); });
       c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(W - Math.max(j.px, 130) - 44, j.h - 74, Math.max(j.px, 130) + 34, 62); c.fillStyle = '#222'; c.fillRect(W - j.px - 27, j.h - 26, j.px, 4); c.font = '31px ' + F; c.textAlign = 'left'; c.fillText(j.km + ' km', W - j.px - 27, j.h - 48);

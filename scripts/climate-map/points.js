@@ -21,27 +21,32 @@ const same=(s,f)=>{s=N(s);if(s.length<2||s===N(f.properties.admin)||f.one||/^(tr
 const num=t=>{const m=String(t==null?'':t).match(/-?\d+(\.\d+)?/);return m?+m[0]:null},dec=x=>(String(x).split('.')[1]||'').length,clean=s=>String(s||'').replace(/^Anthurium /,'').trim();
 const CULT=/\bcultiv|\bcult\.|greenhouse|glasshouse|invernadero|jard[ií]n bot[aâá]nico|jardim bot[aâ]nico|botanical garden|botanic garden|cultivad|living collection|grown at/i,free=x=>/publicdomain|licenses\/by\/4/.test(x.license||'');
 const top=(o,n=10)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x.join(' ')).join(', ');fs.mkdirSync('ev',{recursive:true});
+const {collectors,sameCollector,numberOf}=require(process.env.PLAN||'../species-maps/plan.js');
 for(const g of require('./regions.js')){const f0='rec/'+g.cc+'.json';if(only.length&&!only.includes(g.cc)||!fs.existsSync(f0)||!fs.existsSync('demp/'+g.cc+'.json'))continue;
- const R=J(f0),dem=J('demp/'+g.cc+'.json'),adm=adm0.filter(f=>f.geometry&&g.admin.includes(f.properties.admin)&&(g.admin[0]!=='France'||f.properties.name===({GF:'Guyane française',GP:'Guadeloupe',MQ:'Martinique'})[g.cc])),at=(x,y)=>adm.find(f=>inP([x,y],f));
- adm.forEach(f=>f.one=adm.length===1);const why={},W=k=>why[k]=(why[k]||0)+1,ev=new Map(),odd={},bad={},noR={},conf={},B=k=>bad[k]=(bad[k]||0)+1,out=[];
+ const byNum={},R=J(f0),dem=J('demp/'+g.cc+'.json'),adm=adm0.filter(f=>f.geometry&&g.admin.includes(f.properties.admin)&&(g.admin[0]!=='France'||f.properties.name===({GF:'Guyane française',GP:'Guadeloupe',MQ:'Martinique'})[g.cc])),at=(x,y)=>adm.find(f=>inP([x,y],f));
+ adm.forEach(f=>f.one=adm.length===1);const why={},W=k=>why[k]=(why[k]||0)+1,ev=new Map(),odd={},bad={},noR={},conf={},out=[];
  for(const r of R){
   if(r.em&&/introduc|manag|cultiv/i.test(JSON.stringify(r.em))||CULT.test(r.loc)){W('cultivated');continue}
   if(!free(r)){W('licence');continue}if((r.unc||0)>5000){W('unc>5km');continue}if(dec(r.lat)<=1&&dec(r.lon)<=1){W('rounded');continue}
   if((r.issues||[]).some(i=>/COUNTRY_COORDINATE_MISMATCH|ZERO_COORDINATE|PRESUMED_|COORDINATE_INVALID/.test(i))){W('issue');continue}
   let n=clean(r.species);if(!n){W('no species');continue}
   if(!acc.has(n)){const t=syn.get(n),m=t&&/^Anthurium /.test(t)?clean(t).split(' ')[0]:null;if(!m){W('name not accepted');odd[n]=(odd[n]||0)+1;continue}n=m}
-  const who=N(r.rec).split(' ').slice(-1)[0],k=n+'|'+(r.num&&who?who+r.num:r.lat.toFixed(2)+','+r.lon.toFixed(2)+','+r.year);
+  // one collection = the same number by the same people, however the sheet writes their names (as ../species-maps/5-points.js, 12-23)
+  const no=numberOf(r.num),who=collectors(r.rec),L=no&&who.length?byNum[n+'|'+no]=byNum[n+'|'+no]||[]:null,hit=L&&L.find(g=>(!g.year||!r.year||g.year===r.year)&&sameCollector(g.who,who));
+  if(hit){hit.who=[...new Set(hit.who.concat(who))];hit.year=hit.year||r.year}
+  const k=hit?hit.k:n+'|'+(L?no+'|'+L.length:r.lat.toFixed(2)+','+r.lon.toFixed(2)+','+r.year);if(L&&!hit)L.push({k,who,year:r.year});
   const e=ev.get(k)||{n,lat:r.lat,lon:r.lon,dem:dem[r.lat+','+r.lon],label:null,state:null,year:r.year,inst:r.inst};
-  if(e.label==null){const l=num(r.label);if(l!=null&&l>=0&&l<5500)e.label=l}if(!e.state)e.state=r.state;ev.set(k,e)}
- for(const e of ev.values()){
-  let f=at(e.lon,e.lat),ok=f?same(e.state,f):null;if(f&&ok===false){const c=N(e.state)+' > '+f.properties.name;conf[c]=(conf[c]||0)+1}
+  if(e.label==null){const l=num(r.label);if(l!=null&&l>=0&&l<5500)e.label=l}if(!e.state)e.state=r.state;if(ev.has(k)&&(e.lat!==r.lat||e.lon!==r.lon))(e.alt=e.alt||[]).push({lat:r.lat,lon:r.lon,dem:dem[r.lat+','+r.lon]});ev.set(k,e)}
+ // another sheet of a collection can have another position: it is used when the first one cannot be checked
+ for(const e0 of ev.values()){let first=null,done=false;for(const a of[{},...(e0.alt||[])]){const e={...e0,...a};const B=k=>first=first||k;
+  let f=at(e.lon,e.lat),ok=f?same(e.state,f):null;if(!done&&!a.lat&&f&&ok===false){const c=N(e.state)+' > '+f.properties.name;conf[c]=(conf[c]||0)+1}
   if(ok!==true)for(const[dx,dy]of[[.05,0],[-.05,0],[0,.05],[0,-.05]]){const q=at(e.lon+dx,e.lat+dy);if(q&&e.state&&same(e.state,q)){ok=true;f=f||q;break}}
   const h=e.label!=null&&e.dem!=null?Math.abs(e.label-e.dem)<=300:null;
   if(ok===false&&h===true)for(const d of[.1,.15])for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const q=at(e.lon+d*x,e.lat+d*y);if(q&&same(e.state,q))ok=true}
   if(!f){B('outside');continue}if(g.cc==='EC'&&e.lon<-85){B('galapagos');continue}
   if(ok===false){B('state');continue}if(h===false){B('elevation');continue}if(ok!==true&&h!==true){B('nothing to check');continue}
-  const rg=range[e.n.split(' ')[0]];if(rg&&!g.tdwg.some(c=>rg.includes(c))){B('not in the country (Kew)');noR[e.n]=(noR[e.n]||0)+1;continue}
-  out.push({n:e.n.split(' ')[0],lat:e.lat,lon:e.lon,el:h?e.label:null,dem:e.dem,p:f.properties.name,pj:f.properties.name_ja||f.properties.name,y:e.year,h,inst:e.inst})}
+  const rg=range[e.n.split(' ')[0]];if(rg&&!g.tdwg.some(c=>rg.includes(c))){B('not in the country (Kew)');if(!a.lat)noR[e.n]=(noR[e.n]||0)+1;continue}
+  out.push({n:e.n.split(' ')[0],lat:e.lat,lon:e.lon,el:h?e.label:null,dem:e.dem,p:f.properties.name,pj:f.properties.name_ja||f.properties.name,y:e.year,h,inst:e.inst});done=true;break}if(!done)bad[first]=(bad[first]||0)+1}
  const by={};for(const e of ev.values()){const f=at(e.lon,e.lat),k=N(e.state);if(f&&k&&adm.length>1){const o=by[f.properties.name]=by[f.properties.name]||{};o[k]=(o[k]||0)+1}}
  const sus=Object.entries(by).map(([p,o])=>{const t=Object.entries(o).sort((a,b)=>b[1]-a[1])[0],f=adm.find(q=>q.properties.name===p);return same(t[0],f)===false&&t[1]>=3?p+' holds mostly '+t.join(' '):null}).filter(Boolean);
  fs.writeFileSync('ev/'+g.cc+'.json',JSON.stringify(out));

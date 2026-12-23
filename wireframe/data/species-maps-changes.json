@@ -10,41 +10,42 @@
    "why": "few"
   },
   {
-   "id": 1,
-   "name": "Anthurium carlablackiae",
-   "n": 2,
-   "why": "few"
-  },
-  {
    "id": 57,
    "name": "Anthurium luxurians",
    "n": 0,
    "why": "few"
-  },
-  {
-   "id": 130,
-   "name": "Anthurium metallicum",
-   "n": 1,
-   "why": "few"
-  },
-  {
-   "id": 33,
-   "name": "Anthurium nutibarense",
-   "n": 1,
-   "why": "few"
-  },
-  {
-   "id": 32,
-   "name": "Anthurium papillilaminum",
-   "n": 1,
-   "why": "few"
-  },
-  {
-   "id": 148,
-   "name": "Anthurium yetlense",
-   "n": 1,
-   "why": "few"
   }
  ],
- "runs": []
+ "runs": [
+  {
+   "date": "2026-12-23",
+   "added": [
+    {
+     "id": 1,
+     "name": "Anthurium carlablackiae",
+     "n": 1
+    },
+    {
+     "id": 32,
+     "name": "Anthurium papillilaminum",
+     "n": 1
+    },
+    {
+     "id": 33,
+     "name": "Anthurium nutibarense",
+     "n": 1
+    },
+    {
+     "id": 130,
+     "name": "Anthurium metallicum",
+     "n": 1
+    },
+    {
+     "id": 148,
+     "name": "Anthurium yetlense",
+     "n": 1
+    }
+   ]
+  }
+ ]
 }

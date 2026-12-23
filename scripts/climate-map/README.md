@@ -10,6 +10,7 @@ Yuta さん「サイトに国ごとのまとめた中南米の気象情報を追
 1. `gbif.py` 標本 → `rec/`・`countries.json`、`dem_pt.py` 標本の場所の標高、`range.py <wcvp.zip>` 公式の分布（Kew）
 2. `points.js <repo>/wireframe/data/anthurium-species.json <ne> [国…]` 点検 → `ev/`。地図の県名がラベルと食い違う県（WRONG PART NAMES）も出る。Natural Earth はエクアドルの 2 県とガイアナの 8 州の名前が入れ替わっているので `fix-names.js` で直す
    - `flat.py` ラベルに標高のない標本は、まわり 5km の高低差が 300m 以内の場所だけ気候を出す
+   - 1 回の採取の数え方は `../species-maps/plan.js` と同じ（同じ番号・同じ人は名前の書き方が違っても 1 回。12-23 直し、合計 44,579 回が 41,040 回・6,592 か所が 6,522 か所に）
 3. `che.py`・`che2.py` CHELSA v2.1 の月別（気温・雨・風）、`pw.py` NASA POWER の露点、`st/wmo.py` と NCEI の CSV 5 枚（WMO Climate Normals 1991–2020）、`tokyo.py` 気象庁の東京
 4. `corr.py` 観測所に合わせる補正（1 か所ずつ外した答え合わせつき）→ `corr.npz`。`small.py <repo>/scripts/species-maps/corr.npz` 原種と産地のページ用の小さい写し（442 KB）
 5. `make.py <国の記号|ALL>` 絵と数字（`field.py` が 1 地点の気候を計算する）→ `lines.js <ne> [国…]` 国境と海岸線 → `copy.sh <repo>/wireframe`

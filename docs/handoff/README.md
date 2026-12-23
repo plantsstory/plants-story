@@ -7,6 +7,13 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 
 - 本番の版: **20261222zd**（sw v412）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
+### 12-23 地図は標本 1 回から、同じ採取の二重数えを直す（20261223i・sw v426、PC）
+
+- Yuta さん「1点でも場所があれば表示して欲しい。その上で公式な記録では1点の結果でした。的なのがあればいい気がする」。carlablackiae・papillilaminum・nutibarense・metallicum・yetlense に地図。1〜2 回だけの原種は「公式の標本の記録で、場所を確かめられたのはこの 1 回だけです」と出し、印を輪で囲む（`archive.js` の `mapFew`、`6-render.js` の `j.few`）
+- 地図がないのは luxurians（公式の記録が「正確な産地不明」と栽培株だけ）と besseae（記録に位置がなく「ボリビア・コチャバンバ県、ビジャ・トゥナリへの旧道、標高 240 m」の言葉だけ）。angamarcanum は dolichostachyum の異名なので出さない
+- 同じ採取を、採集者名の書き方が違うだけで 2 回と数えていたのを直した（`scripts/species-maps/plan.js` の `collectors`・`numberOf`）。/climate/ の回数も同じ直し。コロンビアの地図はサンアンドレス島の 1 回が入って範囲が広がった
+- 標本どうしが離れていても、それだけでは気候を消さない。消すのは標高の幅が 2,000m を超えるとき（理由は scripts/species-maps/README.md）
+
 ### 12-23 現地の気候を C 案の画面に、原種と産地のページの気候も補正（20261223h・sw v425、PC）
 
 - Yuta さん「C案で公開して、原種と産地のページも補正して」。A 案（最初の画面）・B 案（Fable の設計）・C 案（B に A のよい所を足したもの）を、作り手を伏せて Opus と Fable が比べ、どちらも C・B・A の順。`data/climate/all.json` の `n` は平均に使った場所の数
@@ -81,7 +88,7 @@ Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ �
 - 図鑑（archive.js `fillTraits`）: 原種のラベルで「検証」の前に 生え方・葉柄の断面。値の下の「記載文 ▾」で原文の一節と出典。行のない種は何も出さない（「記録なし」も出さない）。sp./aff. の原種には出さない。
 - 管理画面（admin-traits.js）: 原種の記録ページに「生え方・葉柄の断面」。値を選び一節と出典を貼ると、その場で「書かれていない値」を知らせ、DB も同じ確かめをする（admin_set_species_trait / admin_clear_species_trait）。
 - AI（edge function `species-traits`、12-22 本番済み）: 管理画面の「AI で生え方・葉柄の断面を調べる」（原種のページの青い枠と、下の同じ項目の所。空いているときだけ）から 1 種ずつ。Opus 5.6（`SPECIES_TRAITS_MODEL` で切替）が web search と web fetch で記載文を読み、**そのとき読んだページの文字（引用の cited_text か取得したテキスト）に一節がそのままある**、URL がそのとき取得したページ、値の言葉が一節にある、葉柄の一節には petiole の語がある（「petioles … terete」、12-23）、の全部が揃った項目だけ保存。空いている項目だけ（管理者の行は上書きしない）。月の AI 予算で止まる。
-- 標本が採れた場所の地図は毎月 6 日に自動で点検し、初めて標本 3 回に届いた原種に地図を付ける（12-23、`.github/workflows/species-maps.yml`・`scripts/species-maps/README.md`）。月ごとの雨と気温の平均も公開済み。
+- 標本が採れた場所の地図は毎月 6 日に自動で点検し、場所を確かめられた標本が 1 回でも見つかった原種に地図を付ける（12-23、`.github/workflows/species-maps.yml`・`scripts/species-maps/README.md`）。月ごとの雨と気温の平均も公開済み。
 - 標本の記録（12-23、SQL 20261223120000）: 生え方だけ、記載文に無いとき、標本ラベルを出典にできる（`source_kind` = specimen、`label_counts` に標本の数）。ページは「標本の記録 ▾」。管理画面では「記載の種類」で選ぶと標本の数の欄が出る。
 - 最初の 5 種（2026-12-22 にスレッドが記載文で確認）: carlablackiae・kunayalense・luxurians・papillilaminum（原記載）、dressleri（Croat & Vannini 2010 の再記載）。clarinervium は出典の書かれていないページの文しか見つからず空欄。
 - 一節は値を言う最短の部分で、大きさ（cm・mm）は入れない（docs/ai-fill-rules.md 0 章。SQL 20261222210000 で最初の 5 種を短くした。papillilaminum の葉柄は「petiolus subteres」だけ＝ほぼ円い）。基準は docs/ai-fill-rules.md 3-1a。

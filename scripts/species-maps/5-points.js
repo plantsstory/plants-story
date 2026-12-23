@@ -10,6 +10,7 @@ const same = (a, b) => { a = N(a); b = N(b); if (!a || !b) return null; return a
 const num = t => { const m = String(t == null ? '' : t).match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
 const dec = x => (String(x).split('.')[1] || '').length;
 const CULT = /\bcultiv|\bcult\.|greenhouse|glasshouse|invernadero|jard[ií]n bot[aá]nico|botanical garden|botanic garden|cultivad|living collection|grown at/i;
+const { sameCollector, collectors, numberOf } = require('./plan.js'), byNum = {};
 const free = x => /publicdomain|licenses\/by\/4/.test(x.license || ''), drop = {}, ev = new Map(), D = (s, k) => { (drop[s] = drop[s] || {})[k] = (drop[s][k] || 0) + 1; };
 for (const r of R) {
   const n = S.find(s => s.id === r.id).name.replace('Anthurium ', '');
@@ -18,9 +19,13 @@ for (const r of R) {
   if (dec(r.lat) <= 1 && dec(r.lon) <= 1) { D(n, 'rounded'); continue; }
   if ((r.issues || []).some(i => /COUNTRY_COORDINATE_MISMATCH|ZERO_COORDINATE|PRESUMED_|COORDINATE_INVALID/.test(i))) { D(n, 'issue'); continue; }
   if (!free(r)) { D(n, 'licence NC'); continue; }
-  const who = N(r.rec).split(' ').slice(-1)[0], k = r.id + '|' + (r.num && who ? who + r.num : r.lat.toFixed(2) + ',' + r.lon.toFixed(2) + ',' + r.year);
+  // one collection = the same number by the same people, however the sheet writes their names (12-23: 'Thomas B. Croat' and 'Croat, T.B.' counted twice)
+  const no = numberOf(r.num), who = collectors(r.rec), L = no && who.length ? byNum[r.id + '|' + no] = byNum[r.id + '|' + no] || [] : null, hit = L && L.find(g => (!g.year || !r.year || g.year === r.year) && sameCollector(g.who, who));
+  if (hit) { hit.who = [...new Set(hit.who.concat(who))]; hit.year = hit.year || r.year; }
+  const k = hit ? hit.k : r.id + '|' + (L ? no + '|' + L.length : r.lat.toFixed(2) + ',' + r.lon.toFixed(2) + ',' + r.year); if (L && !hit) L.push({ k, who, year: r.year });
   const id = r.lat + ',' + r.lon, e = ev.get(k) || { id: r.id, sp: n, lat: r.lat, lon: r.lon, cc: r.cc, dem: dem[id], label: null, state: null, year: null, inst: [] };
   if (e.label == null) { const l = num(r.label); if (l != null && l >= 0 && l < 5000) e.label = l; } if (!e.state) e.state = r.state; if (!e.year) e.year = r.year; if (r.inst && !e.inst.includes(r.inst)) e.inst.push(r.inst); if (r.dsn || r.ds) e.ds = r.ds; if (r.type) e.type = r.type;
+  if (ev.has(k) && (e.lat !== r.lat || e.lon !== r.lon)) (e.alt = e.alt || []).push({ lat: r.lat, lon: r.lon, dem: dem[id] });   // another sheet of it with another position: used when the first one cannot be checked
   if (!ev.has(k)) for (const v in V) e[v] = V[v][id];   // the climate of the place on the map: the first sheet's, like lat/lon/dem (12-23: a later sheet with other coordinates overwrote it)
   ev.set(k, e);
 }
@@ -28,7 +33,7 @@ for (const r of R) {
 const ISL = { 'Netherlands Antilles': ['Curaçao', 'Bonaire', 'Aruba', 'Sint Maarten', 'Netherlands'], 'Trinidad-Tobago': ['Trinidad and Tobago'], 'Windward Is.': ['Saint Lucia', 'Grenada', 'Saint Vincent and the Grenadines', 'Martinique', 'France', 'Dominica', 'Barbados'], 'Venezuelan Antilles': ['Venezuela'], 'Leeward Is.': ['Antigua and Barbuda', 'Saint Kitts and Nevis', 'Montserrat', 'Anguilla', 'Guadeloupe', 'France', 'Saint Martin', 'Sint Maarten', 'United States Virgin Islands', 'British Virgin Islands'], 'Brazil North': ['Brazil'], 'Brazil Northeast': ['Brazil'], 'Mexico Southeast': ['Mexico'], 'Mexico Oaxaca': ['Mexico'] };
 const RANGE = e => { const h = S.find(s => s.id === e.id).hab; return h.split(/,\s*/).some(x => (ISL[x] || [/^(Mexico|Brazil) /.test(x) ? x.split(' ')[0] : x]).includes(e.country)); };
 const out = [];
-for (const e of ev.values()) {
+const judge = e => {
   let f = at(e.lon, e.lat), ok = f ? same(e.state, f.properties.name) : null, near = null;
   if (ok !== true || !f) for (const [dx, dy] of [[.05, 0], [-.05, 0], [0, .05], [0, -.05]]) { const g = at(e.lon + dx, e.lat + dy); if (g && !f) near = near || g; if (g && e.state && (same(e.state, g.properties.name) || same(e.state, g.properties.name_alt))) { ok = true; if (!f) near = g; break; } }
   if (ok !== true && f && e.state && String(f.properties.name_alt || '').split('|').some(a => same(e.state, a))) ok = true;
@@ -36,7 +41,12 @@ for (const e of ev.values()) {
   if (e.cc === 'GF' || e.adm === 'Guyane française') { e.country = 'French Guiana'; e.iso = 'GF'; }
   const cok = !e.cc || !e.iso || e.iso === '-1' || e.cc === e.iso || (e.iso === 'FR' && /^(GF|GP|MQ|BL|MF)$/.test(e.cc)), inRange = RANGE(e), h = e.label != null && e.dem != null ? Math.abs(e.label - e.dem) <= 300 : null;
   e.h = h; e.q = !f || !cok || !inRange || ok === false || h === false || (ok !== true && h !== true) ? 'doubt' : ok && h ? 'sure' : 'part'; e.why = !f ? 'sea' : !cok ? 'country ' + e.cc + '/' + e.iso : !inRange ? 'outside-range ' + e.sp + ' ' + e.country : ok !== true && h !== true && h !== false && ok !== false ? 'nothing-to-check' : ok === false ? 'state ' + e.state + '/' + e.adm : h === false ? 'elev ' + e.label + '/' + e.dem : '';
-  out.push(e);
+  return e;
+};
+for (const e of ev.values()) {
+  const alt = e.alt || []; delete e.alt; let g = judge(e);
+  for (const a of alt) { if (g.q !== 'doubt') break; const x = { ...e, ...a }; for (const v in V) x[v] = V[v][a.lat + ',' + a.lon]; if (judge(x).q !== 'doubt') g = x; }
+  out.push(g);
 }
 fs.writeFileSync('points2.json', JSON.stringify(out));
 for (const s of S) { const n = s.name.replace('Anthurium ', ''), P = out.filter(e => e.id === s.id), g = P.filter(e => e.q !== 'doubt'), el = g.map(e => e.label ?? null).filter(x => x != null).sort((a, b) => a - b), cs = {}; g.forEach(e => cs[e.country] = (cs[e.country] || 0) + 1);
