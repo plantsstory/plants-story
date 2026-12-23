@@ -4208,6 +4208,18 @@ function aoEntryHref(name) {
   function entryName() { var h = document.querySelector('#page-cultivar h1'); return h && typeof h1Key === 'function' ? h1Key(h) : ''; }
 
   // ---- bottom bar ----
+  // owner 12-23: with the menu open, every other item of the bar closes it and does its own work. The item of the page
+  // you are on only scrolled the page behind the menu, and ＋投稿 left the menu open under its sheet. This listener is
+  // the first of the bar's, so the ones below find the menu closed (_menuWasOpen: it was open at this tap)
+  var _menuWasOpen = false;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.appbar .appbar__item, #header-post'), m = $('mobileNav');
+    _menuWasOpen = false;
+    if (!a || a.id === 'appbar-more' || !m || !m.classList.contains('open')) return;
+    _menuWasOpen = true;
+    m.classList.remove('open');
+    var h = $('hamburger'); if (h) h.setAttribute('aria-expanded', 'false');
+  }, true);
   function markBar(pageId) {
     if (!on()) return;
     document.querySelectorAll('.appbar [data-appbar]').forEach(function (a) {
@@ -4261,7 +4273,7 @@ function aoEntryHref(name) {
     if (k !== currentPage()) return;
     e.preventDefault(); e.stopPropagation();
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: still || _menuWasOpen ? 'auto' : 'smooth' });   // from the menu: the page's top at once
     if (k === 'genus') { var si = document.querySelector('.page.active input[type=search], .page.active .genus-search input'); if (si) setTimeout(function () { si.focus(); }, 300); }
   }, true);
   var more = $('appbar-more');
