@@ -645,6 +645,7 @@ var AO_PAGE_TITLES_EN = {
   explore: 'Explore — species, crosses, people and places | Aroid Origins',
   people: 'People | Aroid Origins',
   locality: 'Places of origin | Aroid Origins',
+  climate: 'Climate in the wild — rain, temperature and humidity by month where Anthurium grows | Aroid Origins',
   tools: 'Tools | Aroid Origins',
   notfound: 'Page not found | Aroid Origins'
 };
@@ -656,6 +657,7 @@ var AO_PAGE_DESCRIPTIONS_EN = {
   terms: 'The terms of use of Aroid Origins.',
   privacy: 'The privacy policy of Aroid Origins.',
   contact: 'Contact Aroid Origins: questions, bug reports and removal requests.',
+  climate: 'Rain, temperature, humidity and wind, month by month, at the places in Latin America where Anthurium specimens were collected. A map for each country.',
   pricing: 'Prices and services of Aroid Origins: reading and posting are free.'
 };
 function AO_GENUS_TITLE_EN(g) { return g + ' species and cultivars — author, year and country of origin | Aroid Origins'; }
@@ -1066,6 +1068,7 @@ function buildPath(page, options) {
   if (page === 'search' && options.q) return _basePath + 'search?q=' + encodeURIComponent(options.q);
   if (page === 'people') return _basePath + 'people/' + (options.person ? encodeURIComponent(options.person) + '/' : '');
   if (page === 'locality') return _basePath + 'locality/' + (options.place ? encodeURIComponent(options.place) + '/' : '');
+  if (page === 'climate') return _basePath + 'climate/' + (options.country ? encodeURIComponent(options.country) + '/' : '');
   if (page === 'names') return _basePath + 'names/' + (options.nameSlug ? encodeURIComponent(options.nameSlug) + '/' : '');
   if (page === 'tools') return _basePath + 'tools/' + (options.tool ? encodeURIComponent(options.tool) + '/' : (options.genre ? '?g=' + encodeURIComponent(options.genre) : ''));
   if (page === 'glossary' && options.term) return _basePath + 'glossary/' + options.term + '/';
@@ -1143,6 +1146,8 @@ function parseRoute() {
   if (first === 'names') {
     return { page: 'names', nameSlug: segments[1] || '' };
   }
+  // 現地の気候 (12-23): /climate/ and /climate/<country>/
+  if (first === 'climate') return { page: 'climate', country: segments[1] || '' };
   if (first === 'locality') {
     return segments[1] ? { page: 'locality', place: segments[1] } : { page: 'locality' };
   }
@@ -1193,6 +1198,7 @@ function navigateTo(page, options, pushHistory) {
   if (page === 'contribute' && !options._editFlow && !options.individual && typeof window.restoreContributeDraft === 'function') setTimeout(window.restoreContributeDraft, 0);
   if (page === 'people' && typeof window.renderPeoplePage === 'function') window.renderPeoplePage(options.person || '');
   if (page === 'locality' && typeof window.renderLocalityPage === 'function') window.renderLocalityPage(options.place || '');
+  if (page === 'climate' && typeof window.renderClimatePage === 'function') window.renderClimatePage(options.country || '');
   if (page === 'names' && typeof window.renderNamesPage === 'function') window.renderNamesPage(options.nameSlug || '');
   if (page === 'ig' && typeof window.renderIgPage === 'function') window.renderIgPage();
   if (page === 'reading' && typeof window.renderReadingPage === 'function') window.renderReadingPage();
@@ -1253,6 +1259,7 @@ function navigateTo(page, options, pushHistory) {
       explore: '調べる — 原種・交配・人物・産地から | Aroid Origins',
       people: '人物索引 - ' + _defaultTitle,
       locality: '産地索引 - ' + _defaultTitle,
+      climate: '現地の気候 — アンスリウムの産地の雨・気温・湿度を月ごとに | Aroid Origins',
       tools: '道具の目録 - ' + _defaultTitle,
       notfound: 'ページが見つかりません - ' + _defaultTitle,
       glossary: '由来の用語集 - ' + _defaultTitle,
@@ -1277,6 +1284,7 @@ function navigateTo(page, options, pushHistory) {
       explore: '原種の一覧、交配と系統、人物索引、産地索引、記載史年表、名前の違い、用語集。アンスリウムの由来へのすべての入口。',
       people: 'アロイド品種の記載者・採集者・作出者の索引。人物ごとに関連する品種をたどれます',
       locality: 'タイプ産地（国）ごとに原種をたどる索引。コロンビア、パナマ、ペルーなど',
+      climate: 'アンスリウムの標本が採れた中南米の場所の、1月から12月までの雨・気温・湿度・風。国ごとの地図で、場所ごとの1年と採れた原種が分かります。',
       glossary: 'sp. / aff. / cf.、記載者、タイプ産地、交配式、F1、クローン、TC など由来を読むための用語集。葉脈・葉柄・仏炎苞などアンスリウムの部位の名前も写真で解説',
       pricing: 'Aroid Origins の料金とサービス内容。閲覧も投稿も実生ノートもすべて無料で、有料の会員はありません。事業者向けの取扱店の掲載について'
     };
@@ -1354,7 +1362,7 @@ function navigateTo(page, options, pushHistory) {
     var routePath = buildPath(page, options);
     if (_aoHereKey) delete _aoLeft[_aoHereKey];
     _aoHereKey = aoEntryKey();
-    history.pushState({ page: page, genus: options.genus, cultivar: options.cultivar, userId: options.userId, username: options.username, q: options.q, person: options.person, place: options.place, tool: options.tool, genre: options.genre, plantId: options.plantId, _k: _aoHereKey }, '', routePath);
+    history.pushState({ page: page, genus: options.genus, cultivar: options.cultivar, userId: options.userId, username: options.username, q: options.q, person: options.person, place: options.place, country: options.country, nameSlug: options.nameSlug, tool: options.tool, genre: options.genre, plantId: options.plantId, _k: _aoHereKey }, '', routePath);
     // Send GA4 page view for SPA navigation
     if (typeof gtag === 'function') {
       gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
@@ -1537,7 +1545,7 @@ function handleInitialRoute() {
   }
   // Record initial state so back button works from first navigation
   _aoHereKey = aoEntryKey();
-  history.replaceState({ page: state.page, genus: state.genus, cultivar: state.cultivar, userId: state.userId, q: state.q, person: state.person, place: state.place, tool: state.tool, genre: state.genre, plantId: state.plantId, _k: _aoHereKey }, '', buildPath(state.page, state));
+  history.replaceState({ page: state.page, genus: state.genus, cultivar: state.cultivar, userId: state.userId, q: state.q, person: state.person, place: state.place, country: state.country, nameSlug: state.nameSlug, tool: state.tool, genre: state.genre, plantId: state.plantId, _k: _aoHereKey }, '', buildPath(state.page, state));
 }
 // Wait for genera to load before routing (genera create the DOM targets)
 if (window._generaLoaded) {

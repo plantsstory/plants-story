@@ -762,6 +762,23 @@ async function main() {
     }
   }
 
+  // ---- 現地の気候 (/climate/ and /climate/<country>/, 12-23): the year of each country in a plain table ----
+  {
+    const all = JSON.parse(fs.readFileSync(path.join(WIREFRAME, 'data', 'climate', 'all.json'), 'utf8'));
+    const mean = a => a.reduce((x, y) => x + y, 0) / 12, sum = a => a.reduce((x, y) => x + y, 0);
+    const table = c => '<table><thead><tr><th></th>' + c.pr.map((_, i) => '<th>' + (i + 1) + '月</th>').join('') + '</tr></thead><tbody>'
+      + [['雨（mm）', c.pr], ['平均気温（℃）', c.tas], ['湿度（%）', c.rh], ['風（m/s）', c.wind]].map(r => '<tr><th>' + r[0] + '</th>' + r[1].map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    fs.rmSync(path.join(WIREFRAME, 'climate'), { recursive: true, force: true });
+    const put = (dir, meta, body) => {
+      const html = buildStub(template, meta).replace(/(<main[^>]*>)/, '$1\n<article id="static-entry" class="container static-entry">' + body + '</article>');
+      fs.mkdirSync(path.join(WIREFRAME, 'climate', dir), { recursive: true }); fs.writeFileSync(path.join(WIREFRAME, 'climate', dir, 'index.html'), html, 'utf8'); written++;
+    };
+    put('', { title: '現地の気候 — アンスリウムの産地の雨・気温・湿度を月ごとに | Aroid Origins', description: 'アンスリウムの標本が採れた中南米の場所の、1月から12月までの雨・気温・湿度・風。国ごとの地図で、場所ごとの1年と採れた原種が分かります。', url: SITE + '/climate/', ogType: 'website' },
+      '<h1 class="detail-title">現地の気候</h1><ul>' + all.c.map(c => '<li><a href="' + SITE + '/climate/' + c.slug + '/">' + escAttr(c.ja) + 'の気候</a>（標本が採れた場所 ' + c.places + ' か所・' + c.species + ' 種）</li>').join('') + '</ul>');
+    for (const c of all.c) put(c.slug, { title: c.ja + 'の気候 — アンスリウムの産地の雨・気温・湿度を月ごとに | Aroid Origins', description: c.ja + 'でアンスリウムの標本が採れた ' + c.places + ' か所の気候。平均気温は年 ' + mean(c.tas).toFixed(1) + '℃、雨は年 ' + Math.round(sum(c.pr) / 50) * 50 + ' mm、湿度は ' + Math.round(mean(c.rh)) + '%。場所ごとの1月から12月までと、採れた原種が分かります。', url: SITE + '/climate/' + c.slug + '/', ogType: 'article' },
+      '<h1 class="detail-title">' + escAttr(c.ja) + 'の気候</h1><p class="static-entry__text">アンスリウムの標本が採れた ' + c.places + ' か所の平均です（' + c.species + ' 種）。</p>' + table(c));
+  }
+
   // ---- Glossary terms (/glossary/<id>/): one page per term for 「〜とは」 searches (T100) ----
   {
     const enTerms = En.glossaryTerms(EN_WORDS);

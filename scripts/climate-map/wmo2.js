@@ -1,1 +1,0 @@
-(async()=>{const o=[];for(const id of [2047,2048,291]){const c=(await (await fetch(`https://worldweather.wmo.int/en/json/${id}_en.json`)).json()).city;o.push({n:c.cityName,la:+c.cityLatitude,lo:+c.cityLongitude,m:c.climate.climateMonth.map(x=>[+x.rainfall,+x.minTemp,+x.maxTemp])})}require('fs').writeFileSync('wmo.json',JSON.stringify(o))})();

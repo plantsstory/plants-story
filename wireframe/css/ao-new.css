@@ -2380,3 +2380,6 @@ html.ao-new .ao-spregion__sp a > * { white-space: nowrap; }
 html.ao-new .ao-spregion__more > summary::after { content: "›" / ""; margin-left: 6px; transform: rotate(90deg); }
 html.ao-new .ao-spregion__more[open] > summary::after { transform: rotate(-90deg); }
 html.ao-new .ao-spregion__more > summary { min-height: 48px; display: flex; align-items: center; font-size: var(--fs-small); font-weight: 600; color: var(--color-primary-dark); cursor: pointer; }
+/* 現地の気候 (12-23): the way there from the places pages */
+html.ao-new .ao-toclimate { margin: 0 0 12px; }
+html.ao-new .ao-toclimate a { display: inline-flex; align-items: center; min-height: 44px; }

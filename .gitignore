@@ -42,6 +42,7 @@ wireframe/data/name-check.json
 
 # generated names and wanted stubs (CI)
 wireframe/names/
+wireframe/climate/
 wireframe/wanted/
 wireframe/ig/
 wireframe/reading/

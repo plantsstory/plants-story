@@ -106,6 +106,11 @@ async function main() {
     xml += `  <url>\n    <loc>${SITE}/names/</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.5</priority>\n  </url>\n`;
     for (const pg of NAMES) xml += `  <url>\n    <loc>${SITE}/names/${pg.slug}/</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>\n`;
   }
+  // 現地の気候 (12-23)
+  {
+    const all = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'climate', 'all.json'), 'utf8'));
+    for (const s of [''].concat(all.c.map(c => c.slug + '/'))) xml += `  <url>\n    <loc>${SITE}/climate/${s}</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.5</priority>\n  </url>\n`;
+  }
   // glossary terms (T100), read from the page itself
   {
     const html = fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'index.html'), 'utf8');

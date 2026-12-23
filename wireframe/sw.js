@@ -1,8 +1,8 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v423';
+var CACHE_VERSION = 'aroid-origins-v424';
 // Must match the ?v= cache buster in index.html — otherwise the precache
 // URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261223f';
+var ASSET_VERSION = '20261223g';
 var OFFLINE_PAGE = './offline.html';
 // 12-14: pages seen are kept for offline use in a cache of their own, the newest PAGE_LIMIT only (each is ~190KB;
 // with no cap, a reader who opened many pages between two updates kept them all on the phone)
@@ -136,6 +136,8 @@ self.addEventListener('fetch', function(event) {
   if (url.pathname.indexOf('/tokushoho') !== -1) return;
   // photo copies (/p/…webp): the browser's own cache keeps them; storing every photo seen here would grow without limit
   if (url.pathname.indexOf('/p/') === 0) return;
+  // the climate maps (12-23): 48 pictures a country, the same reason
+  if (url.pathname.indexOf('/images/climate/') === 0) return;
 
   // the photo list (data/photos.js?v=…, a new version at each deploy that changes photos): from the network, so a
   // page never runs with an old list; one copy is kept, under one name, for offline use (proposal 12-12 #4)

@@ -2812,6 +2812,48 @@ function aoEntryHref(name) {
       }, 0);
     }
   }
+  /* ---------- 現地の気候 (12-23, Yuta さん): /climate/ and /climate/<country>/. js/climate.js draws them and is loaded, with
+     css/climate.css, only when one of them opens; here are the countries that have a page and what that file needs of this one */
+  var CLIMATE = [['ecuador', 'エクアドル', 'Ecuador'], ['colombia', 'コロンビア', 'Colombia'], ['peru', 'ペルー', 'Peru'], ['bolivia', 'ボリビア', 'Bolivia'], ['brazil', 'ブラジル', 'Brazil'], ['venezuela', 'ベネズエラ', 'Venezuela'], ['guyana', 'ガイアナ', 'Guyana'], ['suriname', 'スリナム', 'Suriname'], ['french-guiana', 'フランス領ギアナ', 'French Guiana'], ['paraguay', 'パラグアイ', 'Paraguay'], ['panama', 'パナマ', 'Panama'], ['costa-rica', 'コスタリカ', 'Costa Rica'], ['nicaragua', 'ニカラグア', 'Nicaragua'], ['honduras', 'ホンジュラス', 'Honduras'], ['el-salvador', 'エルサルバドル', 'El Salvador'], ['guatemala', 'グアテマラ', 'Guatemala'], ['belize', 'ベリーズ', 'Belize'], ['mexico', 'メキシコ', 'Mexico'], ['caribbean-islands', 'カリブ海の島々', 'Caribbean islands']];
+  var _climateWait = null, _climateSlug = null;
+  window._aoClimate = {
+    countries: CLIMATE, base: function () { return base; },
+    // the species of the 図鑑 among these names: name → its link
+    guide: function (names) {
+      var has = {}, o = {}; names.forEach(function (n) { has[n] = 1; });
+      collectAll().forEach(function (d) {
+        if (d.type !== 'species' || d.isIndividual || d.state !== 'ok' || d.speciesStatus === 'unresolved' || d.genus !== 'Anthurium') return;
+        var m = /^(?:Anthurium )?([a-z-]+)$/.exec(d.displayName); if (m && has[m[1]] && !o[m[1]]) o[m[1]] = link(d, '<i>' + esc(m[1]) + '</i>');
+      });
+      return o;
+    },
+    place: function (country) { var g = placeGroups(collectAll()).filter(function (x) { return x.key === country; })[0]; return g ? '<a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(country)) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(country)) + '">' + esc(L(countryLabel(country) + 'の原種の一覧', 'Species of ' + country)) + '</a>' : ''; },
+    // the records, or without them after a few seconds (no connection to the database): the maps do not wait for ever
+    ready: function (cb) { var n = 0; (function tick() { if (window._dataFullyLoaded || ++n > 40) cb(); else setTimeout(tick, 150); })(); }
+  };
+  function climateLink(country) {
+    var c = CLIMATE.filter(function (x) { return x[2] === country; })[0];
+    return c ? '<p class="ao-toclimate"><a href="' + esc(base + 'climate/' + c[0] + '/') + '" data-nav="climate" data-country="' + c[0] + '">' + esc(L(c[1] + 'の気候を月ごとに見る', 'Climate of ' + c[2] + ', month by month')) + '</a></p>' : '';
+  }
+  window.renderClimatePage = function (slug) {
+    _climateSlug = slug || '';
+    if (!_climateWait) {
+      var me = document.querySelector('script[src*="archive.js"]').src, at = function (p) { return new URL(p + (me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : ''), me).href; };
+      var add = function (tag, set) { return new Promise(function (ok, no) { var e = document.createElement(tag); Object.keys(set).forEach(function (k) { e[k] = set[k]; }); e.onload = ok; e.onerror = no; document.head.appendChild(e); }); };
+      _climateWait = Promise.all([add('link', { rel: 'stylesheet', href: at('../css/climate.css') }), add('script', { src: at('climate.js') })]);
+    }
+    _climateWait.then(function () { window._aoRenderClimate(_climateSlug); }, function () {
+      _climateWait = null; var b = document.getElementById('climate-body');
+      if (b) b.innerHTML = '<p class="empty-state">' + esc(L('ページを読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The page could not be loaded. Check the connection and open it again.')) + '</p>';
+    });
+    var c = CLIMATE.filter(function (x) { return x[0] === _climateSlug; })[0];
+    if (c && typeof updateMeta === 'function') setTimeout(function () {
+      updateMeta({ title: c[1] + 'の気候 — アンスリウムの産地の雨・気温・湿度を月ごとに | Aroid Origins', description: c[1] + 'でアンスリウムの標本が採れた場所の、1月から12月までの雨・気温・湿度・風。場所を押すと、その土地の1年と採れた原種が分かります。',
+        titleEn: 'Climate of ' + c[2] + ' — rain, temperature and humidity by month where Anthurium grows | Aroid Origins', descriptionEn: 'Rain, temperature, humidity and wind, month by month, at the places in ' + c[2] + ' where Anthurium specimens were collected.', path: 'climate/' + c[0] + '/' });
+    }, 0);
+  };
+  document.addEventListener('ao:lang', function () { var p = document.getElementById('page-climate'); if (p && p.classList.contains('active') && window._aoRenderClimate) window._aoRenderClimate(_climateSlug); });
+
   /* ---------- locality pages: /locality/ and /locality/<country>/ ---------- */
   function countrySlug(c) { return String(c).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''); }
   var _placeSlug = null;
@@ -2892,7 +2934,7 @@ function aoEntryHref(name) {
         else html += '<li><a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(g.key)) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(g.key)) + '">' + esc(countryLabel(g.key)) + '</a><span class="num">' + esc(meta) + '</span></li>';
       });
       body.innerHTML = html + '</ul></div></div>' + powoCountriesHtml(groups);
-      placeMap(slug, function () { var at = body.querySelector('.people__intro'), h = indexMapHtml(); if (at && h) at.insertAdjacentHTML('afterend', h); });
+      placeMap(slug, function () { var at = body.querySelector('.people__intro'), h = indexMapHtml(); if (at && h) at.insertAdjacentHTML('afterend', h + '<p class="ao-toclimate"><a href="' + esc(base + 'climate/') + '" data-nav="climate">' + esc(L('現地の気候を国ごとに見る', 'Climate in the wild, by country')) + '</a></p>'); });
       return;
     }
     var g = groups.filter(function (x) { return countrySlug(x.key) === slug; })[0];
@@ -2916,7 +2958,7 @@ function aoEntryHref(name) {
       + (g.typeItems.length ? '<h2 class="section-title"><span>' + esc(T('locality_group_type')) + '</span></h2><div id="locality-ledger"></div>' : '')
       + (g.rangeItems.length ? '<h2 class="section-title"><span>' + esc(T('locality_group_range')) + '</span></h2><div id="locality-ledger-range"></div>' : '')
       + '<section class="tool-context" id="locality-tools" aria-label="道具">' + (window._toolsOpen ? toolContextHtml('locality') : '') + '</section>';
-    placeMap(slug, function () { var at = body.querySelector('.people__facts'), h = countryMapHtml(g.key, all); if (at && h) at.insertAdjacentHTML('afterend', h); });
+    placeMap(slug, function () { var at = body.querySelector('.people__facts'), h = countryMapHtml(g.key, all); if (at && h) at.insertAdjacentHTML('afterend', h + climateLink(g.key)); });
     if (typeof window.loadCultivarThumbnails === 'function') window.loadCultivarThumbnails();
     if (g.typeItems.length) window.renderEntriesLedger(document.getElementById('locality-ledger'), toLedgerItems(byYear(g.typeItems)), {}, { noCountry: true, cards: true });
     if (g.rangeItems.length) window.renderEntriesLedger(document.getElementById('locality-ledger-range'), toLedgerItems(byYear(g.rangeItems)), {}, { cards: true });
@@ -5443,8 +5485,8 @@ function aoEntryHref(name) {
     if (cur === 'cultivar') {
       var ex = document.querySelector('#page-cultivar .related__exit a[data-genus]');
       a.setAttribute('data-nav', 'genus'); a.setAttribute('data-genus', ex ? ex.getAttribute('data-genus') : 'anthurium');
-    } else if ((cur === 'people' && sub('people')) || (cur === 'locality' && sub('locality')) || (cur === 'tools' && sub('tools'))) a.setAttribute('data-nav', cur);
-    else a.setAttribute('data-nav', { genus: 1, people: 1, locality: 1, search: 1, glossary: 1, names: 1, ig: 1, tools: 1, reading: 1, nurseries: 1 }[cur] ? 'explore' : 'top');
+    } else if ((cur === 'people' && sub('people')) || (cur === 'locality' && sub('locality')) || (cur === 'tools' && sub('tools')) || (cur === 'climate' && sub('climate'))) a.setAttribute('data-nav', cur);
+    else a.setAttribute('data-nav', { genus: 1, people: 1, locality: 1, search: 1, glossary: 1, names: 1, ig: 1, tools: 1, reading: 1, nurseries: 1, climate: 1 }[cur] ? 'explore' : 'top');
     document.body.appendChild(a); a.click(); a.remove();
   });
   document.addEventListener('ao:page', function (e) {
@@ -6132,7 +6174,7 @@ function aoEntryHref(name) {
   var R = {
     profile: document.getElementById('nav-profile'), auth: document.getElementById('nav-auth'),
     reading: kid('a[data-nav="reading"]'), glossary: kid('a[data-nav="glossary"]'), people: kid('a[data-nav="people"]'),
-    locality: kid('a[data-nav="locality"]'), nurseries: kid('a[data-nav="nurseries"]'), tools: kid('a[data-nav="tools"]'),
+    locality: kid('a[data-nav="locality"]'), climate: kid('a[data-nav="climate"]'), nurseries: kid('a[data-nav="nurseries"]'), tools: kid('a[data-nav="tools"]'),
     guide: kid('a[data-nav="guide"]'), about: kid('a[data-nav="about"]'), contact: kid('a[data-nav="contact"]'),
     more: kid('.mnav__more'), names: nav.querySelector('.mnav__more > a[data-nav="names"]'), login: kid('.mnav__login'),
     divider: kid('.mobile-nav__divider'), donate: kid('.donate-slot'), legal: kid('.mnav__legal'),
@@ -6202,7 +6244,7 @@ function aoEntryHref(name) {
       orig = Array.prototype.slice.call(nav.children);
       var head = kid('.mobile-nav__head'), box = div('mnav__loginbox'), g1 = div('mnav__group'), g2 = div('mnav__group');
       made = [box, g1, g2];
-      [R.reading, R.glossary, R.names, R.people, R.locality, R.nurseries, R.tools].forEach(function (a) { if (a) g1.appendChild(a); });
+      [R.reading, R.glossary, R.names, R.people, R.locality, R.climate, R.nurseries, R.tools].forEach(function (a) { if (a) g1.appendChild(a); });
       [R.guide, R.about, R.contact].forEach(function (a) { if (a) g2.appendChild(a); });
       if (R.login) box.appendChild(R.login);
       if (R.divider) R.divider.classList.add('mnav__group', 'mnav__set');

@@ -2557,6 +2557,10 @@
     "jp": "取り違えやすい名前:",
     "en": "Names easily confused:"
   },
+  "climate_title": {
+    "jp": "現地の気候",
+    "en": "Climate in the wild"
+  },
   "names_title": {
     "jp": "名前の違い",
     "en": "Similar names"
