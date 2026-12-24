@@ -38,7 +38,7 @@
     tools_price_at: '{shop}での価格（{d} 時点）',
     tools_price_band: '価格帯',
     tools_view: '{shop}で見る',
-    tools_plate_none: '図版なし',
+    tools_plate_none: '写真なし',
     tools_k_genre: '部門', tools_k_maker: 'メーカー', tools_k_model: '型番', tools_k_spec: '規格・容量', tools_k_price: '価格帯',
     tools_k_recorded: '掲載', tools_k_updated: '更新',
     tools_colophon_note: '価格と在庫は各ストアの表示が最新です',

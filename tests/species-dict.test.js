@@ -206,7 +206,7 @@ test('the sheet: one list, no second step, no GBIF, no Kew box (SPEC2 2)', () =>
   const css = read('wireframe/css/ao-new.css');
   assert.ok(!/\.preg-kind|\.preg-spconf|\.preg-cand\b/.test(css));
   for (const t of ['html.ao-new .preg .preg-by {', 'html.ao-new .preg #preg-list .preg-more {', 'html.ao-new .preg .preg-make {', 'html.ao-new .preg .preg-recent {', 'html.ao-new .preg .preg-sug {', 'html.ao-new .preg .preg-fixline {']) assert.ok(css.includes(t), t);
-  const block = css.slice(css.indexOf('/* 株を追加 第2版'));
+  const block = css.slice(css.indexOf('/* 株を追加 第2版'), css.indexOf('/* ==== ONE LOOK'));
   for (const line of block.split('\n')) if (/\{/.test(line)) { assert.ok(/^html\.ao-new /.test(line), line); assert.ok(!/font-size:\s*\d/.test(line), line); }
 });
 

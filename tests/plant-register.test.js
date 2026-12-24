@@ -504,7 +504,7 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
   const Fo = fs.readFileSync(path.join(W, 'js', 'forms.js'), 'utf8');
   assert.ok(Fo.includes("'② 写真<small>1〜' + REG_MAX + ' 枚</small>'") && Fo.includes("'あとは名前と写真 1 枚') : noPhoto ? (enW ? 'Still needed: one photo' : 'あとは写真 1 枚') : noName ? (enW ? 'Still needed: a name' : 'あとは名前')"));
   const C = fs.readFileSync(path.join(W, 'css', 'ao-new.css'), 'utf8');
-  const block = C.slice(C.indexOf('/* 株を追加 (Fable 5.2 design'));
+  const block = C.slice(C.indexOf('/* 株を追加 (Fable 5.2 design'), C.indexOf('/* ==== ONE LOOK'));   // ONE LOOK (12-25) has its own test: one-look.test.js
   assert.ok(block.length > 100, 'the block');
   for (const line of block.split('\n')) {
     if (/font-size:\s*\d/.test(line)) assert.ok(/\.form-input/.test(line) && /font-size: 16px/.test(line), 'sizes from the tokens (a field may be 16px): ' + line.slice(0, 60));

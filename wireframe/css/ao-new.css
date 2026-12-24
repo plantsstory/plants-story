@@ -2423,3 +2423,212 @@ html.ao-new #page-plant .pl-home-slot:empty { display: none; }
 html.ao-new .specimen__cell--mean { display: block !important; }
 html.ao-new .specimen__cell--mean .specimen__k { margin-bottom: var(--s1); }
 html.ao-new .specimen__cell--mean .specimen__v { display: block; line-height: 1.7; }
+
+/* ==== ONE LOOK (12-25, owner: 「進めて」) START ====
+   Rule sheet: docs/design-rules.md.
+   Three corners only: --ao-r-sm (fields, small boxes) / --ao-r-md (cards) / --radius-full (anything pressed).
+   Main action = green pill, second action = paper pill with a thin line, delete = red.
+   No new colours. Every !important is in section 4 and beats an older !important in archive.css; each one says which. */
+
+/* ---------- 1. buttons: the shared .btn family ----------
+   Two places use .btn for what is drawn as a text link or a menu row (共有 beside a name, the rows inside その他):
+   the :where(:not(…)) leaves them exactly as they are and adds no weight to the selector. */
+html.ao-new .btn:where(:not(.detail-share .btn, .detail-more__items .btn)) {
+  min-height: var(--tap);
+  padding: 0 20px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-primary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+html.ao-new .btn--sm:where(:not(.detail-share .btn, .detail-more__items .btn)) { min-height: var(--ao-tap); padding: 0 16px; }
+html.ao-new .btn--primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+html.ao-new .btn--primary:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); color: #fff; }
+html.ao-new .btn--secondary:where(:not(.detail-share .btn, .detail-more__items .btn)),
+html.ao-new .btn--outline:where(:not(.detail-share .btn, .detail-more__items .btn)) { background: var(--ao-surface); border-color: var(--color-rule-strong); color: var(--color-ink); }
+html.ao-new .btn--secondary:where(:not(.detail-share .btn, .detail-more__items .btn)):hover,
+html.ao-new .btn--outline:where(:not(.detail-share .btn, .detail-more__items .btn)):hover { background: var(--color-lighter); border-color: var(--color-rule-strong); color: var(--color-ink); }
+/* .btn--danger keeps its own red (components.css); it only takes the pill shape from .btn above */
+html.ao-new .btn:focus-visible,
+html.ao-new .shop-btn:focus-visible,
+html.ao-new .shop-dept:focus-visible,
+html.ao-new .shop-card__shops a:focus-visible,
+html.ao-new .shop-card__name a:focus-visible,
+html.ao-new .shop-card__img:focus-visible,
+html.ao-new .suggest a:focus-visible,
+html.ao-new .suggest__all:focus-visible,
+html.ao-new .header__btn:focus-visible,
+html.ao-new .header__nav-link:focus-visible,
+html.ao-new .reading-item a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---------- 2. the wide-screen top bar ---------- */
+html.ao-new .header { border-bottom-color: var(--color-rule); }
+@media (min-width: 641px) {
+  html.ao-new .header__actions .header__btn,
+  html.ao-new .header__actions .header__contribute {
+    height: var(--ao-tap); min-height: var(--ao-tap); padding: 0 18px; line-height: 1;
+    border-radius: var(--radius-full); font-weight: 600; letter-spacing: 0;
+  }
+  html.ao-new .header__actions .header__btn { display: inline-flex; align-items: center; justify-content: center; background: var(--ao-surface); border-color: var(--color-rule-strong); color: var(--color-ink); }
+  html.ao-new .header__actions .header__btn.d-none { display: none; }
+  html.ao-new .header__actions .header__btn:hover { background: var(--color-lighter); border-color: var(--color-rule-strong); color: var(--color-ink); }
+  html.ao-new .header__actions .header__contribute { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  html.ao-new .header__actions .header__contribute:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); color: #fff; }
+  html.ao-new .header__hamburger { border-radius: var(--radius-full); }
+}
+
+/* ---------- 3. the names under a search field ---------- */
+html.ao-new .suggest {
+  top: calc(100% + 6px);
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--ao-r-md);
+  background: var(--ao-surface);
+  box-shadow: var(--ao-shadow-2);
+  overflow: hidden;
+}
+html.ao-new .suggest li { border-bottom-color: var(--ao-line); }
+html.ao-new .suggest a,
+html.ao-new .suggest__all { padding: 0 var(--ao-pad); font-size: var(--fs-body); }
+html.ao-new .suggest__all { color: var(--color-primary); font-weight: 600; }
+html.ao-new .suggest a:focus-visible,
+html.ao-new .suggest__all:focus-visible { outline-offset: -2px; }
+html.ao-new .suggest a:hover,
+html.ao-new .suggest__all:hover,
+html.ao-new .suggest a:active,
+html.ao-new .suggest__all:active { background: var(--ao-tint); }
+
+/* ---------- 4. 道具の目録 (/tools/ and one tool's page) ---------- */
+html.ao-new .shop-search { gap: 8px; }
+html.ao-new .shop-search .search-bar__input {
+  flex: 1 1 0; height: 48px; padding: 0 16px;
+  border: 0; border-radius: var(--radius-full);
+  background: var(--ao-surface); box-shadow: var(--ao-shadow-1);
+  font-size: var(--fs-body);   /* 16px: an iPhone does not zoom in */
+}
+html.ao-new .shop-search .search-bar__input:focus { outline: 0; box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
+html.ao-new .shop-sort {
+  flex: 0 1 auto; min-width: 0; max-width: 52%; height: 48px; min-height: 48px; padding: 0 28px 0 14px;
+  border: 0; border-radius: var(--radius-full);
+  background-color: var(--ao-surface); box-shadow: var(--ao-shadow-1);
+  color: var(--color-ink); font-size: var(--fs-body); font-weight: 500; text-overflow: ellipsis;
+}
+html.ao-new .shop-sort:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
+
+/* the departments: the same chips as the list of names.
+   !important here beats `.shop-dept, .shop-dept:hover { padding/border/border-bottom/border-radius/background … !important }`
+   and `.shop-dept.is-current { border-color/background !important }` (archive.css, "X2" and the block before it). */
+html.ao-new .shop-dept,
+html.ao-new .shop-dept:hover {
+  min-height: var(--ao-tap);
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: var(--radius-full) !important;
+  background: var(--ao-surface) !important;
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0;
+}
+html.ao-new .shop-dept:hover .shop-dept__name { text-decoration: none; }
+html.ao-new .shop-dept.is-current,
+html.ao-new .shop-dept.is-current:hover { background: var(--color-primary) !important; box-shadow: none; color: #fff; }
+html.ao-new .shop-dept.is-current .shop-dept__count { color: #fff; }
+html.ao-new .shop-dept.is-empty { color: var(--color-mid); }
+html.ao-new .shop-depts ul { gap: 8px; border-top: 0; }
+@media (max-width: 899px) { html.ao-new .shop-depts ul { column-gap: 8px; padding: 2px 2px 6px; } }
+
+html.ao-new .shop-count { letter-spacing: 0; }
+html.ao-new .shop-grid { gap: var(--ao-gap); border: 0; }
+html.ao-new .shop-card {
+  gap: 10px; padding: 10px;
+  border: 0; border-radius: var(--ao-r-md);
+  background: var(--ao-surface); box-shadow: var(--ao-shadow-1);
+  overflow: hidden;
+}
+html.ao-new .shop-card:hover { box-shadow: var(--ao-shadow-2); }
+html.ao-new .shop-card__img { border: 1px solid var(--ao-line); border-radius: var(--ao-r-sm); background: var(--ao-surface); }
+html.ao-new .shop-item__img { border: 0; border-radius: var(--ao-r-md); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); overflow: hidden; }
+html.ao-new .shop-badge { border-radius: var(--radius-full); letter-spacing: 0; }
+/* no picture: quiet, plain words (the words themselves are in i18n/translations.json → tools_plate_none) */
+html.ao-new .shop-card__noimg {
+  padding: 0 6px; text-align: center;
+  font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; line-height: 1.4;
+  color: var(--color-mid);
+}
+
+/* shop links on a row: second-action pills. !important ×2 beats `.shop-card__shops a { background/color !important }` (archive.css) */
+html.ao-new .shop-card__shops { gap: 6px; }
+html.ao-new .shop-card__shops a {
+  flex: 0 1 auto; min-height: var(--ao-tap); padding: 0 12px;
+  border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full);
+  background: var(--ao-surface) !important; color: var(--color-ink) !important;
+  font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0;
+}
+html.ao-new .shop-card__shops a:hover { background: var(--color-lighter) !important; border-color: var(--color-rule-strong); }
+
+/* shop links on a tool's own page: the first is the main action */
+html.ao-new .shop-buttons { gap: 10px; }
+html.ao-new .shop-btn {
+  border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full);
+  background: var(--ao-surface); color: var(--color-ink);
+  font-family: var(--font-primary); font-size: var(--fs-body); font-weight: 600; letter-spacing: 0;
+}
+html.ao-new .shop-btn:hover { background: var(--color-lighter); border-color: var(--color-rule-strong); color: var(--color-ink); }
+html.ao-new .shop-btn--primary { border-width: 1px; border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+html.ao-new .shop-btn--primary:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); color: #fff; }
+
+/* the table of a tool: a card with quiet lines, as on a name's page */
+html.ao-new #page-tools .specimen {
+  padding: 0 var(--ao-pad);
+  border: 0; border-radius: var(--ao-r-md);
+  background: var(--ao-surface); box-shadow: var(--ao-shadow-1);
+}
+/* !important beats `html.pv-label .specimen__cell { border-bottom … !important }` (archive.css): no line under the last row */
+html.ao-new #page-tools .specimen__cell { border-bottom-color: var(--ao-line) !important; }
+html.ao-new #page-tools .specimen__cell:last-child { border-bottom: 0 !important; }
+html.ao-new #page-tools .detail-colophon { border-top-color: var(--color-rule); }
+
+/* ---------- 5. 読みもの (/reading/) ---------- */
+html.ao-new .soon {
+  padding: var(--ao-pad);
+  border: 0; border-radius: var(--ao-r-md);
+  background: var(--ao-surface); box-shadow: var(--ao-shadow-1);
+}
+/* no display here: `html.ao-no-seedlings .genus-tabs { display: none }` (archive.css) hides these tabs today, and this file changes looks only */
+html.ao-new .reading-tabs { width: fit-content; gap: 2px; padding: 4px; border: 0; border-radius: var(--radius-full); background: rgba(30, 38, 34, 0.07); }
+html.ao-new .reading-tabs .genus-tab {
+  min-height: var(--ao-tap); margin: 0; padding: 0 20px;
+  border: 0; border-radius: var(--radius-full);
+  background: transparent; color: var(--color-mid);
+  font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0;
+}
+html.ao-new .reading-tabs .genus-tab.active { background: var(--ao-surface); color: var(--color-ink); box-shadow: var(--ao-shadow-1); }
+html.ao-new .reading-tabs .genus-tab:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .reading-list { display: grid; gap: var(--ao-gap); border-top: 0; }
+html.ao-new .reading-item {
+  padding: var(--ao-pad);
+  border: 0; border-radius: var(--ao-r-md);
+  background: var(--ao-surface); box-shadow: var(--ao-shadow-1);
+}
+html.ao-new .reading-item__title { font-size: var(--fs-h3); font-weight: 600; line-height: 1.5; }
+html.ao-new .reading-item__plants { padding-top: var(--s2); border-top: 1px solid var(--ao-line); }
+
+/* ---------- 6. the login sheet ---------- */
+html.ao-new .login-sheet {
+  border: 0; border-radius: var(--ao-r-lg);
+  background: var(--ao-surface); box-shadow: var(--ao-shadow-2);
+}
+html.ao-new .login-sheet .dialog-actions { gap: 10px; }
+@media (max-width: 640px) {
+  /* from the bottom edge on a phone: only the two top corners are round */
+  html.ao-new.app-ui .login-sheet { border-radius: var(--ao-r-lg) var(--ao-r-lg) 0 0; padding: 20px var(--ao-pad) calc(var(--s4) + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- 7. the photo viewer's 閉じる (the arrows are round already) ---------- */
+html.ao-new .photo-zoom button.photo-zoom__close {
+  min-height: var(--ao-tap); padding: 0 18px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+}
+html.ao-new .photo-zoom button.photo-zoom__close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* ==== ONE LOOK (unify) END ==== */
