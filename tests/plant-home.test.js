@@ -41,6 +41,15 @@ test('a Hybrid or Clone never gets a climate, and says nothing when the record s
   assert.doesNotMatch(H.homeBred(Object.assign({}, b, { parentB: '不明' })), /×/);
   assert.strictEqual(H.homeBred({ tags: [], breederSaid: 'B', creator: 'B' }), '');
 });
+test('the card of a Hybrid or Clone always says whose words it shows and whether they were checked', () => {
+  const b = { breeder: 'A', namer: '', namingYear: '', tags: [], href: '/x/', hasSources: true, recordCount: 1, origin: { source_type: 'ai_research', author: { isAI: true } } };
+  assert.match(H.homeBred(b), /AI が調べた記録です。正しいかどうかは、まだ確かめられていません。/); assert.doesNotMatch(H.homeBred(b), /ほかの説/);
+  assert.match(H.homeBred(Object.assign({}, b, { recordCount: 2 })), /ほかの説もあります。/);
+  const m = H.homeBred(Object.assign({}, b, { hasSources: false, origin: { source_type: 'manual', author: { isAI: false } } }));
+  assert.match(m, /投稿した人の記録です。正しいかどうかは、まだ確かめられていません。/); assert.match(m, /図鑑で記録を見る/);
+  const v = H.homeBred(Object.assign({}, b, { verifiedAt: '2026-12-24' }));
+  assert.match(v, /運営が確かめた記録です。/); assert.doesNotMatch(v, /まだ確かめられていません/);
+});
 test('an undescribed name says its country only', () => {
   const html = H.homeUndescribed({ originRegion: 'Darién, Panama', tags: [] });
   assert.match(html, /Panama/); assert.doesNotMatch(html, /Darién|℃/);

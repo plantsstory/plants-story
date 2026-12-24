@@ -2634,13 +2634,23 @@ function aoEntryHref(name) {
       + (now ? '<p class="pl-home__now">' + now + '</p>' : '') + '<dl class="pl-home__facts">' + rows + '</dl>'
       + (note ? '<p class="pl-home__note">' + esc(note) + '</p>' : '') + (clim || '') + '</section>';
   }
+  // whose words the 名前の記録 card shows and whether anyone checked them (12-24, Yuta さん「正確かは分からない場合は？」)
+  function homeSay(d) {
+    if (d.verifiedAt) return L('運営が確かめた記録です。', 'Checked by Aroid Origins.');
+    var o = d.origin || {}, ai = !!(o.author && o.author.isAI) || /^ai_/.test(String(o.source_type || ''));
+    var who = ai ? (d.parentsByPerson && d.parentA && d.parentB ? L('AI が調べた記録と、投稿した人の記録です。', 'Found by AI, with parents entered by a contributor. ') : L('AI が調べた記録です。', 'Found by AI. ')) : L('投稿した人の記録です。', 'Written by a contributor. ');
+    return who + L('正しいかどうかは、まだ確かめられていません。', 'Nobody has checked yet whether it is right.') + (d.recordCount >= 2 ? L('ほかの説もあります。', ' There are other accounts too.') : '');
+  }
+  function homeToEntry(d) {
+    return '<div class="pl-home__clim"><a href="' + esc(d.href) + '" data-pl-go="entry">' + esc(d.hasSources ? L('図鑑で出典を見る', 'See the sources in the archive') : L('図鑑で記録を見る', 'See the record in the archive')) + '</a></div>';
+  }
   // a Hybrid or Clone: what the record says of the name, never the climate of a parent
   function homeBred(d) {
     var br = d.breeder || (d.namer || d.breederSaid ? '' : d.creator), rows = homeRow(T('spec_breeder'), esc(br));
     if (d.namer && d.namer !== br) rows += homeRow(T('spec_namer'), esc(d.namer));
     if (d.namingYear) rows += homeRow(T('spec_year'), esc(d.namingYear));
     if (d.parentA && d.parentB && d.tags.indexOf('parentage_unconfirmed') === -1 && !/不明|unknown/i.test(d.parentA + d.parentB)) rows += homeRow(T('spec_parents'), sciNameHtml(d.parentA) + ' × ' + sciNameHtml(d.parentB));
-    return homeCard(L('名前の記録', 'On record'), '', rows, '', '');
+    return rows ? homeCard(L('名前の記録', 'On record'), '', rows, homeSay(d), homeToEntry(d)) : '';
   }
   function homeUndescribed(d) {
     var c = countryOf(d.originRegion || d.habitat);
@@ -2676,7 +2686,10 @@ function aoEntryHref(name) {
   window.aoPlantHome = function (name, id, cb) {
     var e = (window.cultivarData || {})[name];
     if (!e) return false;
-    var d = String(e._id) === String(id) ? describe(name, e, e._type) : null;
+    // an AI draft (no source, low trust) is folded away in the 図鑑 and is left out here
+    var kept = Object.assign({}, e, { origins: (e.origins || []).filter(function (o) { return !(o && !o._type && window.RecordGate && window.RecordGate.isDraft(o)); }) });
+    var d = String(e._id) === String(id) ? describe(name, kept, e._type) : null;
+    if (d) d.parentsByPerson = !!((e._parents || []).filter(Boolean).length || (e.formula && e.formula.parentA));
     if (!d || d.state !== 'ok' || d.type === 'seedling' || d.isIndividual || d.isSynonym) { cb(''); return true; }
     if (d.type !== 'species') { cb(homeBred(d)); return true; }
     if (isUndescribed(d)) { cb(homeUndescribed(d)); return true; }
