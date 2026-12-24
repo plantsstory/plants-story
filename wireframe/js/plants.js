@@ -2524,6 +2524,16 @@
     if (p.mine && photos.length === 1) return '<p class="text-muted pl-empty-note pl-tl-hint" id="pl-tl">' + L('写真を追加していくと、日付の順に並んで成長記録になります', 'Add more photos and they line up by date as a growth record.') + '</p>';
     return '<span class="d-none" id="pl-tl"></span>';
   }
+  // ふるさと (12-24): what the 図鑑 knows of the name, put in by archive.js (aoPlantHome) once the 図鑑 is in
+  function fillHome(p, n) {
+    var slot = $('pl-home-slot');
+    if (!slot || !window.aoPlantHome || _current !== p.id) return;
+    var done = window.aoPlantHome(p.cultivar_name, p.cultivar_id, function (html) {
+      var now = $('pl-home-slot');
+      if (now === slot && _current === p.id) slot.outerHTML = html;
+    });
+    if (!done && n < 60) setTimeout(function () { if ($('pl-home-slot') === slot) fillHome(p, n + 1); }, 500);
+  }
   function withTlOf(p, photos) { return photos.length > 1 || evList(p.id).length > 0; }
   function coverCap(p, ph, photos) {
     // with the 成長記録 below, the cover says only its date (the note is in the record)
@@ -2830,6 +2840,7 @@
       + kinHtml(p)
       + (memo ? (NEWL ? '<section class="pl-memo-wrap"><h2 class="section-title">' + L('ルーツ', 'Roots') + '</h2><div class="seedling-memo pl-memo">' + memo + '</div></section>' : '<div class="seedling-memo pl-memo">' + memo + '</div>')
           : '')
+      + (NEWL && p.cultivar_id ? '<div class="pl-home-slot" id="pl-home-slot"></div>' : '')
       + tlPartHtml(p, photos, cover)
       + nudgeHtml(p, photos)
       // a plant with no 図鑑 name (the 実生 entrance, 12-20) takes photos for its page only (prepareLoose)
@@ -2846,6 +2857,7 @@
       + '<input type="file" class="d-none" id="pl-add-input" accept="image/jpeg,image/png,image/webp" multiple>'
       + '</div>';
     s.innerHTML = h;
+    fillHome(p, 0);
     wireAvatars(s);
     if (p.mine) adminHiddenNote(p.id, s);
     promoteBox(p, s);

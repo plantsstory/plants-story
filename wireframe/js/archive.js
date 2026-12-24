@@ -2623,6 +2623,67 @@ function aoEntryHref(name) {
     };
     if (_spMaps) draw(); else loadSpMaps().then(draw);
   }
+  /* ふるさと (12-24, Yuta さん; design Fable): the small card on a plant's page (plants.js), made only from the 図鑑's
+     label fields and data/species-maps.json. Nobody writes it, no AI, no new reading of the database.
+     aoPlantHome(name, id, cb): cb(html), '' when there is nothing to say; returns false while the 図鑑 is not in yet. */
+  var MONTH_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function homeRow(dt, dd) { return dd ? '<div><dt>' + esc(dt) + '</dt><dd>' + dd + '</dd></div>' : ''; }
+  function homeCard(title, now, rows, note, clim) {
+    if (!rows) return '';
+    return '<section class="pl-home' + (now ? '' : ' pl-home--plain') + '" id="pl-home" aria-labelledby="pl-home-h"><h2 class="section-title" id="pl-home-h">' + esc(title) + ' <small class="pl-facts__who">' + esc(L('図鑑の記録から', 'From the archive')) + '</small></h2>'
+      + (now ? '<p class="pl-home__now">' + now + '</p>' : '') + '<dl class="pl-home__facts">' + rows + '</dl>'
+      + (note ? '<p class="pl-home__note">' + esc(note) + '</p>' : '') + (clim || '') + '</section>';
+  }
+  // a Hybrid or Clone: what the record says of the name, never the climate of a parent
+  function homeBred(d) {
+    var br = d.breeder || (d.namer || d.breederSaid ? '' : d.creator), rows = homeRow(T('spec_breeder'), esc(br));
+    if (d.namer && d.namer !== br) rows += homeRow(T('spec_namer'), esc(d.namer));
+    if (d.namingYear) rows += homeRow(T('spec_year'), esc(d.namingYear));
+    if (d.parentA && d.parentB && d.tags.indexOf('parentage_unconfirmed') === -1 && !/不明|unknown/i.test(d.parentA + d.parentB)) rows += homeRow(T('spec_parents'), sciNameHtml(d.parentA) + ' × ' + sciNameHtml(d.parentB));
+    return homeCard(L('名前の記録', 'On record'), '', rows, '', '');
+  }
+  function homeUndescribed(d) {
+    var c = countryOf(d.originRegion || d.habitat);
+    if (!c) return '';
+    var st = d.speciesStatus === 'provisional_name' ? L('暫定名', 'Provisional name') : d.speciesStatus === 'unresolved' ? L('未解決', 'Unresolved') : L('未記載種', 'Undescribed species');
+    return homeCard(L('ふるさと', 'In the wild'), '', homeRow(T('spec_status'), esc(st)) + homeRow(L('報告の産地', 'Reported origin'), esc(countryLabel(c))),
+      L('正式に記載されていない名前のため、標本の記録と気候は載せていません。', 'This name has not been formally published, so no specimen records or climate are shown.'), '');
+  }
+  function homeSpecies(d, o, i) {
+    var now = '', note = '', clim = '', rows = '';
+    if (o && o.t && o.m) {
+      var m = o.m, k = o.u || o.n, few = k <= 2;
+      var nums = L('雨が <b>' + mapNum(m.r[i]) + ' mm</b>、気温は平均 <b>' + Math.round(m.t10[i] / 10) + '℃</b>（最低 ' + m.lo[i] + '℃、最高 ' + m.hi[i] + '℃）です。',
+        'brings <b>' + mapNum(m.r[i]) + ' mm</b> of rain and a mean of <b>' + Math.round(m.t10[i] / 10) + '℃</b> (low ' + m.lo[i] + '℃, high ' + m.hi[i] + '℃).');
+      now = few
+        ? L('公式の標本の記録で、' + (o.u ? '標高まで' : '場所を') + '確かめられたのは ' + k + ' 回だけです。その場所の ' + (i + 1) + '月は、', 'In the official specimen records, only ' + (k === 1 ? 'one collection has ' : 'two collections have ') + (o.u ? 'an elevation' : 'a place') + ' that could be checked. There, ' + MONTH_EN[i] + ' ') + nums
+        : L('野生の標本が採れた場所の ' + (i + 1) + '月は、', 'Where wild specimens were collected, ' + MONTH_EN[i] + ' ') + nums;
+      note = L('この株が採れた場所の値ではありません。' + (m.k === 1 ? '標本が採れた 1 か所の平年の値で、' : '標本が採れた ' + m.k + ' か所の平年の平均で、') + '林の中の実際の温度とは違います。' + (m.mx ? '雨の多い月は場所によって違います。' : '') + (few ? '生えている範囲の広さは、この記録からはわかりません。' : ''),
+        'These are not the conditions this plant came from. ' + (m.k === 1 ? 'They are the long-term values of the one place a specimen was collected' : 'They are the long-term average of ' + m.k + ' places where specimens were collected') + ', and not the temperature inside the forest.' + (m.mx ? ' The wet months differ from place to place.' : '') + (few ? ' These records do not show how widely it grows.' : ''));
+      var sp = (/^Anthurium ([a-z-]+)$/.exec(d.displayName) || [])[1], cl = (o.cl || []).map(function (s) { return CLIMATE.filter(function (c) { return c[0] === s; })[0]; }).filter(Boolean);
+      if (sp && cl.length) clim = '<div class="pl-home__clim"><span>' + esc(L('現地の気候で見る', 'See it in Climate in the wild')) + '</span><ul>' + cl.map(function (c) {
+        return '<li><a href="' + esc(base + 'climate/' + c[0] + '/?sp=' + sp) + '" data-nav="climate" data-country="' + c[0] + '" data-climate-sp="' + sp + '">' + esc(L(c[1], c[2])) + '</a></li>'; }).join('') + '</ul></div>';
+    } else if (o) note = o.wide ? L('標本の標高の幅が広すぎて確かめられないため、標高と気候は載せていません。', 'The elevations of the specimens are too far apart to be relied on, so elevation and climate are not shown.')
+      : o.d ? L('野生の株の位置がわかる標本がないため、気候は載せていません。', 'No specimen gives the position of a wild plant, so no climate is shown.')
+      : L('標本に標高が書かれていないため、標高と気候は載せていません。', 'The specimens give no elevation, so elevation and climate are not shown.');
+    if (o && o.e) rows += homeRow(L('標高', 'Elevation'), esc(mapRange(o.e, ' m')));
+    if (o && o.d) rows += homeRow(L('論文に書かれた標高', 'Elevation in the paper'), esc(o.d.e + ' m'));
+    if (o && o.n) rows += homeRow(L('標本', 'Specimens'), esc(L(mapNum(o.n) + ' 回', mapNum(o.n) + (o.n === 1 ? ' collection' : ' collections')) + (o.y ? L('（', ' (') + (o.y[0] === o.y[1] ? o.y[0] : o.y[0] + L('〜', '–') + o.y[1]) + L(' 年）', ')') : '')));
+    if (d.author) rows += homeRow(T('spec_author'), esc(d.author + (d.pubYear ? L('（' + d.pubYear + ' 年）', ' (' + d.pubYear + ')') : '')));
+    rows += homeRow(T('spec_habitat'), distributionHtml(d.habitat, d.rangeNotes));
+    return homeCard(L('ふるさと', 'In the wild'), now, rows, note, clim);
+  }
+  window.aoPlantHome = function (name, id, cb) {
+    var e = (window.cultivarData || {})[name];
+    if (!e) return false;
+    var d = String(e._id) === String(id) ? describe(name, e, e._type) : null;
+    if (!d || d.state !== 'ok' || d.type === 'seedling' || d.isIndividual || d.isSynonym) { cb(''); return true; }
+    if (d.type !== 'species') { cb(homeBred(d)); return true; }
+    if (isUndescribed(d)) { cb(homeUndescribed(d)); return true; }
+    // the table did not load: the author and the distribution still stand
+    loadSpMaps().then(function (j) { cb(homeSpecies(d, j && j.sp[d.id], new Date().getMonth())); });
+    return true;
+  };
   // a country's page: its map, then each region: how often, which species, how high, how warm, how wet
   function countryMapHtml(country, all) {
     var o = _spMaps && _spMaps.c[country];

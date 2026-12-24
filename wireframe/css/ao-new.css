@@ -2390,3 +2390,28 @@ html.ao-new .ao-spregion__more > summary { min-height: 48px; display: flex; alig
 /* 現地の気候 (12-23): the way there from the places pages */
 html.ao-new .ao-toclimate { margin: 0 0 12px; }
 html.ao-new .ao-toclimate a { display: inline-flex; align-items: center; min-height: 44px; }
+/* ふるさと / 名前の記録: the small card from the 図鑑 on a plant's page (#page-plant .pl-info > section.pl-home).
+   The card itself (surface, radius, shadow, side padding) comes from the existing rule
+   html.ao-new #page-plant .pl-info > section. Nothing here touches html, body, overflow or touch-action. */
+html.ao-new #page-plant .pl-home { padding-top: 14px; padding-bottom: 6px; }
+html.ao-new #page-plant .pl-home > .section-title { margin: 0 0 6px; }
+html.ao-new #page-plant .pl-home__now { margin: 0 0 10px; font-size: var(--fs-body); line-height: 1.8; overflow-wrap: anywhere; }
+html.ao-new #page-plant .pl-home__now b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.ao-new #page-plant .pl-home__facts { margin: 0; border-top: 1px solid var(--color-rule); }
+html.ao-new #page-plant .pl-home__facts > div { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: var(--s2); padding: 10px 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new #page-plant .pl-home__facts dt { margin: 0; padding-top: 2px; font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
+html.ao-new #page-plant .pl-home__facts dd { margin: 0; font-size: var(--fs-body); line-height: 1.6; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+html.ao-new #page-plant .pl-home__facts dd i { font-style: italic; }
+html.ao-new #page-plant .pl-home--plain .pl-home__facts { border-top: 0; }
+html.ao-new #page-plant .pl-home--plain .pl-home__facts > div:first-child { padding-top: 4px; }
+html.ao-new #page-plant .pl-home__facts > div:last-child { border-bottom: 0; }
+html.ao-new #page-plant .pl-home__note { margin: 0; padding: 10px 0 4px; border-top: 1px solid var(--color-rule); font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
+html.ao-new #page-plant .pl-home__clim { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; padding: 0 0 2px; font-size: var(--fs-small); }
+html.ao-new #page-plant .pl-home__clim > span { color: var(--color-ink); }
+html.ao-new #page-plant .pl-home__clim ul { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; padding: 0; list-style: none; }
+html.ao-new #page-plant .pl-home__clim a { display: inline-flex; align-items: center; min-height: var(--ao-tap, 44px); font-size: var(--fs-body); font-weight: 600; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new #page-plant .pl-home__clim a:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 2px; border-radius: 4px; }
+/* 画像で共有・共有 stay on one line beside a long name */
+html.ao-new #page-plant .pl-kicker__acts { flex: none; }
+html.ao-new #page-plant .pl-kicker__acts .pl-share { white-space: nowrap; }
+html.ao-new #page-plant .pl-home-slot:empty { display: none; }
