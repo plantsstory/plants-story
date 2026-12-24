@@ -2642,7 +2642,8 @@ function aoEntryHref(name) {
     return who + L('正しいかどうかは、まだ確かめられていません。', 'Nobody has checked yet whether it is right.') + (d.recordCount >= 2 ? L('ほかの説もあります。', ' There are other accounts too.') : '');
   }
   function homeToEntry(d) {
-    return '<div class="pl-home__clim"><a href="' + esc(d.href) + '" data-pl-go="entry">' + esc(d.hasSources ? L('図鑑で出典を見る', 'See the sources in the archive') : L('図鑑で記録を見る', 'See the record in the archive')) + '</a></div>';
+    return '<div class="pl-home__clim"><a href="' + esc(d.href) + '" data-pl-go="entry">' + esc(d.hasSources ? L('図鑑で出典を見る', 'See the sources in the archive') : L('図鑑で記録を見る', 'See the record in the archive')) + '</a>'
+      + '<button type="button" class="pl-home__add" data-pl-go="add-record">' + esc(L('この名前の説を足す', 'Add another account')) + '</button></div>';
   }
   // a Hybrid or Clone: what the record says of the name, never the climate of a parent
   function homeBred(d) {

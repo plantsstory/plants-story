@@ -2524,6 +2524,19 @@
     if (p.mine && photos.length === 1) return '<p class="text-muted pl-empty-note pl-tl-hint" id="pl-tl">' + L('写真を追加していくと、日付の順に並んで成長記録になります', 'Add more photos and they line up by date as a growth record.') + '</p>';
     return '<span class="d-none" id="pl-tl"></span>';
   }
+  // この名前の説を足す (12-24, Yuta さん「説を足すボタンがあればいい」): the 図鑑's own form for one more 説, opened on the name's page
+  // (signed out, that button asks for the login and comes back to the form)
+  function addRecordTo(p) {
+    if (typeof navigateTo !== 'function') return;
+    navigateTo('cultivar', { genus: p.cultivar_name.split(' ')[0].toLowerCase(), cultivar: p.cultivar_name });
+    var n = 0;
+    (function step() {
+      var page = $('page-cultivar'), h = page && page.querySelector('h1'), rb = $('detail-add-record-btn');
+      var on = !!page && page.classList.contains('active');
+      if (on && rb && h && typeof h1Key === 'function' && h1Key(h).trim() === p.cultivar_name) { rb.click(); return; }
+      if (++n < 40 && (on || n < 8)) setTimeout(step, 250);   // the reader went somewhere else: nothing opens
+    })();
+  }
   // ふるさと (12-24): what the 図鑑 knows of the name, put in by archive.js (aoPlantHome) once the 図鑑 is in
   function fillHome(p, n) {
     var slot = $('pl-home-slot');
@@ -2893,6 +2906,7 @@
       if (t.hasAttribute('data-pl-zoom')) { var zp = byId[+t.getAttribute('data-pl-zoom')]; if (zp) zoomPhoto(zp, p); return; }
       var a = t.getAttribute('data-pl-go');
       if (a === 'entry') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('cultivar', { genus: p.cultivar_name.split(' ')[0].toLowerCase(), cultivar: p.cultivar_name }); return; }
+      if (a === 'add-record') { addRecordTo(p); return; }
       if (a === 'owner') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('profile', o.username ? { username: o.username, userId: p.user_id } : { userId: p.user_id }); return; }   // the id too: no username lookup before the profile opens
       if (a === 'edit') { openEdit(p); return; }
       if (a === 'ask-off') { askOff(p.id); var ak = $('pl-ask-acq'); if (ak) ak.remove(); return; }

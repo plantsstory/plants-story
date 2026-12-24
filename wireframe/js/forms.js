@@ -276,8 +276,18 @@ const btnAddOrigin = document.getElementById('btn-add-origin');
 const btnCancelOrigin = document.getElementById('btn-cancel-origin');
 const addOriginToggle = document.getElementById('add-origin-toggle');
 const addOriginForm = document.getElementById('add-origin-form');
+// 12-24 (Yuta さん「原種はかけないようになっていますよね？」): a 原種's origin comes from the taxonomic sources, so its form opens for the
+// admin only, whichever button, link or return from the login asks for it
+function speciesRecordClosed() {
+  if (!document.documentElement.classList.contains('ao-new')) return false;
+  var h = document.querySelector('#page-cultivar h1'), e = h ? cultivarData[h1Key(h)] : null, u = window._currentUser;
+  if (!e || e._type !== 'species' || (u && u.app_metadata && u.app_metadata.role === 'admin')) return false;
+  showToast(window.currentLang === 'en' ? 'The record of a species comes from the taxonomic sources, so it cannot be added here.' : '原種の由来は、分類の文献やデータベースから載せています。ここからは追加できません。');
+  return true;
+}
 if (btnAddOrigin) {
   btnAddOrigin.addEventListener('click', function() {
+    if (speciesRecordClosed()) return;
     var _h = document.querySelector('#page-cultivar h1');
     if (window.requireLogin && !window.requireLogin({ a: 'record', k: _h ? h1Key(_h) : '' })) return;
     addOriginToggle.style.display = 'none';
@@ -332,6 +342,7 @@ window.closeRecordSheet = function() {
 })();
 if (btnAddRecord && btnAddOrigin) {
   btnAddRecord.addEventListener('click', function() {
+    if (speciesRecordClosed()) return;
     var _h = document.querySelector('#page-cultivar h1');
     if (window.requireLogin && !window.requireLogin({ a: 'record', k: _h ? h1Key(_h) : '' })) return;
     if (addOriginForm && addOriginForm.style.display !== 'block') btnAddOrigin.click();
@@ -383,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261224c')
+var _translationsReady = fetch('i18n/translations.json?v=20261224d')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;

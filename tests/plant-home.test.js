@@ -46,7 +46,7 @@ test('the card of a Hybrid or Clone always says whose words it shows and whether
   assert.match(H.homeBred(b), /AI が調べた記録です。正しいかどうかは、まだ確かめられていません。/); assert.doesNotMatch(H.homeBred(b), /ほかの説/);
   assert.match(H.homeBred(Object.assign({}, b, { recordCount: 2 })), /ほかの説もあります。/);
   const m = H.homeBred(Object.assign({}, b, { hasSources: false, origin: { source_type: 'manual', author: { isAI: false } } }));
-  assert.match(m, /投稿した人の記録です。正しいかどうかは、まだ確かめられていません。/); assert.match(m, /図鑑で記録を見る/);
+  assert.match(m, /投稿した人の記録です。正しいかどうかは、まだ確かめられていません。/); assert.match(m, /図鑑で記録を見る/); assert.match(m, /この名前の説を足す/);
   const v = H.homeBred(Object.assign({}, b, { verifiedAt: '2026-12-24' }));
   assert.match(v, /運営が確かめた記録です。/); assert.doesNotMatch(v, /まだ確かめられていません/);
 });

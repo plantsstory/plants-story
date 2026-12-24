@@ -1625,6 +1625,9 @@ function updateCultivarDetail(cultivarName, rowEl) {
     if (cta) cta.style.display = (isSeedlingDetail && !ownSeedling) ? 'none' : '';
   }
   detailPage.classList.toggle('is-seedling', !!isSeedlingDetail);
+  // 12-24: a 原種 has no 記録を追加 from the first paint (it showed until plants.js took it away)
+  detailPage.classList.toggle('is-species', !!(cData && cData._type === 'species'));
+  detailPage.classList.toggle('is-known', !!cData);   // until the kind is known the button is not shown (ao-new.css)
   // a seedling has no record form, so its 「記録を追加」 would do nothing
   var addRecordBtn = document.getElementById('detail-add-record-btn');
   if (addRecordBtn) addRecordBtn.style.display = isSeedlingDetail ? 'none' : '';
