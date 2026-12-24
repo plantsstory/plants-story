@@ -18,7 +18,10 @@ test('ONE LOOK: every rule is under html.ao-new, never on html or body itself', 
 
 test('ONE LOOK: sizes, corners and colours come from the tokens', () => {
   assert.ok(!/font-size:\s*[\d.]/.test(block));
-  for (const m of block.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(m[1].replace('!important', '').trim(), /^var\(--(ao-r-sm|ao-r-md|ao-r-lg|radius-full)\)( var\(--ao-r-lg\) 0 0)?$/, m[1]);
+  // the one square: a sheet that fills the phone's screen
+  const full = /html\.ao-new\.app-ui \.sheet-dialog\.sheet-dialog--full \{ border-radius: 0;/;
+  assert.match(block, full);
+  for (const m of block.replace(full, '').matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(m[1].replace('!important', '').trim(), /^var\(--(ao-r-sm|ao-r-md|ao-r-lg|radius-full)\)( var\(--ao-r-lg\) 0 0)?$/, m[1]);
   assert.deepStrictEqual([...new Set((block.match(/#[0-9a-f]{3,6}\b/gi) || []))], ['#fff']);
 });
 

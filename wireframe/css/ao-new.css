@@ -2632,3 +2632,212 @@ html.ao-new .photo-zoom button.photo-zoom__close {
 }
 html.ao-new .photo-zoom button.photo-zoom__close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* ==== ONE LOOK (unify) END ==== */
+
+/* ==== ONE LOOK 2 (12-25, owner: 「このまま本番に入れて」) START ====
+   Rule sheet: docs/design-rules.md.
+   Same three corners, same three buttons, no new colour. Every selector starts with html.ao-new.
+   Each !important beats an older !important and says which one. */
+
+/* ---------- 1. fields: one small corner everywhere ---------- */
+html.ao-new .form-input,
+html.ao-new .form-select,
+html.ao-new .form-textarea,
+html.ao-new .dialog-textarea,
+html.ao-new .seedf .form-input,
+html.ao-new .seedf .form-textarea { border-radius: var(--ao-r-sm); }
+html.ao-new .dialog-textarea { padding: 8px 12px; border: 1px solid var(--color-rule); background: var(--ao-surface); font-family: var(--font-primary); font-size: var(--fs-body); color: var(--color-ink); }
+html.ao-new .dialog-textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+
+/* ---------- 2. small windows: a white card without the black line ----------
+   The same face as the login sheet. A sheet that comes up from the bottom edge of a phone keeps square bottom corners,
+   and a sheet that fills the phone's screen has no corners at all. */
+html.ao-new .dialog-clean { border: 0; border-radius: var(--ao-r-lg); background: var(--ao-surface); box-shadow: var(--ao-shadow-2); }
+@media (max-width: 640px) {
+  html.ao-new.app-ui .sheet-dialog { border-radius: var(--ao-r-lg) var(--ao-r-lg) 0 0; }
+  html.ao-new.app-ui .sheet-dialog.sheet-dialog--full { border-radius: 0; box-shadow: none; }
+}
+@media (min-width: 641px) { html.ao-new #post-sheet { border-radius: var(--ao-r-lg); } }
+html.ao-new .dialog-clean .dialog-actions { gap: 10px; }
+html.ao-new .sheet-rows--more { border-top: 1px solid var(--color-rule); }
+html.ao-new .record-sheet__close { border-radius: var(--radius-full); }
+html.ao-new .record-sheet__close:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* the parent's photo: only its × grows to a full press target */
+html.ao-new dialog.parent-photo-dialog .dialog-close { width: var(--ao-tap); height: var(--ao-tap); }
+html.ao-new dialog.parent-photo-dialog .dialog-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* cards on お問い合わせ and プロフィール編集 */
+html.ao-new #page-contact .card,
+html.ao-new #page-profile-edit .card,
+html.ao-new .contact-link { border: 0; border-radius: var(--ao-r-md); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); }
+html.ao-new .contact-link__icon { border-radius: var(--ao-r-sm); }
+html.ao-new a.contact-link:hover { box-shadow: var(--ao-shadow-2); }
+html.ao-new a.contact-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---------- 3. 新しい種・品種を登録 (#page-contribute) ---------- */
+/* the three steps: green, round ends */
+html.ao-new .cstep-head__ticks li { height: 4px; border-radius: var(--radius-full); }
+html.ao-new .cstep-head__ticks li.is-done { background: var(--color-primary); }
+/* each group of fields is a white card.
+   !important ×5 beats `#page-contribute .card { background/border/border-top/border-radius/box-shadow/padding … !important }` (archive.css).
+   The seedling's form (.contribute--seedf) lays its fields out without cards, so it is left out. */
+html.ao-new #page-contribute:not(.contribute--seedf) .card {
+  padding: var(--ao-pad) !important;
+  border-top: 0 !important;
+  border-radius: var(--ao-r-md) !important;
+  background: var(--ao-surface) !important;
+  box-shadow: var(--ao-shadow-1) !important;
+}
+html.ao-new #page-contribute:not(.contribute--seedf) .card.mb-lg { margin-bottom: var(--ao-gap); }
+/* the choices: one rounded row each; the chosen row has a green line round it, a tint and the filled dot */
+html.ao-new #page-contribute .form-radio-group { gap: 8px; }
+html.ao-new #page-contribute .form-radio-group > .form-radio {
+  padding: 10px 12px;
+  border-bottom: 0;
+  border-radius: var(--ao-r-sm);
+  background: var(--ao-surface);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+html.ao-new #page-contribute .form-radio-group > .form-radio:has(input:checked) { padding-left: 12px; padding-right: 12px; background: var(--ao-tint); box-shadow: inset 0 0 0 2px var(--color-primary); }
+html.ao-new #page-contribute .form-radio-group > .form-radio:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new #page-contribute .form-radio input[type="radio"] { accent-color: var(--color-primary); }
+/* the ways to write a name */
+html.ao-new #page-contribute .nb-tiles { gap: 8px; }
+html.ao-new #page-contribute .nb-tile { padding: 10px 12px; border: 0; border-radius: var(--ao-r-md); background: var(--ao-surface); box-shadow: inset 0 0 0 1px var(--color-rule); }
+html.ao-new #page-contribute .nb-tile:hover { background: var(--ao-tint); }
+html.ao-new #page-contribute .nb-tile.is-on { background: var(--ao-tint); box-shadow: inset 0 0 0 2px var(--color-primary); }
+html.ao-new #page-contribute .nb-tile:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* the name being built: a quiet box with a small corner (it was an ink line) */
+html.ao-new #page-contribute #name-builder.nb-tpl-on .name-builder__grid { border: 1px solid var(--color-rule-strong); border-radius: var(--ao-r-md); background: var(--ao-surface); }
+/* the last step, 確認: one white card with quiet lines, as a tool's table.
+   !important ×2 beats `html.pv-label .specimen__cell { border-bottom … !important }` (archive.css) */
+html.ao-new #page-contribute:not(.contribute--seedf) .cstep-review .specimen { padding: 0 var(--ao-pad); border: 0; border-radius: var(--ao-r-md); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); }
+html.ao-new #page-contribute:not(.contribute--seedf) .cstep-review .specimen__cell { border-bottom-color: var(--ao-line) !important; }
+html.ao-new #page-contribute:not(.contribute--seedf) .cstep-review .specimen__cell:last-child { border-bottom: 0 !important; }
+html.ao-new .cstep-near { border-top: 0; border-right: 0; border-bottom: 0; border-radius: var(--ao-r-sm); background: var(--ao-surface); }
+/* the photo box: the same thin dashed line as 「＋ 写真を追加」 in 株を追加 */
+html.ao-new .upload-area { border: 1px dashed var(--color-rule-strong); border-radius: var(--ao-r-md); }
+html.ao-new .upload-area:hover { background: var(--ao-tint); }
+html.ao-new .upload-area:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* small notes and their buttons */
+html.ao-new .cstep-login { border-left: 0; border-radius: var(--ao-r-md); background: var(--ao-tint); }
+html.ao-new .cstep-suggest { border: 0; border-radius: var(--ao-r-md); background: var(--ao-tint); }
+html.ao-new .cstep-suggest__btn,
+html.ao-new .origin-words__ex button { min-height: var(--ao-tap); padding: 0 14px; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full); background: var(--ao-surface); color: var(--color-ink); }
+html.ao-new .seedf .origin-words__ex button { min-height: var(--ao-tap); background: var(--ao-surface); }
+html.ao-new .seedf .seedf-more .flex.gap-sm .btn { border-radius: var(--radius-full); }
+/* the bar at the foot: やめる (second action) and 次へ (main action), as in 株を追加 */
+html.ao-new #page-contribute.contribute--stepped .cstep-bar {
+  gap: var(--s2);
+  padding: 10px max(16px, calc((100% - 608px) / 2)) calc(10px + env(safe-area-inset-bottom));
+  border-top: 0;
+  background: var(--color-paper-2);
+  box-shadow: 0 -1px 0 var(--ao-line);
+}
+html.ao-new #page-contribute.contribute--stepped .cstep-bar .btn { min-height: var(--tap); border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full); font-weight: 600; }
+html.ao-new #page-contribute.contribute--stepped .cstep-bar #cstep-back { background: var(--ao-surface); color: var(--color-ink); }
+html.ao-new #page-contribute.contribute--stepped .cstep-bar #cstep-back:hover { background: var(--color-lighter); }
+html.ao-new #page-contribute.contribute--stepped .cstep-bar #cstep-next { border-color: var(--color-primary); background: var(--color-primary); color: #fff; font-weight: 600; }
+html.ao-new #page-contribute.contribute--stepped .cstep-bar #cstep-next:hover { border-color: var(--color-primary-dark); background: var(--color-primary-dark); }
+/* 見える範囲 in the seedling's form: a round switch, the chosen side lifted and bold */
+html.ao-new .seedf-vis .pv-switch { padding: 4px; gap: 4px; border: 0; border-radius: var(--radius-full); background: var(--ao-line); }
+html.ao-new .seedf-vis .pv-switch button { border-radius: var(--radius-full); color: var(--color-ink); font-weight: 500; }   /* ink: the grey was 4.2:1 on this ground */
+html.ao-new .seedf-vis .pv-switch button[aria-pressed="true"] { background: #fff; color: var(--color-ink); font-weight: 700; box-shadow: var(--ao-shadow-1); }
+html.ao-new .seedf-vis .pv-switch button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---------- 4. 株を追加 (#photo-sheet) ---------- */
+/* chips: the chosen one green, the others white (rule 3) */
+html.ao-new .photo-sheet__chip { border-color: var(--color-rule-strong); background: var(--ao-surface); }
+html.ao-new .photo-sheet__chip:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary); color: #fff; font-weight: 600; }
+html.ao-new .photo-sheet__chip:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* the name's card: no ink line at its foot, the same corner all round */
+html.ao-new .preg-tag { border-bottom: 0; border-radius: var(--ao-r-md); }
+html.ao-new #preg-tag-hem .pl-mark { border-top: 1px solid var(--ao-line); }
+/* その株そのもの？種から？: the same round switch as 名前のある株／自分の実生 */
+html.ao-new #preg-tag-hem .pl-mark__chips { gap: 4px; margin: 0 12px 12px; padding: 4px; border-top: 0; border-radius: var(--radius-full); background: var(--color-lighter); }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip { min-height: var(--ao-tap); border-radius: var(--radius-full); color: var(--color-mid); font-weight: 400; }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip + .photo-sheet__chip { border-left: 0; }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip:has(input:checked) { background: #fff; color: var(--color-ink); font-weight: 700; box-shadow: var(--ao-shadow-1); }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip:has(input:focus-visible) { outline-offset: 2px; }
+html.ao-new #preg-tag-hem .pl-mark__m { border-top: 0; padding-top: 0; }
+/* 編集 under a photo: a second-action pill; while the photo is being moved it is the main action (完了) */
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig > .photo-sheet__tune { border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full); background: var(--ao-surface); font-size: var(--fs-small); }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig > .photo-sheet__tune:hover { background: var(--color-lighter); }
+html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning > .photo-sheet__tune { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+html.ao-new .photo-sheet__tune:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---------- 5. main buttons on a name's page and a plant's page: pills ---------- */
+html.ao-new #page-cultivar #detail-actions > .btn,
+html.ao-new #page-cultivar #detail-actions > .detail-more > summary { border-radius: var(--radius-full); background: var(--ao-surface); box-shadow: inset 0 0 0 1px var(--color-rule-strong); }
+html.ao-new #page-cultivar #detail-actions > .btn:hover,
+html.ao-new #page-cultivar #detail-actions > .detail-more > summary:hover { background: var(--color-lighter); }
+html.ao-new #page-cultivar #detail-actions > #detail-add-photo-btn { background: var(--color-primary); box-shadow: none; color: #fff; }
+html.ao-new #page-cultivar #detail-actions > #detail-add-photo-btn:hover { background: var(--color-primary-dark); }
+html.ao-new #page-cultivar #detail-actions > .detail-more > summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new #page-plant .pl-acts .btn--primary { border-radius: var(--radius-full); }
+html.ao-new #page-plant .pl-owner__acts .btn { border-radius: var(--radius-full); background: var(--ao-surface); box-shadow: inset 0 0 0 1px var(--color-rule-strong); }
+html.ao-new #page-plant .pl-owner__acts .btn:hover { background: var(--color-lighter); }
+/* the admin's own box on a name's page (only the admin sees it): its two buttons take the same shape */
+html.ao-new #page-cultivar .pl-admin .btn { border-radius: var(--radius-full); background: var(--ao-surface); box-shadow: inset 0 0 0 1px var(--color-rule-strong); }
+html.ao-new #page-cultivar .pl-admin .btn:hover { background: var(--color-lighter); }
+
+/* ---------- 6. page titles and headings ---------- */
+/* the title: Mincho, no line above it (the pages that had the line now begin like 調べる and 人物索引) */
+html.ao-new .page h1.section-title,
+html.ao-new .legal-page h1 { padding-top: 0; border-top: 0; }   /* .legal-page h1 has the line on a wide screen only (archive.css, PC LAYER) */
+/* section headings: Gothic, no line; the space above them does the separating */
+html.ao-new h2.section-title { padding-top: 0; border-top: 0; font-family: var(--font-heading); font-weight: 700; letter-spacing: 0; }
+html.ao-new .legal-page h2 {
+  margin: var(--s5) 0 var(--s2); padding: 0; border-top: 0;
+  font-family: var(--font-heading); font-size: var(--ao-fs-title); font-weight: 700; line-height: 1.4; letter-spacing: 0;
+}
+html.ao-new .legal-page h3,
+html.ao-new .parts-head { font-family: var(--font-heading); font-size: var(--fs-h3); font-weight: 700; letter-spacing: 0; }
+html.ao-new .glossary dt,
+html.ao-new .parts-head__en,
+html.ao-new .parts-ja { font-family: var(--font-heading); letter-spacing: 0; }
+html.ao-new .glossary dt { font-size: var(--fs-h3); font-weight: 700; }
+html.ao-new .parts-head__en { font-size: var(--fs-small); font-style: normal; font-weight: 400; color: var(--color-mid); }
+html.ao-new .names__list,
+html.ao-new .pricing-summary { border-top-color: var(--color-rule); }
+
+/* ---------- 7. small things ---------- */
+/* the notice at the foot of the screen */
+html.ao-new #toast-container .toast-notification { border-radius: var(--ao-r-md); background: var(--color-primary-dark); color: #fff; box-shadow: var(--ao-shadow-2); }
+html.ao-new #toast-container .toast-notification.toast-error { background: var(--color-danger); }
+/* /ig/: the number field, the photos' corners, the number in the same face as the rest */
+html.ao-new .ig-find input { padding: 0 12px; border: 1px solid var(--color-rule-strong); border-radius: var(--ao-r-sm); background: var(--ao-surface); font-family: var(--font-primary); color: var(--color-ink); }
+html.ao-new .ig-find input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+html.ao-new .ig-grid__img { border-radius: var(--ao-r-sm); }
+html.ao-new .ig-grid__no { font-family: var(--font-primary); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+html.ao-new .ig-follow__link { border-color: var(--color-rule-strong); border-radius: var(--radius-full); background: var(--ao-surface); padding: 0 14px; font-weight: 600; }
+/* ページが見つかりません: a white card, the three ways out as buttons (the first is the main one) */
+html.ao-new #page-notfound .sheet { padding: var(--s4) var(--ao-pad); border: 0; border-radius: var(--ao-r-md); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); }
+html.ao-new #page-notfound .sheet__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
+html.ao-new #page-notfound .sheet__cta {
+  min-height: var(--ao-tap); align-items: center; padding: 0 16px;
+  border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full);
+  background: var(--ao-surface); color: var(--color-ink);
+  font-size: var(--fs-small); font-weight: 600; letter-spacing: 0; text-decoration: none;
+}
+html.ao-new #page-notfound .sheet__cta:hover { background: var(--color-lighter); }
+html.ao-new #page-notfound .sheet__cta:first-child { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+html.ao-new #page-notfound .sheet__cta:first-child:hover { border-color: var(--color-primary-dark); background: var(--color-primary-dark); }
+html.ao-new #page-notfound .sheet__cta:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* English and the text size (the wide screen's footer and the phone's menu) */
+html.ao-new .header__lang { padding: 0 18px; border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full); background: var(--ao-surface); color: var(--color-ink); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0; }
+html.ao-new .header__lang:hover { background: var(--color-lighter); }
+html.ao-new .header__lang:focus-visible,
+html.ao-new .textsize__btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .textsize { align-items: center; }
+html.ao-new .textsize__btn { min-width: var(--ao-tap); min-height: var(--ao-tap); padding: 0; justify-content: center; border-color: var(--color-rule-strong); border-radius: var(--radius-full); background: var(--ao-surface); color: var(--color-ink); letter-spacing: 0; }
+/* the phone's menu gave these a small corner (ao-new.css, .mnav__set): the same round shape there */
+html.ao-new .mobile-nav.mnav--new > .mnav__set .textsize__btn { border-radius: var(--radius-full); }
+html.ao-new .textsize__btn.is-active { border-color: var(--color-primary); background: var(--color-primary); color: #fff; font-weight: 700; }
+/* 名前の違い: the same card of rows as 人物索引 */
+html.ao-new .names__index { padding: 0 var(--ao-pad); border: 0; border-radius: var(--ao-r-md); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); }
+html.ao-new .names__index a { display: block; position: relative; min-height: 56px; padding: 17px 24px 15px 0; font-family: var(--font-primary); font-size: var(--fs-body); font-weight: 700; line-height: 1.5; }
+html.ao-new .names__index a::after { content: "›"; content: "›" / ""; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--color-mid); font-weight: 400; }
+html.ao-new .names__index li:last-child a { border-bottom: 0; }
+html.ao-new .names__index a:hover { color: var(--color-primary-dark); }
+html.ao-new .names__index a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--ao-r-sm); }
+/* ==== ONE LOOK 2 END ==== */
