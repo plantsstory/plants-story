@@ -517,8 +517,13 @@ function aoEntryHref(name) {
     if (species) { if (d.pubYear) parts.push(yearSpan(d.pubYear)); }
     else if (d.namingYear) parts.push('<span class="num">' + d.namingYear + '</span>');
     if (!opts.noCountry && species && d.country) parts.push(esc(countryLabel(d.country)) + (d.countryMore ? esc(T('country_more')) : ''));
-    // each part kept whole on a line (no 'パ／ナマ'); the separators are where the line may break
-    return parts.map(function (x) { return '<span class="entry__seg">' + x + '</span>'; }).join(LABEL ? (lang() === 'en' ? ', ' : '、') : ' · ');
+    return segsHtml(parts);
+  }
+  // each part kept whole on a line (no 'パ／ナマ'); a line may break after the 「、」, which belongs to the part before it
+  // (12-25: standing between two parts it could begin a line)
+  function segsHtml(parts) {
+    var en = lang() === 'en', last = parts.length - 1;
+    return parts.map(function (x, i) { return '<span class="entry__seg">' + x + (LABEL && i < last ? (en ? ',' : '、') : '') + '</span>'; }).join(LABEL ? (en ? ' ' : '') : ' · ');
   }
   function entryStateHtml(d) {
     if (d.type === 'seedling') return '';
@@ -2441,8 +2446,8 @@ function aoEntryHref(name) {
     var t = thumbUrl(x.displayName, 160);
     var img = t ? '<img src="' + esc(t) + '" alt="" width="48" height="48" loading="lazy" decoding="async">' : '';
     var place = x.originRegion ? (countryLabel(countryOf(x.originRegion) || '') || x.originRegion) : '';
-    var sub = [x.namingYear ? '<span class="num">' + x.namingYear + '</span>' : '', x.acquisition && x.acquisition !== 'unsure' ? esc(T('acq_' + x.acquisition)) : '', esc(place)]
-      .filter(Boolean).map(function (s) { return '<span class="entry__seg">' + s + '</span>'; }).join(LABEL ? (lang() === 'en' ? ', ' : '、') : ' · ');
+    var sub = segsHtml([x.namingYear ? '<span class="num">' + x.namingYear + '</span>' : '', x.acquisition && x.acquisition !== 'unsure' ? esc(T('acq_' + x.acquisition)) : '', esc(place)]
+      .filter(Boolean));
     return '<li class="entry"><a class="entry__link" href="' + esc(x.href) + '" data-nav="cultivar" data-key="' + esc(x.fullName) + '">'
       + '<span class="entry__thumb' + (img ? '' : ' entry__thumb--empty') + '" aria-hidden="true">' + img + '</span>'
       + '<span class="entry__main"><span class="entry__name individuals__code">&#39;' + esc(individualCode(x, d)) + '&#39;</span>'
