@@ -100,4 +100,6 @@ test('12-25: the 由来 of a 原種 is closed to visitors on the page, in the ed
   assert.match(f, /p_origins: recordLocked \? null : dbOrigins/);
   const q = fs.readFileSync(path.join(R, 'supabase', 'migrations', '20261225090000_species_origin_lock.sql'), 'utf8');
   assert.ok(q.includes('before update of origins on public.cultivars') && q.includes('public.is_admin()') && q.includes('full join'));
+  const q2 = fs.readFileSync(path.join(R, 'supabase', 'migrations', '20261225100000_species_origin_lock_new.sql'), 'utf8');
+  assert.ok(q2.includes('before insert or update of origins, type on public.cultivars') && q2.includes('full join') && /TG_OP = 'INSERT' then\s+NEW\.origins := '\[\]'::jsonb;/.test(q2));
 });
