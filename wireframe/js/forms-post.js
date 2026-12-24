@@ -531,7 +531,15 @@
 
   // Show/hide structured fields based on type
   var originAiHint = document.getElementById('origin-ai-hint');
+  // 12-25 (owner: 「2もOK」): the 由来 of a 原種 comes from the taxonomic sources. The person who registered the name still edits
+  // the name and the photos, not the record; the database refuses it too (cultivars_species_origin_guard)
+  function speciesRecordLocked(type) {
+    var u = window._currentUser;
+    return editMode && type === 'species' && !(u && u.app_metadata && u.app_metadata.role === 'admin');
+  }
   function showTypeFields(type) {
+    var originCard = document.getElementById('origin-card');
+    if (originCard) originCard.classList.toggle('d-none', speciesRecordLocked(type));
     if (speciesFields) speciesFields.classList.toggle('d-none', type !== 'species');
     if (cloneFields) cloneFields.classList.toggle('d-none', type !== 'clone');
     if (hybridFields) hybridFields.classList.toggle('d-none', type !== 'hybrid');
@@ -1165,8 +1173,10 @@
           }
           return o;
         });
+        var recordLocked = speciesRecordLocked(type);
+        if (recordLocked) updatedOrigins = existingData.origins || [];
         // If no non-formula origin existed, add one
-        if (!foundOrigin) {
+        if (!foundOrigin && !recordLocked) {
           updatedOrigins.unshift({
             trust: type === 'seedling' ? 50 : 30, trustClass: type === 'seedling' ? 'trust--mid' : 'trust--low',
             body: autoBody,
@@ -1250,7 +1260,7 @@
               p_new_cultivar_name: nameChanged ? fullName : null,
               p_new_genus: nameChanged ? genus : null,
               p_new_type: type,
-              p_origins: dbOrigins
+              p_origins: recordLocked ? null : dbOrigins   // null: the record stays as it is
             };
             updatePromise = sbClient.rpc('update_with_edit_key_hash', rpcParams).then(function(res) {
               if (res.error) throw new Error(res.error.message);

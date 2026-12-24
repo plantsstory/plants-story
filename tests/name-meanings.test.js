@@ -93,3 +93,11 @@ test('a new species: the traits and the meaning start side by side, and the mean
   const f = fs.readFileSync(path.join(R, 'supabase', 'functions', 'name-meaning', 'index.ts'), 'utf8');
   assert.ok(f.includes('status: "draft"') && !f.includes('"approved"') && f.includes('budgetGate(db)') && f.includes('blocked_domains: BLOCKED'));
 });
+
+test('12-25: the 由来 of a 原種 is closed to visitors on the page, in the edit form and in the database', () => {
+  const f = fs.readFileSync(path.join(W, 'js', 'forms-post.js'), 'utf8');
+  assert.match(f, /originCard\.classList\.toggle\('d-none', speciesRecordLocked\(type\)\)/);
+  assert.match(f, /p_origins: recordLocked \? null : dbOrigins/);
+  const q = fs.readFileSync(path.join(R, 'supabase', 'migrations', '20261225090000_species_origin_lock.sql'), 'utf8');
+  assert.ok(q.includes('before update of origins on public.cultivars') && q.includes('public.is_admin()') && q.includes('full join'));
+});
