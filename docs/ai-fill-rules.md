@@ -67,6 +67,7 @@
 | DB にない原種の調査 | research-origin ルート B（`buildUndescribedSpeciesPrompt`） | sp.・aff. など種小名の決まっていない新しい原種ができたとき自動で 1 回、管理者の調べ直し | 同上 | あり（同上） |
 | 投稿の点検（区分と綴り） | `supabase/functions/post-check` ＋ `_shared/post-check.mjs` | 新しい行ができたとき 1 回だけ（Secret `POSTCHECK_AI` が on のときだけ AI） | `POSTCHECK_MODEL`（既定 claude-sonnet-5-6） | なし |
 | 原種の生え方・葉柄の断面 | `supabase/functions/species-traits` ＋ `_shared/species-traits.mjs` | データベースにある新しい原種名ができたとき自動で 1 回、管理者が原種の記録ページで「AI で生え方・葉柄の断面を調べる」を押したとき（空いている項目だけ） | `SPECIES_TRAITS_MODEL`（既定 claude-opus-5-6） | あり（検索 4 回・読む 4 回まで） |
+| 原種の名前の意味（下書き） | `supabase/functions/name-meaning` ＋ `_shared/name-meaning.mjs` | データベースにある新しい原種名ができたとき自動で 1 回（生え方・葉柄と並べて）、管理者が原種の記録ページで「AI で名前の意味を調べる」を押したとき（まだ無い種だけ） | `NAME_MEANING_MODEL`（既定 claude-opus-5-6） | あり（検索 4 回・読む 4 回まで） |
 | 翻訳の下書き | `supabase/functions/translate-origin` | 30 分ごと（`TRANSLATE_ENABLED` が on のとき） | `TRANSLATE_MODEL`（既定 claude-sonnet-5-6） | なし |
 
 - 実生は AI 調査の対象外（サーバーで断る）。
@@ -135,13 +136,14 @@ DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で�
 
 ### 3-1b. 原種（記載種）の名前の意味（12-24〜）
 
-原種の名札のいちばん上の行。`wireframe/data/name-meanings.json` にあるものだけを出す（いまは DB の項目ではない。AI も自動では書かない）。Hybrid・Clone・未記載種・実生には出さない。
+原種の名札のいちばん上の行。`wireframe/data/name-meanings.json` にあるものだけを出す。このファイルは、デプロイのときに `name_meanings` 表の**公開済み（`approved`）だけ**から作る（`scripts/build-name-meanings.js`）。**AI は下書き（`draft`）しか書けず、運営が原文を確かめて「公開する」を押すまでサイトに出ない。**Hybrid・Clone・未記載種・実生には出さない。
 
 - 書いてよいのは、読んだ資料が書いていることだけ。**言葉の意味**（辞書）と**名付けた理由**（名付けた人の文、または後の文献）を分ける。
 - 理由を書いた文が見つからないときは、理由のように書かない。「名付けた理由は確かめられていません」（資料を最後まで読めた場合は「名付けた人は理由を書いていません」）と添える。
 - 名前が人の姓と同じでも、献名だと書いた文が無ければ「献名です」と書かない（例 wendlingeri・hookeri）。地名と同じ言葉のときも、標本の場所などの事実だけを書く（例 angamarcanum）。
 - 1 種ごとに原文の一節（短く）・文献・リンクを必ず付ける。自動の読み取りを断っているサイトとその写しは使わない（一覧は docs/handoff/README.md の 12-24）。
 - 何も確かめられない種は、行そのものを出さない。
+- AI の下書きはサーバーが点検する（`_shared/name-meaning.mjs`）: 一節がその回に読んだそのページにある・理由は「献名」「epithet は…を指す」のように理由だと言う原文があるときだけ・推測の言葉と大きさは捨てる・理由が無いときの一文はサーバーが付ける・断っているサイトは検索も読み取りもしない（`BLOCKED`。増やすときはここと handoff も直す）。原文の読み違いは機械では防げないので、人の確認を外さない。
 
 ### 3-2. 原種（未記載・暫定名・DB に無い名前）
 

@@ -18,15 +18,18 @@ async function latest(table, col) {
 (async () => {
   const count = table => fetch(SUPABASE_URL + '/rest/v1/' + table + '?select=id', { method: 'HEAD', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, Prefer: 'count=exact' } })
     .then(r => (r.headers.get('content-range') || '').split('/')[1] || '');
-  const [c, i, n, m] = await Promise.all([
+  const [c, i, n, m, w] = await Promise.all([
     // changed_at moves on every edit (origins, votes, verification); updated_at until that column exists
     latest('cultivars', 'changed_at').catch(() => latest('cultivars', 'updated_at')),
     latest('cultivar_images', 'created_at'),
     count('cultivars'),
     // a removed photo changes no date, only the count: the next scheduled run then drops its copy from Pages
     count('cultivar_images'),
+    // 名前の意味 published, changed or taken back in the admin (12-24): the site's file is written at the deploy
+    Promise.all([latest('name_meanings', 'updated_at'), fetch(SUPABASE_URL + '/rest/v1/name_meanings?select=cultivar_id', { method: 'HEAD', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, Prefer: 'count=exact' } })
+      .then(r => (r.headers.get('content-range') || '').split('/')[1] || '')]).then(x => x.join('/')).catch(() => ''),
   ]);
-  const stamp = [c, i, n, m].join('|');
+  const stamp = [c, i, n, m, w].join('|');
   if (process.argv.includes('--write')) fs.writeFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'build-stamp.txt'), stamp + '\n');
   process.stdout.write(stamp);
 })().catch(e => { console.error(e.message); process.exit(1); });

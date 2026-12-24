@@ -81,6 +81,10 @@ jobs:
       - name: Draw the band of recently updated plants
         if: steps.changed.outputs.run == 'true'
         run: node scripts/build-band.js
+      # 12-24: 名前の意味, the ones the owner has published (the file in the repository stays when they cannot be read)
+      - name: Write the meanings of the names
+        if: steps.changed.outputs.run == 'true'
+        run: node scripts/build-name-meanings.js
       - name: Generate static SEO stub pages
         if: steps.changed.outputs.run == 'true'
         run: node scripts/generate-static-pages.js

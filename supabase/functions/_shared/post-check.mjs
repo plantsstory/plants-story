@@ -298,7 +298,7 @@ export function hasMarks(flags) {
 
 // The one automatic investigation of a new entry (owner 12-22: 「1図鑑に1回…図鑑作成時に自動で調査」), started by
 // post-check when it finishes the row. 'traits': a species the databases know (its record is in already) — the AI
-// reads its description for the growth habit and the petiole. 'research': everything else, the web research. null: a
+// reads its description for the growth habit and the petiole, and looks up what the name means (12-24, a draft). 'research': everything else, the web research. null: a
 // 実生, a private name, a name researched before, or a full species name the databases do not know: likely a slip in the
 // spelling, and the one run would be spent on a wrong name. The owner is told of it and researches it in the admin.
 export function autoResearch(row, dbc) {

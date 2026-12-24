@@ -271,7 +271,9 @@ async function researchOnce(url: string, row: any, dbc: any): Promise<void> {
     // the databases were slow at the first look, and knew the species after all
     traits = row.type === "species" && j?.success === true && j.research_source === "ipni-powo";
   }
-  if (traits) await call("species-traits", { cultivar_id: row.id });
+  // side by side, each with its own look at the budget; the name's meaning is kept as a draft for the owner (12-24)
+  if (traits) await Promise.all([call("species-traits", { cultivar_id: row.id }), call("name-meaning", { cultivar_id: row.id })]
+    .map((p) => p.catch((e) => console.log("[post-check] traits / meaning:", String(e?.message || e)))));
 }
 
 function vapidKeys() {

@@ -121,6 +121,8 @@
     html += '<div class="entry-block" id="entry-reports"></div>';
     html += '<div class="entry-block" id="entry-suggest"></div>';
     html += window.recordEditHtml ? window.recordEditHtml(c) : '<div class="entry-block"><h3>由来</h3>' + originsTableHtml([c]) + '</div>';
+    // 名前の意味 (12-24): admin-meaning.js fills it
+    if (c.type === 'species') html += '<div class="entry-block" id="entry-meaning"></div>';
     // 生え方・葉柄の断面 (12-22): admin-traits.js fills it
     if (c.type === 'species') html += '<div class="entry-block" id="entry-traits"></div>';
     if (c.type !== 'seedling') {
@@ -160,6 +162,7 @@
       sg.innerHTML = rows.length && window.aiSuggestionRowHtml ? '<h3>AI の提案（' + rows.length + '）</h3><div class="stat-card">' + rows.map(window.aiSuggestionRowHtml).join('') + '</div>' : '';
     }
     if (window.loadEntryTraits && c.type === 'species') window.loadEntryTraits(c);
+    if (window.loadEntryMeaning && c.type === 'species') window.loadEntryMeaning(c);
     if (window.loadOriginHistory) window.loadOriginHistory({ host: document.getElementById('entry-history'), cultivarId: c.id, limit: 30, open: true });
   };
 

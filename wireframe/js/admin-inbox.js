@@ -131,7 +131,9 @@
       sb.from('plants').select('id, cultivar_id, cultivar_name, nickname, seed_mark', { count: 'exact' }).neq('user_id', OWNER_ID).gt('created_at', postSeen.toISOString()).order('created_at', { ascending: false }).limit(3),
       sb.from('plant_photos').select('id', { count: 'exact', head: true }).neq('user_id', OWNER_ID).is('image_id', null).gt('created_at', postSeen.toISOString()),
       sb.from('visit_daily').select('day, visitors, views').gte('day', new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)),
-      sb.from('origin_history').select('cultivar_id, changed_at, changed_by').order('changed_at', { ascending: false }).limit(8)
+      sb.from('origin_history').select('cultivar_id, changed_at, changed_by').order('changed_at', { ascending: false }).limit(8),
+      // 名前の意味 (12-24): the AI's drafts, on the site only after the owner publishes them
+      sb.from('name_meanings').select('cultivar_id, name', { count: 'exact' }).eq('status', 'draft').order('created_at').limit(3)
     ]);
     function part(r) { return { n: r.error ? null : (r.count || 0), rows: r.error ? [] : (r.data || []), err: r.error }; }
     var reports = part(res[0]), ais = part(res[2]), trs = part(res[5]);
@@ -209,6 +211,12 @@
       var sub = n == null ? '読み込めませんでした' + (c.p.err ? '（' + c.p.err.message + '）' : '') : (c.items.length ? c.items.join('、') : c.sub);
       return todoRow(go(c), c.icon, c.act, sub, n == null ? '?' : n);
     }).join('');
+    var mean = res[14].error ? { n: missing(res[14].error) ? 0 : null, rows: [] } : part(res[14]);
+    if (mean.n !== 0) {
+      html += todoRow(mean.rows.length ? ' data-open-entry="' + esc(mean.rows[0].cultivar_id) + '" data-entry-part="entry-meaning"' : '', 'check', '名前の意味の下書きを確かめる',
+        mean.n == null ? '読み込めませんでした' : mean.rows.map(function (r) { return r.name; }).join('、') + (mean.n > 3 ? ' ほか' : ''), mean.n == null ? '?' : mean.n);
+      total += mean.n || 0;
+    }
     // 図鑑に上げるか決める: 個体名のついた株 (admin-plants.js)
     var cand = window.aoCandSummary ? await window.aoCandSummary().catch(function () { return null; }) : null;
     if (cand && (cand.up.length || cand.move)) {

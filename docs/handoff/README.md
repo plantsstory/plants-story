@@ -10,10 +10,10 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 ### 12-24 原種のページの「名前の意味」（20261224e・sw v434、PC）
 
 - 原種のページの名札のいちばん上に「名前の意味」の行。「出典」を開くと原文の一節と文献へのリンク。27 種（dressleri と kunayalense は、理由の文が自動の読み取りを断っているサイトにしか無いので、行を出さない）。Yuta さん「進めて」
-- データは `wireframe/data/name-meanings.json`（鍵は図鑑の id、`n` が名前。名前が違えば出さない）。表示は `archive.js` の `fillMeaning`、静的ページは `generate-static-pages.js` の `meaningHtml`。テストは `tests/name-meanings.test.js`。DB は使っていない
+- データは `wireframe/data/name-meanings.json`（鍵は図鑑の id、`n` が名前。名前が違えば出さない）。表示は `archive.js` の `fillMeaning`、静的ページは `generate-static-pages.js` の `meaningHtml`。テストは `tests/name-meanings.test.js`。デプロイのときに表 `name_meanings` の公開済みから作り直す（`scripts/build-name-meanings.js`。読めないときはリポジトリのファイルのまま）
 - 出典に使わないサイト（自動の読み取りを断っている）: aroid.org・aroidsociety.org・POWO・BHL・cate-araceae・aroidpedia・exoticaesoterica・forums.botanicalgarden.ubc.ca・**mobot.org のラテン語辞書**・**Logeion**、これらの web.archive.org の写し。ラテン語は archive.org の Lewis & Short 1879 / Jackson 1900 と、calflora.net の Charters を使う
 - 原種のページの見出しを「名前の情報（出典つき）」に（「だれでも追加できます」は Hybrid・Clone だけ）
-- 次: 新しい原種ができたとき AI が下書きを作り、運営が確かめてから出すしくみ（Yuta さん了承。SQL と関数のデプロイは直前に確認）
+- 新しい原種ができると AI（関数 `name-meaning`、post-check から生え方・葉柄と並べて 1 回）が下書きを作る。管理画面の「やること」と原種の記録ページ（`admin-meaning.js`）に出て、「公開する」を押すと次のデプロイ（30 分以内）でサイトに出る。表は `name_meanings`（SQL 20261224200000）。生え方の関数に足さず別の関数にしたのは、葉柄の調べ方と時間の上限に影響させないため
 
 ### 12-24 株のページの「ふるさと」（20261224b・sw v431、PC）
 
