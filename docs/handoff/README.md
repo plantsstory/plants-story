@@ -5,7 +5,15 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261224d**（sw v433）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261224e**（sw v434）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+
+### 12-24 原種のページの「名前の意味」（20261224e・sw v434、PC）
+
+- 原種のページの名札のいちばん上に「名前の意味」の行。「出典」を開くと原文の一節と文献へのリンク。27 種（dressleri と kunayalense は、理由の文が自動の読み取りを断っているサイトにしか無いので、行を出さない）。Yuta さん「進めて」
+- データは `wireframe/data/name-meanings.json`（鍵は図鑑の id、`n` が名前。名前が違えば出さない）。表示は `archive.js` の `fillMeaning`、静的ページは `generate-static-pages.js` の `meaningHtml`。テストは `tests/name-meanings.test.js`。DB は使っていない
+- 出典に使わないサイト（自動の読み取りを断っている）: aroid.org・aroidsociety.org・POWO・BHL・cate-araceae・aroidpedia・exoticaesoterica・forums.botanicalgarden.ubc.ca・**mobot.org のラテン語辞書**・**Logeion**、これらの web.archive.org の写し。ラテン語は archive.org の Lewis & Short 1879 / Jackson 1900 と、calflora.net の Charters を使う
+- 原種のページの見出しを「名前の情報（出典つき）」に（「だれでも追加できます」は Hybrid・Clone だけ）
+- 次: 新しい原種ができたとき AI が下書きを作り、運営が確かめてから出すしくみ（Yuta さん了承。SQL と関数のデプロイは直前に確認）
 
 ### 12-24 株のページの「ふるさと」（20261224b・sw v431、PC）
 

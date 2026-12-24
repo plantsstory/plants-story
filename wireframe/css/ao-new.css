@@ -2418,3 +2418,8 @@ html.ao-new #page-plant .pl-home__clim a:focus-visible { outline: 2px solid var(
 html.ao-new #page-plant .pl-kicker__acts { flex: none; }
 html.ao-new #page-plant .pl-kicker__acts .pl-share { white-space: nowrap; }
 html.ao-new #page-plant .pl-home-slot:empty { display: none; }
+
+/* 名前の意味 (12-24): the first line of a 原種's label; its sentences take the whole width, the label word above them */
+html.ao-new .specimen__cell--mean { display: block !important; }
+html.ao-new .specimen__cell--mean .specimen__k { margin-bottom: var(--s1); }
+html.ao-new .specimen__cell--mean .specimen__v { display: block; line-height: 1.7; }

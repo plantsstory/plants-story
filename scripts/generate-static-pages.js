@@ -23,6 +23,14 @@ const EntryDates = require('./lib/entry-dates');
 const photoManifest = Photos.loadManifest();   // written by scripts/build-photos.js earlier in the deploy
 const AUTHORITY = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'people-authority.json'), 'utf8')); } catch (e) { return {}; } })();
 const { ogSlug } = require('./lib/og-slug');
+// 名前の意味 (12-24): the first line of a 原種's label, the same words as the app's (archive.js meaningCell), sources too
+const MEANINGS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'name-meanings.json'), 'utf8')); } catch (e) { return {}; } })();
+function meaningHtml(c, en) {
+  const m = MEANINGS[c.id];
+  if (!m || m.n !== c.cultivar_name) return '';
+  return '<div class="specimen__cell specimen__cell--wide specimen__cell--mean"><span class="specimen__k">' + (en ? 'Meaning of the name' : '名前の意味') + '</span><span class="specimen__v">' + escAttr(en ? m.en : m.ja)
+    + '<details class="trait-src"><summary>' + (en ? 'Sources' : '出典') + '</summary>' + m.src.map(s => '<q lang="la-x-en" class="trait-src__q">' + escAttr(s.q) + '</q><span class="trait-src__cite"><a href="' + escAttr(s.u) + '" target="_blank" rel="noopener">' + escAttr(s.t) + '</a></span>').join('') + '</details></span></div>';
+}
 // 12-19 (daily proposal 2): English pages at /en/ (scripts/lib/en-pages.js)
 const En = require('./lib/en-pages');
 
@@ -116,6 +124,7 @@ function staticEntryHtml(c, ctx) {
   const places = v => { const cs = geo.countriesOf(v); return cs.length && cs.length === String(v).split(/\s*,\s*/).length ? cs.map(geo.countryJa).join('、') : escAttr(v || ''); };
   let cells = '';
   if (type === 'species' && !undescribed && !individual) {
+    cells += meaningHtml(c, false);
     cells += cell('記載者', escAttr(s.author_name || '') || none);
     cells += cell('発表年', yearOf(s.publication_year || o.discovery_year) ? '<span class="year">' + yearOf(s.publication_year || o.discovery_year) + '</span>' : none);
     const tl = s.type_locality, kh = s.known_habitats || o.native_region;
@@ -187,6 +196,7 @@ function staticEntryHtmlEn(c, ctx) {
   const cell = (k, v) => v ? '<div class="specimen__cell"><span class="specimen__k">' + escAttr(k) + '</span><span class="specimen__v">' + v + '</span></div>' : '';
   let cells = '';
   if (type === 'species' && !undescribed && !individual) {
+    cells += meaningHtml(c, true);
     cells += cell('Author', ok(s.author_name) ? escAttr(s.author_name) : none);
     const y = yearOf(s.publication_year || o.discovery_year);
     cells += cell('Published', y ? '<span class="year">' + y + '</span>' : none);

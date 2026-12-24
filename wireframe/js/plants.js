@@ -3767,7 +3767,9 @@
     var gal = page.querySelector('.detail-photo'), spec = $('specimen-label'), og = $('origins-container');
     var tag = function (id, n, t) { var p = document.createElement('p'); p.id = id; p.className = 'pl-part'; p.innerHTML = '<span class="pl-part__n">' + n + '</span>' + t; return p; };
     if (gal) gal.insertAdjacentElement('afterbegin', tag('pl-part-photo', '1', L('写真は、みんなの株から', 'Photos come from people\'s plants')));
-    if (spec && spec.parentNode) spec.parentNode.insertBefore(tag('pl-part-src', '2', L('名前の情報（出典つき・だれでも追加できます）', 'Name details (sourced, anyone can add)')), spec);
+    if (spec && spec.parentNode) spec.parentNode.insertBefore(tag('pl-part-src', '2', page.classList.contains('is-species')
+      ? L('名前の情報（出典つき）', 'Name details (sourced)')   // 12-24: a 原種's records come from the literature, not from visitors
+      : L('名前の情報（出典つき・だれでも追加できます）', 'Name details (sourced, anyone can add)')), spec);
     var head = page.querySelector('.detail-head');
     // Yuta 12-19: the species page is the 図鑑 (a settled reference); a person's plant lives in their user page
     var kind = page.querySelector('.detail-standard');

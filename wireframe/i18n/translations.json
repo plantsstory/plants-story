@@ -2973,6 +2973,14 @@
     "jp": "葉柄の断面",
     "en": "Petiole cross-section"
   },
+  "spec_meaning": {
+    "jp": "名前の意味",
+    "en": "Meaning of the name"
+  },
+  "spec_meaning_source": {
+    "jp": "出典",
+    "en": "Sources"
+  },
   "trait_quote": {
     "jp": "記載文",
     "en": "From the description"

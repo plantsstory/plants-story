@@ -1946,6 +1946,36 @@ function aoEntryHref(name) {
     var age = seedlingAge(sowing);
     return age ? '<span class="specimen__since">' + esc(T('seedling_since_sowing').replace('{n}', age)) + '</span>' : '';
   }
+  // 名前の意味 (12-24, Yuta さん): the first line of a 原種's label. data/name-meanings.json, by the entry's id: only what a
+  // source that was read says, with its own words behind 「出典」. A species not in the file shows no line at all.
+  var _means = null, _meansWait = null;
+  function loadMeanings() {
+    if (_means) return Promise.resolve(_means);
+    if (_meansWait) return _meansWait;
+    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
+    _meansWait = fetch(root + 'data/name-meanings.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { _means = j; return j; }, function () { _meansWait = null; return null; });
+    return _meansWait;
+  }
+  // asked for while the entry itself is still loading, so the line is there when the label is drawn
+  if (/\/anthurium\/[^/]/.test(location.pathname)) loadMeanings();
+  function meaningCell(m) {
+    return '<div class="specimen__cell specimen__cell--wide specimen__cell--mean"><span class="specimen__k">' + esc(T('spec_meaning')) + '</span>'
+      + '<span class="specimen__v">' + esc(window.currentLang === 'en' ? m.en : m.ja)
+      + '<details class="trait-src"><summary>' + esc(T('spec_meaning_source')) + '</summary>'
+      + (m.src || []).map(function (s) {
+        return '<q lang="la-x-en" class="trait-src__q">' + esc(s.q) + '</q><span class="trait-src__cite"><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + '</a></span>';
+      }).join('') + '</details></span></div>';
+  }
+  function fillMeaning(el, d) {
+    var put = function (all) {
+      var m = all && all[d.id], box = el.querySelector('.specimen');
+      // the file names the species too: an id that has come to mean another name shows nothing
+      if (!m || m.n !== d.displayName || !box || box.querySelector('.specimen__cell--mean') || !window._aoSpecD || window._aoSpecD.id !== d.id) return;
+      box.insertAdjacentHTML('afterbegin', meaningCell(m));
+    };
+    if (_means) put(_means); else loadMeanings().then(put);
+  }
   // 生え方・葉柄の断面 (12-22): only what a description says, with its source (traits.js, table species_traits),
   // or for the habit, when no description says it, what the herbarium labels say (標本の記録, 12-23).
   // A species with nothing found shows nothing: no 「記録なし」 for these two.
@@ -2069,7 +2099,7 @@ function aoEntryHref(name) {
     aoNoteToChip();
     // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
     window._aoSpecD = d; window._aoSpecPath = location.pathname;
-    try { if (d.type === 'species' && !undescribed && d.id) fillTraits(el, d.id); } catch (e) { /* the label stands without them */ }
+    try { if (d.type === 'species' && !undescribed && d.id) { fillMeaning(el, d); fillTraits(el, d.id); } } catch (e) { /* the label stands without them */ }
     try { document.dispatchEvent(new CustomEvent('ao:specimen')); } catch (e) { /* ignore */ }
   }
   /* ---------- name-confusion pages (BOARD 10-07b T99): /names/<slug>/ from data/names.json ---------- */
