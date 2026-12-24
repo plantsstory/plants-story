@@ -400,6 +400,10 @@
     "jp": "{n} 件の名前が見つかりました",
     "en": "{n} entries found"
   },
+  "seedlings_none": {
+    "jp": "公開されている実生の記録は、まだありません。",
+    "en": "There are no public seedling records yet."
+  },
   "no_results": {
     "jp": "該当する名前が見つかりませんでした",
     "en": "No matching cultivars found"

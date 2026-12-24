@@ -2625,7 +2625,7 @@
       + (p.mine && !rows.length && (photos.length > 1 || nEv) ? '<p class="text-muted pl-empty-note">' + L('写真を追加するときに撮影日を入れると、日付の順に並びます', 'Add the date when you add photos and they line up by date.') + '</p>' : '')
       + '<div class="pl-tl__list">' + tlRowsHtml(p, first, cover) + '</div>'
       + (rest ? '<p class="pl-more"><button type="button" class="btn btn--secondary btn--sm" data-pl-tl-more="1">' + L('続きを見る（あと' + rest + '日分）', 'Show more (' + rest + (rest === 1 ? ' day' : ' days') + ')') + '</button></p>' : '')
-      + (t.undated.length ? '<h3 class="pl-tl__year mono">' + L('日付なし', 'No date') + '</h3><div class="pl-tl__list">' + tlRowHtml(p, { day: '', photos: t.undated }, cover) + '</div>' : '')
+      + (t.undated.length ? (rows.length ? '<h3 class="pl-tl__year mono">' + L('日付なし', 'No date') + '</h3>' : '') + '<div class="pl-tl__list">' + tlRowHtml(p, { day: '', photos: t.undated }, cover) + '</div>' : '')
       + '</section>';
   }
   function wireTimeline(s, p, photos) {

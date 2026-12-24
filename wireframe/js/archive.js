@@ -2506,7 +2506,7 @@ function aoEntryHref(name) {
           var cnt = all.filter(function (x) { return x.state === 'ok' && peopleOf(x).indexOf(key) !== -1; }).length;
           // 12-22 (Yuta 「それも直して」): the years, the note and the count in English on the English page
           var en = window.currentLang === 'en', pn = personNote(au);
-          var many = cnt > 1 ? (en ? 'Linked to ' + cnt + ' names on this site' : 'このサイトで ' + cnt + ' つの名前に関わる') : '';
+          var many = cnt > 1 ? (en ? 'Linked to ' + cnt + ' names on this site' : 'このサイトで ' + cnt + (cnt < 10 ? ' つの名前に関わる' : ' の名前に関わる')) : '';
           html += '<a class="person" href="' + esc(base + 'people/' + encodeURIComponent(personSlug(key)) + '/') + '" data-nav="people" data-person="' + esc(personSlug(key)) + '"><div><b>' + esc(au.name || key) + (au.years ? (en ? ' (' + esc(au.years) + ')' : '（' + esc(au.years) + '）') : '') + '</b><span data-ui-keep>' + esc(pn) + (pn && many ? (en ? '. ' : '。') : '') + esc(many) + '</span></div><span class="chev">›</span></a>';
         });
       }
@@ -5585,6 +5585,10 @@ function aoEntryHref(name) {
   function unfilterButton(container) {
     var empty = container.querySelector(':scope > .empty-state');
     if (!empty || empty.querySelector('[data-ao-unfilter]') || !(window.aoNewUi && window.aoNewUi())) return;
+    // nothing is searched or picked: there is no filter to take off (12-24, the empty 実生ノート)
+    var sc = container.closest('[data-genus-view]') || container.closest('.genus-content');
+    var q = sc && sc.querySelector('.sort-bar .search-bar__input'), on = sc && sc.querySelector('.filter-chip[data-filter-type].active');
+    if (container.classList.contains('seedling-list') ? !(q && q.value.trim()) : !(q && q.value.trim()) && !(on && on.getAttribute('data-filter-type') !== 'all')) return;
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'ao-btn2'; b.setAttribute('data-ao-unfilter', '');
     b.textContent = window.currentLang === 'en' ? 'Clear the filters' : '絞り込みを外す';

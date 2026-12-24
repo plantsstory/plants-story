@@ -1868,7 +1868,7 @@ function paginateGenusFromServer(genusEl, page) {
         html += buildRowHtml(item.fullName, item.entry, item.meta);
       });
       if (items.length === 0) {
-        html = '<div class="text-muted empty-state">' + t('no_results') + '</div>';
+        html = '<div class="text-muted empty-state">' + t(isSeedlingView && !searchQuery ? 'seedlings_none' : 'no_results') + '</div>';
       }
       container.innerHTML = html;
       if (window.aoListSplit) window.aoListSplit(container);
@@ -1998,7 +1998,8 @@ function paginateGenusFromMemory(genusEl, page) {
     if (isSeedlingView && window.entryLine && end > start) html = '<ol class="entries">' + html + '</ol>';
     if (folded) html += '</div></details>';
     if (filtered.length === 0) {
-      html = '<div class="text-muted empty-state">' + t('no_results') + '</div>';
+      // no seedling record at all is not a search that found nothing (12-24)
+      html = '<div class="text-muted empty-state">' + t(isSeedlingView && !searching ? 'seedlings_none' : 'no_results') + '</div>';
     }
     // the same list again (the photo list calls for a redraw after every load): left as it is, so no photo blinks
     var same = container._aoHtml === html && !!container.firstElementChild && !container.querySelector('.skeleton');

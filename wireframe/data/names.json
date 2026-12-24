@@ -25,13 +25,13 @@
     {
       "slug": "spades",
       "title": "'Ace of Spades'・'King of Spades'・'Queen of Hearts'",
-      "lead": "トランプにちなむ名前の 3 つの品種です。名前は似ていますが、作出者も由来も別です。",
+      "lead": "トランプにちなむ名前の 3 つの品種です。名前は似ていますが、同じ品種ではありません。",
       "items": [
         { "entry": "Anthurium 'Ace of Spades'", "kind": "Clone", "text": "フロリダのナーセリーで管理されていた南米採集の未同定株（当初 A. hoffmannii のラベル）の種子を Denis Rotolante が播き、実生群から選んだ 1 株の名前。" },
         { "entry": "Anthurium 'King of Spades'", "kind": "Clone", "text": "インドネシア・ボゴールの Haji Ulih が作出し命名したオリジナル個体の名前。流通している株の多くはオリジナルの実生（F 個体）。" },
-        { "entry": "Anthurium 'Queen of Hearts'", "kind": "Clone", "text": "由来の記録はまだありません。'Ace of Spades' から生まれたという話は、出典が確認できないため載せていません。" }
+        { "entry": "Anthurium 'Queen of Hearts'", "kind": "Clone", "text": "フロリダの Silver Krome Gardens の組織培養で思いがけず現れた株に、William Rotolante が付けた名前。'Ace of Spades' の培養から見つかったと伝える紹介は複数あるが、作出者自身が書いた記録は見つかっておらず、正確な交配親は分かっていない。" }
       ],
-      "summary": "3 つの名前のあいだに親子関係があることを示す出典は、見つかっていません。"
+      "summary": "名前が似ていることは、親子の証拠になりません。'Queen of Hearts' と 'Ace of Spades' のつながりは紹介記事の伝えるもので、確定した記録ではありません。"
     }
   ]
 }
