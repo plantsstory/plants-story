@@ -78,7 +78,8 @@
   // A shared link (anything but the top page) must not flash the top page while the router waits for data.
   // showPage() clears the flag; a safety timer clears it if routing never happens.
   try {
-    var path = location.pathname.replace(/\/(index\.html)?$/, '').replace(/^\/plants-story/, '');
+    var path = location.pathname.replace(/\/(index\.html)?$/, '').replace(/^\/plants-story/, '')
+      .replace(/^\/en$/, '');   // /en/ is the top page too: it stayed hidden for the 8 s below (12-25)
     if (path || /[?&]spa_path=/.test(location.search)) {
       root.setAttribute('data-boot', 'deep');
       // only its own 'deep' flag: by 8 s a plant page may hold 'entry' while it draws, and clearing that showed the

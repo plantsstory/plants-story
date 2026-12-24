@@ -32,3 +32,12 @@ test('the old sitemap function is gone', () => {
   assert.ok(!fs.existsSync(path.join(__dirname, '..', 'supabase', 'functions', 'sitemap')));
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'config.toml'), 'utf8'), /functions\.sitemap/);
 });
+
+test('12-25: only a page below the top one waits behind the start flag; /en/ is a top page', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'wireframe', 'js', 'textsize.js'), 'utf8');
+  const block = src.slice(src.indexOf('  try {\n    var path = location.pathname'), src.indexOf('  window.setTextSize'));
+  const flag = (pathname, search) => { let v = null; new Function('location', 'root', 'setTimeout', block)({ pathname, search: search || '' }, { setAttribute: (k, x) => { v = x; }, getAttribute: () => v, removeAttribute() {} }, () => {}); return v; };
+  for (const p of ['/', '/index.html', '/en/', '/en', '/en/index.html', '/plants-story/', '/plants-story/en/']) assert.strictEqual(flag(p), null, p);
+  for (const p of ['/anthurium/', '/en/anthurium/', '/en/climate/', '/entries/']) assert.strictEqual(flag(p), 'deep', p);
+  assert.strictEqual(flag('/en/', '?spa_path=/en/people/'), 'deep');
+});
