@@ -88,7 +88,7 @@
 | 役 | トークン・値 | そろえたクラス |
 |---|---|---|
 | 角・小 | `--ao-r-sm`（10px） | `.shop-card__img`、フォームの欄 |
-| 角・中 | `--ao-r-md`（14px） | `.shop-card` `.shop-item__img` `.reading-item` `.soon` `.suggest` `#page-tools .specimen` |
+| 角・中 | `--ao-r-md`（14px） | `.shop-card` `.shop-item__img` `.reading-item` `.soon` `#page-tools .specimen` |
 | 角・大（下からの面だけ） | `--ao-r-lg`（18px） | `.login-sheet` |
 | 角・丸 | `--radius-full` | `.btn` `.shop-btn` `.shop-card__shops a` `.shop-dept` `.shop-sort` `.shop-search .search-bar__input` `.header__btn` `.photo-zoom__close` `.reading-tabs` |
 | 主ボタン | 地 `--color-primary`、文字 `#fff`、hover `--color-primary-dark` | `.btn--primary` `.shop-btn--primary` `.header__contribute` |
@@ -96,8 +96,8 @@
 | 消すボタン | 文字 `--color-danger`（色は components.css のまま、形だけ丸） | `.btn--danger` |
 | チップ | 地 `--ao-surface` ＋ `inset 0 0 0 1px --color-rule`、選択中は `--color-primary` と `#fff` | `.shop-dept`（`.filter-chips .chip` と同じ） |
 | カードの面 | `--ao-surface` ＋ `--ao-shadow-1`、線なし | 上の「角・中」の全部 |
-| 重なる面 | `--ao-shadow-2` | `.suggest` `.login-sheet` |
-| 区切り線 | `--ao-line`（カードの中）、`--color-rule`（地の上） | `.suggest li` `.specimen__cell` `.header` |
+| 重なる面 | `--ao-shadow-2` | `.login-sheet` |
+| 区切り線 | `--ao-line`（カードの中）、`--color-rule`（地の上） | `.find__row` `.specimen__cell` `.header` |
 | 高さ | 主 `--tap`（48px）、小 `--ao-tap`（44px） | すべての押すもの |
 | フォーカス | `outline: 2px solid var(--color-primary); outline-offset: 2px`、欄は `box-shadow: 0 0 0 2px var(--color-primary)` | すべての押すもの |
 | 文字 | `var(--fs-*)` だけ。ボタンは `--fs-small`・600、字間 0 | — |
@@ -117,3 +117,13 @@
 - 新しい画面は、上の表のクラスをそのまま使い、角・色・影を直接書きません。
 - 「ONE LOOK 2」の `!important` は 7 つです。5 か所は `#page-contribute .card` の古い `!important` に、2 か所は `html.pv-label .specimen__cell` の古い `!important` に勝つためのものです。
 - 実生の登録（`.contribute--seedf`）はカードを使わない並べ方なので、登録のカードの規則から `:not(.contribute--seedf)` で外してあります。
+
+## 8. 触ったときの動き（ONE TOUCH、12-25）
+
+動きは、人が押したり引いたりしたことへの返事だけに使います。ページが勝手に動くことはありません。「動きを減らす」の設定では、どれも動かずに切り替わります。
+
+- **検索の画面**（`js/find.js`、`#find`）: 検索の欄や虫めがねを押すと開きます。開く場所はどこでも同じ画面です。何も打っていないときは「最近見た名前」と一覧への入口、打つと「名前・人物・産地」の順に、名前には小さな写真を付けて並べます。最後に必ず「すべて検索」を置きます。新しい検索の入口は、ボタンに `data-find-open` を付けるだけで足せます。
+- **知らせ**（`app-core.js` の `toastStack`）: 2 つ以上のときは重ねます。いちばん新しいものが手前です。後ろで待っている間は、消えるまでの時間を数えません。スマホでは下か横へ引くと消えます。
+- **写真を開く**（`js/moves.js` の `aoPhotoMove`）: 押した写真がその場所から大きくなり、閉じると同じ場所へ戻ります。下へ引いても閉じます。拡大しているときは、引く動きを写真の移動に使います。
+- **目次の帯**（`js/moves.js` の `.toc`）: 名前のページで、名前の情報まで進んだら上に出ます。項目が 3 つ以上あり、画面 3 つ分より長いページだけです。
+- **下から出る幕**: スマホの `.sheet-dialog` は、上のつまみから下へ引くと閉じます。画面いっぱいの幕（`.sheet-dialog--full`）は、書きかけを失わないように引いても閉じません。

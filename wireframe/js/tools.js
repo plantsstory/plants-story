@@ -123,7 +123,7 @@
     var img = imageOf(x);
     var shops = Gate ? Gate.shops(x) : [];
     return '<article class="shop-card">'
-      + '<a class="shop-card__img" href="' + esc(href) + '" data-nav="tools" data-tool="' + esc(x.slug) + '">'
+      + '<a class="shop-card__img" href="' + esc(href) + '" data-nav="tools" data-tool="' + esc(x.slug) + '" aria-hidden="true" tabindex="-1">'
       + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="shop-card__noimg mono">' + esc(T('tools_plate_none')) + '</span>')
       + '</a>'
       + '<div class="shop-card__body">'

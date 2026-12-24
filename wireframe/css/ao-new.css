@@ -2841,3 +2841,139 @@ html.ao-new .names__index li:last-child a { border-bottom: 0; }
 html.ao-new .names__index a:hover { color: var(--color-primary-dark); }
 html.ao-new .names__index a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--ao-r-sm); }
 /* ==== ONE LOOK 2 END ==== */
+
+/* ==== ONE TOUCH (12-25, owner: 「全部して」) START ====
+   Rule sheet: docs/design-rules.md 8. The search screen (js/find.js), the notices lying on one another (app-core.js
+   toastStack), and js/moves.js: the photo opening out of its place, the strip of sections, sheets pulled down. */
+
+/* ---------- 1. the search screen ---------- */
+html.ao-new .search-bar--open .search-bar__input { cursor: pointer; }
+html.ao-new .topbar__find, html.ao-new .header__find {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--ao-tap); height: var(--ao-tap); padding: 0;
+  border: 0; border-radius: var(--radius-full); background: none; color: var(--color-ink); cursor: pointer;
+}
+html.ao-new .topbar__find { grid-column: 3; justify-self: end; margin-right: -10px; }
+html.ao-new .topbar__find .ico, html.ao-new .header__find .ico { width: 24px; height: 24px; }
+html.ao-new .header__find { order: 0; }
+html.ao-new .header__find:hover, html.ao-new .topbar__find:active { background: var(--color-lighter); }
+html.ao-new .topbar__find:focus-visible, html.ao-new .header__find:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+@media (max-width: 640px) { html.ao-new .header__find { display: none; } }
+
+html.ao-new .find {
+  position: fixed; left: 0; right: 0; top: var(--find-top, 0px); bottom: auto; margin: 0; padding: 0;
+  width: 100%; max-width: none; height: var(--find-h, 100dvh); max-height: none; overflow: hidden;
+  border: 0; background: var(--ao-surface); color: var(--color-ink);
+}
+html.ao-new .find[open] { display: flex; flex-direction: column; }
+html.ao-new .find::backdrop { background: rgba(30, 38, 34, 0.35); }
+html.ao-new .find__bar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 4px; margin: 0;
+  padding: calc(8px + env(safe-area-inset-top)) 4px 8px var(--ao-pad); border-bottom: 1px solid var(--color-rule);
+}
+html.ao-new .find__bar > .ico { flex: 0 0 auto; width: 22px; height: 22px; margin-right: 6px; color: var(--color-mid); }
+html.ao-new .find__input {
+  flex: 1 1 auto; min-width: 0; height: 48px; padding: 0; border: 0; background: none; box-shadow: none; -webkit-appearance: none; appearance: none;
+  font-family: var(--font-primary); font-size: max(16px, var(--fs-body)); color: var(--color-ink);
+}
+html.ao-new .find__input:focus { outline: 0; }
+html.ao-new .find__input::-webkit-search-cancel-button { display: none; }
+html.ao-new .find__bar button { min-width: var(--ao-tap); min-height: var(--ao-tap); padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--color-mid); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+html.ao-new .find__bar .find__close { padding: 0 12px; color: var(--color-primary); font-weight: 600; white-space: nowrap; }
+html.ao-new .find__clear:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; }
+html.ao-new .find__clear .ico { width: 18px; height: 18px; }
+html.ao-new .find button:focus-visible, html.ao-new .find a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+html.ao-new .find__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--ao-pad) calc(24px + env(safe-area-inset-bottom)); }
+html.ao-new .find__group { padding-top: 16px; }
+html.ao-new .find__head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+html.ao-new .find__h { margin: 0; font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 700; line-height: 1.5; color: var(--color-mid); }
+html.ao-new .find__forget { min-height: var(--ao-tap); margin: -8px -8px -8px 0; padding: 0 8px; border: 0; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html.ao-new .find__rows { margin: 0; padding: 0; list-style: none; }
+html.ao-new .find__rows li + li { border-top: 1px solid var(--ao-line); }
+html.ao-new .find__row { display: flex; align-items: center; gap: 12px; margin: 0 -8px; padding: 8px; border-radius: var(--ao-r-sm); color: var(--color-ink); text-decoration: none; }
+html.ao-new .find__row:hover, html.ao-new .find__row:active { background: var(--ao-tint); }
+html.ao-new .find__img { flex: 0 0 48px; width: 48px; height: 60px; border-radius: var(--ao-r-sm); overflow: hidden; background: var(--ao-tint); }
+html.ao-new .find__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.ao-new .find__img--none { display: flex; align-items: center; justify-content: center; color: var(--color-primary); }
+html.ao-new .find__img--none .ico { width: 22px; height: 22px; }
+html.ao-new .find__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html.ao-new .find__name { font-size: var(--fs-body); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+html.ao-new .find__sub { font-size: var(--fs-label); line-height: 1.45; color: var(--color-mid); }
+html.ao-new .find__ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+html.ao-new .find__way { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ao-tap); padding: 0 16px 0 12px; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--color-rule); font-size: var(--fs-small); font-weight: 600; color: var(--color-ink); text-decoration: none; }
+html.ao-new .find__way .ico { width: 18px; height: 18px; color: var(--color-primary); }
+html.ao-new .find__way:hover, html.ao-new .find__way:active { background: var(--ao-tint); }
+html.ao-new .find__none { margin: 0; padding: 24px 0 8px; font-size: var(--fs-body); line-height: 1.7; color: var(--color-mid); }
+html.ao-new .find__all { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 16px; min-height: 48px; white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 641px) {
+  html.ao-new .find { left: 50%; right: auto; top: 72px; width: 600px; margin-left: -300px; height: auto; max-height: calc(100vh - 120px); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-2); }
+  html.ao-new .find__bar { padding: 8px 8px 8px 20px; }
+  html.ao-new .find__list { padding: 0 20px 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.ao-new .find[open] { animation: find-in 160ms ease-out; }
+  @keyframes find-in { from { opacity: 0; } }
+}
+
+/* ---------- 2. notices: one card, the edges of two more behind it ---------- */
+html.ao-new #toast-container { display: grid; justify-items: center; align-items: end; gap: 0; }
+html.ao-new #toast-container .toast-notification {
+  grid-area: 1 / 1; width: fit-content; max-width: min(480px, 100%); min-height: 48px; z-index: 4;
+  pointer-events: auto; cursor: default; -webkit-user-select: none; user-select: none;
+  transform: translateY(16px); transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+}
+html.ao-new #toast-container .toast--actionable { padding-top: 0; padding-bottom: 0; }
+html.ao-new #toast-container .toast--actionable .toast__msg { padding: 10px 0; }
+html.ao-new #toast-container .toast__action, html.ao-new #toast-container .toast__close { min-width: var(--ao-tap); }
+html.ao-new #toast-container .toast-notification.show[data-depth="0"] { transform: none; }
+html.ao-new #toast-container .toast-notification.show:is([data-depth="1"], [data-depth="2"], [data-depth="3"]) {
+  width: var(--toast-w); height: var(--toast-h); overflow: hidden; pointer-events: none;
+}
+html.ao-new #toast-container .toast-notification:is([data-depth="1"], [data-depth="2"], [data-depth="3"]) > * { opacity: 0; }
+html.ao-new #toast-container .toast-notification.show[data-depth="1"] { z-index: 3; transform: translateY(-9px) scale(.95); }
+html.ao-new #toast-container .toast-notification.show[data-depth="2"] { z-index: 2; transform: translateY(-18px) scale(.9); }
+html.ao-new #toast-container .toast-notification.show[data-depth="3"] { z-index: 1; opacity: 0; transform: translateY(-18px) scale(.86); }
+/* told apart from the one in front of it (the same green) by a pale line round each */
+html.ao-new #toast-container .toast-notification { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 6px 20px rgba(30, 38, 34, .22); }
+@media (prefers-reduced-motion: reduce) { html.ao-new #toast-container .toast-notification { transition: none; } }
+
+/* ---------- 3. the photo opens out of its place ---------- */
+html.ao-new .photo-zoom { background: rgba(0, 0, 0, var(--zoom-shade, 1)); }
+html.ao-new .photo-zoom.is-moving::backdrop { background: transparent; }
+/* the strip a phone may leave below the viewer, in the same shade */
+html.ao-new .photo-zoom.is-moving { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, var(--zoom-shade, 1)); }
+html.ao-new .photo-zoom button, html.ao-new .photo-zoom .photo-zoom__count, html.ao-new .photo-zoom .pl-zoom__cap { transition: opacity .15s; }
+html.ao-new .photo-zoom.is-moving button, html.ao-new .photo-zoom.is-moving .photo-zoom__count, html.ao-new .photo-zoom.is-moving .pl-zoom__cap { opacity: 0; }
+
+/* ---------- 4. the strip of sections on a name's page ---------- */
+html.ao-new .toc {
+  position: absolute; left: 0; right: 0; top: 100%; background: inherit; border-bottom: 1px solid var(--color-rule);
+  opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s;
+}
+html.ao-new .toc.is-on { opacity: 1; visibility: visible; }
+html.ao-new .toc__row { position: relative; display: flex; overflow-x: auto; overflow-y: hidden; padding: 0 8px; scrollbar-width: none; overscroll-behavior-x: contain; }
+html.ao-new .toc__row::-webkit-scrollbar { display: none; }
+html.ao-new .toc__item { flex: 0 0 auto; min-height: var(--ao-tap); padding: 0 10px; border: 0; background: none; font-family: var(--font-primary); font-size: var(--fs-small); color: var(--color-mid); white-space: nowrap; cursor: pointer; }
+html.ao-new .toc__item[aria-current="true"] { color: var(--color-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--color-primary); }
+html.ao-new .toc__item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+/* what another link on the page jumps to stops under the bar and the strip */
+html.ao-new #page-cultivar :is(#species-map, #origins-container, #plants-section, #individuals-section, #related-section) { scroll-margin-top: 108px; }
+
+/* ---------- 5. sheets from the bottom of a phone: one type ---------- */
+@media (max-width: 640px) {
+  html.ao-new.app-ui .sheet-dialog:not(.sheet-dialog--full) { padding-top: 10px; overscroll-behavior: contain; }
+  html.ao-new.app-ui .sheet-dialog:not(.sheet-dialog--full)::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 14px; border-radius: var(--radius-full); background: var(--color-rule-strong); }
+}
+
+/* ---------- 6. left over from ONE LOOK 2 ---------- */
+html.ao-new #post-sheet .dialog-actions .btn { border-radius: var(--radius-full); }
+/* 「？」 beside a word was 15px high: the mark stays small, the place to press is 44px */
+html.ao-new .term-help { position: relative; }
+html.ao-new .term-help::after { content: ""; position: absolute; top: 50%; left: 50%; width: var(--ao-tap); height: var(--ao-tap); transform: translate(-50%, -50%); }
+/* the photo frame picked with the keyboard: the green line, round like the photo (it was a black square) */
+html.ao-new .gallery-carousel:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; border-radius: var(--ao-r-lg); }
+@media (max-width: 640px) {
+  /* clear of the bar at the bottom, which has grown taller than the 52px this was measured from */
+  html.ao-new.app-ui body:not(.appbar-hidden):not(.kb-open) #toast-container { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+/* ==== ONE TOUCH END ==== */

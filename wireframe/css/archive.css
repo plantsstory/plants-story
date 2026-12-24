@@ -3112,3 +3112,6 @@ html.ao-no-seedlings .genus-tabs { display: none; }
 .trait-src__q { display: block; margin: 4px 0 2px; font-size: var(--fs-label); font-style: italic; color: var(--color-ink); line-height: 1.5; quotes: '“' '”'; }
 .trait-src__n { display: inline-block; }   /* 「地生 4・着生 1」 stays on one line */
 .trait-src__cite { display: block; font-size: var(--fs-label); color: var(--color-mid); line-height: 1.5; }
+
+/* 12-25 the search buttons of the bars belong to the new look (find.js) */
+html:not(.ao-new) .topbar__find, html:not(.ao-new) .header__find { display: none; }

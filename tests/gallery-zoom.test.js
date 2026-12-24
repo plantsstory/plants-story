@@ -38,7 +38,7 @@ test('a double tap zooms in on the point and back out', () => {
 });
 test('a tap on the enlarged photo no longer closes it; 閉じる, Esc and Back do', () => {
   assert.ok(!/zoom\.addEventListener\('click', function \(\) \{ zoom\.close\(\); \}\)/.test(SRC));
-  assert.ok(/e\.target\.closest\('\.photo-zoom__close'\)\) \{ zoom\.close\(\)/.test(SRC));
+  assert.ok(/e\.target\.closest\('\.photo-zoom__close'\)\) \{ zClose\(\); return; \}/.test(SRC));
   const A = fs.readFileSync(path.join(ROOT, 'wireframe/js/app-core.js'), 'utf8');
   assert.ok(/window\.aoZoomPop && window\.aoZoomPop\(e\)\) return;/.test(A));
 });
@@ -98,7 +98,7 @@ test('the plant page photo and the parent photo zoom in their own view, a tap do
   const W = p => fs.readFileSync(path.join(ROOT, 'wireframe', p), 'utf8');
   assert.match(CORE, /window\.aoPinch = function \(frame, getImg\)/);
   assert.match(W('js/plants.js'), /_zoomPinch = window\.aoPinch\(_zoom,/);
-  assert.match(W('js/plants.js'), /closest\('\.pl-zoom__close'\)\) \{ _zoom\.close\(\); return; \}/);
+  assert.match(W('js/plants.js'), /closest\('\.pl-zoom__close'\)\) \{ if \(_zoomMove\) _zoomMove\.close\(\); else _zoom\.close\(\); return; \}/);
   assert.ok(!/dlgImg\.addEventListener\('click', function\(\) \{\s*dialog\.close\(\);/.test(W('js/dialogs.js')));
   assert.match(W('index.html'), /<div class="dialog-photo"><img src="" alt=""><\/div>/);
 });

@@ -734,64 +734,46 @@ function aoEntryHref(name) {
       + extraGroup('産地', r.places.slice(0, 6).map(function (p) { return extraRow(p, 'i-place'); }));
   };
 
-  /* ---------- suggestions while typing (board 14 T180): six lines at most, 48px each ---------- */
-  function suggestRows(q) {
+  /* ---------- the names under the search field (js/find.js draws them; board 14 T180, a screen of its own since 12-25) ---------- */
+  function findPlant(d, alias) {
+    var kind = TYPE_SHORT[d.type] || '';
+    return { href: d.href, attrs: 'data-nav="cultivar" data-key="' + esc(d.fullName) + '"', html: typeof italicizeSciNames === 'function' ? italicizeSciNames(esc(d.shownName)) : esc(d.shownName), img: thumbUrl(d.displayName, 160),
+      icon: d.type === 'species' ? 'i-species' : 'i-cross', sub: alias ? (lang() === 'en' ? kind + ', also ' : kind + '。別名 ') + alias : kind };
+  }
+  function findExtra(x, icon) {
+    return { href: x.href, attrs: 'data-nav="' + x.nav + '" ' + x.attr + '="' + esc(x.slug) + '"', html: esc(x.label), img: '', icon: icon, sub: String(x.sub || '').replace(/<[^>]*>/g, '') };
+  }
+  // null while the names are still on their way; under two letters nothing is offered
+  window.aoFind = function (q) {
     var fq = fold(q);
-    if (fq.length < 2 || !window._dataFullyLoaded) return [];
+    if (!window._dataFullyLoaded) return null;
+    if (fq.length < 2) return { plants: [], people: [], places: [] };
     var ix = searchIndex(), store = window.cultivarData || {};
     var plants = ix.all.filter(function (d) { return d.type !== 'seedling'; }).map(function (d) {
-      var keys = [d.displayName, d.epithet].concat((store[d.fullName] || {})._aliases || []).map(fold).filter(Boolean);
-      var rank = keys.indexOf(fq) !== -1 ? 0 : keys.some(function (k) { return k.indexOf(fq) === 0; }) ? 1 : keys.some(function (k) { return k.indexOf(fq) !== -1; }) ? 2 : 9;
-      return { d: d, rank: rank };
+      var own = [d.displayName, d.epithet].map(fold).filter(Boolean);
+      var other = ((store[d.fullName] || {})._aliases || []).filter(function (x) { return fold(x); });
+      var rankOf = function (keys) { return keys.indexOf(fq) !== -1 ? 0 : keys.some(function (k) { return k.indexOf(fq) === 0; }) ? 1 : keys.some(function (k) { return k.indexOf(fq) !== -1; }) ? 2 : 9; };
+      var ro = rankOf(own), ra = rankOf(other.map(fold));
+      // found by another name only: say which one
+      return { d: d, rank: Math.min(ro, ra), alias: ro === 9 && ra < 9 ? other.filter(function (x) { return fold(x).indexOf(fq) !== -1; })[0] : '' };
     }).filter(function (x) { return x.rank < 9; }).sort(function (a, b) { return a.rank - b.rank || a.d.shownName.localeCompare(b.d.shownName); });
     var hit = function (x) { return x.keys.some(function (k) { return k.indexOf(fq) !== -1; }); };
-    var people = ix.people.filter(hit), places = ix.places.filter(hit);
-    var rows = [];
-    plants.slice(0, 6 - Math.min(people.length, 1) - Math.min(places.length, 1)).forEach(function (x) {
-      rows.push('<li role="option">' + link(x.d, '<svg class="ico" aria-hidden="true"><use href="#' + (x.d.type === 'species' ? 'i-species' : 'i-cross') + '"/></svg><span>' + esc(x.d.shownName) + '</span><span class="suggest__k">' + esc(TYPE_SHORT[x.d.type] || '') + '</span>') + '</li>');
-    });
-    people.slice(0, 6 - rows.length - Math.min(places.length, 1)).forEach(function (p) { rows.push('<li role="option">' + extraRow(p, 'i-person').replace(/^<li>|<\/li>$/g, '').replace('<span class="num">' + p.sub + '</span>', '<span class="suggest__k">人物</span>') + '</li>'); });
-    places.slice(0, 6 - rows.length).forEach(function (p) { rows.push('<li role="option">' + extraRow(p, 'i-place').replace(/^<li>|<\/li>$/g, '').replace('<span class="num">' + p.sub + '</span>', '<span class="suggest__k">産地</span>') + '</li>'); });
-    return rows;
-  }
-  function wireSuggest(inp) {
-    if (!inp || inp._sugg) return;
-    inp._sugg = true;
-    var bar = inp.closest('.search-bar');
-    if (!bar) return;
-    var box = document.createElement('ul');
-    box.className = 'suggest'; box.setAttribute('role', 'listbox'); box.hidden = true;
-    bar.appendChild(box);
-    inp.setAttribute('autocomplete', 'off');
-    var timer = null;
-    function close() { box.hidden = true; box.innerHTML = ''; }
-    function run() {
-      var rows = suggestRows(inp.value);
-      if (!rows.length || document.activeElement !== inp) { close(); return; }
-      box.innerHTML = rows.join('') + '<li><button type="button" class="suggest__all">「' + esc(inp.value.trim()) + '」をすべて検索</button></li>';
-      box.hidden = false;
-    }
-    inp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 120); });
-    inp.addEventListener('focus', function () { loadAuthority(function () { _sIdxN = -1; }); if (inp.value.trim()) run(); });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter') close(); });
-    inp.addEventListener('blur', function () { setTimeout(close, 200); });
-    box.addEventListener('click', function (e) {
-      if (e.target.closest('.suggest__all')) { e.preventDefault(); var q = inp.value.trim(); close(); if (q && typeof globalSearch === 'function') globalSearch(q); return; }
-      setTimeout(function () { close(); inp.blur(); }, 0);
-    });
-    document.addEventListener('click', function (e) { if (!bar.contains(e.target)) close(); });
-  }
+    return { plants: plants.slice(0, 8).map(function (x) { return findPlant(x.d, x.alias); }),
+      people: ix.people.filter(hit).slice(0, 3).map(function (p) { return findExtra(p, 'i-person'); }),
+      places: ix.places.filter(hit).slice(0, 3).map(function (p) { return findExtra(p, 'i-place'); }) };
+  };
+  window.aoFindReady = function (cb) {
+    if (typeof window.loadCultivarThumbnails === 'function' && !window._thumbsReady) window.loadCultivarThumbnails();
+    waitForData(function () { cb(); loadAuthority(function () { _sIdxN = -1; cb(); }); });
+  };
   var colo = document.getElementById('colophon-fold');
   if (colo && window.matchMedia && window.matchMedia('(min-width: 641px)').matches) colo.open = true;
-  wireSuggest(document.querySelector('.masthead .search-bar__input'));
-  wireSuggest(document.querySelector('#page-explore .search-bar__input'));
   (function () {
     var inp = document.querySelector('#search-again .search-bar__input'), btn = document.querySelector('#search-again .search-bar__btn');
     if (!inp) return;
     var go = function (ev) { if (ev) ev.preventDefault(); if (inp.value.trim() && typeof globalSearch === 'function') globalSearch(inp.value.trim()); };
     inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go(ev); });
     if (btn) btn.addEventListener('click', go);
-    wireSuggest(inp);
     // the box shows what was searched
     document.addEventListener('ao:page', function (e) {
       if (e.detail !== 'search') return;
@@ -814,15 +796,20 @@ function aoEntryHref(name) {
     l.unshift(fullName);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(l.slice(0, 5))); } catch (er) {}
   };
-  function drawRecent() {
-    var box = document.getElementById('recent-views');
-    if (!box) return;
+  function recentShown() {
     var store = window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {});
-    var rows = recentList().map(function (k) {
+    return recentList().map(function (k) {
       var e = store[k];
       if (!e || e._isPrivate) return null;
       try { var d = describe(k, e, e._type); return d.state === 'ok' && shownGenus(d) ? d : null; } catch (er) { return null; }
     }).filter(Boolean);
+  }
+  window.aoRecentFind = function () { return recentShown().map(function (d) { return findPlant(d, ''); }); };
+  window.aoForgetRecent = function () { try { localStorage.removeItem(RECENT_KEY); } catch (er) {} drawRecent(); };
+  function drawRecent() {
+    var box = document.getElementById('recent-views');
+    if (!box) return;
+    var rows = recentShown();
     box.hidden = !rows.length;
     box.innerHTML = rows.length ? '<div class="recent__head"><h2 class="recent__h">最近見た名前</h2><button type="button" class="recent__clear" data-recent-clear>消す</button></div>'
       + '<ul class="explore__list recent__list">' + rows.map(function (d) {
@@ -831,8 +818,7 @@ function aoEntryHref(name) {
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('[data-recent-clear]')) return;
-    try { localStorage.removeItem(RECENT_KEY); } catch (er) {}
-    drawRecent();
+    window.aoForgetRecent();
   });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') waitForData(drawRecent); });
   waitForData(drawRecent);
@@ -5922,8 +5908,23 @@ function aoEntryHref(name) {
     var im = sl.querySelector('img'); if (im.getAttribute('src')) return;
     var path = it.getAttribute('data-storage-path'), small = it.querySelector('img');
     var big = path && window.galleryImg ? window.galleryImg(path, 1600) : '';
-    im.src = big || (small ? (small.currentSrc || small.getAttribute('src')) : '');
+    var near = small ? (small.currentSrc || small.getAttribute('src')) : '';
+    im.src = near || big;
+    // the picture already on the page is shown at once; the large one takes its place when it has come (12-25: the
+    // screen stayed black for over a second)
+    if (!near || !big || near === big) return;
+    var full = new Image(); full.decoding = 'async';
+    full.onload = function () { if (sl.isConnected) im.src = big; };
+    full.src = big;
   }
+  function zSmall() { var it = zItems[zAt], im = it && it.querySelector('.gallery__img img'); return im && im.complete ? im : null; }
+  // the page's row goes to the photo last seen, so that the photo can go back into its place there
+  function zSync() {
+    var it = zItems[zAt];
+    if (it && keyOf(it) !== shown) { shown = keyOf(it); layout(true); alignTo(photos().indexOf(it), false); }
+  }
+  var zMove = null;
+  function zClose() { zSync(); if (zMove) zMove.close(); else zoom.close(); }
   function zTexts() {
     var en = zEn(), n = zItems.length;
     zoom.setAttribute('aria-label', en ? 'Photo, full size' : '写真（拡大）');
@@ -5961,8 +5962,9 @@ function aoEntryHref(name) {
       + '<button type="button" class="photo-zoom__close"></button>';
     document.body.appendChild(zoom);
     zTrack = zoom.querySelector('.photo-zoom__track');
+    if (window.aoPhotoMove) zMove = window.aoPhotoMove(zoom, function () { var sl = zSlide(); return sl && sl.querySelector('img'); }, function () { zSync(); return zSmall(); }, function () { return zs.s <= 1; });
     zoom.addEventListener('click', function (e) {
-      if (e.target.closest('.photo-zoom__close')) { zoom.close(); return; }
+      if (e.target.closest('.photo-zoom__close')) { zClose(); return; }
       var b = e.target.closest('[data-zgo]'); if (b) zGo(+b.getAttribute('data-zgo'));
     });
     zoom.addEventListener('keydown', function (e) {
@@ -5971,8 +5973,7 @@ function aoEntryHref(name) {
     // closed by the button, Esc or Back: the page's row shows the photo last seen, and the history step goes
     zoom.addEventListener('close', function () {
       zReset(false);
-      var it = zItems[zAt];
-      if (it && keyOf(it) !== shown) { shown = keyOf(it); layout(true); alignTo(photos().indexOf(it), false); }
+      zSync();
       if (zPushed) { zPushed = false; if (history.state && history.state.aoZoom) { zSkipPop = true; history.back(); } }
     });
     var scT = null;
@@ -6063,11 +6064,13 @@ function aoEntryHref(name) {
     }, { passive: false });
   }
   // Back closes the photo (app-core.js asks here first): the step that opening it added is the one Back takes
+  var zName = '';
+  function zPage() { var pg = document.getElementById('page-cultivar'), h = pg && pg.classList.contains('active') && pg.querySelector('h1'); return h ? h.textContent.trim() : ''; }
   window.aoZoomPop = function (e) {
     if (zSkipPop) { zSkipPop = false; return true; }
     if (zoom && zoom.open && zPushed) { zPushed = false; zoom.close(); return true; }
-    // Forward onto the step a closed photo left: the same page, nothing to do
-    if (e && e.state && e.state.aoZoom) return true;
+    // Forward onto the step a closed photo left: the same page, nothing to do. From another page it is an ordinary Back
+    if (e && e.state && e.state.aoZoom && zName && zName === zPage()) return true;
     return false;
   };
   gal.addEventListener('click', function (e) {
@@ -6084,6 +6087,8 @@ function aoEntryHref(name) {
     zTexts();
     zoom.showModal();
     zAlign(at, false); zMark(at);
+    if (zMove) zMove.opened();
+    zName = zPage();
     try { history.pushState(Object.assign({}, history.state || {}, { aoZoom: 1 }), '', location.href); zPushed = true; } catch (er) { zPushed = false; }
     if (typeof gtag === 'function') gtag('event', 'photo_zoom_open', { n: zItems.length });
   });

@@ -6,7 +6,7 @@ const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
 const css = read('wireframe/css/ao-new.css');
 const from = css.indexOf('/* ==== ONE LOOK');
-const block = css.slice(from).replace(/\/\*[\s\S]*?\*\//g, '');
+const block = css.slice(from).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+ \{[^}]*\} \}/g, '');
 
 test('ONE LOOK: every rule is under html.ao-new, never on html or body itself', () => {
   assert.ok(from > 0);

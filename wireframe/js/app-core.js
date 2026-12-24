@@ -482,6 +482,59 @@ psExport('trackEvent', trackEvent);
   } catch(e) { /* ignore */ }
 })();
 
+// Notices lie on one another like cards (12-25): the front one is read, the edges of up to two more show behind it.
+// The newest is in front. A notice that waits behind keeps its time and comes back to the front when the one over it
+// goes; one that was already in front long enough to be read does not come back. Pulled down (or sideways) with a finger or a mouse, the front one goes away.
+function toastStack(container) {
+  if (container._stack) return container._stack;
+  function order() {
+    return [].slice.call(container.children).filter(function(t) { return !t._gone; }).reverse();
+  }
+  function lay() {
+    var list = order(), front = list[0];
+    if (front) {
+      container.style.setProperty('--toast-w', front.offsetWidth + 'px');
+      container.style.setProperty('--toast-h', front.offsetHeight + 'px');
+    }
+    list.forEach(function(t, i) {
+      t.setAttribute('data-depth', Math.min(i, 3));
+      t.inert = i > 0;
+      if (i === 0) start(t); else if (!wasRead(t)) stop(t);
+    });
+  }
+  function start(t) { if (t._left > 0 && !t._timer) { t._since = Date.now(); t._timer = setTimeout(function() { t._close(); }, t._left); } }
+  function wasRead(t) { return !!t._timer && !t.classList.contains('toast--actionable') && Date.now() - t._since > 2500; }
+  function stop(t) { if (t._timer) { clearTimeout(t._timer); t._timer = null; t._left = Math.max(1500, t._left - (Date.now() - t._since)); } }
+  // other files take a notice away or change its words: lay them out again
+  if (window.MutationObserver) new MutationObserver(lay).observe(container, { childList: true, characterData: true, subtree: true });
+  var g = null;
+  container.addEventListener('pointerdown', function(e) {
+    var t = e.target.closest('.toast-notification');
+    if (!t || t.getAttribute('data-depth') !== '0' || e.target.closest('button') || (e.button || 0) !== 0) return;
+    g = { t: t, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+    stop(t);
+    try { t.setPointerCapture(e.pointerId); } catch (er) { /* the pointer is gone already */ }
+  });
+  container.addEventListener('pointermove', function(e) {
+    if (!g) return;
+    g.dx = e.clientX - g.x; g.dy = Math.max(-6, e.clientY - g.y);
+    g.t.style.transition = 'none';
+    g.t.style.transform = 'translate(' + g.dx + 'px,' + g.dy + 'px)';
+  });
+  function up() {
+    if (!g) return;
+    var x = g; g = null;
+    x.t.style.transition = '';
+    if (x.dy > 28 || Math.abs(x.dx) > 80) { x.t.style.transform = 'translate(' + x.dx * 2 + 'px,' + Math.max(0, x.dy) * 3 + 'px)'; x.t._close(); return; }
+    x.t.style.transform = ''; start(x.t);
+  }
+  container.addEventListener('pointerup', up);
+  container.addEventListener('pointercancel', up);
+  // a finger on the notice moves the notice, not the page under it
+  container.addEventListener('touchmove', function(e) { if (g && e.cancelable) e.preventDefault(); }, { passive: false });
+  return (container._stack = { lay: lay });
+}
+
 // Toast notification helper (non-blocking replacement for alert)
 // opts.action = { label, fn } adds a button (e.g. 「もう一度」); opts.sticky keeps it until closed.
 function showToast(msg, isError, opts) {
@@ -491,7 +544,7 @@ function showToast(msg, isError, opts) {
     container = document.createElement('div');
     container.id = 'toast-container';
     container.setAttribute('aria-live', 'polite');
-    container.setAttribute('aria-atomic', 'true');
+    container.setAttribute('aria-atomic', 'false');   // only the new notice is read, not the ones behind it
     document.body.appendChild(container);
   }
   var tHost = document.querySelector('dialog:modal') || document.body;
@@ -507,7 +560,16 @@ function showToast(msg, isError, opts) {
   text.className = 'toast__msg';
   text.textContent = String(msg).replace(/[！!]$/, '');
   toast.appendChild(text);
-  function close() { toast.classList.remove('show'); setTimeout(function() { toast.remove(); }, 300); }
+  function close() {
+    if (toast._gone) return;
+    toast._gone = true; clearTimeout(toast._timer);
+    toast.classList.remove('show');
+    if (container._stack) container._stack.lay();   // the one behind comes forward at once
+    setTimeout(function() { toast.remove(); }, 300);
+  }
+  toast.style.touchAction = 'none';   // a finger on this one notice moves it (an iPhone would take the pull for a scroll)
+  toast._close = close;
+  toast._left = opts.sticky ? 0 : opts.action ? 8000 : (isError ? 5000 : 3500);
   if (opts.action) {
     var act = document.createElement('button');
     act.type = 'button'; act.className = 'toast__action'; act.textContent = opts.action.label;
@@ -521,8 +583,8 @@ function showToast(msg, isError, opts) {
     toast.appendChild(x);
   }
   container.appendChild(toast);
+  toastStack(container).lay();
   setTimeout(function() { toast.classList.add('show'); }, 10);
-  if (!opts.sticky) setTimeout(close, opts.action ? 8000 : (isError ? 5000 : 3500));
   return toast;
 }
 
@@ -1440,6 +1502,8 @@ function aoCloseSheetOnBack() {
 window.addEventListener('popstate', function(e) {
   // the enlarged photo of a 図鑑 page (archive.js, 12-22): Back closes it and stays on the page
   if (window.aoZoomPop && window.aoZoomPop(e)) return;
+  // the search screen (find.js, 12-25): the same
+  if (window.aoFindPop && window.aoFindPop()) return;
   if (_aoUndoBack) { _aoUndoBack = false; return; }
   if (aoCloseSheetOnBack()) return;
   var state = e.state || parseRoute();

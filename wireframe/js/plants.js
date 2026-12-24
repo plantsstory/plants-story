@@ -2683,8 +2683,9 @@
       return true;
     });
   }
-  var _zoom = null, _zoomFor = null, _zoomPinch = null;
-  function zoomPhoto(ph, p) {
+  var _zoom = null, _zoomFor = null, _zoomPinch = null, _zoomMove = null;
+  // from: the small photo that was tapped (the large one opens out of it and goes back into it, js/moves.js)
+  function zoomPhoto(ph, p, from) {
     if (!_zoom) {
       _zoom = document.createElement('dialog'); _zoom.className = 'photo-zoom pl-zoom'; _zoom.setAttribute('aria-modal', 'true');
       _zoom.innerHTML = '<img alt=""><p class="pl-zoom__cap"></p><button type="button" class="pl-zoom__close"></button><button type="button" class="pl-zoom__del"></button>';
@@ -2692,9 +2693,10 @@
       // 12-22 (Yuta: the page does not zoom, the photo does): two fingers or a double tap zoom the photo, so a tap no
       // longer closes it; 閉じる, Esc and Back do (the same as the 図鑑 photos)
       if (window.aoPinch) _zoomPinch = window.aoPinch(_zoom, function () { return _zoom.querySelector('img'); });
+      if (window.aoPhotoMove) _zoomMove = window.aoPhotoMove(_zoom, function () { return _zoom.querySelector('img'); }, function () { var im = _zoomFor && _zoomFor.from; return im && im.isConnected && im.naturalWidth ? im : null; }, function () { return !_zoom.classList.contains('is-pz-zoomed'); });
       _zoom.addEventListener('close', function () { if (_zoomPinch) _zoomPinch.reset(); });
       _zoom.addEventListener('click', function (ev) {
-        if (ev.target.closest && ev.target.closest('.pl-zoom__close')) { _zoom.close(); return; }
+        if (ev.target.closest && ev.target.closest('.pl-zoom__close')) { if (_zoomMove) _zoomMove.close(); else _zoom.close(); return; }
         if (!(ev.target.closest && ev.target.closest('.pl-zoom__del'))) return;
         ev.stopPropagation();
         var z = _zoomFor; if (!z) return;
@@ -2707,19 +2709,25 @@
         }, function () { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); });
       });
     }
-    _zoomFor = { ph: ph, p: p };
+    _zoomFor = { ph: ph, p: p, from: from || null };
     var del = _zoom.querySelector('.pl-zoom__del');
     del.hidden = !p.mine; del.textContent = L('この写真を消す', 'Delete this photo');
     if (typeof _zoom.showModal !== 'function') return;
     var btn = _zoom.querySelector('.pl-zoom__close'); btn.textContent = L('閉じる', 'Close'); btn.setAttribute('aria-label', btn.textContent);
     _zoom.setAttribute('aria-label', L('写真（拡大）', 'Photo, full size'));
     var img = _zoom.querySelector('img');
-    img.removeAttribute('src');
+    var near = from && from.naturalWidth ? (from.currentSrc || from.getAttribute('src')) : '';
+    if (near) img.src = near; else img.removeAttribute('src');   // the small one at once, the large one when it has come
     img.setAttribute('alt', L(shown(p.cultivar_name) + ' の写真（拡大）', 'Photo of ' + shown(p.cultivar_name) + ', full size'));
-    fillImg(img, ph.storage_path, 1600);
+    if (near) {
+      var full = new Image(), mine = _zoomFor;
+      full.onload = function () { if (_zoomFor === mine) img.src = full.src; };
+      fillImg(full, ph.storage_path, 1600);
+    } else fillImg(img, ph.storage_path, 1600);
     if (_zoomPinch) _zoomPinch.reset();
     _zoom.querySelector('.pl-zoom__cap').textContent = [ph.taken_on ? L('撮影 ', 'Taken ') + dayText(ph.taken_on) : '', noteOf(ph)].filter(Boolean).join(' · ');
     _zoom.showModal();
+    if (_zoomMove) _zoomMove.opened();
   }
   // ---------- 系統 on the plant page (phase 2): one generation up and one down ----------
   var KIN_TAG = { from: ['この株から Clone', 'Clone of this plant', 'この株から株分け・挿し木など', 'Divided or cut from this plant'], mother: ['この株が母', 'This plant is the mother', 'この株の種から', 'From this plant\'s seed'], father: ['この株が父', 'This plant is the father', 'この株の花粉から', 'From this plant\'s pollen'] };
@@ -2903,7 +2911,7 @@
       if (kc && kc.closest('.pl-kin-wrap')) { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); openPlant(+kc.getAttribute('data-pl-card')); return; }
       var t = ev.target.closest('[data-pl-zoom],[data-pl-go]');
       if (!t) return;
-      if (t.hasAttribute('data-pl-zoom')) { var zp = byId[+t.getAttribute('data-pl-zoom')]; if (zp) zoomPhoto(zp, p); return; }
+      if (t.hasAttribute('data-pl-zoom')) { var zp = byId[+t.getAttribute('data-pl-zoom')]; if (zp) zoomPhoto(zp, p, t.querySelector('img')); return; }
       var a = t.getAttribute('data-pl-go');
       if (a === 'entry') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('cultivar', { genus: p.cultivar_name.split(' ')[0].toLowerCase(), cultivar: p.cultivar_name }); return; }
       if (a === 'add-record') { addRecordTo(p); return; }
