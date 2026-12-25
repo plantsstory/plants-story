@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261225u')
+var _translationsReady = fetch('i18n/translations.json?v=20261225v')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1714,18 +1714,25 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     })();
   }
 
+  // the uploaders of these photos: their names and Instagram
+  function photoPeople(images) {
+    var ids = images.map(function(i) { return i.user_id; }).filter(function(u, k, a) { return u && a.indexOf(u) === k; }).sort();
+    if (!ids.length) return Promise.resolve({ data: [] });
+    return window.aoShare('people:' + ids.join(), function() { return getSupabase().from('profiles').select('id, display_name, sns_instagram').in('id', ids).then(function(r) { return r; }); });
+  }
   function fetchImagesFromSupabase(cultivarName) {
     var sb = getSupabase();
     if (!sb) return Promise.reject('No Supabase');
-    return sb.from('cultivar_images')
+    return window.aoShare('photos:' + cultivarName, function() { return sb.from('cultivar_images')
       .select('*')
       .eq('cultivar_name', cultivarName)
       // a photo added later goes first (12-02): it gets a smaller display_order when it is sent, and among
       // photos with the same number the newer one comes first
       .order('display_order', { ascending: true })
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false }).then(function(r) { return r; }); })
       .then(function(res) {
         if (res.error) throw res.error;
+        if (document.getElementById('static-entry')) photoPeople(res.data || []);   // asked now, used when the page is drawn
         // ブロック (12-22): photos by a person hidden from me are left out
         return (res.data || []).filter(function(img) { return !(window.aoBlocks && window.aoBlocks.hides(img.user_id)); });
       });
@@ -2053,7 +2060,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         // this draw is finished when the photos are up and their names are in (app-core.js settleStaticEntry)
         var left = uids.length ? 2 : 1, done = function() { if (!--left && drawNo === gallery._aoDrawNo) gallery._aoDoneNo = drawNo; };
         if (uids.length) {
-          getSupabase().from('profiles').select('id, display_name, sns_instagram').in('id', uids).then(function(pr) {
+          photoPeople(images).then(function(pr) {
             setTimeout(done, 0);
             ((pr && pr.data) || []).forEach(function(p) {
               gallery.querySelectorAll('.gallery__credit[data-uid="' + p.id + '"]').forEach(function(el) {

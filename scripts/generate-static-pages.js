@@ -220,7 +220,7 @@ function staticEntryHtml(c, ctx) {
   const trJa = o.tr && o.tr.ja && o.tr.ja.from === o.body && !o.tr.ja.keep ? String(o.tr.ja.text || '') : '';
   let text = String(trJa || o.body || s.notes || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   if (text.length > 260) text = text.slice(0, 259) + '…';
-  let h = '<article id="static-entry" class="container static-entry static-entry--plant">';
+  let h = '<article id="static-entry" class="container static-entry static-entry--plant" data-id="' + c.id + '">';
   h += '<nav class="breadcrumb" aria-label="パンくずリスト"><a href="' + SITE + '/">トップ</a><span class="breadcrumb__sep">/</span><a href="' + SITE + '/' + genus.toLowerCase() + '/">' + escAttr(genus) + '</a><span class="breadcrumb__sep">/</span><span>' + escAttr(rest) + '</span></nav>';
   h += kindHtml(kind, false);
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
@@ -298,7 +298,7 @@ function staticEntryHtmlEn(c, ctx) {
   const rest = name.startsWith(genus + ' ') ? name.slice(genus.length + 1) : name;
   let text = String(EntryMeta.englishText(c) || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   if (text.length > 260) text = text.slice(0, 259) + '…';
-  let h = '<article id="static-entry" class="container static-entry static-entry--plant">';
+  let h = '<article id="static-entry" class="container static-entry static-entry--plant" data-id="' + c.id + '">';
   h += '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="' + SITE + '/en/">Home</a><span class="breadcrumb__sep">/</span><a href="' + SITE + '/en/' + genus.toLowerCase() + '/">' + escAttr(genus) + '</a><span class="breadcrumb__sep">/</span><span>' + escAttr(rest) + '</span></nav>';
   h += kindHtml(kind, true);
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';

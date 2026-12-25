@@ -127,7 +127,8 @@ function manifestScript(manifest) {
 const versionOf = js => require('crypto').createHash('sha1').update(js).digest('hex').slice(0, 10);
 // <script src="data/photos.js"> or "data/photos.js?v=…" → "data/photos.js?v=<version>"
 function stampIndex(html, version) {
-  return html.replace(/(<script src="data\/photos\.js)(\?v=[0-9a-f]*)?(")/, '$1?v=' + version + '$3');
+  // and the same address in the <link rel="preload"> of the head, or the list would be fetched twice
+  return html.replace(/((?:<script src|as="script" href)="data\/photos\.js)(\?v=[0-9a-f]*)?(")/g, '$1?v=' + version + '$3');
 }
 
 function writeManifest(manifest) {

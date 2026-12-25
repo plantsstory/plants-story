@@ -67,3 +67,47 @@ test('the other names under the name follow one rule on the page and in the app'
   assert.deepStrictEqual(f('Anthurium crystallinum', ['cristallinum', 'クリスタリナム'], 'species'), ['cristallinum']);
   assert.ok(read('wireframe/js/archive.js').includes('EntryMeta.shownAliases(') && GEN.split('EntryMeta.shownAliases(').length === 3);
 });
+
+test('every script of the page is asked for in the head, so none waits for the one before it', () => {
+  // the meta CSP stops the browser's look-ahead; 16 scripts were missing here and came one trip at a time (12-25)
+  const html = read('wireframe/index.html'), head = html.slice(0, html.indexOf('</head>'));
+  const own = [...html.matchAll(/<script (?:async )?src="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/story-early/.test(s));
+  const asked = [...head.matchAll(/<link rel="preload" as="script" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(own.filter((s) => !asked.includes(s)), [], 'missing from the head');
+  assert.deepStrictEqual(asked.filter((s) => !own.includes(s)), [], 'asked for and never run');
+  assert.strictEqual(new Set(asked).size, asked.length);
+  assert.ok(head.includes((read('wireframe/js/forms.js').match(/fetch\('(i18n\/translations\.json[^']+)'\)/) || [])[1]), 'the words, at the same address');
+  const B = require('../scripts/build-photos.js');
+  const st = B.stampIndex(html, 'abcdef0123');
+  assert.strictEqual(st.split('data/photos.js?v=abcdef0123"').length, 3, 'the photo list: one address for both');
+});
+
+test('the same question is asked once while a page opens, and anew after that', async () => {
+  const src = CORE.slice(CORE.indexOf('var _shared = {};'), CORE.indexOf('// the plant page has its first draw (12-25)'));
+  let stub = true, asked = 0, now = 0;
+  const window = {};
+  new Function('window', 'document', 'Date', src)(window, { getElementById: () => (stub ? {} : null) }, { now: () => now });
+  const q = (k, v) => window.aoShare(k, () => { asked++; return Promise.resolve(v); });
+  assert.strictEqual(await q('a', 1), 1); await q('a', 2);
+  assert.strictEqual(asked, 1, 'while the first screen is up');
+  await q('b', 3); assert.strictEqual(asked, 2);
+  stub = false;
+  assert.strictEqual(await q('a', 4), 4, 'after it, what was just added is seen');
+  const p = q('c', 5), r = q('c', 6); assert.strictEqual(await r, 5); await p;   // still on its way
+  stub = true; await q('e', { error: 1 }); const n = asked; await q('e', { data: 1 });
+  assert.strictEqual(asked, n + 1, 'a failed answer is not kept');
+  await assert.rejects(window.aoShare('f', () => Promise.reject(new Error('x')))); assert.strictEqual(await q('f', 7), 7);
+});
+
+test('work for pages not on the screen waits for the plant page, and is never lost', async () => {
+  const src = CORE.slice(CORE.indexOf('var _afterEntry = [];'), CORE.indexOf('// One answer for the same question'));
+  let stub = true;
+  const window = {}, seen = [];
+  const run = new Function('window', 'document', 'console', src + 'return runAfterEntry;')(window, { querySelector: (s) => (stub && s === '.static-entry--plant' ? {} : null) }, { warn: () => {} });
+  window.aoAfterEntry(() => { seen.push(1); throw new Error('one bad'); }); window.aoAfterEntry(() => seen.push(2));
+  assert.deepStrictEqual(seen, []);
+  stub = false; run(); run();
+  window.aoAfterEntry(() => seen.push(3));
+  assert.deepStrictEqual(seen, [1, 2, 3]);
+  assert.strictEqual(CORE.split('setTimeout(runAfterEntry').length, 3, 'on the hand-over and on leaving for another page');
+});

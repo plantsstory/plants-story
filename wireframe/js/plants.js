@@ -160,7 +160,8 @@
   function listPlants(opts) {
     var c = sb();
     if (!c) return Promise.resolve([]);
-    return c.rpc('list_plants', { p_cultivar_id: opts.cultivarId || null, p_user_id: opts.userId || null, p_limit: opts.limit || 60 }).then(function (r) {
+    var q = { p_cultivar_id: opts.cultivarId || null, p_user_id: opts.userId || null, p_limit: opts.limit || 60 };
+    return window.aoShare('plants:' + JSON.stringify(q), function () { return c.rpc('list_plants', q).then(function (r) { return r; }); }).then(function (r) {
       if (r.error) { return noteMissing(r.error) ? null : false; }
       // owner 12-20: only the genera the site shows (genera.is_visible; Anthurium for now), as the profile's posts do
       return Array.isArray(r.data) ? r.data.filter(function (p) { return genusShown(p.cultivar_name) && !hid(p.user_id); }) : [];
@@ -4032,6 +4033,11 @@
       watchGallery();
     });
   }
+  // a species' own page (its HTML says which): its plants are asked for at once, not after the whole list (12-25)
+  (function () {
+    var se = document.querySelector('.static-entry--plant[data-id]');
+    if (se && on()) listPlants({ cultivarId: +se.getAttribute('data-id'), limit: LIST_CAP }).catch(function () {});   // the page itself asks again and says so
+  })();
   // the profile: 「株」 above 「写真」
   var _profFor = '';
   // the new look: 「記録した株 N」 first in the profile's numbers (the plants are what a profile is about now);

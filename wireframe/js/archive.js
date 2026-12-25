@@ -578,7 +578,7 @@ function aoEntryHref(name) {
   document.addEventListener('ao:thumbs', function () { setTimeout(weekLine, 60); });
   document.addEventListener('ao:lang', function () { weekLine(); });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(weekLine, 300); });
-  waitForData(function () { setTimeout(weekLine, 300); });
+  waitForData(function () { window.aoAfterEntry(function () { setTimeout(weekLine, 300); }); });
   // only the genera the site shows (Anthurium for now): hidden genera stay out of /ig/ and the counts (board 11)
   var shownGenus = function (d) { var gs = window._generaData || []; return !gs.length || gs.some(function (g) { return g.name === d.genus; }); };
   // the site's counts, the same on every screen (board 17 T212): recorded entries of the shown genera, without
@@ -854,7 +854,7 @@ function aoEntryHref(name) {
     window.aoForgetRecent();
   });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') waitForData(drawRecent); });
-  waitForData(drawRecent);
+  waitForData(function () { window.aoAfterEntry(drawRecent); });
 
   /* ---------- the kind chips say what the kind is, in one line (board 14 T183) ---------- */
   var KIND_NOTE = {
@@ -1059,7 +1059,7 @@ function aoEntryHref(name) {
       });
     }
     function homeAll() { arrangeHome(); homeCounts(); loadAuthority(function () { arrangeHome(); homeCounts(); timelineStrip(); }); labelOnStory(); if (_aoHomeLook) _aoHomeLook(); }
-    waitForData(homeAll);
+    waitForData(function () { window.aoAfterEntry(homeAll); });
     document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(homeAll, 50); });
     // 「27、未記載 5」 follows a switch of language (12-08)
     document.addEventListener('ao:lang', function () { homeCounts(); });
@@ -2183,6 +2183,8 @@ function aoEntryHref(name) {
     try { if (d.type === 'species' && !undescribed && d.id) { fillMeaning(el, d); fillTypeSpecimen(el, d); fillTraits(el, d.id); } } catch (e) { /* the label stands without them */ }
     try { document.dispatchEvent(new CustomEvent('ao:specimen')); } catch (e) { /* ignore */ }
   }
+  // a species' own page: the tables its first draw needs are asked for now, not after it (12-25)
+  if (document.querySelector('.static-entry--plant')) setTimeout(function () { loadAuthority(function () {}); loadNames(function () {}); loadSpMaps(); }, 0);
   // the rows written into the page (above), and
   (function () {
     var el = document.getElementById('ao-traits');
@@ -2205,7 +2207,7 @@ function aoEntryHref(name) {
   function loadNames(cb) {
     if (_names) { cb(_names); return; }
     var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    fetch(root + 'data/names.json?v=' + av).then(function (r) { return r.ok ? r.json() : { pages: [] }; })
+    window.aoShare('names', function () { return fetch(root + 'data/names.json?v=' + av).then(function (r) { return r.ok ? r.json() : { pages: [] }; }); })
       .then(function (j) { _names = j || { pages: [] }; cb(_names); }, function () { _names = { pages: [] }; cb(_names); });
   }
   function nameItemHtml(it, store) {
@@ -2469,7 +2471,7 @@ function aoEntryHref(name) {
     if (_shopsByGenus[d.genus]) { draw(_shopsByGenus[d.genus]); return; }
     var sb = window._supabaseClient;
     if (!sb) return;
-    sb.rpc('list_public_shops', { p_genus: d.genus }).then(function (r) { _shopsByGenus[d.genus] = (r && r.data) || []; draw(_shopsByGenus[d.genus]); }, function () {});
+    window.aoShare('shops:' + d.genus, function () { return sb.rpc('list_public_shops', { p_genus: d.genus }).then(function (r) { return r; }); }).then(function (r) { _shopsByGenus[d.genus] = (r && r.data) || []; draw(_shopsByGenus[d.genus]); }, function () {});
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-shop-id]');
@@ -2946,7 +2948,7 @@ function aoEntryHref(name) {
     if (_authority) { cb(_authority); return; }
     // same version as the scripts (the ?v= of archive.js), so an updated table is never hidden by a cache
     var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    fetch(root + 'data/people-authority.json?v=' + av).then(function (r) { return r.ok ? r.json() : {}; })
+    window.aoShare('authority', function () { return fetch(root + 'data/people-authority.json?v=' + av).then(function (r) { return r.ok ? r.json() : {}; }); })
       .then(function (j) { _authority = j || {}; cb(_authority); })
       .catch(function () { _authority = {}; cb(_authority); });
   }

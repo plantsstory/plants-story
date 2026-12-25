@@ -248,6 +248,28 @@ window.releaseStaticEntry = function() {
   clearTimeout(window._staticEntryTimer);
   var now = at && document.querySelector('#page-cultivar ' + at.to);
   if (now && now.getClientRects().length) window.scrollTo(0, window.scrollY + now.getBoundingClientRect().top - at.top);
+  setTimeout(runAfterEntry, 60);   // the finished page goes on the screen first
+};
+// Work for pages that are not on the screen (the home, the lists) waits while a plant page is being finished under its
+// first screen (12-25). Any other time it runs at once; leaving the plant page runs what is waiting.
+var _afterEntry = [];
+window.aoAfterEntry = function(fn) {
+  if (document.querySelector('.static-entry--plant')) _afterEntry.push(fn); else fn();
+};
+function runAfterEntry() {
+  _afterEntry.splice(0).forEach(function(fn) { try { fn(); } catch (e) { console.warn(e); } });
+}
+// One answer for the same question asked several times while a page opens (12-25: a plant page asked for its plants four
+// times and its photos twice). An answer is used again only while the stub's first screen is up, a question still on its
+// way for 3 s; after that everything is asked anew, so what someone has just added is never missed.
+var _shared = {};
+window.aoShare = function(key, ask) {
+  var s = _shared[key], age = s ? Date.now() - s.at : 0;
+  if (s && (document.getElementById('static-entry') ? age < 15000 : !s.done && age < 3000)) return s.p;
+  var x = _shared[key] = { at: Date.now(), done: false };
+  var drop = function() { if (_shared[key] === x) delete _shared[key]; };
+  x.p = Promise.resolve(ask()).then(function(r) { x.done = true; if (!r || r.error) drop(); return r; }, function(e) { drop(); throw e; });
+  return x.p;
 };
 // the plant page has its first draw (12-25): it is finished out of sight, under the stub's first screen, and shown once,
 // when the records, the photos, the plants and the habit are in (2.5 s at most) — it used to show at once and then grow
@@ -984,7 +1006,7 @@ function showPage(pageId) {
       if (window._dataFullyLoaded) window.releaseStaticEntry();
       else window._staticEntryTimer = setTimeout(wait, 1000);
     }, 8000);
-  } else if (staticEntry) staticEntry.remove();
+  } else if (staticEntry) { staticEntry.remove(); setTimeout(runAfterEntry, 0); }
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   // profile-edit maps to page-profile-edit
@@ -4052,6 +4074,18 @@ if (false) {
     // Then load from Supabase (async, authoritative source)
     // Fetch only needed columns to reduce payload size
     if (supabase) {
+      // the posters' names, for the people the list file already names: asked beside the list, not after it (12-25)
+      var askNames = function(ids) {
+        var batches = [];
+        for (var pi = 0; pi < ids.length; pi += 100) {
+          batches.push(supabase.from('profiles').select('id, display_name').in('id', ids.slice(pi, pi + 100)).then(function(pRes) {
+            if (pRes.data) pRes.data.forEach(function(p) { _profileCache[p.id] = p.display_name || '名前未設定'; });
+          }));
+        }
+        return Promise.all(batches);
+      };
+      var posters = function(rows) { return rows.map(function(r) { return r.user_id; }).filter(function(u, i, a) { return u && a.indexOf(u) === i; }); };
+      var early = archiveFile().then(function(file) { return askNames(posters((file && file.rows) || [])); }).catch(function() {});
       loadArchiveRows().then(function(res) {
         if (res.error || !res.data) {
           // the archive could not be read (no signal, a blip): say so instead of 「読み込み中…」 for ever (T127)
@@ -4059,21 +4093,8 @@ if (false) {
           return;
         }
 
-        // Collect unique user_ids to fetch profiles
-        var userIds = [];
-        res.data.forEach(function(row) {
-          if (row.user_id && userIds.indexOf(row.user_id) === -1) userIds.push(row.user_id);
-        });
-
-        // Fetch all profiles for poster names, then build rows
-        // 100 ids per request: one request with every poster's id would outgrow the URL as the archive grows
-        var profileBatches = [];
-        for (var pi = 0; pi < userIds.length; pi += 100) {
-          profileBatches.push(supabase.from('profiles').select('id, display_name').in('id', userIds.slice(pi, pi + 100)).then(function(pRes) {
-            if (pRes.data) pRes.data.forEach(function(p) { _profileCache[p.id] = p.display_name || '名前未設定'; });
-          }));
-        }
-        var profilePromise = Promise.all(profileBatches);
+        // the names still missing: posters the file did not have
+        var profilePromise = early.then(function() { return askNames(posters(res.data).filter(function(u) { return _profileCache[u] === undefined; })); });
 
         profilePromise.then(function() {
         // Clear all in-memory data, then rebuild from DB
@@ -4104,11 +4125,13 @@ if (false) {
           if (_detailName) updateCultivarDetail(_detailName, null);
         }
         // Re-render all genus pages from data store
-        (window._generaData || []).forEach(function(gObj) {
-          var section = document.getElementById('genus-' + gObj.slug);
-          if (section) paginateGenus(section, 1);
+        window.aoAfterEntry(function() {
+          (window._generaData || []).forEach(function(gObj) {
+            var section = document.getElementById('genus-' + gObj.slug);
+            if (section) paginateGenus(section, 1);
+          });
+          refreshGenusUI();
         });
-        refreshGenusUI();
         setTimeout(loadCultivarThumbnails, 100);
         // Sync localStorage: only remove entries that exist in DB with origins intact
         try {
