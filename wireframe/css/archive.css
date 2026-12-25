@@ -2318,9 +2318,10 @@ html.pv-label .gallery.gallery--b .gallery__overlay-caption, html.pv-label .gall
 .gallery-count { margin: var(--s2) 0 0; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
 @media (min-width: 641px) { html.pv-label .gallery.gallery--b, .gallery-thumbs { max-width: 480px; } }
 /* 12-22 (Yuta, then 「スワイプの感度が低い」 on his iPhone): with 2 or more photos they lie side by side in one row the
-   browser scrolls itself and stops at each photo (scroll-snap: the phone's own swipe). archive.js adds .gallery--snap.
+   browser scrolls itself and stops at each photo (scroll-snap). archive.js adds .gallery--snap, and since 12-25 moves the
+   row under a finger: only a clearly sideways move is the photo's, the rest scrolls the page (pan-y, on this row alone).
    Every photo of the row is shown (beats the one-photo rules above: two ids). ‹ › over the frame with a mouse, 「2 / 7」 in its corner */
-html.pv-label #page-cultivar #gallery-carousel .gallery.gallery--b.gallery--snap { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+html.pv-label #page-cultivar #gallery-carousel .gallery.gallery--b.gallery--snap { touch-action: pan-y; display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 html.pv-label #page-cultivar #gallery-carousel .gallery.gallery--b.gallery--snap::-webkit-scrollbar { display: none; }
 html.pv-label #page-cultivar #gallery-carousel .gallery.gallery--b.gallery--snap > .gallery__item[data-user-upload] { display: block !important; flex: 0 0 100%; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 html.ao-new #page-cultivar #gallery-carousel .gallery.gallery--b.gallery--snap > .gallery__item[data-user-upload] { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; }

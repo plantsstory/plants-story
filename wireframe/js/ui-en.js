@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261225i';
+  var VERSION = '20261225j';
   // text written by people, never swapped
   var KEEP = '.record__body, .record__note, .person span, .story__copy, .profile__bio, [data-ui-keep], script, style, textarea, svg, code, pre';
   var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];

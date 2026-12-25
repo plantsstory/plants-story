@@ -5863,6 +5863,97 @@ function aoEntryHref(name) {
       if (byHand && typeof gtag === 'function') gtag('event', 'photo_swipe', { how: 'swipe' });
     }, 60);
   }, { passive: true });
+  // Which way a finger goes over the photo is decided here (12-25, Yuta さん on his iPhone: scrolling the page with a
+  // slightly slanted finger moved the photo sideways). The page takes everything but a clearly sideways move
+  // (touch-action: pan-y in archive.css); then the row follows the finger and stops at a photo when it is let go.
+  function swipeWay(dx, dy) {
+    var x = Math.abs(dx), y = Math.abs(dy);
+    if (x < 6 && y < 6) return '';
+    if (x > y * 1.5) return 'side';        // within about 34 degrees of level
+    if (y >= x) return 'page';
+    if (x + y < 28) return '';             // between the two: wait a little, unless the page has begun to move
+    return x > y * 1.2 ? 'side' : 'page';
+  }
+  var dr = null, glideAt = 0, dragged = 0;
+  function rowFree(free) { gal.style.scrollSnapType = free ? 'none' : ''; }
+  function glide(to) {
+    var from = gal.scrollLeft, id = ++glideAt, t0 = 0;
+    var end = function () { gal.scrollLeft = to; rowFree(false); };
+    if (still || Math.abs(to - from) < 1) { end(); return; }
+    requestAnimationFrame(function step(t) {
+      if (id !== glideAt) return;
+      t0 = t0 || t;
+      var k = Math.min(1, (t - t0) / 260);
+      gal.scrollLeft = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      if (k < 1) requestAnimationFrame(step); else end();
+    });
+  }
+  // Chrome gives neither way a finger at about 40 to 45 degrees; the page is then moved from here, and runs on a little
+  var coast = 0;
+  function pageMoved() { return Math.abs(window.pageYOffset - dr.top) > 1; }
+  function pageByHand(e, t) {
+    if (!dr.hand && pageMoved()) { dr = null; return; }   // the browser has it
+    if (!dr.hand) {
+      if (Math.abs(t.clientX - dr.lx) + Math.abs(t.clientY - dr.ly) < 28) return;
+      dr.hand = true; dr.v = 0; dr.ly = t.clientY; dr.lt = e.timeStamp;
+    }
+    if (e.cancelable) e.preventDefault();
+    var dt = e.timeStamp - dr.lt, dy = dr.ly - t.clientY;
+    if (dt > 0) dr.v = 0.7 * dy / dt + 0.3 * dr.v;
+    dr.ly = t.clientY; dr.lt = e.timeStamp;
+    window.scrollBy(0, dy);
+  }
+  function runOn(v) {
+    var id = ++coast, last = 0;
+    if (still || Math.abs(v) < 0.1) return;
+    requestAnimationFrame(function step(t) {
+      if (id !== coast) return;
+      var dt = last ? Math.min(40, t - last) : 16; last = t;
+      window.scrollBy(0, v * dt); v *= Math.exp(-dt / 325);
+      if (Math.abs(v) > 0.03) requestAnimationFrame(step);
+    });
+  }
+  ['touchstart', 'wheel', 'keydown'].forEach(function (n) { window.addEventListener(n, function () { coast++; }, { passive: true, capture: true }); });
+  function letRowGo(e) {
+    var x = dr; dr = null;
+    if (x && x.hand) { dragged = Date.now(); if (e.type === 'touchend' && e.timeStamp - x.lt < 80) runOn(x.v); return; }
+    if (!x || x.way !== 'side') return;
+    var w = gal.clientWidth, n = photos().length, dx = x.lx - x.x;
+    var speed = e.type === 'touchend' && e.timeStamp - x.lt < 80 ? x.v : 0;
+    var step = Math.abs(speed) > 0.3 ? (speed < 0 ? 1 : -1) : Math.abs(dx) > w * 0.25 ? (dx < 0 ? 1 : -1) : 0;
+    if (step && step * dx > 0) step = 0;   // flicked back again
+    dragged = Date.now();
+    glide(Math.max(0, Math.min(n - 1, x.i + step)) * w);
+  }
+  gal.addEventListener('touchstart', function (e) {
+    if (dr && dr.way === 'side') { letRowGo(e); return; }   // a second finger
+    dr = null;
+    if (e.touches.length !== 1 || !gal.classList.contains('gallery--snap') || !gal.clientWidth) return;
+    var t = e.touches[0];
+    dr = { x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, lt: e.timeStamp, v: 0, way: '', top: window.pageYOffset, i: Math.round(gal.scrollLeft / gal.clientWidth) };
+  }, { passive: true });
+  gal.addEventListener('touchmove', function (e) {
+    if (!dr) return;
+    var t = e.touches[0];
+    if (dr.way === 'page') { pageByHand(e, t); return; }
+    if (!dr.way) {
+      var way = swipeWay(t.clientX - dr.x, t.clientY - dr.y);
+      if (pageMoved()) { dr = null; return; }
+      if (!way) return;
+      if (way === 'page') { dr.way = way; dr.lx = t.clientX; dr.ly = t.clientY; return; }
+      dr.way = way; dr.from = gal.scrollLeft + (t.clientX - dr.x);   // starts where it is, without a jump
+      glideAt++; rowFree(true);
+    }
+    if (e.cancelable) e.preventDefault();
+    var dt = e.timeStamp - dr.lt;
+    if (dt > 0) dr.v = 0.7 * (t.clientX - dr.lx) / dt + 0.3 * dr.v;
+    dr.lx = t.clientX; dr.lt = e.timeStamp;
+    gal.scrollLeft = dr.from - (t.clientX - dr.x);
+  }, { passive: false });
+  gal.addEventListener('touchend', letRowGo);
+  gal.addEventListener('touchcancel', letRowGo);
+  // the finger that moved the row does not also open the photo
+  gal.addEventListener('click', function (e) { if (Date.now() - dragged < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
   // a new width (a phone turned, a window resized): stay on the same photo, and the buttons on the new frame
   window.addEventListener('resize', function () {
     var items = photos(), cur = gal.querySelector('.gallery__item.is-shown');

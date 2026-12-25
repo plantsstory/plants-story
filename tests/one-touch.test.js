@@ -75,3 +75,10 @@ test('search: one letter offers only names that begin with it, and a half-typed 
   for (const q of ['Anth', 'Anthurium', 'Anthurium ', 'アンスリ']) assert.ok(w.aoFind(q).genus, q);
   assert.ok(!w.aoFind('zz').genus);
 });
+
+test('photos on the page: a slanted finger scrolls the page, a clearly sideways one moves the photo (12-25)', () => {
+  const ctx = {}; vm.runInNewContext(cut(A, 'swipeWay') + '; this.f = swipeWay;', ctx);
+  assert.deepStrictEqual([[2, 3], [4, 10], [8, 10], [10, 10], [-9, 12], [12, 3], [-12, 5], [10, 8], [18, 13], [15, 14]].map(p => ctx.f(...p)),
+    ['', 'page', 'page', 'page', 'page', 'side', 'side', '', 'side', 'page']);
+  assert.ok(/gallery--snap \{ touch-action: pan-y;/.test(read('wireframe/css/archive.css')));
+});
