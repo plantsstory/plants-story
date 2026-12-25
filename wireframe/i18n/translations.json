@@ -2985,6 +2985,42 @@
     "jp": "名前の意味",
     "en": "Meaning of the name"
   },
+  "spec_type_specimen": {
+    "jp": "名前のもとになった標本",
+    "en": "Type specimen"
+  },
+  "typesp_holotype": {
+    "jp": "ホロタイプ（名前の基準になる 1 点の標本）",
+    "en": "Holotype: the one specimen the name is based on"
+  },
+  "typesp_type": {
+    "jp": "タイプ標本（保管先の目録による）",
+    "en": "Type specimen, according to the keeper's catalogue"
+  },
+  "typesp_plant": {
+    "jp": "名前のもとになった株から作った標本（保管先の目録による）",
+    "en": "Specimen taken from the type plant, according to the keeper's catalogue"
+  },
+  "typesp_figure": {
+    "jp": "標本ではなく、この図が名前の基準とされています",
+    "en": "Not a specimen: this plate is treated as the type of the name"
+  },
+  "typesp_open_photo": {
+    "jp": "標本のページを開く（写真あり）",
+    "en": "Open the specimen's page (with a photo)"
+  },
+  "typesp_open": {
+    "jp": "標本のページを開く（写真なし）",
+    "en": "Open the specimen's page (no photo)"
+  },
+  "typesp_open_figure": {
+    "jp": "図を開く",
+    "en": "Open the plate"
+  },
+  "typesp_open_iso_mo": {
+    "jp": "ミズーリ植物園にある同じ採集の標本（アイソタイプ）を開く（写真あり）",
+    "en": "Open the duplicate at the Missouri Botanical Garden (isotype, with a photo)"
+  },
   "spec_meaning_source": {
     "jp": "出典",
     "en": "Sources"

@@ -1970,6 +1970,39 @@ function aoEntryHref(name) {
     var age = seedlingAge(sowing);
     return age ? '<span class="specimen__since">' + esc(T('seedling_since_sowing').replace('{n}', age)) + '</span>' : '';
   }
+  // 名前のもとになった標本 (12-25, Yuta さん「1を進めて」): where the type specimen is kept and its own page. data/type-specimens.json,
+  // by the entry's id, written by hand after the record was checked against IPNI or the paper; the photo stays on the keeper's
+  // page. k: holotype / type (the catalogue says only "type") / plant (taken from the type plant) / figure (a plate, no specimen).
+  var _typesp = null, _typespWait = null;
+  function loadTypeSpecimens() {
+    if (_typesp) return Promise.resolve(_typesp);
+    if (_typespWait) return _typespWait;
+    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
+    _typespWait = fetch(root + 'data/type-specimens.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { _typesp = j; return j; }, function () { _typespWait = null; return null; });
+    return _typespWait;
+  }
+  if (/\/anthurium\/[^/]/.test(location.pathname)) loadTypeSpecimens();
+  function typeSpecimenCell(m) {
+    return '<div class="specimen__cell specimen__cell--wide specimen__cell--typesp"><span class="specimen__k">' + esc(T('spec_type_specimen')) + '</span>'
+      + '<span class="specimen__v">' + esc(window.currentLang === 'en' ? m.en : m.ja)
+      + '<span class="typesp__kind">' + esc(T('typesp_' + m.k)) + '</span>'
+      + '<a class="typesp__link" href="' + esc(m.u) + '" target="_blank" rel="noopener">' + esc(T(m.l ? 'typesp_open_' + m.l : m.k === 'figure' ? 'typesp_open_figure' : m.p ? 'typesp_open_photo' : 'typesp_open')) + '</a>'
+      + '<details class="trait-src"><summary>' + esc(T('spec_meaning_source')) + '</summary>'
+      + (m.src || []).map(function (s) {
+        return '<q lang="la-x-en" class="trait-src__q">' + esc(s.q) + '</q><span class="trait-src__cite"><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + '</a></span>';
+      }).join('') + '</details></span></div>';
+  }
+  function fillTypeSpecimen(el, d) {
+    var put = function (all) {
+      var m = all && all[d.id], box = el.querySelector('.specimen');
+      if (!m || m.n !== d.displayName || !box || box.querySelector('.specimen__cell--typesp') || !window._aoSpecD || window._aoSpecD.id !== d.id) return;
+      // after the places, before 生え方・葉柄の断面 (which may already be there) and 検証
+      var next = box.querySelector('.specimen__cell--trait') || box.querySelector('.specimen__cell--verify');
+      if (next) next.insertAdjacentHTML('beforebegin', typeSpecimenCell(m)); else box.insertAdjacentHTML('beforeend', typeSpecimenCell(m));
+    };
+    if (_typesp) put(_typesp); else loadTypeSpecimens().then(put);
+  }
   // 名前の意味 (12-24, Yuta さん): the first line of a 原種's label. data/name-meanings.json, by the entry's id: only what a
   // source that was read says, with its own words behind 「出典」. A species not in the file shows no line at all.
   var _means = null, _meansWait = null;
@@ -2123,7 +2156,7 @@ function aoEntryHref(name) {
     aoNoteToChip();
     // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
     window._aoSpecD = d; window._aoSpecPath = location.pathname;
-    try { if (d.type === 'species' && !undescribed && d.id) { fillMeaning(el, d); fillTraits(el, d.id); } } catch (e) { /* the label stands without them */ }
+    try { if (d.type === 'species' && !undescribed && d.id) { fillMeaning(el, d); fillTypeSpecimen(el, d); fillTraits(el, d.id); } } catch (e) { /* the label stands without them */ }
     try { document.dispatchEvent(new CustomEvent('ao:specimen')); } catch (e) { /* ignore */ }
   }
   /* ---------- name-confusion pages (BOARD 10-07b T99): /names/<slug>/ from data/names.json ---------- */

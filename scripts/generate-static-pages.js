@@ -31,6 +31,16 @@ function meaningHtml(c, en) {
   return '<div class="specimen__cell specimen__cell--wide specimen__cell--mean"><span class="specimen__k">' + (en ? 'Meaning of the name' : '名前の意味') + '</span><span class="specimen__v">' + escAttr(en ? m.en : m.ja)
     + '<details class="trait-src"><summary>' + (en ? 'Sources' : '出典') + '</summary>' + m.src.map(s => '<q lang="la-x-en" class="trait-src__q">' + escAttr(s.q) + '</q><span class="trait-src__cite"><a href="' + escAttr(s.u) + '" target="_blank" rel="noopener">' + escAttr(s.t) + '</a></span>').join('') + '</details></span></div>';
 }
+// 名前のもとになった標本 (12-25): where the type specimen is kept, the same words as the app's (archive.js typeSpecimenCell)
+const TYPESP = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'type-specimens.json'), 'utf8')); } catch (e) { return {}; } })();
+const TYPESP_T = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'i18n', 'translations.json'), 'utf8')); } catch (e) { return {}; } })();
+function typeSpecimenHtml(c, en) {
+  const m = TYPESP[c.id], t = k => escAttr((TYPESP_T[k] || {})[en ? 'en' : 'jp'] || '');
+  if (!m || m.n !== c.cultivar_name) return '';
+  return '<div class="specimen__cell specimen__cell--wide specimen__cell--typesp"><span class="specimen__k">' + t('spec_type_specimen') + '</span><span class="specimen__v">' + escAttr(en ? m.en : m.ja)
+    + '<span class="typesp__kind">' + t('typesp_' + m.k) + '</span><a class="typesp__link" href="' + escAttr(m.u) + '" target="_blank" rel="noopener">' + t(m.l ? 'typesp_open_' + m.l : m.k === 'figure' ? 'typesp_open_figure' : m.p ? 'typesp_open_photo' : 'typesp_open') + '</a>'
+    + '<details class="trait-src"><summary>' + (en ? 'Sources' : '出典') + '</summary>' + m.src.map(s => '<q lang="la-x-en" class="trait-src__q">' + escAttr(s.q) + '</q><span class="trait-src__cite"><a href="' + escAttr(s.u) + '" target="_blank" rel="noopener">' + escAttr(s.t) + '</a></span>').join('') + '</details></span></div>';
+}
 // 12-19 (daily proposal 2): English pages at /en/ (scripts/lib/en-pages.js)
 const En = require('./lib/en-pages');
 
@@ -133,6 +143,7 @@ function staticEntryHtml(c, ctx) {
       cells += cell('タイプ産地', tl ? escAttr(geo.countryJa(tl)) : (absent.type_locality === 'sine_loc' ? '<span class="absent">原記載に記載なし（sine loc.）</span>' : none));
       cells += cell('分布', kh ? (notedRange(kh, s, false) || places(kh)) : none);
     }
+    cells += typeSpecimenHtml(c, false);
   } else if (undescribed) {
     cells += cell('名前の状態', '未記載種');
     cells += cell('報告されている産地', places(s.origin_region || s.known_habitats || ''));
@@ -206,6 +217,7 @@ function staticEntryHtmlEn(c, ctx) {
       cells += cell('Type locality', ok(tl) ? escAttr(tl) : (absent.type_locality === 'sine_loc' ? '<span class="absent">Not given in the protologue (sine loc.)</span>' : none));
       cells += cell('Distribution', ok(kh) ? (notedRange(kh, s, true) || escAttr(kh)) : none);
     }
+    cells += typeSpecimenHtml(c, true);
   } else if (undescribed) {
     cells += cell('Status', 'Undescribed species');
     const r = s.origin_region || s.known_habitats || '';

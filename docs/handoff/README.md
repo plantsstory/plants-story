@@ -5,7 +5,15 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261225n**（sw v448）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261225o**（sw v449）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+
+### 12-25 原種のページの「名前のもとになった標本」（20261225o・sw v449、クラウド側）
+
+- Yuta さん「1を進めて」（12-25 の新機能案 1 を、保管先と標本ページへのリンクだけに小さくしたもの）。採集者・番号・年・場所は前からある欄のまま
+- 29 種のうち 19 種に出す。基準は `docs/ai-fill-rules.md` の 3-1c。データは `wireframe/data/type-specimens.json`（手で書く。表も AI も無い）、表示は `archive.js` の `fillTypeSpecimen`、静的ページは `generate-static-pages.js` の `typeSpecimenHtml`、言葉は translations.json の `typesp_*`、テストは `tests/type-specimens.test.js`
+- リンク先: キューの 4 種は標本館のページ、crystallinum と hookeri は基準の図（archive.org）、ほかの 13 種は GBIF の記録ページ（ミズーリ植物園の Tropicos は自動の読み取りを断っていて確かめられないため）。GBIF のページは API の値で確かめただけで、画面では開けていない（人かどうかの確認が出る）
+- 見送った 10 種: magnificum（キューの TYPE は 1875 年の採集日で、1865 年の発表より後）、pallidiflorum（キューの Holotype は Spruce、Engler 1898 が挙げるのは Sodiro）、radicans（2025 年の Willdenowia 55 で選定。本文を読めない）、splendidum・sagittatum・metallicum・vittariifolium・marmoratum・angamarcanum・dolichostachyum（タイプと確かめられる記録が見つからない）
+- 気づいたこと（変えていない）: clarinervium の採集者は図鑑では E. Matuda、原記載では Ing. A. Ramírez
 
 ### 12-25 改善提案の 4 件（20261225m〜n・sw v448、クラウド側。Yuta さん「全部進めて」）
 

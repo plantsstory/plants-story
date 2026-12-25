@@ -2442,6 +2442,13 @@ html.ao-new #page-plant .pl-home-slot:empty { display: none; }
 html.ao-new .specimen__cell--mean { display: block !important; }
 html.ao-new .specimen__cell--mean .specimen__k { margin-bottom: var(--s1); }
 html.ao-new .specimen__cell--mean .specimen__v { display: block; line-height: 1.7; }
+/* 名前のもとになった標本 (12-25): laid out like 名前の意味; the keeper, what kind of type it is, the link to its page */
+html.ao-new .specimen__cell--typesp { display: block !important; }
+html.ao-new .specimen__cell--typesp .specimen__k { margin-bottom: var(--s1); }
+html.ao-new .specimen__cell--typesp .specimen__v { display: block; line-height: 1.7; }
+html.ao-new .typesp__kind { display: block; font-size: var(--fs-small); line-height: 1.6; color: var(--color-mid); }
+html.ao-new .typesp__link { display: flex; align-items: center; width: fit-content; min-height: var(--ao-tap, 44px); line-height: 1.5; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .typesp__link:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 2px; border-radius: 4px; }
 
 /* ==== ONE LOOK (12-25, owner: 「進めて」) START ====
    Rule sheet: docs/design-rules.md.
