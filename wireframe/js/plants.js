@@ -3628,8 +3628,10 @@
     q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) q.blur(); });   // the list is already there: the keyboard goes
     so.addEventListener('change', function () {
       f.sort = so.value;
+      s.classList.toggle('is-sorting', f.sort === 'old');
       if (f.sort !== 'old') { redraw(); return; }
       readLast().then(function (m) {
+        s.classList.remove('is-sorting');
         if (f.sort !== 'old') return;
         if (!m) { f.sort = so.value = 'new'; toast(L('並べ替えできませんでした。もう一度お試しください', 'Couldn\'t sort them. Please try again.'), true); return; }
         f.last = m; redraw();

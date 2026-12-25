@@ -2012,7 +2012,10 @@ html.ao-new .pl-find__q, html.ao-new .pl-find__sort {
   font-family: inherit; font-size: var(--fs-body);   /* 16px: an iPhone does not zoom in */
 }
 html.ao-new .pl-find__q { flex: 1 1 0; padding: 0 16px; -webkit-appearance: none; appearance: none; }
-html.ao-new .pl-find__sort { flex: 0 1 auto; max-width: 56%; padding: 0 28px 0 14px; font-weight: 500; text-overflow: ellipsis; }
+html.ao-new .pl-find__q:placeholder-shown::-webkit-search-cancel-button { display: none; }   /* Chrome kept room for the × in the empty box */
+html.ao-new .pl-find__sort { flex: 0 0 auto; max-width: 60%; padding: 0 26px 0 14px; font-weight: 500; text-overflow: ellipsis; }
+@media (max-width: 420px) { html.ao-new .pl-find__q { padding: 0 6px 0 14px; } html.ao-new .pl-find__sort { padding: 0 22px 0 12px; } }
+html.ao-new .is-sorting .pl-grid { opacity: .5; }   /* the days are being read */
 html.ao-new .pl-find__q:focus, html.ao-new .pl-find__sort:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
 html.ao-new .pl-card--app .pl-card__last { font-size: var(--fs-label); color: var(--color-mid); }
 html.ao-new .pl-empty-note { grid-column: 1 / -1; margin: 0 0 var(--s2, 8px); font-size: var(--fs-small); }
