@@ -743,24 +743,29 @@ function aoEntryHref(name) {
   function findExtra(x, icon) {
     return { href: x.href, attrs: 'data-nav="' + x.nav + '" ' + x.attr + '="' + esc(x.slug) + '"', html: esc(x.label), img: '', icon: icon, sub: String(x.sub || '').replace(/<[^>]*>/g, '') };
   }
-  // null while the names are still on their way; under two letters nothing is offered
+  // null while the names are still on their way. One letter offers only the names that begin with it: most names hold it
+  // somewhere (12-25, Yuta さん)
   window.aoFind = function (q) {
     var fq = fold(q);
     if (!window._dataFullyLoaded) return null;
-    if (fq.length < 2) return { plants: [], people: [], places: [] };
+    if (!fq) return { plants: [], people: [], places: [], genus: true };
+    var one = fq.length < 2;
     var ix = searchIndex(), store = window.cultivarData || {};
     var plants = ix.all.filter(function (d) { return d.type !== 'seedling'; }).map(function (d) {
-      var own = [d.displayName, d.epithet].map(fold).filter(Boolean);
+      // sp. "Peru" and aff. besseae are looked up by the name after the mark too
+      var own = [d.displayName, d.epithet, String(d.displayName || '').replace(/^(?:[A-Z][a-z]+ )?(?:sp|aff|cf)\.\s*/, '')].map(fold).filter(Boolean);
       var other = ((store[d.fullName] || {})._aliases || []).filter(function (x) { return fold(x); });
       var rankOf = function (keys) { return keys.indexOf(fq) !== -1 ? 0 : keys.some(function (k) { return k.indexOf(fq) === 0; }) ? 1 : keys.some(function (k) { return k.indexOf(fq) !== -1; }) ? 2 : 9; };
       var ro = rankOf(own), ra = rankOf(other.map(fold));
       // found by another name only: say which one
-      return { d: d, rank: Math.min(ro, ra), alias: ro === 9 && ra < 9 ? other.filter(function (x) { return fold(x).indexOf(fq) !== -1; })[0] : '' };
-    }).filter(function (x) { return x.rank < 9; }).sort(function (a, b) { return a.rank - b.rank || a.d.shownName.localeCompare(b.d.shownName); });
-    var hit = function (x) { return x.keys.some(function (k) { return k.indexOf(fq) !== -1; }); };
+      return { d: d, rank: Math.min(ro, ra), alias: ro > (one ? 1 : 8) && ra < 9 ? other.filter(function (x) { return one ? fold(x).indexOf(fq) === 0 : fold(x).indexOf(fq) !== -1; })[0] : '' };
+    }).filter(function (x) { return x.rank < (one ? 2 : 9); }).sort(function (a, b) { return a.rank - b.rank || a.d.shownName.localeCompare(b.d.shownName); });
+    var hit = function (x) { return !one && x.keys.some(function (k) { return k.indexOf(fq) !== -1; }); };
     return { plants: plants.slice(0, 8).map(function (x) { return findPlant(x.d, x.alias); }),
       people: ix.people.filter(hit).slice(0, 3).map(function (p) { return findExtra(p, 'i-person'); }),
-      places: ix.places.filter(hit).slice(0, 3).map(function (p) { return findExtra(p, 'i-place'); }) };
+      places: ix.places.filter(hit).slice(0, 3).map(function (p) { return findExtra(p, 'i-place'); }),
+      // still in the middle of the genus name
+      genus: fq.length > 2 && ['anthurium', 'アンスリウム', 'アンスリユム', 'アンスリユウム'].some(function (g) { return g.indexOf(fq) === 0; }) };
   };
   window.aoFindReady = function (cb) {
     if (typeof window.loadCultivarThumbnails === 'function' && !window._thumbsReady) window.loadCultivarThumbnails();

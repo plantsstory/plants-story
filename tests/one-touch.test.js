@@ -54,3 +54,24 @@ test('sheets: one that fills the screen is never pulled away, and nothing moves 
   assert.ok(M.includes("closest('input, textarea, select, [contenteditable], .framer, .avatar-crop__stage')"));
   assert.ok(/if \(still\(\) \|\| !big \|\| !small/.test(M));
 });
+
+test('search: one letter offers only names that begin with it, and a half-typed genus is not "nothing found" (12-25)', () => {
+  const A = read('wireframe/js/archive.js');
+  const i = A.indexOf('  window.aoFind = function (q) {'), src = A.slice(i, A.indexOf('\n  };', i) + 5);
+  const all = ['crystallinum', "'Red Crystallinum'", 'Anthurium sp. "Peru"', 'aff. besseae', 'clarinervium'].map(n => ({ type: 'x', displayName: n, shownName: n, fullName: n }));
+  const w = { _dataFullyLoaded: true, cultivarData: { clarinervium: { _aliases: ['クラリネルビウム'] } } };
+  const ctx = { window: w, lang: () => 'ja', findPlant: (d, a) => d.fullName + (a ? '=' + a : ''), findExtra: x => x.n,
+    searchIndex: () => ({ all, people: [{ n: 'Croat', keys: ['croat'] }], places: [] }) };
+  vm.runInNewContext(cut(C, 'foldName') + '; var fold = foldName;' + src, ctx);
+  const names = q => [...w.aoFind(q).plants];
+  assert.deepStrictEqual(names('c'), ['clarinervium', 'crystallinum']);
+  assert.deepStrictEqual([...w.aoFind('c').people], []);
+  assert.deepStrictEqual([...w.aoFind('cr').people], ['Croat']);
+  assert.deepStrictEqual(names('cr'), ['crystallinum', "'Red Crystallinum'"]);
+  assert.deepStrictEqual(names('ク'), ['clarinervium=クラリネルビウム']);
+  assert.deepStrictEqual(names('p'), ['Anthurium sp. "Peru"']);
+  assert.deepStrictEqual(names('b'), ['aff. besseae']);
+  assert.deepStrictEqual(names('Anthurium c'), names('c'));
+  for (const q of ['Anth', 'Anthurium', 'Anthurium ', 'アンスリ']) assert.ok(w.aoFind(q).genus, q);
+  assert.ok(!w.aoFind('zz').genus);
+});

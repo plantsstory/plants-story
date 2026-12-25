@@ -42,7 +42,9 @@
     if (!r) { list.innerHTML = '<p class="find__none">' + L('名前を読み込んでいます。', 'Loading the names.') + '</p>'; return; }
     var n = r.plants.length + r.people.length + r.places.length;
     var html = group(L('名前', 'Names'), r.plants) + group(L('人物', 'People'), r.people) + group(L('産地', 'Places'), r.places);
-    if (!n) html = '<p class="find__none">' + (q.length < 2 ? L('2 文字以上で候補が出ます。', 'Type two letters or more.') : esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.'))) + '</p>';
+    // only the genus so far: every name has it, so nothing is missing yet
+    if (!n && r.genus) { note.textContent = ''; list.innerHTML = '<p class="find__none">' + L('続けて名前を打つと、候補が出ます。', 'Keep typing the name to see suggestions.') + '</p>' + start(); return; }
+    if (!n) html = '<p class="find__none">' + (q.length < 2 ? esc(L('「' + q + '」で始まる名前はありません。続けて打つと、名前の途中の文字や、人物と産地も探します。', 'No name begins with “' + q + '”. Keep typing to search inside names, people and places too.')) : esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.'))) + '</p>';
     list.innerHTML = html + '<button type="button" class="btn btn--secondary find__all">' + esc(L('「' + q + '」をすべて検索', 'Search everything for “' + q + '”')) + '</button>';
     note.textContent = n ? L(n + ' 件の候補', n + ' suggestions') : '';
   }
