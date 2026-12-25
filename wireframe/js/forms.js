@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261225m')
+var _translationsReady = fetch('i18n/translations.json?v=20261225n')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2660,15 +2660,30 @@ window.prefillContact = function(cat) {
   var msg = document.getElementById('contact-message');
   if (!sel || !cat || !sel.querySelector('option[value="' + cat + '"]')) return;
   sel.value = cat;
-  if (cat === 'shop' && msg && !msg.value.trim()) msg.value = t('contact_shop_template');
-  if (cat === 'account_deletion' && msg && !msg.value.trim()) msg.value = t('contact_account_template');
+  var key = CONTACT_OUTLINE[cat];
+  // opened by its address, this runs before the word list has arrived (it wrote the key itself into the box, 12-25)
+  if (key && msg) _translationsReady.then(function() {
+    if (sel.value === cat && !msg.value.trim() && translations[key]) msg.value = t(key);
+  });
 };
+var CONTACT_OUTLINE = { shop: 'contact_shop_template', account_deletion: 'contact_account_template' };
+// the outline still as it was put there, in either language
+function contactOutlineUntouched(msg) {
+  return Object.keys(CONTACT_OUTLINE).map(function(c) { return CONTACT_OUTLINE[c]; }).filter(function(k) {
+    var e = translations[k];
+    return !!e && !!msg.value && (msg.value === e.jp || msg.value === e.en);
+  })[0] || '';
+}
+document.addEventListener('ao:lang', function() {
+  var msg = document.getElementById('contact-message'), k = msg && contactOutlineUntouched(msg);
+  if (k) msg.value = t(k);
+});
 document.addEventListener('change', function(e) {
   if (!e.target || e.target.id !== 'contact-category') return;
   var msg = document.getElementById('contact-message');
-  if (e.target.value === 'account_deletion') window.prefillContact('account_deletion');
   // the untouched outline goes when another category is chosen
-  else if (msg && msg.value === t('contact_account_template')) msg.value = '';
+  if (msg && contactOutlineUntouched(msg)) msg.value = '';
+  if (e.target.value === 'account_deletion') window.prefillContact('account_deletion');
 });
 document.addEventListener('click', function(e) {
   var a = e.target.closest && e.target.closest('[data-contact-category]');

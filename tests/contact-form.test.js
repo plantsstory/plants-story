@@ -57,3 +57,25 @@ test('every category of the form is one the server keeps, and the admin pages ca
   }
   assert.ok(tr.contact_account_template.jp && tr.contact_account_template.en);
 });
+
+test('the outline waits for the word list, never the key itself; it follows the language and goes when untouched (12-25)', async () => {
+  const at = forms.indexOf('window.prefillContact = function'), end = forms.indexOf('\n(function() {', forms.indexOf("e.target.id !== 'contact-category'"));
+  const tr = JSON.parse(fs.readFileSync(path.join(R, 'wireframe/i18n/translations.json'), 'utf8'));
+  const sel = { id: 'contact-category', value: 'general', querySelector: () => ({}) }, msg = { value: '' }, on = {};
+  let ready;
+  const ctx = { window: {}, translations: {}, lang: 'jp', setTimeout, _translationsReady: new Promise(r => { ready = r; }),
+    document: { getElementById: id => id === 'contact-category' ? sel : msg, addEventListener: (n, f) => { (on[n] = on[n] || []).push(f); } } };
+  ctx.t = k => ctx.translations[k] ? ctx.translations[k][ctx.lang] : k;
+  require('vm').runInNewContext(forms.slice(at, end), ctx);
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const choose = async v => { sel.value = v; on.change.forEach(f => f({ target: sel })); await tick(); };
+  ctx.window.prefillContact('account_deletion'); await tick();
+  assert.strictEqual(sel.value, 'account_deletion'); assert.strictEqual(msg.value, '');
+  ctx.translations = tr; ready(); await tick();
+  assert.strictEqual(msg.value, tr.contact_account_template.jp);
+  ctx.lang = 'en'; on['ao:lang'].forEach(f => f()); assert.strictEqual(msg.value, tr.contact_account_template.en);
+  await choose('bug'); assert.strictEqual(msg.value, '');
+  await choose('account_deletion'); assert.strictEqual(msg.value, tr.contact_account_template.en);
+  msg.value += 'Aroid'; await choose('general'); assert.ok(msg.value.endsWith('Aroid'), 'what was written stays');
+  msg.value = ''; ctx.window.prefillContact('shop'); await tick(); assert.strictEqual(msg.value, tr.contact_shop_template.en);
+});
