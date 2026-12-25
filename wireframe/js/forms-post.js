@@ -1156,9 +1156,13 @@
         // Update structured data in first non-formula origin
         var updatedSources = contributeSources.map(function(url) { return { icon: '\u{1F310}', text: url }; });
         var autoBody = generateBodyFromStructured(structured);
-        var foundOrigin = false;
+        var foundOrigin = false, theirs = null;
+        var _me = window._currentUser, _adm = !!(_me && _me.app_metadata && _me.app_metadata.role === 'admin');
         var updatedOrigins = (existingData.origins || []).map(function(o) {
           if (o._type === 'formula') return o;
+          // a record another person or 運営 added stays theirs: the fields go to this person's own record (12-26)
+          var au = o.author || {};
+          if (!_adm && (au.official || (au.user_id && _me && au.user_id !== _me.id))) { theirs = theirs || o; return o; }
           if (!foundOrigin) {
             foundOrigin = true;
             // the body is someone's words (BOARD 10-08): editing changes the fields, never the text or who wrote it.
@@ -1176,8 +1180,12 @@
         var recordLocked = speciesRecordLocked(type);
         if (recordLocked) updatedOrigins = existingData.origins || [];
         // If no non-formula origin existed, add one
-        if (!foundOrigin && !recordLocked) {
-          updatedOrigins.unshift({
+        var hadFields = (theirs && theirs.structured) || {};
+        var fieldsNew = !theirs || Object.keys(structured).some(function(k) {
+          return k !== 'origin_type' && structured[k] && JSON.stringify(structured[k]) !== JSON.stringify(hadFields[k]);
+        });
+        if (!foundOrigin && !recordLocked && fieldsNew) {
+          updatedOrigins[theirs ? 'push' : 'unshift']({
             trust: type === 'seedling' ? 50 : 30, trustClass: type === 'seedling' ? 'trust--mid' : 'trust--low',
             body: autoBody,
             structured: structured,
