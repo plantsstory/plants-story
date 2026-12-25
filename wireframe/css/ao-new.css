@@ -2965,4 +2965,7 @@ html.ao-new .gallery-carousel:focus-visible { outline: 2px solid var(--color-pri
   /* clear of the bar at the bottom, which has grown taller than the 52px this was measured from */
   html.ao-new.app-ui body:not(.appbar-hidden):not(.kb-open) #toast-container { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- 7. 原種の短い説明 (12-25): what the species is, in two or three sentences over the name details ---------- */
+html.ao-new .entry-lead { margin: var(--s2) 0 var(--s3); max-width: 40em; font-size: var(--fs-body); line-height: 1.85; color: var(--color-ink); }
 /* ==== ONE TOUCH END ==== */

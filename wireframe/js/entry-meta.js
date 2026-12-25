@@ -200,7 +200,54 @@
     return name + (k ? '（' + (gk ? gk + '・' : '') + k + '）' : '') + 'の写真' + (n > 1 ? ' ' + n : '') + (cap ? '。' + cap : '');
   }
 
-  return { title: title, description: description, photoAlt: photoAlt, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
+  /* 原種の短い説明 (12-25, owner 「B で」): what 「Anthurium 〇〇」 is, in two or three sentences, at the head of the name
+     details. Put together from the record's own fields only — range, author, year, and the growth habit when a source
+     says it — so nobody writes it and it says nothing the label under it does not; a field with nothing in it leaves its
+     sentence out. Only for a described species: not for sp. / aff. / cf., a synonym, a single plant, a Hybrid or a Clone,
+     or a name in dispute. The same words on the static pages and in the app.
+     opts: { en, place(region) -> the region's name to show, habit: { words: ['着生'], specimen: bool } or null } */
+  function join(list, en) {
+    if (list.length < 2) return list.join('');
+    if (en) return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+    return list.length === 2 ? list.join('と') : list.join('、');
+  }
+  // 'Brazil Northeast' (the way WCVP writes a region) reads as 'northeastern Brazil' in a sentence
+  function regionEn(r) {
+    var m = String(r).match(/^(\w+) (North|South|East|West|Northeast|Northwest|Southeast|Southwest)$/);
+    return m ? m[2].toLowerCase() + 'ern ' + m[1] : r;
+  }
+  var LEAD_PLACES = 4;
+  function lead(rec, opts) {
+    opts = opts || {};
+    var en = !!opts.en, o = records(rec)[0] || {}, s = o.structured || {}, tags = (rec && rec.tags) || [];
+    var type = (rec && rec.type) || s.origin_type || 'species', st = clean(s.species_status), ns = clean(s.name_status);
+    if (type !== 'species' || clean(rec && rec.species_qualifier) || (st && st !== 'described') || ns === 'disputed') return '';
+    if (tags.some(function (t) { return t === 'individual' || t === 'synonym' || /^synonym_of:/.test(t); })) return '';
+    var name = displayName(rec), genus = name.split(' ')[0], gk = GENUS_KANA[genus], k = kana(rec);
+    // a region whose only record is a cultivated plant (range_notes) is not said to be where the species grows
+    var noted = (Array.isArray(s.range_notes) ? s.range_notes : []).filter(function (n) { return n && n.basis === 'cultivated'; }).map(function (n) { return clean(n.region); });
+    var regions = clean(s.known_habitats || o.native_region).split(/\s*,\s*/).filter(function (r) { return r && noted.indexOf(r) === -1; });
+    var places = regions.map(function (r) { return en ? regionEn(r) : (opts.place ? opts.place(r) : r); });
+    if (places.some(function (p) { return !p || (en && JA.test(p)); })) places = [];
+    var author = clean(s.author_name), year = yearOf(s.publication_year);
+    if (en && JA.test(author)) author = '';
+    if (!places.length && !author) return '';
+    // '(Sims) G.Don': the name as it is now was published by the one outside the brackets
+    var moved = author.match(/^\([^)]*\)\s*(.+)$/), who = moved ? moved[1] : author, out = [];
+    var many = places.length > LEAD_PLACES, h = opts.habit && opts.habit.words && opts.habit.words.length ? opts.habit : null;
+    if (en) {
+      out.push(name + ' is a species of ' + genus + (places.length ? ' from ' + (many ? places.slice(0, 3).join(', ') + ' and ' + (places.length - 3) + ' other countries and regions' : join(places, true)) : '') + '.');
+      if (who) out.push((moved ? 'Its current name was published by ' : 'It was described by ') + who + (year ? ' in ' + year : '') + '.');
+      if (h) { var w = join(h.words.map(function (x) { return x.toLowerCase(); }), true); out.push(h.specimen ? 'Herbarium labels record it as ' + w + '.' : 'It is ' + w + '.'); }
+      return out.join(' ');
+    }
+    out.push(name + (k ? '（' + (gk ? gk + '・' : '') + k + '）' : ' ') + 'は、' + (places.length ? (many ? places.slice(0, 3).join('、') + 'など ' + places.length + ' の国と地域' : join(places)) + 'に分布する' : '') + (gk || genus + ' ') + 'の原種です。');
+    if (who) out.push((moved ? '今の学名は、' : '') + (year ? year + ' 年に ' : '') + who + (moved ? ' が発表しました。' : ' が記載しました。'));
+    if (h) out.push((h.specimen ? '標本の記録では、' : '') + '生え方は' + join(h.words) + 'です。');
+    return out.join('');
+  }
+
+  return { title: title, description: description, photoAlt: photoAlt, lead: lead, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
     slug: slug, segment: segment, path: path, legacyPath: legacyPath,
     titleEn: titleEn, descriptionEn: descriptionEn, englishText: englishText };
 });

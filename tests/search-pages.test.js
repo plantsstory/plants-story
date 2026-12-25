@@ -51,3 +51,25 @@ test('every page the deploy lists carries all of it', () => {
     }
   } finally { b.clean(); }
 });
+
+test('the short introduction of a species says what the record says, and nothing else', () => {
+  const rec = (s, more) => Object.assign({ cultivar_name: 'Anthurium crystallinum', type: 'species', aliases: ['クリスタリナム'], tags: [], origins: [{ trust: 80, structured: Object.assign({ author_name: 'Linden & André', publication_year: 1873, known_habitats: 'Colombia, Panama' }, s) }] }, more);
+  const JA = { Colombia: 'コロンビア', Panama: 'パナマ', Peru: 'ペルー', Guyana: 'ガイアナ', Brazil: 'ブラジル', 'Brazil Northeast': 'ブラジル北東部' };
+  const L = (r, o) => EntryMeta.lead(r, Object.assign({ place: x => JA[x] || '' }, o));
+  const hab = { words: ['着生'], specimen: false };
+  assert.equal(L(rec(), { habit: hab }), 'Anthurium crystallinum（アンスリウム・クリスタリナム）は、コロンビアとパナマに分布するアンスリウムの原種です。1873 年に Linden & André が記載しました。生え方は着生です。');
+  assert.equal(L(rec(), { en: true, habit: { words: ['Epiphytic'], specimen: true } }), 'Anthurium crystallinum is a species of Anthurium from Colombia and Panama. It was described by Linden & André in 1873. Herbarium labels record it as epiphytic.');
+  // nothing recorded, nothing said; a place we have no name for is not half said
+  assert.equal(L(rec({ known_habitats: null, author_name: null })), '');
+  assert.doesNotMatch(L(rec({ known_habitats: 'Colombia, Atlantis' })), /分布/);
+  assert.match(L(rec(), { habit: { words: ['地生'], specimen: true } }), /標本の記録では、生え方は地生です。$/);
+  // a country known only from a cultivated plant is not where it grows
+  assert.match(L(rec({ range_notes: [{ region: 'Colombia', basis: 'cultivated', count: 1 }] })), /は、パナマに分布する/);
+  assert.match(L(rec({ known_habitats: 'Colombia, Panama, Peru, Guyana, Brazil' })), /コロンビア、パナマ、ペルーなど 5 の国と地域に分布する/);
+  assert.match(L(rec({ known_habitats: 'Brazil Northeast' }), { en: true }), /from northeastern Brazil\./);
+  assert.match(L(rec({ author_name: '(Sims) G.Don', publication_year: 1839 })), /今の学名は、1839 年に G\.Don が発表しました。/);
+  // not for a name without a description, a synonym, a single plant, a Hybrid or a Clone
+  for (const m of [{ species_qualifier: 'sp' }, { species_qualifier: 'aff' }, { tags: ['synonym', 'synonym_of:1'] }, { tags: ['individual'] }, { type: 'hybrid' }, { type: 'clone' }]) assert.equal(L(rec({}, m)), '', JSON.stringify(m));
+  assert.equal(L(rec({ species_status: 'undescribed' })), '');
+  assert.equal(L(rec({ name_status: 'disputed' })), '');
+});

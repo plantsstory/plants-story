@@ -58,6 +58,21 @@ function traitsHtml(c, en) {
       + '<details class="trait-src"><summary>' + escAttr(t(spm ? 'trait_label_quote' : 'trait_quote')) + '</summary><q lang="la-x-en" class="trait-src__q">' + escAttr(r.quote) + '</q><span class="trait-src__cite">' + escAttr(kind) + src + '</span></details></span></div>';
   }).join('');
 }
+// 原種の短い説明 (12-25): EntryMeta.lead, with the app's own names for places (the tables in archive.js, so both say the same)
+const placeJa = (() => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'js', 'archive.js'), 'utf8');
+  const a = src.indexOf('  var COUNTRY_JA = {'), b = src.indexOf('  function regionJa(', a);
+  if (a < 0 || b < 0) throw new Error('archive.js: the tables of place names not found');
+  const t = require('vm').runInNewContext('(function () {' + src.slice(a, b) + ' return [COUNTRY_JA, REGION_JA]; })()');
+  return r => t[0][r] || t[1][r] || '';
+})();
+function leadHtml(c, en) {
+  const r = (TRAITS[c.id] || []).find(x => x.field === 'habit' && AoTraits.showable(x));
+  const text = EntryMeta.lead(c, { en, place: placeJa, habit: r ? { words: r.vals.map(v => AoTraits.label(v, en ? 'en' : 'jp')), specimen: r.source_kind === 'specimen' } : null });
+  return text ? '<p class="entry-lead">' + sciHtmlIn(text, EntryMeta.name(c)) + '</p>' : '';
+}
+// the plant's own name in italics, the rest as it is
+function sciHtmlIn(text, name) { return escAttr(text).split(escAttr(name)).join(sciHtml(name)); }
 // 12-19 (daily proposal 2): English pages at /en/ (scripts/lib/en-pages.js)
 const En = require('./lib/en-pages');
 
@@ -187,6 +202,7 @@ function staticEntryHtml(c, ctx) {
   if (aliases.length) h += '<p class="detail-aliases">別名・旧綴り: ' + escAttr(aliases.join(' / ')) + '</p>';
   // the photo right under the name, as on the plant page (owner, 12-04)
   if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
+  h += leadHtml(c, false);
   if (cells) h += '<div class="specimen">' + cells + '</div>';
   h += '<div class="static-entry__actions" aria-hidden="true"></div>';
   if (text) h += '<h2 class="section-title">由来の記録</h2><div class="record__body"><p>' + sciText(text) + '</p></div>';
@@ -262,6 +278,7 @@ function staticEntryHtmlEn(c, ctx) {
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
   if (aliases.length) h += '<p class="detail-aliases">Also known as: ' + escAttr(aliases.join(' / ')) + '</p>';
   if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
+  h += leadHtml(c, true);
   if (cells) h += '<div class="specimen">' + cells + '</div>';
   h += '<div class="static-entry__actions" aria-hidden="true"></div>';
   if (text) h += '<h2 class="section-title">The record of its origin</h2><div class="record__body"><p>' + escAttr(text) + '</p></div>';

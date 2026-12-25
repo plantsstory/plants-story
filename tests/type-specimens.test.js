@@ -51,7 +51,7 @@ test('the line: once, before 生え方 or 検証, only for the same species', ()
 test('the static pages use the same file and the same words', () => {
   const g = fs.readFileSync(path.join(R, 'scripts', 'generate-static-pages.js'), 'utf8');
   assert.ok(g.includes('typeSpecimenHtml(c, false)') && g.includes('typeSpecimenHtml(c, true)'));
-  const f = new Function('TYPESP', 'TYPESP_T', 'escAttr', g.slice(g.indexOf('function typeSpecimenHtml'), g.indexOf('// 12-19 (daily proposal 2): English pages')) + 'return typeSpecimenHtml;')(D, X, s => String(s));
+  const f = new Function('TYPESP', 'TYPESP_T', 'escAttr', g.slice(g.indexOf('function typeSpecimenHtml'), g.indexOf('// 生え方・葉柄の断面 (12-25)')) + 'return typeSpecimenHtml;')(D, X, s => String(s));
   for (const [id, m] of Object.entries(D)) {
     const jp = f({ id: +id, cultivar_name: m.n }, false), en = f({ id: +id, cultivar_name: m.n }, true);
     assert.ok(jp.includes(m.ja) && jp.includes(m.u) && jp.includes(X['typesp_' + m.k].jp) && jp.includes(X[openKey(m)].jp), id);

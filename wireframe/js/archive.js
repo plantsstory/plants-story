@@ -2051,8 +2051,20 @@ function aoEntryHref(name) {
       + (spm ? '<span class="trait-src__cite">' + esc(T('trait_label_counts').replace('{n}', window.AoTraits.countsTotal(row.label_counts)).replace('{list}', '')).trim() + ' <span class="trait-src__n">' + esc(window.AoTraits.countsText(row.label_counts, lang)) + '</span></span>' : '')
       + '</details></span></div>';
   }
+  // 原種の短い説明 (12-25): EntryMeta.lead, the same words as the static page; the growth habit joins it when it is in
+  function leadHtml(d, rows) {
+    var e = (window.cultivarData || (typeof cultivarData !== 'undefined' ? cultivarData : {}))[d.fullName], en = lang() === 'en';
+    if (!e || !window.EntryMeta || !window.EntryMeta.lead) return '';
+    var r = window.AoTraits && (rows || []).filter(function (x) { return x.field === 'habit' && window.AoTraits.showable(x); })[0];
+    var text = window.EntryMeta.lead({ cultivar_name: d.fullName, type: e._type || d.type, origins: e.origins || [], aliases: e._aliases || [], tags: e._tags || [], species_qualifier: e._qualifier || null },
+      { en: en, place: regionLabel, habit: r ? { words: r.vals.map(function (v) { return window.AoTraits.label(v, en ? 'en' : 'jp'); }), specimen: r.source_kind === 'specimen' } : null });
+    // the plant's own name in italics, not the word after it (「a species of Anthurium from」)
+    return text ? '<p class="entry-lead">' + esc(text).split(esc(d.shownName)).join(sciNameHtml(d.shownName)) + '</p>' : '';
+  }
   function placeTraits(el, id, rows) {
     if (!rows || !rows.length || !el.isConnected) return;
+    var ld = el.querySelector('.entry-lead');
+    if (ld && window._aoSpecD && window._aoSpecD.id === id) ld.outerHTML = leadHtml(window._aoSpecD, rows) || ld.outerHTML;
     var box = el.querySelector('.specimen');
     if (!box || box.querySelector('.specimen__cell--trait')) return;
     // the page may have moved on to another name meanwhile
@@ -2152,7 +2164,8 @@ function aoEntryHref(name) {
     // 由来はひとつ、説は複数 (12-22, docs/ai-fill-rules.md 5-6): with two or more records the label says it is drawn
     // from one of them, so its cells do not read as the settled answer
     var fromLine = d.type !== 'seedling' && cells && d.recordCount >= 2 ? '<p class="specimen__from">' + esc(T('spec_from_top')) + '</p>' : '';
-    el.innerHTML = (cells ? '<div class="specimen">' + cells + '</div>' : '') + fromLine + (note ? '<p class="specimen__note">' + esc(note) + '</p>' : '');
+    var leadRows = d.id && _traits[d.id] && _traits[d.id].rows;
+    el.innerHTML = leadHtml(d, leadRows) + (cells ? '<div class="specimen">' + cells + '</div>' : '') + fromLine + (note ? '<p class="specimen__note">' + esc(note) + '</p>' : '');
     aoNoteToChip();
     // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
     window._aoSpecD = d; window._aoSpecPath = location.pathname;
