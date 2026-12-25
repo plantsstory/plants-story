@@ -388,7 +388,7 @@
       + keys.map(function (f) { return editable('o.' + i + '.s.' + f[0], displayHtml('o.' + i + '.s.' + f[0]), { cls: 'pe-field' + (f[2] === 'long' || f[2] === 'links' || f[2] === 'formula' ? ' pe-field--wide' : '') }); }).join('')
       + '</div></details>';
     h += editable('o.' + i + '.src', displayHtml('o.' + i + '.src'), { cls: 'pe-sources' });
-    h += '<p class="adm-votes">正確 ' + (votes.agree || 0) + ' · 疑問 ' + (votes.disagree || 0) + '</p>';
+    h += '<p class="adm-votes">正確 ' + (parseInt(votes.agree, 10) || 0) + ' · 疑問 ' + (parseInt(votes.disagree, 10) || 0) + '</p>';
     // the blue line
     var who = isDb ? 'データベース（IPNI / Kew）から作った記録です' : isAi ? 'AI が作った記録です'
       : person ? esc(writer.replace(/^投稿 /, '')) + ' さんが書いた記録です。' + (locked ? 'ふつうは文を書き換えず、注記を足します' : own ? 'あなたの文なので、タップして直せます' : '')

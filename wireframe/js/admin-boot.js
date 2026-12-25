@@ -8,6 +8,8 @@
 (function () {
   'use strict';
   var root = document.documentElement;
+  // inside another site's frame the page stays hidden, so nobody can lay it under their own buttons (12-26)
+  if (window.top !== window.self) { root.style.setProperty('display', 'none', 'important'); return; }
   var passed = false;
   try { passed = sessionStorage.getItem('admin_gate_passed') === 'true'; } catch (e) { /* storage off: the code box shows */ }
   if (passed) root.classList.add('adm-boot');

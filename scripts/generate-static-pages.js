@@ -369,36 +369,36 @@ function buildStub(template, meta) {
   // bandwidth the page's own photo needed (126 KB, 11-26). Lazy, it loads only when the home page is shown.
   html = html.replace('<img src="images/bg/forest-rio-800.webp" alt="" width="800" height="519" decoding="async" fetchpriority="high">',
     '<img src="images/bg/forest-rio-800.webp" alt="" width="800" height="519" decoding="async" loading="lazy">');
-  html = html.replace(/<title>[^<]*<\/title>/, '<title>' + escAttr(meta.title) + '</title>');
+  html = html.replace(/<title>[^<]*<\/title>/, () => '<title>' + escAttr(meta.title) + '</title>');
   if (meta.noindex) html = html.replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, follow">');
   // the stored name of the entry this page is for: the app reads it to open the right entry from its address
-  if (meta.entryKey) html = html.replace('</head>', '<meta name="ao-entry" content="' + escAttr(meta.entryKey) + '">\n</head>');
-  html = html.replace(/(<meta name="description" content=")[^"]*(">)/, '$1' + escAttr(meta.description) + '$2');
-  html = html.replace(/(<meta property="og:title" content=")[^"]*(">)/, '$1' + escAttr(meta.title) + '$2');
-  html = html.replace(/(<meta property="og:description" content=")[^"]*(">)/, '$1' + escAttr(meta.description) + '$2');
-  html = html.replace(/(<meta property="og:type" content=")[^"]*(">)/, '$1' + (meta.ogType || 'website') + '$2');
-  html = html.replace(/(<meta name="twitter:title" content=")[^"]*(">)/, '$1' + escAttr(meta.title) + '$2');
-  html = html.replace(/(<meta name="twitter:description" content=")[^"]*(">)/, '$1' + escAttr(meta.description) + '$2');
+  if (meta.entryKey) html = html.replace('</head>', () => '<meta name="ao-entry" content="' + escAttr(meta.entryKey) + '">\n</head>');
+  html = html.replace(/(<meta name="description" content=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.description) + b);
+  html = html.replace(/(<meta property="og:title" content=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.title) + b);
+  html = html.replace(/(<meta property="og:description" content=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.description) + b);
+  html = html.replace(/(<meta property="og:type" content=")[^"]*(">)/, (_m, a, b) => a + (meta.ogType || 'website') + b);
+  html = html.replace(/(<meta name="twitter:title" content=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.title) + b);
+  html = html.replace(/(<meta name="twitter:description" content=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.description) + b);
   if (meta.image) {
-    html = html.replace(/(<meta property="og:image" content=")[^"]*(">)/, '$1' + escAttr(meta.image) + '$2');
-    html = html.replace(/(<meta name="twitter:image" content=")[^"]*(">)/, '$1' + escAttr(meta.image) + '$2');
+    html = html.replace(/(<meta property="og:image" content=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.image) + b);
+    html = html.replace(/(<meta name="twitter:image" content=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.image) + b);
   }
   // og:url (not present in the template) — insert after og:site_name
-  html = html.replace(/(<meta property="og:site_name"[^>]*>)/, '$1\n  <meta property="og:url" content="' + escAttr(meta.url) + '">');
+  html = html.replace(/(<meta property="og:site_name"[^>]*>)/, (_m, m1) => m1 + '\n  <meta property="og:url" content="' + escAttr(meta.url) + '">');
   // canonical + hreflang all point at this page
-  html = html.replace(/(<link rel="canonical" id="canonical-link" href=")[^"]*(">)/, '$1' + escAttr(meta.url) + '$2');
-  html = html.replace(/(<link rel="alternate" hreflang="ja" id="hreflang-ja" href=")[^"]*(">)/, '$1' + escAttr(meta.url) + '$2');
+  html = html.replace(/(<link rel="canonical" id="canonical-link" href=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.url) + b);
+  html = html.replace(/(<link rel="alternate" hreflang="ja" id="hreflang-ja" href=")[^"]*(">)/, (_m, a, b) => a + escAttr(meta.url) + b);
   // Page-specific JSON-LD before </head>
   if (meta.jsonLd && meta.jsonLd.length) {
     const blocks = meta.jsonLd.map(o => '  <script type="application/ld+json">\n  ' + jsonLd(o) + '\n  </script>').join('\n');
-    html = html.replace('</head>', blocks + '\n</head>');
+    html = html.replace('</head>', () => blocks + '\n</head>');
   }
   return html;
 }
 
 // File-system safety: allow only names GitHub Pages can serve as directories
 function safeDirName(name) {
-  if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) return null;
+  if (!name || name.startsWith('.') || name.includes('/') || name.includes('\\') || name.includes('..')) return null;
   return name;
 }
 
@@ -556,7 +556,7 @@ async function main() {
     }).join('');
     const art = '<article id="static-entry" class="container container--narrow static-entry"><nav class="breadcrumb" aria-label="パンくずリスト"><a href="' + SITE + '/">トップ</a><span class="breadcrumb__sep">/</span><span>Instagram の図版</span></nav>'
       + '<h1 class="section-title">Instagram の図版</h1><p class="people__intro">投稿の「図版」の番号から、その植物の由来のページへ。番号は変わりません。</p><ol class="ig-grid">' + li + '</ol></article>';
-    return html.replace('<img src="images/anthurium.png"', '<img loading="lazy" src="images/anthurium.png"').replace(/(<main[^>]*>)/, '$1\n' + art).replace(/<body([^>]*)>/, (m, at) => /class="/.test(at) ? m.replace('class="', 'class="stub-entry-page ') : '<body' + at + ' class="stub-entry-page">');
+    return html.replace('<img src="images/anthurium.png"', '<img loading="lazy" src="images/anthurium.png"').replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n' + art).replace(/<body([^>]*)>/, (m, at) => /class="/.test(at) ? m.replace('class="', 'class="stub-entry-page ') : '<body' + at + ' class="stub-entry-page">');
   };
   for (const r of staticRoutes) {
     const url = SITE + '/' + r.dir + '/';
@@ -619,7 +619,7 @@ async function main() {
     });
     // Inject the crawlable cultivar link list right after <main> opens
     let htmlWithLinks = genusLinks
-      ? html.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="' + escAttr(g.name) + ' cultivars"><ul>' + genusLinks + '</ul></nav>')
+      ? html.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<nav id="static-seo-links" aria-label="' + escAttr(g.name) + ' cultivars"><ul>' + genusLinks + '</ul></nav>')
       : html;
     // the English list links to the entries that have an English page
     const enLinks = (entryOrder[g.name] || []).filter(c => enEntry.has(c.cultivar_name))
@@ -758,9 +758,9 @@ async function main() {
     if (at >= 0 && at < order.length - 1) ctx.next = { name: EntryMeta.name(order[at + 1]), url: entryUrl(order[at + 1]), key: order[at + 1].cultivar_name };
     // the entry's photo is asked for first; the front page's plate (hidden here) is not fetched at all (T156)
     const htmlFast = photo
-      ? html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n  <link rel="preload" as="image" href="' + escAttr(photo) + '" imagesrcset="' + escAttr(photoSet) + '" imagesizes="' + PHOTO_SIZES + '" fetchpriority="high">').replace('<img src="images/anthurium.png"', '<img loading="lazy" src="images/anthurium.png"')
+      ? html.replace('<meta charset="UTF-8">', () => '<meta charset="UTF-8">\n  <link rel="preload" as="image" href="' + escAttr(photo) + '" imagesrcset="' + escAttr(photoSet) + '" imagesizes="' + PHOTO_SIZES + '" fetchpriority="high">').replace('<img src="images/anthurium.png"', '<img loading="lazy" src="images/anthurium.png"')
       : html.replace('<img src="images/anthurium.png"', '<img loading="lazy" src="images/anthurium.png"');
-    let htmlWithEntry = RecordGate.state(c) === 'ok' ? htmlFast.replace(/(<main[^>]*>)/, '$1\n' + staticEntryHtml(c, ctx)).replace(/<body([^>]*)>/, (m, at) => /class="/.test(at) ? m.replace('class="', 'class="stub-entry-page ') : '<body' + at + ' class="stub-entry-page">') : htmlFast;
+    let htmlWithEntry = RecordGate.state(c) === 'ok' ? htmlFast.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n' + staticEntryHtml(c, ctx)).replace(/<body([^>]*)>/, (m, at) => /class="/.test(at) ? m.replace('class="', 'class="stub-entry-page ') : '<body' + at + ' class="stub-entry-page">') : htmlFast;
     // 12-19: the English page of the entry, when its record has English words
     if (enEntry.has(c.cultivar_name) && restDir) {
       const enEntryUrl = En.enUrl(url);
@@ -829,7 +829,7 @@ async function main() {
       { '@type': 'ListItem', 'position': 1, 'name': 'Aroid Origins', 'item': SITE + '/' },
       { '@type': 'ListItem', 'position': 2, 'name': '人物索引', 'item': peopleUrl } ] }]
   });
-  html = html.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="people"><ul>' + peopleLinks + '</ul></nav>');
+  html = html.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<nav id="static-seo-links" aria-label="people"><ul>' + peopleLinks + '</ul></nav>');
   fs.mkdirSync(path.join(WIREFRAME, 'people'), { recursive: true });
   fs.writeFileSync(path.join(WIREFRAME, 'people', 'index.html'), html, 'utf8');
   written++;
@@ -855,7 +855,7 @@ async function main() {
         { '@type': 'ListItem', 'position': 3, 'name': p.key, 'item': url } ] },
         { '@context': 'https://schema.org', '@type': 'Person', 'name': (AUTHORITY[p.key] && AUTHORITY[p.key].name) || p.key, 'alternateName': (AUTHORITY[p.key] && AUTHORITY[p.key].name && AUTHORITY[p.key].name !== p.key) ? p.key : undefined, 'url': url, 'description': roles }]
     });
-    ph = ph.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="' + escAttr(p.key) + '"><ul>' + links + '</ul></nav>');
+    ph = ph.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<nav id="static-seo-links" aria-label="' + escAttr(p.key) + '"><ul>' + links + '</ul></nav>');
     fs.mkdirSync(path.join(WIREFRAME, 'people', dir), { recursive: true });
     fs.writeFileSync(path.join(WIREFRAME, 'people', dir, 'index.html'), ph, 'utf8');
     written++;
@@ -867,7 +867,7 @@ async function main() {
     fs.rmSync(path.join(WIREFRAME, 'names'), { recursive: true, force: true });
     const entryUrl = n => entryHref(n);
     let ih = buildStub(template, { title: '名前の違い — 似た名前の別の植物 | Aroid Origins', description: NAMES.map(x => x.title).join('、'), url: SITE + '/names/', ogType: 'website' });
-    ih = ih.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="名前の違い"><ul>' + NAMES.map(x => '<li><a href="' + SITE + '/names/' + x.slug + '/">' + namesTitle(x.title) + '</a></li>').join('') + '</ul></nav>');
+    ih = ih.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<nav id="static-seo-links" aria-label="名前の違い"><ul>' + NAMES.map(x => '<li><a href="' + SITE + '/names/' + x.slug + '/">' + namesTitle(x.title) + '</a></li>').join('') + '</ul></nav>');
     fs.mkdirSync(path.join(WIREFRAME, 'names'), { recursive: true });
     fs.writeFileSync(path.join(WIREFRAME, 'names', 'index.html'), ih, 'utf8');
     written++;
@@ -879,7 +879,7 @@ async function main() {
           { '@type': 'ListItem', 'position': 2, 'name': '名前の違い', 'item': SITE + '/names/' },
           { '@type': 'ListItem', 'position': 3, 'name': pg.title, 'item': url } ] }] });
       const items = pg.items.map(it => '<li><p class="names__name">' + (it.entry ? '<a href="' + entryUrl(it.entry) + '">' + sciHtml(it.entry) + '</a>' : sciHtml(it.name)) + ' — ' + escAttr(it.kind || '') + '</p><p>' + escAttr(it.text) + '</p></li>').join('');
-      ph = ph.replace(/(<main[^>]*>)/, '$1\n<article id="static-entry" class="container static-entry"><p class="detail-standard">名前の違い</p><h1 class="detail-title">' + namesTitle(pg.title) + '</h1><p class="static-entry__text">' + escAttr(pg.lead) + '</p><ol>' + items + '</ol><p class="static-entry__text">' + escAttr(pg.summary) + '</p></article>');
+      ph = ph.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<article id="static-entry" class="container static-entry"><p class="detail-standard">名前の違い</p><h1 class="detail-title">' + namesTitle(pg.title) + '</h1><p class="static-entry__text">' + escAttr(pg.lead) + '</p><ol>' + items + '</ol><p class="static-entry__text">' + escAttr(pg.summary) + '</p></article>');
       fs.mkdirSync(path.join(WIREFRAME, 'names', pg.slug), { recursive: true });
       fs.writeFileSync(path.join(WIREFRAME, 'names', pg.slug, 'index.html'), ph, 'utf8');
       written++;
@@ -894,7 +894,7 @@ async function main() {
       + [['雨（mm）', c.pr], ['平均気温（℃）', c.tas], ['湿度（%）', c.rh], ['風（m/s）', c.wind]].map(r => '<tr><th>' + r[0] + '</th>' + r[1].map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
     fs.rmSync(path.join(WIREFRAME, 'climate'), { recursive: true, force: true });
     const put = (dir, meta, body) => {
-      const html = buildStub(template, meta).replace(/(<main[^>]*>)/, '$1\n<article id="static-entry" class="container static-entry">' + body + '</article>');
+      const html = buildStub(template, meta).replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<article id="static-entry" class="container static-entry">' + body + '</article>');
       fs.mkdirSync(path.join(WIREFRAME, 'climate', dir), { recursive: true }); fs.writeFileSync(path.join(WIREFRAME, 'climate', dir, 'index.html'), html, 'utf8'); written++;
     };
     put('', { title: '現地の気候 — アンスリウムの産地の雨・気温・湿度を月ごとに | Aroid Origins', description: 'アンスリウムの標本が採れた中南米の場所の、1月から12月までの雨・気温・湿度・風。国ごとの地図で、場所ごとの1年と採れた原種が分かります。', url: SITE + '/climate/', ogType: 'website' },
@@ -924,7 +924,7 @@ async function main() {
         jsonLd: [{ '@context': 'https://schema.org', '@type': 'DefinedTerm', 'name': term, 'description': def, 'url': url,
           'inDefinedTermSet': { '@type': 'DefinedTermSet', 'name': '由来の用語集', 'url': SITE + '/glossary/' } }]
       });
-      gh = gh.replace(/(<main[^>]*>)/, '$1\n<article id="static-entry" class="container static-entry"><p class="detail-standard">由来の用語集</p><h1 class="detail-title">' + escAttr(term) + '</h1><p class="static-entry__text">' + escAttr(def) + '</p><nav class="static-entry__links"><p><a href="' + SITE + '/glossary/">用語集をすべて見る →</a></p></nav></article>');
+      gh = gh.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<article id="static-entry" class="container static-entry"><p class="detail-standard">由来の用語集</p><h1 class="detail-title">' + escAttr(term) + '</h1><p class="static-entry__text">' + escAttr(def) + '</p><nav class="static-entry__links"><p><a href="' + SITE + '/glossary/">用語集をすべて見る →</a></p></nav></article>');
       // 12-19: the English page of the term, when the glossary has it in English (i18n/ui-en.json)
       const te = enTerms[id];
       if (te) {
@@ -958,7 +958,7 @@ async function main() {
       { '@type': 'ListItem', 'position': 1, 'name': 'Aroid Origins', 'item': SITE + '/' },
       { '@type': 'ListItem', 'position': 2, 'name': '産地索引', 'item': localityUrl } ] }]
   });
-  lh = lh.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="localities"><ul>' + localities.map(l => '<li><a href="' + localityUrl + encodeURIComponent(l.slug) + '/">' + escAttr(l.ja) + '</a></li>').join('') + '</ul></nav>'
+  lh = lh.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<nav id="static-seo-links" aria-label="localities"><ul>' + localities.map(l => '<li><a href="' + localityUrl + encodeURIComponent(l.slug) + '/">' + escAttr(l.ja) + '</a></li>').join('') + '</ul></nav>'
     + '\n<article id="static-entry" class="container static-entry"><h1 class="detail-title">産地索引</h1>'
     + '<p class="static-entry__text">この図鑑に記録した原種を、タイプ産地と分布の国ごとにまとめています。</p><ul>'
     + localities.map(l => '<li><a href="' + localityUrl + encodeURIComponent(l.slug) + '/">' + escAttr(l.ja) + '</a> ' + l.rows.length + '種</li>').join('') + '</ul>'
@@ -987,7 +987,7 @@ async function main() {
         { '@type': 'ListItem', 'position': 2, 'name': '産地索引', 'item': localityUrl },
         { '@type': 'ListItem', 'position': 3, 'name': l.ja, 'item': url } ] }]
     });
-    ph = ph.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="' + escAttr(l.ja) + '"><ul>' + links + '</ul></nav>');
+    ph = ph.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<nav id="static-seo-links" aria-label="' + escAttr(l.ja) + '"><ul>' + links + '</ul></nav>');
     fs.mkdirSync(path.join(WIREFRAME, 'locality', dir), { recursive: true });
     fs.writeFileSync(path.join(WIREFRAME, 'locality', dir, 'index.html'), ph, 'utf8');
     written++;
@@ -1012,7 +1012,7 @@ async function main() {
       { '@type': 'ListItem', 'position': 2, 'name': '道具の目録', 'item': toolsUrl } ] },
       { '@context': 'https://schema.org', '@type': 'ItemList', 'name': '道具の目録', 'itemListElement': tools.map((t, i) => ({ '@type': 'ListItem', 'position': i + 1, 'name': t.product_name, 'url': toolsUrl + encodeURIComponent(t.slug) + '/' })) }]
   });
-  th = th.replace(/(<main[^>]*>)/, '$1\n<nav id="static-seo-links" aria-label="tools"><ul>' + tools.map(t => '<li><a href="' + toolsUrl + encodeURIComponent(t.slug) + '/">' + escAttr(t.product_name) + '</a></li>').join('') + '</ul></nav>');
+  th = th.replace(/(<main[^>]*>)/, (_m, m1) => m1 + '\n<nav id="static-seo-links" aria-label="tools"><ul>' + tools.map(t => '<li><a href="' + toolsUrl + encodeURIComponent(t.slug) + '/">' + escAttr(t.product_name) + '</a></li>').join('') + '</ul></nav>');
   fs.mkdirSync(path.join(WIREFRAME, 'tools'), { recursive: true });
   fs.writeFileSync(path.join(WIREFRAME, 'tools', 'index.html'), th, 'utf8');
   written++;

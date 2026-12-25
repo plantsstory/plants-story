@@ -156,6 +156,7 @@ document.addEventListener('error', function(e) {
 
 function tierBadge(tier) {
   if (!tier) return '';
+  tier = escapeHtml(String(tier));   // from the stored record: anything else than S/A/B… must not become HTML (12-26)
   return '<span class="badge badge-' + tier.toLowerCase() + '">Tier ' + tier + '</span>';
 }
 
@@ -1066,8 +1067,8 @@ function originsTableHtml(targets) {
       html += '<td>' + authorLabel + '</td>';
       var votes = o.votes || { agree: 0, disagree: 0 };
       html += '<td><div class="vote-group">';
-      html += '<span class="vote-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/></svg><span class="vote-btn__badge">' + (votes.agree || 0) + '</span></span>';
-      html += '<span class="vote-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"/></svg><span class="vote-btn__badge">' + (votes.disagree || 0) + '</span></span>';
+      html += '<span class="vote-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/></svg><span class="vote-btn__badge">' + (parseInt(votes.agree, 10) || 0) + '</span></span>';
+      html += '<span class="vote-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"/></svg><span class="vote-btn__badge">' + (parseInt(votes.disagree, 10) || 0) + '</span></span>';
       html += '</div></td>';
       html += '</tr>';
     });
@@ -1722,7 +1723,7 @@ async function loadGateList() {
     var c = document.createElement('div');
     c.style.cssText = 'background:var(--color-white);border:1px solid var(--color-light);border-radius:var(--radius-md);padding:var(--space-md);display:flex;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;align-items:baseline;';
     var rest = String(x.r.cultivar_name).replace(x.r.genus + ' ', '').replace(' [Seedling]', '');
-    c.innerHTML = '<div><a href="/' + x.r.genus.toLowerCase() + '/' + (window.EntryMeta ? EntryMeta.segment(rest) + '/' : encodeURIComponent(rest)) + '" target="_blank" style="font-weight:600;">' + escapeHtml(x.r.cultivar_name) + '</a> <span style="font-size:0.75rem;color:var(--color-gray);">#' + x.r.id + ' · ' + x.r.genus + ' · ' + x.r.type + '</span>'
+    c.innerHTML = '<div><a href="/' + encodeURIComponent(String(x.r.genus).toLowerCase()) + '/' + (window.EntryMeta ? EntryMeta.segment(rest) + '/' : encodeURIComponent(rest)) + '" target="_blank" style="font-weight:600;">' + escapeHtml(x.r.cultivar_name) + '</a> <span style="font-size:0.75rem;color:var(--color-gray);">#' + x.r.id + ' · ' + escapeHtml(x.r.genus) + ' · ' + escapeHtml(x.r.type) + '</span>'
       + (x.missing.length ? '<div style="font-size:var(--font-size-sm);margin-top:4px;">不足: ' + x.missing.map(function(k) { return MISS[k] || k; }).join(' · ') + '</div>' : '') + '</div>'
       + '<span style="font-size:0.75rem;padding:2px 8px;border:1px solid var(--color-light);border-radius:10px;">' + LABEL[x.st] + '</span>';
     listEl.appendChild(c);
@@ -2388,6 +2389,7 @@ async function saveEditGenus(id) {
 }
 
 async function toggleGenusVisibility(id, currentState) {
+  if (currentState && !confirm('この属を非表示にすると、属の品種がすべてサイトから見えなくなります。非表示にしますか？')) return;
   var result = await sb.from('genera').update({ is_visible: !currentState, updated_at: new Date().toISOString() }).eq('id', id);
   if (result.error) { toast('更新エラー: ' + result.error.message); return; }
   toast(!currentState ? '公開しました' : '非表示にしました');

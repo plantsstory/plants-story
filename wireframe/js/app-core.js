@@ -27,7 +27,7 @@ function psExport(name, val) { window.PlantStory[name] = val; window[name] = val
   }
 
   // 12-20: other scripts note a problem the reader can see but no script error raises (the bottom bar gone on an iPhone)
-  psExport('aoNoteIssue', function (message) { queueError({ message: String(message || '').slice(0, 1000), source: 'note', url: location.href, userAgent: navigator.userAgent }); });
+  psExport('aoNoteIssue', function (message) { queueError({ message: String(message || '').slice(0, 1000), source: 'note', url: location.href.split('#')[0], userAgent: navigator.userAgent }); });
 
   function flushErrors() {
     if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
@@ -75,7 +75,7 @@ function psExport(name, val) { window.PlantStory[name] = val; window[name] = val
       lineno: lineno,
       colno: colno,
       stack: error && error.stack ? error.stack : '',
-      url: location.href,
+      url: location.href.split('#')[0],
       userAgent: navigator.userAgent
     });
     if (ownError(message, source, error && error.stack)) notifyUser();
@@ -93,7 +93,7 @@ function psExport(name, val) { window.PlantStory[name] = val; window[name] = val
       lineno: 0,
       colno: 0,
       stack: stack,
-      url: location.href,
+      url: location.href.split('#')[0],
       userAgent: navigator.userAgent
     });
     if (ownError(message, '', stack)) notifyUser();
@@ -1494,7 +1494,7 @@ function navigateTo(page, options, pushHistory) {
     history.pushState({ page: page, genus: options.genus, cultivar: options.cultivar, userId: options.userId, username: options.username, q: options.q, person: options.person, place: options.place, country: options.country, nameSlug: options.nameSlug, tool: options.tool, genre: options.genre, plantId: options.plantId, _k: _aoHereKey }, '', routePath);
     // Send GA4 page view for SPA navigation
     if (typeof gtag === 'function') {
-      gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
+      gtag('event', 'page_view', { page_location: location.href.split('#')[0], page_title: document.title });
     }
     if (window.aoCountView) window.aoCountView();
   }
@@ -1585,7 +1585,7 @@ window.addEventListener('popstate', function(e) {
   navigateTo(state.page, state, false);
   // Track page view on popstate (back/forward navigation)
   if (typeof gtag === 'function') {
-    gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
+    gtag('event', 'page_view', { page_location: location.href.split('#')[0], page_title: document.title });
   }
   if (window.aoCountView) window.aoCountView();
   // Restore scroll position if saved

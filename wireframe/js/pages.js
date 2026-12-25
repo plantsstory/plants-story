@@ -957,8 +957,9 @@ window.trustWords = trustWords;
 // a vote goes to the record by its id (由来モデル 11-30); data-origin-idx is the record's place in the stored list,
 // kept only for a record that has no id yet. myVote: the signed-in person's own vote on it, marked as pressed
 function renderVoteButtons(rawIdx, votes, originId, myVote) {
-  var agreeCount = votes ? votes.agree : 0;
-  var disagreeCount = votes ? votes.disagree : 0;
+  // numbers only: the counts come from the stored record and go into the HTML (12-26)
+  var agreeCount = parseInt(votes && votes.agree, 10) || 0;
+  var disagreeCount = parseInt(votes && votes.disagree, 10) || 0;
   var ref = (originId ? ' data-origin-id="' + escHtml(String(originId)) + '"' : '') + ' data-origin-idx="' + rawIdx + '"';
   var h = '<button class="vote-btn' + (myVote === 'agree' ? ' vote-btn--active' : '') + '"' + ref + ' data-vote="agree" aria-pressed="' + (myVote === 'agree') + '" aria-label="' + t('vote_agree') + ' (' + agreeCount + ')">' + escHtml(t('vote_word_agree')) + (agreeCount > 0 ? ' <span class="vote-btn__badge">' + agreeCount + '</span>' : '') + '</button>';
   h += '<button class="vote-btn vote-btn--down' + (myVote === 'disagree' ? ' vote-btn--active-down' : '') + '"' + ref + ' data-vote="disagree" aria-pressed="' + (myVote === 'disagree') + '" aria-label="' + t('vote_disagree') + ' (' + disagreeCount + ')">' + escHtml(t('vote_word_disagree')) + (disagreeCount > 0 ? ' <span class="vote-btn__badge">' + disagreeCount + '</span>' : '') + '</button>';

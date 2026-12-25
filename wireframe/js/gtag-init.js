@@ -18,7 +18,9 @@
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', 'G-KJK72JH471', { send_page_view: true });
+// coming back from the sign-in, the address carries the session after the #: it is not sent (12-26)
+gtag('config', 'G-KJK72JH471', location.hash.indexOf('access_token') !== -1
+  ? { send_page_view: true, page_location: location.href.split('#')[0] } : { send_page_view: true });
 
 // Core Web Vitals → GA4
 (function() {
