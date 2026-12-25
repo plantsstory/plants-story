@@ -2001,6 +2001,20 @@ html.ao-new .pl-shelf { display: inline-flex; gap: 4px; margin: 0 0 var(--s3, 16
 html.ao-new .pl-shelf__b { min-height: 40px; min-width: 88px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); cursor: pointer; }
 html.ao-new .pl-shelf__b.is-on { background: var(--color-paper); color: var(--color-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 html.ao-new .pl-shelf__n { font-weight: 400; color: var(--color-mid); }
+/* 自分の株 (12-25): the third shelf 手放した, and the search and the order above the shelves (the shape of .shop-search / .shop-sort) */
+html.ao-new .pl-shelf--3 { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+html.ao-new .pl-shelf--3 .pl-shelf__b { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 420px) { html.ao-new .pl-shelf--3 .pl-shelf__b { min-width: 72px; padding: 0 10px; } }
+html.ao-new .pl-find { display: flex; gap: 8px; max-width: 560px; margin: 0 0 var(--s3, 16px); }
+html.ao-new .pl-find__q, html.ao-new .pl-find__sort {
+  height: 48px; min-height: 48px; min-width: 0; margin: 0; border: 0; border-radius: var(--radius-full);
+  background-color: var(--ao-surface); box-shadow: var(--ao-shadow-1); color: var(--color-ink);
+  font-family: inherit; font-size: var(--fs-body);   /* 16px: an iPhone does not zoom in */
+}
+html.ao-new .pl-find__q { flex: 1 1 0; padding: 0 16px; -webkit-appearance: none; appearance: none; }
+html.ao-new .pl-find__sort { flex: 0 1 auto; max-width: 56%; padding: 0 28px 0 14px; font-weight: 500; text-overflow: ellipsis; }
+html.ao-new .pl-find__q:focus, html.ao-new .pl-find__sort:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
+html.ao-new .pl-card--app .pl-card__last { font-size: var(--fs-label); color: var(--color-mid); }
 html.ao-new .pl-empty-note { grid-column: 1 / -1; margin: 0 0 var(--s2, 8px); font-size: var(--fs-small); }
 html.ao-new #photo-sheet.is-asking .pl-final { display: none; }
 /* 株を追加 (Fable 5.2 design, SPEC 12-20; owner 「もう少し分かりやすくクオリティ上げて」): the two ways as the 株 / 実生 shelves'

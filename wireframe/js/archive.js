@@ -5216,7 +5216,7 @@ function aoEntryHref(name) {
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
             head += '<div class="mypost-tools"><div class="chips">' + chip('all', L('すべて', 'All')) + (noPhoto ? chip('nophoto', L('写真なし', 'No photo')) : '') + (seeds ? chip('seedling', L('実生', 'Seedling')) : '') + (priv ? chip('private', L('自分だけ', 'Only me')) : '') + '</div>'
-              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="' + L('名前で絞り込む', 'Filter by name') + '" aria-label="' + L('名前で絞り込む', 'Filter by name') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
+              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="' + (aoN ? L('載せた名前を絞り込む', 'Filter posted names') : L('名前で絞り込む', 'Filter by name')) + '" aria-label="' + (aoN ? L('載せた名前を絞り込む', 'Filter posted names') : L('名前で絞り込む', 'Filter by name')) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
               + '<select class="form-input" id="mypost-sort" aria-label="' + L('並べ替え', 'Sort') + '"><option value="new">' + L('新しい順', 'Newest') + '</option><option value="name">' + L('名前順', 'By name') + '</option><option value="old-photo">' + L('写真が古い順', 'Oldest photo first') + '</option></select></div></div>';
           }
           // the seedling allowance and the members' notice: only once the count gets near the free 20 (board 10: when it matters)

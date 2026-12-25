@@ -3483,8 +3483,9 @@
   // ======================================================================
   // 4. Lists: 「みんなの株」 on the species page, 「株」 on the profile
   // ======================================================================
-  function cardsHtml(list, withOwner) {
-    if (isNew()) return appCardsHtml(list, withOwner);
+  // last (自分の株 in the order 「記録が古い順」 only): { plant id: the day of its last record }, said on each card
+  function cardsHtml(list, withOwner, last) {
+    if (isNew()) return appCardsHtml(list, withOwner, last);
     return list.map(function (p) {
       return '<a class="pl-card" href="' + base() + 'plant/' + p.id + '/" data-pl-card="' + p.id + '">'
         + '<span class="pl-card__img pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '"></span>'
@@ -3498,7 +3499,7 @@
   // the new look: a card holds two links (the plant page, the owner's profile), so it is a <div>, not an <a>
   var LIST_CAP = 200;
   function nPlus(n) { return n >= LIST_CAP ? LIST_CAP + '+' : String(n); }
-  function appCardsHtml(list, withOwner) {
+  function appCardsHtml(list, withOwner, last) {
     return list.map(function (p) {
       var own = withOwner && !!me() && p.user_id === me().id;
       var title = p.nickname ? nickQ(p.nickname) + markSfx(p) : (own ? L('自分の株', 'My plant') : withOwner ? L(esc(p.display_name || '名前のない人') + ' さんの株', esc(p.display_name || 'Someone') + '\'s plant') : sci(p.cultivar_name) + markSfx(p));
@@ -3515,7 +3516,8 @@
         +   '</span>'
         // みんなの株 (withOwner): the owner row below is the card's name; a title only when the owner gave a 呼び名 (Fable 12-19)
         +   (withOwner && !p.nickname && isNew() ? (Number(p.count) > 1 ? '<span class="pl-card__body"><span class="pl-card__pots">' + esc(String(p.count)) + L(' 鉢', ' pots') + '</span></span>' : '')
-            : '<span class="pl-card__body"><span class="pl-card__name">' + title + (Number(p.count) > 1 ? ' <span class="pl-card__pots">' + esc(String(p.count)) + L(' 鉢', ' pots') + '</span>' : '') + '</span>' + (sub ? '<span class="pl-card__nick">' + sub + '</span>' : '') + '</span>')
+            : '<span class="pl-card__body"><span class="pl-card__name">' + title + (Number(p.count) > 1 ? ' <span class="pl-card__pots">' + esc(String(p.count)) + L(' 鉢', ' pots') + '</span>' : '') + '</span>' + (sub ? '<span class="pl-card__nick">' + sub + '</span>' : '')
+              + (last && p.id in last ? '<span class="pl-card__last">' + (last[p.id] ? L('最後の記録 ', 'Last record ') + '<span class="num">' + esc(dayText(last[p.id])) + '</span>' : L('記録はまだありません', 'No records yet')) + '</span>' : '') + '</span>')
         + '</a>'
         + (withOwner ? '<a class="pl-card__who" href="' + esc(profileHref({ username: p.username }, p.user_id)) + '" data-pl-owner="' + esc(p.user_id) + '" data-pl-un="' + esc(p.username || '') + '">'
                      + avatarHtml(p.avatar_url, p.user_id, 'pl-av pl-av--sm') + '<span>' + esc(p.display_name || L('名前のない人', 'Someone')) + '</span></a>' : '')
@@ -3575,34 +3577,122 @@
     return !!(e && e._type === 'seedling');
   }
   function shelfOf(list) { return { kabu: list.filter(function (p) { return !isSeedPlant(p); }), seed: list.filter(isSeedPlant) }; }
-  function fillSection(s, list, withOwner, emptyHtml, withAdd, where) {
+  // ---------- 自分の株をさがす (12-25, Yuta 「3進めて」): a name search, the longest without a record first, and
+  // 手放した in a shelf of its own. On the 自分の株 page only; the search and the order from 8 plants, as the list of
+  // names below them does (archive.js loadMine). ----------
+  var FIND_FROM = 8;
+  // the name, the 呼び名, the mark, and the 図鑑's other spellings (katakana); each word may stand anywhere
+  function plantFound(p, q) {
+    var fold = typeof foldName === 'function' ? foldName : function (t) { return String(t || '').toLowerCase(); };
+    var fq = fold(q);
+    if (!fq) return true;
+    var e = entryOf(p.cultivar_name);
+    var keys = [plantName(p.cultivar_name, p.nickname, p.seed_mark), p.nickname].concat((e && e._aliases) || []).map(fold).filter(Boolean);
+    if (keys.some(function (k) { return k.indexOf(fq) !== -1; })) return true;
+    var words = String(q).split(/\s+/).map(fold).filter(Boolean);
+    return words.length > 1 && words.every(function (w) { return keys.some(function (k) { return k.indexOf(w) !== -1; }); });
+  }
+  // the day of each own plant's last record (SQL 20261225110000 my_plants_last_record); null = could not read
+  function readLast() {
+    var c = sb();
+    if (!c) return Promise.resolve(null);
+    return c.rpc('my_plants_last_record').then(function (r) { return r.error || !r.data ? null : r.data; }, function () { return null; });
+  }
+  function lastFirst(list, last) {
+    // no photo and no event yet (null): its place is by the day it was added; not read yet (a plant added just now): last
+    var day = function (p) { return p.id in last ? last[p.id] || String(p.created_at || '').slice(0, 10) : '9999'; };
+    return list.slice().sort(function (a, b) {
+      var x = day(a), y = day(b);
+      return x < y ? -1 : x > y ? 1 : a.id - b.id;
+    });
+  }
+  function findTools(s, n, redraw) {
+    var f = s._find, t = s.querySelector('.pl-find');
+    if (n < FIND_FROM) { if (t) t.remove(); f.q = ''; f.sort = 'new'; return; }
+    if (t && t.dataset.lang === (en() ? 'en' : 'ja')) return;   // kept as it is: someone may be typing in it
+    if (t) t.remove();
+    t = document.createElement('div');
+    t.className = 'pl-find'; t.dataset.lang = en() ? 'en' : 'ja';
+    t.innerHTML = '<input type="search" class="pl-find__q" enterkeyhint="search" placeholder="' + L('名前でさがす', 'Find by name') + '" aria-label="' + L('自分の株を名前や呼び名でさがす', 'Find your plants by name or nickname') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
+      + '<select class="pl-find__sort" aria-label="' + L('並べ替え', 'Sort') + '"><option value="new">' + L('追加が新しい順', 'Recently added') + '</option><option value="old">' + L('記録が古い順', 'Not recorded lately') + '</option></select>'
+      + '<span class="pl-find__say visually-hidden" role="status"></span>';
+    var q = t.querySelector('.pl-find__q'), so = t.querySelector('.pl-find__sort');
+    q.value = f.q; so.value = f.sort;
+    var typed = function (ev) {
+      // half-typed romaji after kana (「くりs」) is not looked for yet
+      var v = ev && ev.isComposing ? q.value.replace(/([\u3041-\u30ff])[a-zａ-ｚ]+$/i, '$1') : q.value;
+      f.q = v.trim(); f.tap = ''; redraw(true);
+    };
+    q.addEventListener('input', typed);
+    q.addEventListener('compositionend', function () { typed(); });
+    q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) q.blur(); });   // the list is already there: the keyboard goes
+    so.addEventListener('change', function () {
+      f.sort = so.value;
+      if (f.sort !== 'old') { redraw(); return; }
+      readLast().then(function (m) {
+        if (f.sort !== 'old') return;
+        if (!m) { f.sort = so.value = 'new'; toast(L('並べ替えできませんでした。もう一度お試しください', 'Couldn\'t sort them. Please try again.'), true); return; }
+        f.last = m; redraw();
+      });
+    });
+    s.querySelector('.section-title').insertAdjacentElement('afterend', t);
+  }
+  function fillSection(s, list, withOwner, emptyHtml, withAdd, where, typing) {
     var grid = s.querySelector('.pl-grid'), more = s.querySelector('.pl-more');
-    var NEW = isNew(), add = NEW && withAdd;
+    var NEW = isNew(), add = NEW && withAdd, last = null;
     s.querySelector('.pl-count').textContent = list.length ? nPlus(list.length) : '';
     // one's own plants in the new look: 株 / 実生, each with its count
     var bar = s.querySelector('.pl-shelf');
     if (add && list.length) {
-      var all = list, sh = shelfOf(list), cur = s.dataset.shelf === 'seed' ? 'seed' : 'kabu';
+      var all = list, cur = s.dataset.shelf || 'kabu';
+      var f = s.id === 'mine-plants-section' ? (s._find = s._find || { q: '', sort: 'new', last: null, tap: '' }) : null;
+      var gone = f ? list.filter(function (p) { return p.status === 'gone'; }) : [];
+      if (f) {
+        s._again = function (t) { fillSection(s, all, withOwner, emptyHtml, withAdd, where, t); };
+        findTools(s, all.length, function (t) { s._again(t); });
+        if (f.sort === 'old' && f.last) { list = lastFirst(list, f.last); last = f.last; }
+        if (f.q) list = list.filter(function (p) { return plantFound(p, f.q); });
+      }
+      var sh = shelfOf(gone.length ? list.filter(function (p) { return p.status !== 'gone'; }) : list);
+      sh.gone = gone.length ? list.filter(function (p) { return p.status === 'gone'; }) : [];
+      if (!sh[cur] || (cur === 'gone' && !gone.length)) cur = 'kabu';
+      // searching: the shelf that has it opens by itself, unless one was just tapped; the search cleared, one's own shelf is back
+      if (f && f.q) {
+        if (f.tap && sh[f.tap]) cur = f.tap;
+        else if (!sh[cur].length) cur = ['kabu', 'seed', 'gone'].filter(function (k) { return sh[k].length; })[0] || cur;
+      }
       if (!bar) {
         bar = document.createElement('div'); bar.className = 'pl-shelf'; bar.setAttribute('role', 'tablist');
         grid.parentNode.insertBefore(bar, grid);
       }
-      bar.innerHTML = [['kabu', L('株', 'Plants')], ['seed', L('実生', 'Seedlings')]].map(function (o) {
+      bar.classList.toggle('pl-shelf--3', gone.length > 0);
+      bar.innerHTML = [['kabu', L('株', 'Plants')], ['seed', L('実生', 'Seedlings')]].concat(gone.length ? [['gone', L('手放した', 'No longer kept')]] : []).map(function (o) {
         return '<button type="button" role="tab" class="pl-shelf__b' + (cur === o[0] ? ' is-on' : '') + '" aria-selected="' + (cur === o[0]) + '" data-shelf="' + o[0] + '">' + o[1] + ' <span class="pl-shelf__n">' + sh[o[0]].length + '</span></button>';
       }).join('');
       bar.onclick = function (ev) {
         var b = ev.target.closest('[data-shelf]'); if (!b) return;
-        s.dataset.shelf = b.getAttribute('data-shelf');
+        if (f && f.q) f.tap = b.getAttribute('data-shelf'); else s.dataset.shelf = b.getAttribute('data-shelf');
         fillSection(s, all, withOwner, emptyHtml, withAdd, where);
+        var on = bar.querySelector('.is-on'); if (on) on.focus({ preventScroll: true });   // the bar was drawn again: the keyboard stays on it
       };
       list = sh[cur];
+      if (f) {
+        // each letter typed: the same cards stay as they are (no photo blinks)
+        var sig = [cur, en(), !!f.q, list.map(function (p) { return p.id + (last ? ':' + last[p.id] : ''); }).join()].join('|');
+        var say = s.querySelector('.pl-find__say');
+        if (say) say.textContent = !f.q ? '' : L('株 ' + sh.kabu.length + '、実生 ' + sh.seed.length + (gone.length ? '、手放した ' + sh.gone.length : ''), 'Plants ' + sh.kabu.length + ', Seedlings ' + sh.seed.length + (gone.length ? ', No longer kept ' + sh.gone.length : ''));
+        if (typing && s._sig === sig) return;
+        s._sig = sig;
+        if (cur === 'gone') add = false;   // no 「＋ 株を追加」 among the plants let go
+      }
       if (!list.length) {
-        grid.innerHTML = '<p class="text-muted pl-empty-note">' + (cur === 'seed' ? L('実生はまだありません。「株を追加」の「自分の実生」から追加できます。', 'No seedlings yet. Add one with "My seedling" in Add a plant.') : L('株はまだありません。', 'No plants yet.')) + '</p>';
-        addTile(grid, 0, where); wireCards(grid);
+        grid.innerHTML = '<p class="text-muted pl-empty-note">' + (f && f.q ? L('当てはまる株はありません。', 'No plants match.') : cur === 'kabu' && gone.length ? L('いま育てている株はありません。', 'You are not growing any plants now.') : cur === 'seed' ? L('実生はまだありません。「株を追加」の「自分の実生」から追加できます。', 'No seedlings yet. Add one with "My seedling" in Add a plant.') : L('株はまだありません。', 'No plants yet.')) + '</p>';
+        if (add) addTile(grid, 0, where);
+        wireCards(grid);
         more.classList.add('d-none');
         return;
       }
-    } else if (bar) bar.remove();
+    } else { if (bar) bar.remove(); if (s._find) { s._find.q = ''; if (s.querySelector('.pl-find')) s.querySelector('.pl-find').remove(); } }
     if (!list.length) {
       grid.innerHTML = add ? '' : (emptyHtml || '');
       more.classList.add('d-none');
@@ -3610,7 +3700,7 @@
       return;
     }
     var N = NEW ? 24 : 6, first = list.slice(0, N), rest = list.slice(N);
-    grid.innerHTML = cardsHtml(first, withOwner);
+    grid.innerHTML = cardsHtml(first, withOwner, last);
     if (add) addTile(grid, list.length, where);
     wireCards(grid); wireAvatars(grid);
     more.classList.toggle('d-none', !rest.length);
@@ -3620,7 +3710,7 @@
       b.textContent = L('ほかに ' + rest.length + capd + ' 株', rest.length + capd + ' more');
       b.onclick = function () {
         var tile = grid.querySelector('[data-pl-add]');
-        if (tile) tile.insertAdjacentHTML('beforebegin', cardsHtml(rest, withOwner)); else grid.insertAdjacentHTML('beforeend', cardsHtml(rest, withOwner));
+        if (tile) tile.insertAdjacentHTML('beforebegin', cardsHtml(rest, withOwner, last)); else grid.insertAdjacentHTML('beforeend', cardsHtml(rest, withOwner, last));
         wireCards(grid); wireAvatars(grid); more.classList.add('d-none');
       };
     }
@@ -4028,6 +4118,8 @@
       if (req !== _mineReq || !document.body.contains(s)) return;
       if (list === null || list === false) { s.remove(); return; }
       s.classList.remove('d-none');
+      // back from a plant's page in 「記録が古い順」: the days are read again, as a record may have been added there
+      if (s._find && s._find.sort === 'old') readLast().then(function (m) { if (m && req === _mineReq && s._find.sort === 'old' && s._again) { s._find.last = m; s._again(true); } });
       fillSection(s, list, false, '<p class="text-muted pl-empty-note">' + (isNew() ? L('「株を追加」で名前と写真を選ぶと、ここに自分の株が並びます。', 'Add a plant with its name and photos, and it shows here.') : L('「写真を追加」で「株を追加」を選ぶと、ここに自分の株が並びます。', 'Choose "Add a plant" when adding photos and it shows here.')) + '</p>', true, 'mine');
     });
   }
