@@ -163,7 +163,7 @@
     var plantCard = { n: newPlants.n == null || newPlantPh == null ? null : newPlants.n + newPlantPh, rows: [], err: newPlants.err || plantPhR.error };
 
     var REASON = { wrong_info: '誤った情報', duplicate: '重複', spam: 'スパム', irrelevant: '無関係な写真', inappropriate: '不適切な写真', copyright: '著作権', created_by_mistake: '作成ミス', uploaded_by_mistake: '投稿ミス', rights: '権利の侵害', impersonation: 'なりすまし', other: 'その他' };
-    var CAT = { general: '一般', copyright: '著作権', deletion: '削除要請', bug: '不具合', shop: '取扱店の掲載' };
+    var CAT = { general: '一般', copyright: '著作権', deletion: '削除要請', account_deletion: 'アカウントの削除', bug: '不具合', shop: '取扱店の掲載' };
     var FIELD = { type_locality: 'タイプ産地', collector: '採集者', collection_year: '採集年', known_habitats: '分布', author_name: '記載者', publication_year: '発表年' };
 
     // in the menu's order (毎日見る), then 受付簿

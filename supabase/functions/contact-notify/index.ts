@@ -29,7 +29,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const CATEGORY_JA: Record<string, string> = {
-  general: "一般", copyright: "著作権", deletion: "削除要請", bug: "不具合", shop: "取扱店の掲載",
+  general: "一般", copyright: "著作権", deletion: "削除要請", account_deletion: "アカウントの削除", bug: "不具合", shop: "取扱店の掲載",
 };
 const ID = /^[0-9]{1,18}$/;
 

@@ -744,6 +744,31 @@ function aoEntryHref(name) {
   function findExtra(x, icon) {
     return { href: x.href, attrs: 'data-nav="' + x.nav + '" ' + x.attr + '="' + esc(x.slug) + '"', html: esc(x.label), img: '', icon: icon, sub: String(x.sub || '').replace(/<[^>]*>/g, '').replace(/^原種 /, lang() === 'en' ? 'Species ' : '原種 ') };
   }
+  function ownKeys(d) {
+    return [d.displayName, d.epithet, String(d.displayName || '').replace(/^(?:[A-Z][a-z]+ )?(?:sp|aff|cf)\.\s*/, '')].map(fold).filter(Boolean);
+  }
+  // how far a written name is from a key: one slip is allowed from four letters, two from eight (as nameNearly in
+  // app-core.js does on the search page). While it is still being typed, the beginning of a name counts too, from five
+  function slips(fq, k) {
+    var allow = fq.length >= 8 ? 2 : 1, n = editDistance(fq, k);
+    if (n > allow && fq.length >= 5 && k.length > fq.length) {
+      n = 0.5 + Math.min(editDistance(fq, k.slice(0, fq.length - 1)), editDistance(fq, k.slice(0, fq.length)), editDistance(fq, k.slice(0, fq.length + 1)));
+      if (n - 0.5 > allow) return 99;
+    }
+    return n > allow + 0.5 ? 99 : n;
+  }
+  // nothing matched: the names a letter or two away, nearest first (12-25: 「もしかして」)
+  function findNear(fq, ix, store) {
+    if (fq.length < 4 || typeof editDistance !== 'function') return [];
+    var best = function (keys) { return Math.min.apply(null, keys.map(function (k) { return slips(fq, k); }).concat(99)); };
+    var out = ix.all.filter(function (d) { return d.type !== 'seedling'; }).map(function (d) {
+      var other = ((store[d.fullName] || {})._aliases || []).filter(function (x) { return fold(x); });
+      var no = best(ownKeys(d)), na = best(other.map(fold)), n = Math.min(no, na);
+      return { n: n, s: d.shownName, row: function () { return findPlant(d, na < no ? other.filter(function (x) { return slips(fq, fold(x)) === na; })[0] : ''); } };
+    }).concat(ix.people.map(function (p) { return { n: best(p.keys), s: p.label, row: function () { return findExtra(p, 'i-person'); } }; }),
+      ix.places.map(function (p) { return { n: best(p.keys), s: p.label, row: function () { return findExtra(p, 'i-place'); } }; }));
+    return out.filter(function (x) { return x.n < 99; }).sort(function (a, b) { return a.n - b.n || String(a.s).localeCompare(String(b.s)); }).slice(0, 5).map(function (x) { return x.row(); });
+  }
   // null while the names are still on their way. One letter offers only the names that begin with it: most names hold it
   // somewhere (12-25, Yuta さん)
   window.aoFind = function (q) {
@@ -754,7 +779,7 @@ function aoEntryHref(name) {
     var ix = searchIndex(), store = window.cultivarData || {};
     var plants = ix.all.filter(function (d) { return d.type !== 'seedling'; }).map(function (d) {
       // sp. "Peru" and aff. besseae are looked up by the name after the mark too
-      var own = [d.displayName, d.epithet, String(d.displayName || '').replace(/^(?:[A-Z][a-z]+ )?(?:sp|aff|cf)\.\s*/, '')].map(fold).filter(Boolean);
+      var own = ownKeys(d);
       var other = ((store[d.fullName] || {})._aliases || []).filter(function (x) { return fold(x); });
       var rankOf = function (keys) { return keys.indexOf(fq) !== -1 ? 0 : keys.some(function (k) { return k.indexOf(fq) === 0; }) ? 1 : keys.some(function (k) { return k.indexOf(fq) !== -1; }) ? 2 : 9; };
       var ro = rankOf(own), ra = rankOf(other.map(fold));
@@ -762,7 +787,9 @@ function aoEntryHref(name) {
       return { d: d, rank: Math.min(ro, ra), alias: ro > (one ? 1 : 8) && ra < 9 ? other.filter(function (x) { return one ? fold(x).indexOf(fq) === 0 : fold(x).indexOf(fq) !== -1; })[0] : '' };
     }).filter(function (x) { return x.rank < (one ? 2 : 9); }).sort(function (a, b) { return a.rank - b.rank || a.d.shownName.localeCompare(b.d.shownName); });
     var hit = function (x) { return !one && x.keys.some(function (k) { return k.indexOf(fq) !== -1; }); };
-    return { plants: plants.slice(0, 8).map(function (x) { return findPlant(x.d, x.alias); }),
+    var none = !plants.length && !ix.people.some(hit) && !ix.places.some(hit);
+    return { near: none ? findNear(fq, ix, store) : [],
+      plants: plants.slice(0, 8).map(function (x) { return findPlant(x.d, x.alias); }),
       people: ix.people.filter(hit).slice(0, 3).map(function (p) { return findExtra(p, 'i-person'); }),
       places: ix.places.filter(hit).slice(0, 3).map(function (p) { return findExtra(p, 'i-place'); }),
       // still in the middle of the genus name

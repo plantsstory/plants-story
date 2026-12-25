@@ -2,7 +2,7 @@
    Uses admin.html globals: sb, toast. */
 (function () {
   'use strict';
-  var CAT = { general: '一般', copyright: '著作権', deletion: '削除要請', bug: '不具合', shop: '取扱店の掲載' };
+  var CAT = { general: '一般', copyright: '著作権', deletion: '削除要請', account_deletion: 'アカウントの削除', bug: '不具合', shop: '取扱店の掲載' };
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function fmt(d) { d = new Date(d); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
@@ -33,7 +33,7 @@
         + '<div style="font-size:var(--font-size-xs);margin:4px 0;"><a href="mailto:' + esc(m.email) + '">' + esc(m.email) + '</a></div>'
         + '<div style="white-space:pre-wrap;font-size:var(--font-size-sm);">' + esc(m.message) + '</div>'
         + '<div style="margin-top:8px;"><button class="btn btn-outline btn-sm" data-cm="' + esc(m.id) + '" data-resolved="' + (m.is_resolved ? '1' : '0') + '">' + (m.is_resolved ? '未対応に戻す' : '対応済みにする') + '</button>'
-        + (m.category === 'copyright' || m.category === 'deletion' || m.category === 'general'
+        + (m.category === 'copyright' || m.category === 'deletion' || m.category === 'account_deletion' || m.category === 'general'
           ? ' <button class="btn btn-outline btn-sm" data-case-from="contact" data-case-src="' + esc(m.id) + '">受付簿に入れる</button>' : '')
         + '</div></div>';
     });

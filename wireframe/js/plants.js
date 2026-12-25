@@ -2454,7 +2454,24 @@
       + '<p class="form-hint pl-ev-err d-none" id="plant-ev-err" role="alert"></p>'
       + (cur ? '<p class="pl-danger pl-ev-del"><button type="button" class="btn btn--sm text-danger-border" data-ev="delete">' + L('この出来事を消す', 'Delete this event') + '</button></p>' : '')
       + '<div class="dialog-actions"><button type="button" class="btn btn--secondary btn--sm" data-ev="close">' + L('やめる', 'Cancel') + '</button>'
-      +   '<button type="button" class="btn btn--primary btn--sm" data-ev="save">' + L('保存する', 'Save') + '</button></div>';
+      +   '<button type="button" class="btn btn--primary btn--sm" data-ev="save">' + L('保存する', 'Save') + '</button>'
+      +   '<div class="photo-sheet__ask" id="plant-ev-ask" role="group" aria-labelledby="plant-ev-ask-t" hidden><p id="plant-ev-ask-t">' + (cur ? L('変えた内容を保存せずに閉じますか？', 'Close without saving the changes?') : L('書いた内容を保存せずに閉じますか？', 'Close without saving what you wrote?')) + '</p>'
+      +     '<div class="photo-sheet__askrow"><button type="button" class="btn btn--primary btn--sm" data-ev="ask-no">' + L('続ける', 'Keep writing') + '</button><button type="button" class="btn btn--secondary btn--sm" data-ev="ask-yes">' + L('閉じる', 'Close') + '</button></div></div></div>';
+    // 12-25 (Yuta さん「全部進めて」): closing it with something written asks first, as 株を追加 does. Every way out comes
+    // through hold(): やめる・×・a tap outside・Esc here, the pull downwards (moves.js) and Back (app-core.js) by d._aoHold
+    var was = { kind: f.kind, day: $('plant-ev-date').value, note: $('plant-ev-note').value };
+    var dirty = function () { return $('plant-ev-note').value.trim() !== was.note.trim() || $('plant-ev-date').value !== was.day || (!!cur && f.kind !== was.kind); };
+    var ask = function (on) {
+      $('plant-ev-ask').hidden = !on; d.classList.toggle('is-asking', on);
+      if (!on) return;
+      var b = d.querySelector('[data-ev="ask-no"]');
+      b.focus({ preventScroll: true }); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
+    };
+    var hold = function () { if (!dirty()) return false; ask(true); return true; };
+    var leave = function () { if (!hold()) d.close(); };
+    d.classList.remove('is-asking');
+    d._aoHold = hold;
+    d.oncancel = function (ev) { if (ev.target === d && hold()) ev.preventDefault(); };
     var err = function (t) { var e = $('plant-ev-err'); e.textContent = t || ''; e.classList.toggle('d-none', !t); };
     var drawKind = function () {
       d.querySelectorAll('[data-ev-kind]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ev-kind') === f.kind)); });
@@ -2502,17 +2519,26 @@
       }, function () { busy(false); err(L('消せませんでした。もう一度お試しください', 'Couldn\'t delete it. Please try again.')); });
     };
     d.onclick = function (ev) {
-      if (ev.target === d) { d.close(); return; }
+      if (ev.target === d) {
+        // the sheet's own blank edge is not a tap outside it
+        var r = d.getBoundingClientRect();
+        if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) leave();
+        return;
+      }
       var k = ev.target.closest('[data-ev-kind]');
-      if (k) { f.kind = k.getAttribute('data-ev-kind'); err(''); drawKind(); if (f.kind === 'other' && !$('plant-ev-note').value.trim()) $('plant-ev-note').focus(); return; }
+      if (k) { ask(false); f.kind = k.getAttribute('data-ev-kind'); err(''); drawKind(); if (f.kind === 'other' && !$('plant-ev-note').value.trim()) $('plant-ev-note').focus(); return; }
       var b = ev.target.closest('[data-ev]');
       if (!b) return;
       var a = b.getAttribute('data-ev');
-      if (a === 'close') d.close();
+      if (a === 'close') leave();
+      else if (a === 'ask-no') { ask(false); d.querySelector('.dialog-actions [data-ev="close"]').focus({ preventScroll: true }); }
+      else if (a === 'ask-yes') d.close();
       else if (a === 'save') save();
       else if (a === 'delete') del();
     };
     $('plant-ev-note').onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); save(); } };
+    // writing on is an answer too
+    $('plant-ev-note').oninput = $('plant-ev-date').oninput = function () { ask(false); };
     drawKind();
     if (!d.open) d.showModal();
     d.querySelector('.dialog-title').focus();

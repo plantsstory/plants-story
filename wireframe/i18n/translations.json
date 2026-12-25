@@ -937,6 +937,14 @@
     "jp": "コンテンツ削除要請",
     "en": "Content Removal Request"
   },
+  "contact_category_account": {
+    "jp": "アカウントの削除（退会）",
+    "en": "Account deletion"
+  },
+  "contact_account_template": {
+    "jp": "アカウントの削除を希望します。\nサイトでの表示名:\nログインに使っているメールアドレス（上の欄と違うとき）:\n",
+    "en": "I would like my account to be deleted.\nDisplay name on the site:\nEmail used to log in (if different from above):\n"
+  },
   "contact_category_bug": {
     "jp": "不具合報告",
     "en": "Bug Report"

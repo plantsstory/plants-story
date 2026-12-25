@@ -1479,6 +1479,8 @@ function aoCloseSheetOnBack() {
   _aoUndoBack = true;
   setTimeout(function() { _aoUndoBack = false; }, 1500);
   history.forward();
+  // a sheet with something written in it stays and asks first (12-25: plants.js 出来事を追加)
+  if (open._aoHold && open._aoHold()) return true;
   open._aoTop = open.scrollTop;   // 「続ける」 opens it at the same place (the field being written stays in view)
   if (open.id === 'record-sheet' && typeof window.closeRecordSheet === 'function') window.closeRecordSheet();
   else open.close();

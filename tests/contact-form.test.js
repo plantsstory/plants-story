@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const R = path.join(__dirname, '..');
 const forms = fs.readFileSync(path.join(R, 'wireframe/js/forms.js'), 'utf8');
-const sql = fs.readFileSync(path.join(R, 'supabase/migrations/20261127110000_abuse_limits.sql'), 'utf8');
+const sql = fs.readFileSync(path.join(R, 'supabase/migrations/20261225120000_contact_account_deletion.sql'), 'utf8');
 const fnStart = sql.indexOf('function public.submit_contact_message');
 const contactSql = sql.slice(fnStart, sql.indexOf('$$;', fnStart));
 
@@ -40,4 +40,20 @@ test('every server refusal has its own message, and the new messages have Englis
     assert.ok(en.text[jp], jp);
   }
   assert.ok(en.rules.some(r => new RegExp(r[0]).test('メッセージは5000文字以内にしてください（今 5123文字）')));
+});
+
+test('every category of the form is one the server keeps, and the admin pages can name it (12-25: アカウントの削除)', () => {
+  const read = f => fs.readFileSync(path.join(R, f), 'utf8');
+  const sel = read('wireframe/index.html').match(/<select[^>]*id="contact-category">([\s\S]*?)<\/select>/)[1];
+  const values = [...sel.matchAll(/<option value="(\w+)" data-i18n="(\w+)">([^<]+)</g)];
+  assert.ok(values.some(v => v[1] === 'account_deletion'));
+  const kept = contactSql.match(/p_category not in \(([^)]+)\)/)[1];
+  const tr = JSON.parse(read('wireframe/i18n/translations.json'));
+  for (const [, v, key, ja] of values) {
+    assert.ok(kept.includes("'" + v + "'"), v);
+    assert.strictEqual(tr[key].jp, ja); assert.ok(tr[key].en, key);
+    for (const f of ['wireframe/js/admin-contact.js', 'wireframe/js/admin-inbox.js']) assert.match(read(f), new RegExp('CAT = \\{[^}]*\\b' + v + ': '), f);
+    assert.match(read('supabase/functions/contact-notify/index.ts'), new RegExp('\\b' + v + ': "'));
+  }
+  assert.ok(tr.contact_account_template.jp && tr.contact_account_template.en);
 });

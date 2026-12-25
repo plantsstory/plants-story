@@ -924,6 +924,8 @@ html.ao-new .photo-sheet__ask[hidden] { display: none; }
 html.ao-new .photo-sheet__ask p { margin: 0 0 8px; font-size: var(--fs-body); font-weight: 600; }
 html.ao-new .photo-sheet__askrow { display: flex; gap: 10px; justify-content: flex-end; }
 html.ao-new #photo-sheet.is-asking .dialog-actions > .btn, html.ao-new #photo-sheet.is-asking .photo-sheet__why { display: none; }
+html.ao-new .pl-ev-sheet .dialog-actions { flex-wrap: wrap; }
+html.ao-new .pl-ev-sheet.is-asking .dialog-actions > .btn { display: none; }
 html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-send:disabled { opacity: .4; cursor: default; }
 
 /* ==== Fable 12-19 夜: two marks (black 図鑑 / green 株), the page after 株のページを作る, the one form tidied ==== */

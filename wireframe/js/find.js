@@ -44,9 +44,11 @@
     var html = group(L('名前', 'Names'), r.plants) + group(L('人物', 'People'), r.people) + group(L('産地', 'Places'), r.places);
     // only the genus so far: every name has it, so nothing is missing yet
     if (!n && r.genus) { note.textContent = ''; list.innerHTML = '<p class="find__none">' + L('続けて名前を打つと、候補が出ます。', 'Keep typing the name to see suggestions.') + '</p>' + start(); return; }
-    if (!n) html = '<p class="find__none">' + (q.length < 2 ? esc(L('「' + q + '」で始まる名前はありません。続けて打つと、名前の途中の文字や、人物と産地も探します。', 'No name begins with “' + q + '”. Keep typing to search inside names, people and places too.')) : esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.'))) + '</p>';
+    var near = !n && r.near || [];
+    if (near.length) html = '<p class="find__none">' + esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.')) + '</p>' + group(L('もしかして', 'Did you mean'), near);
+    else if (!n) html = '<p class="find__none">' + (q.length < 2 ? esc(L('「' + q + '」で始まる名前はありません。続けて打つと、名前の途中の文字や、人物と産地も探します。', 'No name begins with “' + q + '”. Keep typing to search inside names, people and places too.')) : esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.'))) + '</p>';
     list.innerHTML = html + '<button type="button" class="btn btn--secondary find__all">' + esc(L('「' + q + '」をすべて検索', 'Search everything for “' + q + '”')) + '</button>';
-    note.textContent = n ? L(n + ' 件の候補', n + ' suggestions') : '';
+    note.textContent = n ? L(n + ' 件の候補', n + ' suggestions') : near.length ? L('合う名前はありません。近い名前が ' + near.length + ' 件あります', 'No match. ' + near.length + ' similar names') : '';
   }
   // Opening is a step in the history, so that Back closes this screen and never leaves the site (as the enlarged photo
   // does). Closing any other way takes the step back first, and only then goes where the reader chose.

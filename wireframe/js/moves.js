@@ -145,6 +145,8 @@
     if (!x || !x.on) return;
     var s = x.s, h = s.offsetHeight || 1, quick = x.dy > 30 && x.dy / Math.max(1, Date.now() - x.at) > 0.5;
     var ms = still() ? 0 : 200, away = !cancelled && (quick || x.dy > Math.min(140, h * 0.3));
+    // a sheet with something written in it goes back up and asks (12-25: plants.js 出来事を追加)
+    if (away && s._aoHold && s._aoHold()) away = false;
     var clean = function () { s.style.transform = ''; s.style.transition = ''; s.style.animation = ''; s._leaving = false; };
     s.style.transition = 'transform ' + ms + 'ms ' + EASE;
     s.style.transform = away ? 'translateY(' + (h + 20) + 'px)' : 'translateY(0px)';

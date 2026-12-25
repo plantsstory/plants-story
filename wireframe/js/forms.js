@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261225l')
+var _translationsReady = fetch('i18n/translations.json?v=20261225m')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2653,14 +2653,23 @@ if (window._pageCleanups) {
 // ========================================
 // CONTACT FORM - real submission (contact_messages table via RPC)
 // ========================================
-// /contact/?c=shop (or a link with data-contact-category) opens with the category chosen and, for shops, an outline
+// /contact/?c=shop (or a link with data-contact-category) opens with the category chosen and, for shops and for
+// account deletion (?c=account_deletion, 12-25), an outline of what to write
 window.prefillContact = function(cat) {
   var sel = document.getElementById('contact-category');
   var msg = document.getElementById('contact-message');
   if (!sel || !cat || !sel.querySelector('option[value="' + cat + '"]')) return;
   sel.value = cat;
   if (cat === 'shop' && msg && !msg.value.trim()) msg.value = t('contact_shop_template');
+  if (cat === 'account_deletion' && msg && !msg.value.trim()) msg.value = t('contact_account_template');
 };
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.id !== 'contact-category') return;
+  var msg = document.getElementById('contact-message');
+  if (e.target.value === 'account_deletion') window.prefillContact('account_deletion');
+  // the untouched outline goes when another category is chosen
+  else if (msg && msg.value === t('contact_account_template')) msg.value = '';
+});
 document.addEventListener('click', function(e) {
   var a = e.target.closest && e.target.closest('[data-contact-category]');
   if (a) setTimeout(function() { window.prefillContact(a.getAttribute('data-contact-category')); }, 0);
