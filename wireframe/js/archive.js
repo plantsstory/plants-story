@@ -2551,8 +2551,6 @@ function aoEntryHref(name) {
     el.innerHTML = html;
     section.classList.remove('d-none');
   }
-  // a parent name compared whole: genus (or "A.") and outer quotes dropped, nothing else
-  function normParent(p) { return clean(p).replace(/^['"‘’“”]+|['"‘’“”]+$/g, '').toLowerCase().replace(/^(?:(?:anthurium|monstera|philodendron)\s+|a\.\s*)/, '').replace(/^['"‘’“”]+|['"‘’“”]+$/g, '').replace(/\s+/g, ' ').trim(); }
   function relatedGroupHtml(titleKey, list, headHtml) {
     if (!list.length) return '';
     var cards = aoNew();

@@ -56,7 +56,6 @@
       }, function () { loaded = true; });
     return loading;
   }
-  window.spAskData = function () { return { asks: asks, counts: counts }; };
 
   // ---------- the top page ----------
   var showAll = false;

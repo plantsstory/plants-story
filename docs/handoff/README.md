@@ -5,9 +5,9 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261225p**（sw v450）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261225q**（sw v451）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 
-### 12-25 原種のページの「名前のもとになった標本」（20261225p・sw v449、クラウド側）
+### 12-25 原種のページの「名前のもとになった標本」（20261225q・sw v449、クラウド側）
 
 - Yuta さん「1を進めて」（12-25 の新機能案 1 を、保管先と標本ページへのリンクだけに小さくしたもの）。採集者・番号・年・場所は前からある欄のまま
 - 29 種のうち 19 種に出す。基準は `docs/ai-fill-rules.md` の 3-1c。データは `wireframe/data/type-specimens.json`（手で書く。表も AI も無い）、表示は `archive.js` の `fillTypeSpecimen`、静的ページは `generate-static-pages.js` の `typeSpecimenHtml`、言葉は translations.json の `typesp_*`、テストは `tests/type-specimens.test.js`

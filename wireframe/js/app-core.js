@@ -316,7 +316,6 @@ function recordStateOf(fullName, entry, meta) {
 }
 window.recForGate = recForGate; window.recordStateOf = recordStateOf;
 function filterGenusRows(container, query) {}
-function renderFavoritesPage() {}
 function updateCultivarDetail(key, row) {}
 function loadCultivarThumbnails() {}
 
@@ -2201,7 +2200,6 @@ if (false) {
         var p = String(path).split('/').map(encodeURIComponent).join('/');
         return SUPABASE_URL + '/storage/v1/render/image/public/gallery-images/' + p + '?width=' + (w || 640) + '&height=' + ((w || 640) * 2) + '&resize=contain&quality=72';   // fit inside w × 2w, keeping the shape
       };
-      window.galleryOriginal = function (path) { return path ? SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + path : ''; };
       document.addEventListener('error', function (e) {
         var img = e.target;
         if (!img || img.tagName !== 'IMG') return;
@@ -3261,16 +3259,6 @@ if (false) {
           grid.appendChild(card);
         });
       });
-  };
-
-  // Save to localStorage (fallback)
-  window.saveUserCultivars = function() {
-    var saved = {};
-    try {
-      var existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      Object.keys(existing).forEach(function(k) { saved[k] = existing[k]; });
-    } catch(e) {}
-    safeLSSet(STORAGE_KEY, JSON.stringify(saved));
   };
 
   // Add cultivar to both Supabase and localStorage

@@ -56,7 +56,7 @@ test('the follow parts: no inline handlers, a hidden button stays hidden, taps o
   assert.ok(block.includes("c.rpc('get_follow'") && block.includes("c.rpc('follow_feed'") && block.includes("c.rpc('list_following'"));
   assert.ok((block.match(/noteMissing\(r\.error\)/g) || []).length >= 4, 'a missing function or table is noted, not shown');
   assert.ok(CSS.includes('.pl-follow[hidden] { display: none; }'));
-  for (const sel of ['.pl-follow {', '.pl-follow-stat {', '.pl-feed__people {', '.pl-fl-who {']) {
+  for (const sel of ['.pl-follow {', '.pl-follow-stat {', '.pl-fl-who {']) {
     const at = CSS.indexOf('html.ao-new ' + sel);
     assert.ok(at !== -1, sel);
     assert.ok(CSS.slice(at, CSS.indexOf('}', at)).includes('min-height: var(--ao-tap)'), sel + ' 44px');

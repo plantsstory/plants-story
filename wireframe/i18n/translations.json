@@ -1,111 +1,11 @@
 {
-  "site_title": {
-    "jp": "Aroid Origins",
-    "en": "Aroid Origins"
-  },
   "lang_toggle": {
     "jp": "EN / JP",
     "en": "JP / EN"
   },
-  "nav_anthurium": {
-    "jp": "Anthurium",
-    "en": "Anthurium"
-  },
-  "nav_monstera": {
-    "jp": "Monstera",
-    "en": "Monstera"
-  },
-  "nav_philodendron": {
-    "jp": "Philodendron",
-    "en": "Philodendron"
-  },
   "nav_home": {
     "jp": "トップ",
     "en": "Top"
-  },
-  "nav_search": {
-    "jp": "Search",
-    "en": "Search"
-  },
-  "nav_favorites": {
-    "jp": "お気に入り",
-    "en": "Favorites"
-  },
-  "favorites_title": {
-    "jp": "お気に入り",
-    "en": "Favorites"
-  },
-  "favorites_desc": {
-    "jp": "ブックマークした品種の一覧です。",
-    "en": "Your bookmarked cultivars."
-  },
-  "favorites_empty": {
-    "jp": "お気に入りはまだありません。品種ページの「☆ お気に入り追加」ボタンで追加できます。",
-    "en": "No favorites yet. Tap the \"☆ Add to favorites\" button on a cultivar page to add one."
-  },
-  "favorites_added": {
-    "jp": "お気に入りに追加しました",
-    "en": "Added to favorites"
-  },
-  "favorites_removed": {
-    "jp": "お気に入りから削除しました",
-    "en": "Removed from favorites"
-  },
-  "hero_title": {
-    "jp": "AROID ORIGINS",
-    "en": "AROID ORIGINS"
-  },
-  "hero_subtitle": {
-    "jp": "一葉に、千の物語。",
-    "en": "A thousand stories in a single leaf."
-  },
-  "browse_genus": {
-    "jp": "属から探す",
-    "en": "Browse by Genus"
-  },
-  "cultivar_count": {
-    "jp": "- 品種",
-    "en": "- Cultivars"
-  },
-  "monstera_count": {
-    "jp": "- 品種",
-    "en": "- Cultivars"
-  },
-  "philodendron_count": {
-    "jp": "- 品種",
-    "en": "- Cultivars"
-  },
-  "recently_updated": {
-    "jp": "最近更新された品種",
-    "en": "Recently Updated Cultivars"
-  },
-  "how_it_works": {
-    "jp": "仕組み",
-    "en": "How It Works"
-  },
-  "step1_title": {
-    "jp": "学術DBから自動取得",
-    "en": "Botanical Database Lookup"
-  },
-  "step1_desc": {
-    "jp": "IPNI・POWO（キュー王立植物園）の学術データベースから由来情報を自動取得します",
-    "en": "Origins are automatically retrieved from IPNI and POWO (Kew Gardens) botanical databases"
-  },
-  "step2_title": {
-    "jp": "みんなで説を並べる",
-    "en": "Compare accounts"
-  },
-  "step2_desc": {
-    "jp": "誰でも由来の説を1件ずつ足せて、それぞれを「正確／疑問」で評価できます",
-    "en": "Anyone can add their own account of an origin, and each one is rated accurate or questionable"
-  },
-  "step3_title": {
-    "jp": "信頼度スコア",
-    "en": "Trust Score"
-  },
-  "step3_desc": {
-    "jp": "出典の種類と投票から、記録ごとに信頼度が付きます",
-    "en": "Each record gets a trust score from its kind of source and the votes"
   },
   "sort_name": {
     "jp": "名前順",
@@ -187,10 +87,6 @@
     "jp": "記録を追加",
     "en": "Add a record"
   },
-  "label_description": {
-    "jp": "説明",
-    "en": "Description"
-  },
   "label_sources": {
     "jp": "情報元リンク",
     "en": "Source Links"
@@ -223,26 +119,6 @@
     "jp": "更新する",
     "en": "Update"
   },
-  "edit_key_title": {
-    "jp": "編集キー",
-    "en": "Edit Key"
-  },
-  "label_edit_key": {
-    "jp": "4桁の編集キー",
-    "en": "4-digit Edit Key"
-  },
-  "edit_key_hint": {
-    "jp": "編集する時に必要な4ケタのパスワードです。",
-    "en": "A 4-digit password required for editing."
-  },
-  "edit_key_hint_edit": {
-    "jp": "正しいキーを入力すると品種名・タイプも変更できます。",
-    "en": "Enter the correct key to also change name and type."
-  },
-  "error_edit_key_required": {
-    "jp": "品種名を変更するには編集キーが必要です",
-    "en": "Edit key is required to change cultivar name"
-  },
   "cultivar_info": {
     "jp": "品種情報",
     "en": "Cultivar Info"
@@ -254,10 +130,6 @@
   "label_name": {
     "jp": "名前",
     "en": "Cultivar Name"
-  },
-  "label_type": {
-    "jp": "区分",
-    "en": "Type"
   },
   "type_species": {
     "jp": "原種",
@@ -283,18 +155,9 @@
     "jp": "由来",
     "en": "Origin Story"
   },
-  "label_formula": {
-    "jp": "交配式 <span class=\"text-gray text-xs\">※ハイブリッドの場合のみ</span>",
-    "en": "Breeding Formula <span class=\"text-gray text-xs\">*Hybrids only</span>",
-    "html": true
-  },
   "formula_unknown": {
     "jp": "交配式が不明",
     "en": "Formula unknown"
-  },
-  "formula_hint": {
-    "jp": "品種名を入力すると既存品種から候補が表示されます",
-    "en": "Type a cultivar name to see suggestions from existing cultivars"
   },
   "image_upload": {
     "jp": "画像アップロード",
@@ -307,10 +170,6 @@
   "btn_submit": {
     "jp": "投稿する",
     "en": "Submit"
-  },
-  "search_results": {
-    "jp": "検索結果",
-    "en": "Search Results"
   },
   "filter_all": {
     "jp": "すべて",
@@ -364,18 +223,6 @@
     "jp": "反対",
     "en": "Disagree"
   },
-  "species_badge": {
-    "jp": "原種",
-    "en": "Species"
-  },
-  "hybrid_badge": {
-    "jp": "Hybrid",
-    "en": "Hybrid"
-  },
-  "clone_badge": {
-    "jp": "Clone",
-    "en": "Clone"
-  },
   "origin_count_suffix": {
     "jp": "件",
     "en": ""
@@ -383,10 +230,6 @@
   "origin_prefix": {
     "jp": "由来: ",
     "en": "Origins: "
-  },
-  "cultivars_registered": {
-    "jp": "品種が登録されています",
-    "en": "cultivars registered"
   },
   "search_hit": {
     "jp": "{n} 件ヒット（全 {total} 件中）",
@@ -412,14 +255,6 @@
     "jp": "この品種の由来情報はまだ登録されていません。",
     "en": "No origin data has been registered for this cultivar yet."
   },
-  "formula_label": {
-    "jp": "交配式: 不明",
-    "en": "Formula: Unknown"
-  },
-  "badge_species": {
-    "jp": "原種",
-    "en": "Species"
-  },
   "submit_success": {
     "jp": "品種を登録しました",
     "en": "Entry registered"
@@ -436,10 +271,6 @@
     "jp": "品種名を入力してください",
     "en": "Please enter a cultivar name"
   },
-  "error_desc_required": {
-    "jp": "由来の説明を入力してください",
-    "en": "Please enter an origin description"
-  },
   "error_duplicate": {
     "jp": "この品種は既に登録されています",
     "en": "This cultivar is already registered"
@@ -452,54 +283,6 @@
     "jp": "由来の説明を入力してください",
     "en": "Please enter a description for the origin"
   },
-  "buy_this_plant": {
-    "jp": "関連商品",
-    "en": "Related Products"
-  },
-  "affiliate_notice": {
-    "jp": "※ 上記はアフィリエイトリンクです。購入によりサイト運営をサポートできます。",
-    "en": "※ These are affiliate links. Purchases help support site operations."
-  },
-  "seedling_preview_title": {
-    "jp": "実生ノート",
-    "en": "Seedling notes"
-  },
-  "seedling_preview_desc": {
-    "jp": "コレクターが登録した交配個体",
-    "en": "Crosses raised and registered by collectors"
-  },
-  "seedling_preview_cta": {
-    "jp": "すべての実生を見る",
-    "en": "See all seedlings"
-  },
-  "affiliate_top_title": {
-    "jp": "管理人おすすめアイテム",
-    "en": "Staff Picks"
-  },
-  "affiliate_detail_title": {
-    "jp": "管理人おすすめアイテム",
-    "en": "Staff Picks"
-  },
-  "affiliate_context": {
-    "jp": "この植物のお世話に",
-    "en": "Care items for this plant"
-  },
-  "shop_rakuten": {
-    "jp": "楽天市場で探す",
-    "en": "Shop on Rakuten"
-  },
-  "shop_amazon": {
-    "jp": "Amazonで探す",
-    "en": "Shop on Amazon"
-  },
-  "shop_yahoo": {
-    "jp": "Yahoo!で探す",
-    "en": "Shop on Yahoo!"
-  },
-  "ad_label": {
-    "jp": "広告",
-    "en": "Advertisement"
-  },
   "upload_error_type": {
     "jp": "JPG・PNG・WebP の写真だけ載せられます",
     "en": "Only JPG, PNG or WebP photos can be uploaded"
@@ -511,18 +294,6 @@
   "upload_error_max": {
     "jp": "最大10枚までアップロードできます",
     "en": "Maximum 10 images can be uploaded"
-  },
-  "ai_pending_origin": {
-    "jp": "AIによる由来情報の生成待ちです",
-    "en": "Awaiting AI-generated origin information"
-  },
-  "ai_pending_badge": {
-    "jp": "AI生成待ち",
-    "en": "AI Pending"
-  },
-  "subscribe_to_view": {
-    "jp": "有料プランで閲覧",
-    "en": "Subscribe to view"
   },
   "terms_title": {
     "jp": "利用規約",
@@ -961,10 +732,6 @@
     "jp": "内容は運営者に送信されます。返信が必要な場合は正しいメールアドレスをご記入ください。",
     "en": "Your message will be sent to the site team. Please provide a valid email address if you need a reply."
   },
-  "contact_error_required": {
-    "jp": "お名前、メールアドレス、メッセージを入力してください。",
-    "en": "Please fill in your name, email, and message."
-  },
   "contact_success": {
     "jp": "お問い合わせを送信しました。ありがとうございます。",
     "en": "Your message has been sent. Thank you!"
@@ -972,10 +739,6 @@
   "loading": {
     "jp": "読み込み中...",
     "en": "Loading..."
-  },
-  "error_prefix": {
-    "jp": "エラー: ",
-    "en": "Error: "
   },
   "processing": {
     "jp": "処理中...",
@@ -989,14 +752,6 @@
     "jp": "連続投稿はしばらくお待ちください",
     "en": "Please wait before submitting again"
   },
-  "toast_saved": {
-    "jp": "保存しました",
-    "en": "Saved"
-  },
-  "toast_deleted": {
-    "jp": "削除しました",
-    "en": "Deleted"
-  },
   "toast_updated": {
     "jp": "更新しました",
     "en": "Updated"
@@ -1005,25 +760,9 @@
     "jp": "画像を削除しました",
     "en": "Image deleted"
   },
-  "toast_image_delete_error": {
-    "jp": "画像削除エラー",
-    "en": "Image deletion error"
-  },
   "toast_cultivar_deleted": {
     "jp": "品種を削除しました",
     "en": "Cultivar deleted"
-  },
-  "toast_delete_error": {
-    "jp": "削除エラー",
-    "en": "Delete error"
-  },
-  "toast_update_error": {
-    "jp": "更新エラー",
-    "en": "Update error"
-  },
-  "toast_upload_failed": {
-    "jp": "アップロードに失敗しました",
-    "en": "Upload failed"
   },
   "toast_parent_photo_failed": {
     "jp": "親株写真のアップロードに失敗しました",
@@ -1052,10 +791,6 @@
   "toast_profile_saved": {
     "jp": "プロフィールを保存しました",
     "en": "Profile saved"
-  },
-  "toast_user_search_failed": {
-    "jp": "ユーザー検索に失敗しました",
-    "en": "User search failed"
   },
   "creator_label": {
     "jp": "作出者: ",
@@ -1101,14 +836,6 @@
     "jp": "アップロードに失敗しました",
     "en": "Upload failed"
   },
-  "name_not_set": {
-    "jp": "名前未設定",
-    "en": "No name set"
-  },
-  "post_count_suffix": {
-    "jp": " 投稿",
-    "en": " posts"
-  },
   "about_plan_desc": {
     "jp": "閲覧・検索・投稿・実生ノート・標本ラベルの印刷は、すべて無料です。有料の会員はありません。",
     "en": "Reading, searching, contributing, seedling notes and specimen labels are all free. There is no paid membership."
@@ -1137,29 +864,13 @@
     "jp": "新しい種・品種を登録",
     "en": "Register a new name"
   },
-  "mast_kicker": {
-    "jp": "Anthurium — 品種の由来・記載史アーカイブ",
-    "en": "Anthurium — an archive of cultivar origins & first descriptions"
-  },
   "plate_caption": {
     "jp": "図版 I — 葉脈",
     "en": "Plate I — venation"
   },
-  "ledger_entries": {
-    "jp": "収録した名前",
-    "en": "Entries"
-  },
   "ledger_years": {
     "jp": "発表年",
     "en": "Published"
-  },
-  "ledger_localities": {
-    "jp": "産地（国）",
-    "en": "Type localities"
-  },
-  "ledger_updated": {
-    "jp": "最終更新",
-    "en": "Last updated"
   },
   "story_label": {
     "jp": "今日の一葉",
@@ -1185,10 +896,6 @@
     "jp": "人物でたどる",
     "en": "By person"
   },
-  "index_types": {
-    "jp": "区分でたどる",
-    "en": "By category"
-  },
   "timeline_title": {
     "jp": "記載史年表",
     "en": "Timeline of first descriptions"
@@ -1201,33 +908,9 @@
     "jp": "発表年の記録がまだありません",
     "en": "No publication years recorded yet"
   },
-  "ledger_all": {
-    "jp": "一覧をすべて見る →",
-    "en": "See the full list →"
-  },
-  "ledger_no": {
-    "jp": "No.",
-    "en": "No."
-  },
-  "ledger_name": {
-    "jp": "名前",
-    "en": "Name"
-  },
-  "ledger_type": {
-    "jp": "区分",
-    "en": "Type"
-  },
   "ledger_year": {
     "jp": "年",
     "en": "Year"
-  },
-  "ledger_meta": {
-    "jp": "記載者・産地 / 作出者",
-    "en": "Author · locality / breeder"
-  },
-  "ledger_trust": {
-    "jp": "信頼度",
-    "en": "Trust"
   },
   "colophon_title": {
     "jp": "この図鑑について",
@@ -1272,14 +955,6 @@
   "related_same_person": {
     "jp": "同じ人物による名前",
     "en": "By the same person"
-  },
-  "related_children": {
-    "jp": "この品種を親に持つ交配",
-    "en": "Crosses with this plant as a parent"
-  },
-  "related_siblings": {
-    "jp": "交配親を共有する品種",
-    "en": "Sharing a parent"
   },
   "related_prev": {
     "jp": "前の名前",
@@ -1353,10 +1028,6 @@
     "jp": "か国",
     "en": "countries"
   },
-  "related_parents": {
-    "jp": "交配親",
-    "en": "Parents"
-  },
   "tab_species_clones": {
     "jp": "名前",
     "en": "Names"
@@ -1408,18 +1079,6 @@
   "people_localities": {
     "jp": "産地",
     "en": "Localities"
-  },
-  "lineage_title": {
-    "jp": "系統",
-    "en": "Lineage"
-  },
-  "lineage_parents": {
-    "jp": "交配親",
-    "en": "Parents"
-  },
-  "lineage_children": {
-    "jp": "この品種を親に持つ品種",
-    "en": "Offspring"
   },
   "lineage_unknown": {
     "jp": "不明",
@@ -1569,10 +1228,6 @@
     "jp": "近い種の種小名",
     "en": "Epithet of the nearest species"
   },
-  "nb_extra_sub": {
-    "jp": "亜種・変種名",
-    "en": "Subspecies / variety epithet"
-  },
   "nb_clone_name": {
     "jp": "クローン名",
     "en": "Clone name"
@@ -1613,33 +1268,13 @@
     "jp": "新着の名前",
     "en": "New names"
   },
-  "new_entries_week": {
-    "jp": "今週 +{n}",
-    "en": "+{n} this week"
-  },
   "colophon_cta": {
     "jp": "あなたの交配を記録する →",
     "en": "Record your cross →"
   },
-  "lineage_add_parent": {
-    "jp": "品種を追加 →",
-    "en": "Add it →"
-  },
-  "lineage_missing": {
-    "jp": "未登録",
-    "en": "Not in the list"
-  },
-  "ledger_date": {
-    "jp": "日付",
-    "en": "Date"
-  },
   "nav_locality": {
     "jp": "産地",
     "en": "Localities"
-  },
-  "mast_lang": {
-    "jp": "ENGLISH",
-    "en": "日本語"
   },
   "genus_request_link": {
     "jp": "属の追加を依頼 →",
@@ -1933,14 +1568,6 @@
     "jp": "登録しました · このページを共有",
     "en": "Saved · share this page"
   },
-  "share_band_copy": {
-    "jp": "共有文をコピー",
-    "en": "Copy text"
-  },
-  "share_band_x": {
-    "jp": "X で共有",
-    "en": "Share on X"
-  },
   "share_band_copied": {
     "jp": "共有文をコピーしました",
     "en": "Share text copied"
@@ -2013,21 +1640,9 @@
     "jp": "{genus} の一覧 →",
     "en": "All {genus} entries →"
   },
-  "related_exit_timeline": {
-    "jp": "記載史年表 →",
-    "en": "Timeline of descriptions →"
-  },
-  "related_exit_locality": {
-    "jp": "同じ産地 {country} →",
-    "en": "Same locality: {country} →"
-  },
   "colophon_recorded": {
     "jp": "登録",
     "en": "Added"
-  },
-  "colophon_records": {
-    "jp": "記録 {n} 件",
-    "en": "{n} records"
   },
   "colophon_updated": {
     "jp": "更新",
@@ -2065,10 +1680,6 @@
     "jp": "すべての部門",
     "en": "All departments"
   },
-  "tools_other": {
-    "jp": "ほか",
-    "en": "Other"
-  },
   "tools_search": {
     "jp": "道具を検索",
     "en": "Search tools"
@@ -2085,26 +1696,6 @@
     "jp": "新着順",
     "en": "Newest"
   },
-  "tools_col_no": {
-    "jp": "NO.",
-    "en": "NO."
-  },
-  "tools_col_name": {
-    "jp": "道具",
-    "en": "Tool"
-  },
-  "tools_col_genre": {
-    "jp": "部門",
-    "en": "Department"
-  },
-  "tools_col_maker": {
-    "jp": "メーカー · 型番",
-    "en": "Maker · model"
-  },
-  "tools_col_price": {
-    "jp": "価格帯",
-    "en": "Price band"
-  },
   "tools_none": {
     "jp": "この条件に合う道具はまだありません。",
     "en": "No tools match yet."
@@ -2113,17 +1704,9 @@
     "jp": "すべての部門を見る →",
     "en": "All departments →"
   },
-  "tools_items": {
-    "jp": "ITEMS",
-    "en": "ITEMS"
-  },
   "tools_exit": {
     "jp": "Anthurium の一覧",
     "en": "All Anthurium entries"
-  },
-  "tools_exit_locality": {
-    "jp": "産地索引 →",
-    "en": "Localities →"
   },
   "tools_back": {
     "jp": "道具の目録 →",
@@ -2145,17 +1728,9 @@
     "jp": "この道具を使っている種",
     "en": "Used for"
   },
-  "tools_buy": {
-    "jp": "購入先",
-    "en": "Where to buy"
-  },
   "tools_plate_none": {
     "jp": "写真なし",
     "en": "No photo"
-  },
-  "tools_plate_rakuten": {
-    "jp": "図版: 楽天市場の商品画像",
-    "en": "Image: Rakuten product image"
   },
   "tools_k_genre": {
     "jp": "部門",
@@ -2309,10 +1884,6 @@
     "jp": "メールまたはお問い合わせフォームでお申し出ください。お申し出の翌月末で掲載を終えます",
     "en": "Give notice by e-mail or through the contact form. The listing ends at the end of the following month"
   },
-  "member_about_btn": {
-    "jp": "会員について",
-    "en": "About membership"
-  },
   "spec_verification": {
     "jp": "検証",
     "en": "Verification"
@@ -2328,10 +1899,6 @@
   "verified_community": {
     "jp": "コミュニティ評価 正確 {a} / 疑問 {d}",
     "en": "Community: accurate {a} / doubtful {d}"
-  },
-  "verified_disputed": {
-    "jp": "異説あり",
-    "en": "Disputed"
   },
   "verified_title": {
     "jp": "管理者が出典を確認した記録",
@@ -2560,10 +2127,6 @@
   "story_copied": {
     "jp": "投稿文をコピーしました",
     "en": "Copied"
-  },
-  "story_copy_failed": {
-    "jp": "コピーできませんでした",
-    "en": "Could not copy"
   },
   "genus_origin_anthurium": {
     "jp": "Anthurium は 1829 年、Schott が Wiener Z. Kunst 1829(3): 828 で発表した属名。ギリシャ語の anthos（花）と oura（尾）から（尾のように伸びる花序にちなむ）。",

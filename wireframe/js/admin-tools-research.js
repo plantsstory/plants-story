@@ -6,7 +6,6 @@
   var queries = [];
   var busy = false;
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-  function publishNow() { try { return localStorage.getItem('tools_publish_now') !== 'false'; } catch (e) { return true; } }
 
   async function call(payload) {
     var s = (await sb.auth.getSession()).data.session;

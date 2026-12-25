@@ -27,16 +27,6 @@
   line-height: 1.3;
 }
 
-.header__logo-sub {
-  font-family: var(--font-heading-en);
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  opacity: 0.85;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.85);
-}
-
 .header__logo:hover {
   text-decoration: none;
 }
@@ -118,19 +108,6 @@
   border-color: rgba(255, 255, 255, 0.6);
   color: #fff;
   background: rgba(255, 255, 255, 0.08);
-}
-
-.header__user-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary-light);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
 }
 
 .header__hamburger {
@@ -439,14 +416,6 @@ a.genus-card:focus-visible {
 .genus-stat-chip--clone { background: var(--badge-clone-bg); color: var(--badge-clone-fg); }
 
 /* Recently added card images */
-.recent-card__img {
-  height: 160px;
-  background: linear-gradient(135deg, var(--color-lighter), #D4E7D9);
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* Cultivar List Row — Sleeker */
 .cultivar-row {
@@ -543,14 +512,6 @@ a.genus-card:focus-visible {
 }
 
 /* Large trust bar (detail page) */
-.trust--lg .trust__bar {
-  height: 10px;
-  max-width: none;
-}
-
-.trust--lg .trust__label {
-  font-size: var(--font-size-lg);
-}
 
 /* ========================================
    BADGE — Refined
@@ -835,30 +796,6 @@ a.genus-card:focus-visible {
   margin-bottom: var(--space-md);
 }
 
-.origin-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-md);
-}
-
-.origin-card__source-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-xs) 0;
-  font-size: var(--font-size-sm);
-}
-
-.origin-card__source-item a {
-  color: var(--color-mid);
-  text-decoration: underline;
-}
-
-.origin-card__source-item a:hover {
-  color: var(--color-dark);
-}
-
 /* ========================================
    IMAGE GALLERY (Carousel)
    ======================================== */
@@ -948,23 +885,10 @@ a.genus-card:focus-visible {
   background: rgba(255, 255, 255, 0.85);
 }
 
-.gallery__empty-icon {
-  color: var(--color-dark);
-  margin-bottom: 6px;
-}
-
 .gallery__empty-text {
   font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-dark);
-}
-
-.gallery__empty-accent {
-  width: 40px;
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-primary));
-  margin: 10px auto 0;
 }
 
 /* Hide empty state when uploaded images exist */
@@ -1428,13 +1352,6 @@ a.genus-card:focus-visible {
    AFFILIATE SECTION
    ======================================== */
 
-.affiliate-product__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
-}
-
 /* ========================================
    AD PLACEHOLDER
    ======================================== */
@@ -1896,29 +1813,6 @@ dialog.parent-photo-dialog .dialog-label {
 }
 
 /* Detail page paywall overlay */
-.paywall-overlay {
-  position: relative;
-  margin: var(--space-lg) 0;
-  padding: var(--space-2xl) var(--space-lg);
-  text-align: center;
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
-.paywall-cta h3 {
-  margin: var(--space-sm) 0 var(--space-xs);
-  font-size: var(--font-size-lg);
-  color: var(--color-primary-dark);
-}
-.paywall-cta p {
-  margin-bottom: var(--space-md);
-  color: var(--color-mid);
-  font-size: var(--font-size-sm);
-}
 
 /* Paywall modal */
 .paywall-modal {
@@ -2236,7 +2130,6 @@ dialog.parent-photo-dialog .dialog-label {
 
 /* Origin card */
 .origin-card { border-color: var(--color-light); }
-.origin-card__header { border-bottom-color: var(--color-light); }
 
 /* Vote buttons */
 .vote-btn { background: var(--color-white); border-color: var(--color-light); color: var(--color-gray); }
@@ -2285,7 +2178,6 @@ dialog.parent-photo-dialog .dialog-label {
 
 /* Toast */
 .toast { background: var(--color-white); color: var(--color-dark); border: 1px solid var(--color-light); box-shadow: var(--shadow); }
-.toast--error { background: #fef2f2; border-color: #fca5a5; }
 
 /* Pagination */
 .page-link { color: var(--color-gray); }
@@ -2302,8 +2194,6 @@ dialog.parent-photo-dialog .dialog-label {
 .login-benefits-bg { background: linear-gradient(135deg, #e8f5e9, #f1f8e9); border-color: #c8e6c9; }
 
 /* Paywall overlay */
-.paywall-overlay { background: rgba(242, 245, 244, 0.95); }
-
 
 /* ========================================
    BOTANICAL ATLAS TYPOGRAPHY (Phase 2)

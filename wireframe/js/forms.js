@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261225p')
+var _translationsReady = fetch('i18n/translations.json?v=20261225q')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -408,16 +408,6 @@ var _translationsReady = fetch('i18n/translations.json?v=20261225p')
 function t(key) {
   var entry = translations[key];
   return entry ? (entry[currentLang] || entry.jp) : key;
-}
-
-// Get species badge text based on cultivar name (aff., sp., cf., etc.)
-function getSpeciesBadgeText(name) {
-  if (!name) return t('badge_species');
-  var lower = name.toLowerCase();
-  if (/\baff\b\.?/.test(lower)) return 'aff.';
-  if (/\bsp\b\.?/.test(lower)) return 'sp.';
-  if (/\bcf\b\.?/.test(lower)) return 'cf.';
-  return t('badge_species');
 }
 
 function applyLanguage(lang) {
@@ -776,20 +766,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   function getGalleryStore() {
     try { return JSON.parse(localStorage.getItem(GALLERY_STORAGE_KEY) || '{}'); } catch(e) { return {}; }
   }
-  function saveGalleryImageLocal(cultivarName, dataUrl) {
-    var store = getGalleryStore();
-    if (!store[cultivarName]) store[cultivarName] = [];
-    store[cultivarName].push(dataUrl);
-    safeLSSet(GALLERY_STORAGE_KEY, JSON.stringify(store));
-  }
-  function removeGalleryImageLocal(cultivarName, index) {
-    var store = getGalleryStore();
-    if (store[cultivarName]) {
-      store[cultivarName].splice(index, 1);
-      if (store[cultivarName].length === 0) delete store[cultivarName];
-      safeLSSet(GALLERY_STORAGE_KEY, JSON.stringify(store));
-    }
-  }
   function getGalleryImagesLocal(cultivarName) {
     var store = getGalleryStore();
     return store[cultivarName] || [];
@@ -953,7 +929,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       r.readAsArrayBuffer(file.slice(0, 256 * 1024));
     });
   }
-  function exifDate(file) { return exifStamp(file).then(function(x) { return x.date; }); }
   var _sheetFiles = [], _sheetName = '';
   window.openPhotoSheet = function(cultivarName, files, opts) {
     if (window.requireLogin && !window.requireLogin({ a: 'photo', k: cultivarName })) return;
@@ -1806,14 +1781,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (!a) return;
     e.preventDefault(); myDelete(a);
   });
-  function deleteImageFromSupabase(imageId, storagePath) {
-    var sb = getSupabase();
-    if (!sb) return Promise.reject('No Supabase');
-    var pv = /^pv:/.test(storagePath || '');
-    return sb.storage.from(pv ? 'private-images' : BUCKET_NAME).remove([pv ? storagePath.slice(3) : storagePath]).then(function() {
-      return sb.from('cultivar_images').delete().eq('id', imageId);
-    });
-  }
 
   function voteImage(imageId, voteType) {
     var sb = getSupabase();

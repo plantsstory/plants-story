@@ -94,7 +94,6 @@
     refreshButtons();
     if (typeof gtag === 'function') gtag('event', 'text_size', { size: current });
   };
-  window.getTextSize = function () { return current; };
 
   function refreshButtons() {
     var btns = document.querySelectorAll('.textsize__btn');

@@ -953,16 +953,6 @@ function trustWords(pct) {
 window.trustWords = trustWords;
 
 // Darkened so white text passes WCAG AA on every tier chip
-var TIER_COLORS = { S: '#6d28d9', A: '#1d4ed8', B: '#047857', C: '#b45309', D: '#b91c1c' };
-function renderTierBadge(tier, name, labelJp) {
-  var color = TIER_COLORS[tier] || '#6b7280';
-  var h = '<div class="origin-card__source-item mb-xs">';
-  h += '<span class="tier-badge" style="background:' + color + '">Tier ' + tier + '</span> ';
-  h += '<span class="font-semibold">' + name + '</span>';
-  if (labelJp) h += ' <span class="text-gray font-xs-btn">(' + labelJp + ')</span>';
-  h += '</div>';
-  return h;
-}
 
 // a vote goes to the record by its id (由来モデル 11-30); data-origin-idx is the record's place in the stored list,
 // kept only for a record that has no id yet. myVote: the signed-in person's own vote on it, marked as pressed

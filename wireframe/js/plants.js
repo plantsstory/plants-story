@@ -280,7 +280,6 @@
   function plantName(name, nick, mark) { var b = bareName(nick); return shown(name) + (b ? ' \'' + b + '\'' : '') + (mark ? ' ' + mark : ''); }
   // a plant's own mark after its name and 'nickname' wherever it is shown
   function markSfx(p) { return p && p.seed_mark ? ' ' + esc(p.seed_mark) : ''; }
-  function markPlain(p) { return p && p.seed_mark ? ' ' + p.seed_mark : ''; }
   function ensureMark() {
     seedCol();   // whether the mark can be kept (asked once)
     if ($('pl-mark')) return;
@@ -4303,7 +4302,6 @@
   // ---------- 「フォロー中の人の株」 on the 自分の株 tab ----------
   var FEED_SEEN = 'ao-follow-feed-seen', _feedReq = 0;
   function feedSeen() { try { return localStorage.getItem(FEED_SEEN) || ''; } catch (e) { return ''; } }
-  function feedSeenSet(iso) { try { if (iso && iso > feedSeen()) localStorage.setItem(FEED_SEEN, iso); } catch (e) { /* private mode */ } }
   function agoText(iso) {
     var t = Date.parse(iso); if (!t) return '';
     var m = Math.max(0, Math.round((Date.now() - t) / 60000));

@@ -1748,8 +1748,6 @@ async function loadGenusRequests() {
   });
 }
 
-async function adminUid() { try { var s = (await sb.auth.getSession()).data.session; return s && s.user ? s.user.id : null; } catch (e) { return null; } }
-
 // ========================================
 // Users (a list of who signed up; membership is not open, so no plan controls)
 // ========================================
