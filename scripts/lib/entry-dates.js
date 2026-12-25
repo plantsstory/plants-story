@@ -15,10 +15,13 @@ function newestOriginDay(c) {
 }
 
 // -> { day: 'YYYY-MM-DD' or '', iso: a value for schema.org dateModified or '' }
-function modified(c) {
+// also: other days the page changed on (12-25: a photo added, the type specimen / the meaning of the name / 生え方 put
+// on the page), which the row itself does not carry
+function modified(c, also) {
   const upd = c && c.updated_at ? new Date(c.updated_at) : null;
   const updDay = upd && !isNaN(upd) ? upd.toISOString().slice(0, 10) : '';
-  const originDay = newestOriginDay(c);
+  let originDay = newestOriginDay(c);
+  for (const d of also || []) { const x = String(d || '').slice(0, 10); if (DAY.test(x) && x > originDay) originDay = x; }
   if (originDay && originDay > updDay) return { day: originDay, iso: originDay };
   return { day: updDay, iso: updDay ? c.updated_at : '' };
 }

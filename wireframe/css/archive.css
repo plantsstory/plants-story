@@ -989,6 +989,10 @@ h1, h2, h3, .ledger-table__name, .cultivar-row__name, .story__title, .related__n
 .static-entry .detail-title { font-family: var(--font-name); font-weight: 600; font-size: 2rem; line-height: 1.15; margin: 0 0 6px; }
 .static-entry__plate { margin: 0 0 var(--space-md); border: 1px solid var(--color-rule); background: var(--color-paper-2); aspect-ratio: 4 / 5; max-width: 460px; display: flex; align-items: center; justify-content: center; }
 .static-entry__plate img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.static-entry__photos { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s4) 0; }
+.static-entry__photos figure { margin: 0; width: min(240px, 46%); }
+.static-entry__photos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+.static-entry__photos figcaption { font-size: var(--fs-label); color: var(--color-mid); }
 .static-entry__text { font-size: var(--font-size-md); line-height: 1.9; max-width: 36em; }
 html[data-boot="deep"] #static-entry ~ .page { display: none !important; }
 

@@ -2,7 +2,7 @@
 //
 // The deploy writes an English copy of a page only where its English is real (the top page, the genus lists, an
 // entry whose top record has English words, the glossary, about and guide), so search engines never meet a page
-// that is Japanese under an English address. Each pair names the other (hreflang ja / en, x-default = Japanese).
+// that is Japanese under an English address. Each pair names the other (hreflang ja / en; x-default, for a reader of any other language, = English since 12-25).
 //
 // toEnglish(jpHtml, meta) turns a Japanese stub (generate-static-pages.js buildStub) into the English one:
 //   lang, title, description, share tags, canonical and hreflang; the template's words that have an English
@@ -51,7 +51,7 @@ function withAlternates(html, jaUrl, en) {
   html = html.replace(/\s*<link rel="alternate" hreflang="(?:en|x-default)"[^>]*>/g, '');
   return html.replace(/(<link rel="alternate" hreflang="ja" id="hreflang-ja" href="[^"]*">)/,
     '$1\n  <link rel="alternate" hreflang="en" id="hreflang-en" href="' + escAttr(en) + '">'
-    + '\n  <link rel="alternate" hreflang="x-default" id="hreflang-x-default" href="' + escAttr(jaUrl) + '">');
+    + '\n  <link rel="alternate" hreflang="x-default" id="hreflang-x-default" href="' + escAttr(en) + '">');
 }
 
 // the inner HTML of the element whose opening tag starts at `at` (same-name tags counted, so nested ones are kept)

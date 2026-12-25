@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261225q')
+var _translationsReady = fetch('i18n/translations.json?v=20261225r')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1922,6 +1922,21 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   }
   window.officialCreditLine = officialCreditLine;
 
+  // the words that describe a photo (entry-meta.js photoAlt, the same on the static pages); the bare name without a record
+  function photoAltOf(name, index, caption) {
+    var e = typeof cultivarData !== 'undefined' && (cultivarData[name] || cultivarData[name + ' [Seedling]']);
+    if (!e || !window.EntryMeta || !window.EntryMeta.photoAlt) return name;
+    return window.EntryMeta.photoAlt({ cultivar_name: name, type: e._type, origins: e.origins || [], aliases: e._aliases || [], species_qualifier: e._qualifier || null }, index, caption, typeof currentLang !== 'undefined' && currentLang === 'en');
+  }
+
+  // the record came in after the photos (its Japanese name was not known yet): the same words again (pages.js)
+  window.aoPhotoAlts = function(name) {
+    document.querySelectorAll('#gallery-carousel .gallery .gallery__item[data-user-upload]').forEach(function(item) {
+      var g = item.parentNode, im = item.querySelector('img.gallery__img-full');
+      if (im && item._aoAlt && g.getAttribute('data-for') === name) im.alt = photoAltOf(name, item._aoAlt.i, item._aoAlt.caption);
+    });
+  };
+
   // --- Render gallery for a specific cultivar ---
   window.renderGalleryForCultivar = function(cultivarName) {
     cultivarName = cultivarName.replace(' [Seedling]', '');
@@ -1990,13 +2005,17 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         }
         var fresh = [];
 
+        if (window.aoPhotosJsonLd) window.aoPhotosJsonLd(cultivarName, images.filter(function(im) { return im.storage_path && !/^pv:/.test(im.storage_path); }).slice(0, 12).map(function(im) {
+          var u = window.galleryImg ? window.galleryImg(im.storage_path, 1200) : getPublicUrl(im.storage_path);
+          try { return new URL(u, location.origin).href; } catch (e) { return u; }
+        }));
         images.forEach(function(img, imgIdx) {
           var url = getPublicUrl(img.storage_path);
           var again = url && reuse[url];
           if (again) delete reuse[url];
           var item = createGalleryItem(url, {
             reuseImg: again || null,
-            alt: cultivarName,
+            alt: photoAltOf(cultivarName, imgIdx, img.caption),
             eager: imgIdx === 0,
             imageId: img.id,
             storagePath: img.storage_path,
@@ -2016,6 +2035,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
             creditYm: String(img.taken_on || img.created_at || '').slice(0, 7).replace('-', '.'),
             day: String(img.taken_on || img.created_at || '').slice(0, 10)
           });
+          item._aoAlt = { i: imgIdx, caption: img.caption };
           if (standIn) item.style.display = 'none';
           fresh.push(url);
           gallery.insertBefore(item, galleryUpload);

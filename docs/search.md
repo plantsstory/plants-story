@@ -1,0 +1,20 @@
+# 検索と画像検索のしくみ（12-25）
+
+オーナーの依頼:「Anthurium 〇〇 と種の検索のときに上位に入る…仕組みづくり」「画像検索も一緒」。
+下の内容は公開のたびに自動で作られるので、新しい種を登録しても、人が何かをする必要はありません。
+
+| 何が | どこで作るか |
+|---|---|
+| 題名・説明・正規の住所・日英の組 | `scripts/generate-static-pages.js`、`wireframe/js/entry-meta.js` |
+| ページを代表する写真（文字入りの共有カードではなく実物の写真）と撮影者 | `scripts/lib/search-photos.js`（JSON-LD の `primaryImageOfPage`・`image`） |
+| 写真の説明（学名・和名・投稿者のひとこと） | `EntryMeta.photoAlt`（アプリの写真も同じ言葉） |
+| サイトマップの写真と更新日 | `search-photos.js` の `addToSitemap`、`entry-dates.js` |
+| 生え方・葉柄を最初の HTML に入れる | `generate-static-pages.js` の `traitsHtml` |
+| 大きな写真で検索に出してよい（`max-image-preview:large`） | `wireframe/index.html`、`app-core.js`、`archive.js` |
+| 抜けの点検 | `scripts/check-search-pages.js`（公開の記録に出る）、`tests/search-pages.test.js`（抜けがあれば公開を止める） |
+
+決まり:
+- 共有カード（`images/og/`）は Instagram・X・LINE 用。検索の写真には使わない（Google は、文字の入った画像をページの代表にしないよう案内している）。
+- 撮影者の名前は、写真に名前が書かれているときだけ出す。写真に何が写っているかを推測して書かない。
+- 日英以外の読者の行き先（`x-default`）は英語のページ。
+- `/reading/` と `/nurseries/` は、オーナーの公開の判断まで検索に出さない。

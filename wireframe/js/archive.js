@@ -2479,7 +2479,7 @@ function aoEntryHref(name) {
     }
     // Unrecorded pages stay out of the index until they carry a real record
     var robots = document.querySelector('meta[name="robots"]');
-    if (robots) robots.setAttribute('content', (st === 'ok' && d.type !== 'seedling') ? 'index, follow' : 'noindex, follow');
+    if (robots) robots.setAttribute('content', (st === 'ok' && d.type !== 'seedling') ? 'index, follow, max-image-preview:large' : 'noindex, follow');
   }
   /* individuals of a species: numbered or named single plants ('HR1', 'Dark Star').
      Tied to the species by its id only: a number is someone's number, never matched by name (owner, 11-03) */

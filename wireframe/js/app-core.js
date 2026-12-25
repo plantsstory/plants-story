@@ -768,7 +768,7 @@ function updateMeta(opts) {
   if (canonical) canonical.setAttribute('href', url);
   // Update hreflang tags. hreflang-en and hreflang-x-default are in the page only where the deploy made an English
   // page for it (scripts/generate-static-pages.js), so a language without a page is never announced.
-  [['ja', jaUrl], ['en', enUrl], ['x-default', jaUrl]].forEach(function(p) {
+  [['ja', jaUrl], ['en', enUrl], ['x-default', enUrl]].forEach(function(p) {
     var el = document.getElementById('hreflang-' + p[0]);
     if (el) el.setAttribute('href', p[1]);
   });
@@ -783,7 +783,7 @@ function updateMeta(opts) {
   }
   // an English copy the deploy made without English words of its own stays out of search (en-pages.js mirrorRest)
   var _enNoindex = _en && document.querySelector('meta[name="ao-en-noindex"]');
-  robots.setAttribute('content', opts.noindex || _enNoindex ? 'noindex, follow' : 'index, follow');
+  robots.setAttribute('content', opts.noindex || _enNoindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
 }
 
 function updateCultivarJsonLd(name, genus, type, description, extraData) {
@@ -802,18 +802,15 @@ function updateCultivarJsonLd(name, genus, type, description, extraData) {
     'name': name,
     'description': description || (name + ' - ' + genus + 'の品種情報'),
     'url': cultivarUrl,
-    'additionalType': 'https://en.wikipedia.org/wiki/Cultivar',
     'isPartOf': {
       '@type': 'CollectionPage',
       'name': genus + ' - 品種一覧',
       'url': _pageSiteBase + genus.toLowerCase()
     }
   };
+  if (type !== 'species') data['additionalType'] = 'https://en.wikipedia.org/wiki/Cultivar';   // a wild species is not a cultivar
   if (extraData.alternateName && extraData.alternateName.length) data['alternateName'] = extraData.alternateName;
-  // Add image if available
-  if (extraData.image) {
-    data['image'] = extraData.image;
-  }
+  if (_jsonLdPhotos[name] && _jsonLdPhotos[name].length) data['image'] = _jsonLdPhotos[name];
   // Add classification info
   if (type) {
     data['additionalProperty'] = [
@@ -829,6 +826,22 @@ function updateCultivarJsonLd(name, genus, type, description, extraData) {
     { name: name, url: _pageSiteBase + entryPathOf(name) + '/' }
   ]);
 }
+
+// the plant's photos in its structured data, once the gallery has them (12-25): the photos, never the share card. Kept
+// by name, because the page can be drawn again after the photos are in
+var _jsonLdPhotos = {};
+window.aoPhotosJsonLd = function (name, urls) {
+  _jsonLdPhotos = {};
+  _jsonLdPhotos[name] = urls || [];
+  var el = document.getElementById('cultivar-jsonld');
+  if (!el) return;
+  try {
+    var d = JSON.parse(el.textContent);
+    if (d.name !== name) return;
+    if (urls && urls.length) d.image = urls; else delete d.image;
+    el.textContent = JSON.stringify(d);
+  } catch (e) { /* left as it was */ }
+};
 
 // Breadcrumb structured data (Google rich result)
 function updateBreadcrumbJsonLd(items) {

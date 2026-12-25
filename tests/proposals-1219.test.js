@@ -105,7 +105,7 @@ test('2. an English stub: lang, meta, the hreflang pair, English words and /en/ 
   assert.ok(html.includes('<link rel="canonical" id="canonical-link" href="https://aroidorigins.com/en/guide/">'));
   assert.ok(html.includes('<link rel="alternate" hreflang="ja" id="hreflang-ja" href="https://aroidorigins.com/guide/">'));
   assert.ok(html.includes('<link rel="alternate" hreflang="en" id="hreflang-en" href="https://aroidorigins.com/en/guide/">'));
-  assert.ok(html.includes('<link rel="alternate" hreflang="x-default" id="hreflang-x-default" href="https://aroidorigins.com/guide/">'));
+  assert.ok(html.includes('<link rel="alternate" hreflang="x-default" id="hreflang-x-default" href="https://aroidorigins.com/en/guide/">'));
   assert.ok(html.includes('<meta property="og:locale" content="en_US">'));
   assert.ok(html.includes('"inLanguage": "en"'));
   // the template's words in English (data-i18n, a list, the guide block)

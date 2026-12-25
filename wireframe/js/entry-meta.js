@@ -190,7 +190,17 @@
     return text + (aliases.length ? ' Also known as: ' + aliases.join(', ') : '');
   }
 
-  return { title: title, description: description, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
+  /* The words that describe a photo of the entry (12-25), for people who hear the page and for image search: the name,
+     its Japanese name, and the photographer's own words where they wrote some. Nothing is said about what the picture
+     shows beyond that. index 0 is the page's first photo. Used by the static pages, the JSON-LD and the app's gallery. */
+  function photoAlt(rec, index, caption, en) {
+    var name = displayName(rec), k = kana(rec), gk = GENUS_KANA[name.split(' ')[0]], n = (parseInt(index, 10) || 0) + 1;
+    var cap = clean(caption).replace(/^撮影 \d{4}\.\d{2}\.\d{2}(\s*·\s*)?/, '').trim();
+    if (en) return name + (n > 1 ? ', photo ' + n : '') + (cap && !JA.test(cap) ? ': ' + cap : '');
+    return name + (k ? '（' + (gk ? gk + '・' : '') + k + '）' : '') + 'の写真' + (n > 1 ? ' ' + n : '') + (cap ? '。' + cap : '');
+  }
+
+  return { title: title, description: description, photoAlt: photoAlt, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
     slug: slug, segment: segment, path: path, legacyPath: legacyPath,
     titleEn: titleEn, descriptionEn: descriptionEn, englishText: englishText };
 });

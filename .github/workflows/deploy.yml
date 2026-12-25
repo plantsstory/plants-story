@@ -88,6 +88,11 @@ jobs:
       - name: Generate static SEO stub pages
         if: steps.changed.outputs.run == 'true'
         run: node scripts/generate-static-pages.js
+      # 12-25: every entry's page carries what a search and an image search need (names what is missing, never stops a deploy)
+      - name: Check the pages for search (report only)
+        if: steps.changed.outputs.run == 'true'
+        run: node scripts/check-search-pages.js
+        continue-on-error: true
       # 11-27: shrink the scripts and styles that phones download (about 30% less, gzip 341 KB -> 239 KB).
       # Runs last, after every step that reads wireframe/js, so the checks and generators see the source.
       # JS keeps its syntax as written: full --minify (syntax rewrite) broke the plant page in app-core.js.

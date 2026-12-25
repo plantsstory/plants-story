@@ -1494,13 +1494,14 @@ function updateCultivarDetail(cultivarName, rowEl) {
   });
   // Pass extra structured data for rich JSON-LD
   // aliases that contradict the kind (sp./aff. on a non-species) stay out of the structured data too
-  var jsonLdExtra = { image: ogImageUrl, alternateName: ((cData && cData._aliases) || []).filter(function(a) { return detectedType === 'species' || !/\b(sp|aff|cf)\./.test(a); }) };
+  var jsonLdExtra = { alternateName: ((cData && cData._aliases) || []).filter(function(a) { return detectedType === 'species' || !/\b(sp|aff|cf)\./.test(a); }) };
   if (cData && cData.origins && cData.origins.length > 0) {
     var maxTrust = cData.origins.reduce(function(m, o) { return Math.max(m, o.trust || 0); }, 0);
     jsonLdExtra.trustPct = maxTrust;
     jsonLdExtra.voteCount = cData.origins.length;
   }
   updateCultivarJsonLd(displayName, genusName, detectedType, metaDesc, jsonLdExtra);
+  if (window.aoPhotoAlts) window.aoPhotoAlts(displayName);
   trackEvent('view_cultivar', { cultivar_name: displayName, genus: genusName, type: detectedType });
 
 

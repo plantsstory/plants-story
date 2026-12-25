@@ -27,6 +27,7 @@ function answer(u) {
   else if (table === 'cultivars') rows = FIX.rows.filter(r => q.get('is_private') !== 'eq.false' || !r.is_private);
   else if (table === 'cultivar_images') rows = FIX.images;
   else if (table === 'affiliates' || table === 'tool_genres') rows = [];
+  else if (table === 'species_traits') rows = FIX.traits || [];
   else throw new Error('offline-net: no answer for ' + url.pathname);
   const off = parseInt(q.get('offset') || '0', 10), lim = q.get('limit') ? parseInt(q.get('limit'), 10) : Infinity;
   return rows.slice(off, off + lim);

@@ -20,6 +20,8 @@ const ToolGate = require('../wireframe/js/tool-gate');
 const EntryMeta = require('../wireframe/js/entry-meta');
 const Photos = require('./lib/photos');
 const EntryDates = require('./lib/entry-dates');
+const SearchPhotos = require('./lib/search-photos');   // 12-25: the photos in the JSON-LD, the HTML and the sitemap
+const AoTraits = require('../wireframe/js/traits');
 const photoManifest = Photos.loadManifest();   // written by scripts/build-photos.js earlier in the deploy
 const AUTHORITY = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'people-authority.json'), 'utf8')); } catch (e) { return {}; } })();
 const { ogSlug } = require('./lib/og-slug');
@@ -40,6 +42,21 @@ function typeSpecimenHtml(c, en) {
   return '<div class="specimen__cell specimen__cell--wide specimen__cell--typesp"><span class="specimen__k">' + t('spec_type_specimen') + '</span><span class="specimen__v">' + escAttr(en ? m.en : m.ja)
     + '<span class="typesp__kind">' + t('typesp_' + m.k) + '</span><a class="typesp__link" href="' + escAttr(m.u) + '" target="_blank" rel="noopener">' + t(m.l ? 'typesp_open_' + m.l : m.k === 'figure' ? 'typesp_open_figure' : m.p ? 'typesp_open_photo' : 'typesp_open') + '</a>'
     + '<details class="trait-src"><summary>' + (en ? 'Sources' : '出典') + '</summary>' + m.src.map(s => '<q lang="la-x-en" class="trait-src__q">' + escAttr(s.q) + '</q><span class="trait-src__cite"><a href="' + escAttr(s.u) + '" target="_blank" rel="noopener">' + escAttr(s.t) + '</a></span>').join('') + '</details></span></div>';
+}
+// 生え方・葉柄の断面 (12-25): the app fills these in after the page opens (archive.js traitCell); the plain HTML has them too,
+// the same words and the same rule for what may be shown (traits.js showable)
+let TRAITS = {};
+function traitsHtml(c, en) {
+  const t = k => (TYPESP_T[k] || {})[en ? 'en' : 'jp'] || '', lang = en ? 'en' : 'jp';
+  return ['habit', 'petiole'].map(f => {
+    const r = (TRAITS[c.id] || []).find(x => x.field === f && AoTraits.showable(x));
+    if (!r) return '';
+    const spm = r.source_kind === 'specimen';
+    const kind = spm ? t('trait_specimen') + ': ' : r.source_kind === 'protologue' ? t('trait_protologue') + ': ' : r.source_kind === 'redescription' ? t('trait_redescription') + ': ' : '';
+    const src = r.url && /^https?:\/\//i.test(r.url) ? '<a href="' + escAttr(r.url) + '" target="_blank" rel="noopener">' + escAttr(r.source) + '</a>' : escAttr(r.source);
+    return '<div class="specimen__cell specimen__cell--trait"><span class="specimen__k">' + escAttr(t(f === 'habit' ? 'spec_habit' : 'spec_petiole')) + '</span><span class="specimen__v">' + escAttr(AoTraits.valueText(r, lang))
+      + '<details class="trait-src"><summary>' + escAttr(t(spm ? 'trait_label_quote' : 'trait_quote')) + '</summary><q lang="la-x-en" class="trait-src__q">' + escAttr(r.quote) + '</q><span class="trait-src__cite">' + escAttr(kind) + src + '</span></details></span></div>';
+  }).join('');
 }
 // 12-19 (daily proposal 2): English pages at /en/ (scripts/lib/en-pages.js)
 const En = require('./lib/en-pages');
@@ -144,6 +161,7 @@ function staticEntryHtml(c, ctx) {
       cells += cell('分布', kh ? (notedRange(kh, s, false) || places(kh)) : none);
     }
     cells += typeSpecimenHtml(c, false);
+    cells += traitsHtml(c, false);
   } else if (undescribed) {
     cells += cell('名前の状態', '未記載種');
     cells += cell('報告されている産地', places(s.origin_region || s.known_habitats || ''));
@@ -168,10 +186,11 @@ function staticEntryHtml(c, ctx) {
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
   if (aliases.length) h += '<p class="detail-aliases">別名・旧綴り: ' + escAttr(aliases.join(' / ')) + '</p>';
   // the photo right under the name, as on the plant page (owner, 12-04)
-  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
+  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
   if (cells) h += '<div class="specimen">' + cells + '</div>';
   h += '<div class="static-entry__actions" aria-hidden="true"></div>';
   if (text) h += '<h2 class="section-title">由来の記録</h2><div class="record__body"><p>' + sciText(text) + '</p></div>';
+  h += ctx.morePhotos || '';
   // links a crawler can follow from every entry (BOARD 10-07b T84): people, place, neighbours, the genus list
   const lk = (x, sci) => '<a href="' + escAttr(x.url) + '">' + (sci ? sciHtml(x.name) : escAttr(x.name)) + '</a>';
   const lines = [];
@@ -218,6 +237,7 @@ function staticEntryHtmlEn(c, ctx) {
       cells += cell('Distribution', ok(kh) ? (notedRange(kh, s, true) || escAttr(kh)) : none);
     }
     cells += typeSpecimenHtml(c, true);
+    cells += traitsHtml(c, true);
   } else if (undescribed) {
     cells += cell('Status', 'Undescribed species');
     const r = s.origin_region || s.known_habitats || '';
@@ -241,10 +261,11 @@ function staticEntryHtmlEn(c, ctx) {
   h += '<p class="detail-standard">' + escAttr(kind) + '</p>';
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
   if (aliases.length) h += '<p class="detail-aliases">Also known as: ' + escAttr(aliases.join(' / ')) + '</p>';
-  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
+  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
   if (cells) h += '<div class="specimen">' + cells + '</div>';
   h += '<div class="static-entry__actions" aria-hidden="true"></div>';
   if (text) h += '<h2 class="section-title">The record of its origin</h2><div class="record__body"><p>' + escAttr(text) + '</p></div>';
+  h += ctx.morePhotos || '';
   const lk = (x, sci) => '<a href="' + escAttr(x.url) + '">' + (sci ? sciHtml(x.name) : escAttr(x.name)) + '</a>';
   const lines = [];
   if (ctx.parents && ctx.parents.length) lines.push('Parents: ' + ctx.parents.map(x => lk(x, true)).join(' × '));
@@ -305,7 +326,7 @@ function buildStub(template, meta) {
   html = html.replace('<img src="images/bg/forest-rio-800.webp" alt="" width="800" height="519" decoding="async" fetchpriority="high">',
     '<img src="images/bg/forest-rio-800.webp" alt="" width="800" height="519" decoding="async" loading="lazy">');
   html = html.replace(/<title>[^<]*<\/title>/, '<title>' + escAttr(meta.title) + '</title>');
-  if (meta.noindex) html = html.replace('</head>', '<meta name="robots" content="noindex, follow">\n</head>');
+  if (meta.noindex) html = html.replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, follow">');
   // the stored name of the entry this page is for: the app reads it to open the right entry from its address
   if (meta.entryKey) html = html.replace('</head>', '<meta name="ao-entry" content="' + escAttr(meta.entryKey) + '">\n</head>');
   html = html.replace(/(<meta name="description" content=")[^"]*(">)/, '$1' + escAttr(meta.description) + '$2');
@@ -409,7 +430,17 @@ async function main() {
   const allCultivars = await getAll('/rest/v1/cultivars?select=id,cultivar_name,genus,type,origins,aliases,updated_at,verified_at,parent_a_id,parent_b_id,parent_a_text,parent_b_text,formula_status,species_qualifier,selected_from_id,tags,locality,ai_status&is_private=eq.false&order=genus,cultivar_name,id');
   const cultivars = allCultivars.filter(c => visibleGenusNames.has(c.genus || 'Anthurium'));
   // the plant page's order: a photo added later goes first (12-02); the lists and the page's own photo use its first
-  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path&order=display_order,created_at.desc,id.desc');
+  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,caption,credit,created_at&order=display_order,created_at.desc,id.desc');
+  const photosOf = SearchPhotos.byName(images);
+  {
+    // a failed read never stops a deploy: the app still fills these in when the page opens
+    const rows = await fetchJSON('/rest/v1/species_traits?select=cultivar_id,field,vals,quote,source,url,source_kind,label_counts').catch(() => []);
+    TRAITS = {};
+    for (const r of Array.isArray(rows) ? rows : []) (TRAITS[r.cultivar_id] = TRAITS[r.cultivar_id] || []).push(r);
+  }
+  const sitemapPhotos = {};   // address → its photos' addresses and its newest change, for the sitemap
+  // the day the type specimens, the meanings of names and 生え方 came onto the pages (12-24/25): a change the row does not carry
+  const FACTS_DAY = '2026-12-25';
   const firstByDate = {};
   for (const img of images) {
     if (!firstByDate[img.cultivar_name] && !/^pv:/.test(img.storage_path || '')) firstByDate[img.cultivar_name] = img.storage_path;
@@ -603,6 +634,12 @@ async function main() {
     const desc = RecordGate.state(c) !== 'ok'
       ? c.cultivar_name + ' — 記録なし · 出典募集中 | Aroid Origins'
       : EntryMeta.description(c);
+    // the photos for search engines (scripts/lib/search-photos.js): on a page that shows its record
+    const shownPhotos = RecordGate.state(c) === 'ok' ? (photosOf[c.cultivar_name] || []) : [];
+    const photoUrl = (p, w) => { const l = Photos.localUrl(photoManifest, p, w); return l ? SITE + l : SUPABASE_URL + '/storage/v1/object/public/gallery-images/' + p.split('/').map(encodeURIComponent).join('/'); };
+    const photoLd = en => { const os = SearchPhotos.imageObjects(c, shownPhotos, photoUrl, en); return os.length ? { primaryImageOfPage: os[0], image: os } : {}; };
+    const changed = EntryDates.modified(c, shownPhotos.map(p => p.created_at).concat(MEANINGS[c.id] || TYPESP[c.id] || TRAITS[c.id] ? [FACTS_DAY] : []));
+    const plantImage = shownPhotos.length ? shownPhotos.map(p => photoUrl(p.storage_path, 1200)) : undefined;
     // Share card rendered by scripts/make-og-cards.js (every public cultivar has one); raw photos are never the og:image
     const img = SITE + '/images/og/' + ogSlug(genus, c.cultivar_name) + '.png';
 
@@ -628,13 +665,14 @@ async function main() {
         'name': EntryMeta.title(c).replace(/ · Aroid Origins$/, ''),
         'url': url,
         'inLanguage': 'ja',
-        'dateModified': EntryDates.modified(c).iso || undefined,
+        'dateModified': changed.iso || undefined,
+        ...photoLd(false),
         'about': {
           '@type': 'Thing',
           'name': c.cultivar_name,
           'alternateName': (c.aliases && c.aliases.length) ? c.aliases : undefined,
           'description': desc,
-          'image': img || undefined
+          'image': plantImage
         }
       }]
     });
@@ -650,7 +688,9 @@ async function main() {
     // address byte for byte): a phone now picks the 1200 copy at once and the page reuses it (11-26)
     const photoSet = photoPath ? photo + (localAt(720) ? ' 800w, ' : ' 720w, ') + photoAt(1200) + ' 1200w' : '';
     // people, place (same country rule as the site), neighbours in the genus-list order, the list
-    const ctx = { photo, photoSet, people: [], place: null, prev: null, next: null, genusList: { name: (c.genus || 'Anthurium') + ' の一覧', url: SITE + '/' + (c.genus || 'Anthurium').toLowerCase() + '/' } };
+    const photoSrc = (p, w) => photoUrl(p, w).replace(SITE + '/', '/');
+    if (listed(c) && RecordGate.state(c) === 'ok') sitemapPhotos[url] = { images: plantImage || [], day: changed.day };
+    const ctx = { photo, photoSet, photoAlt: EntryMeta.photoAlt(c, 0, (shownPhotos[0] || {}).caption, false), morePhotos: SearchPhotos.moreHtml(c, shownPhotos, photoSrc, false), people: [], place: null, prev: null, next: null, genusList: { name: (c.genus || 'Anthurium') + ' の一覧', url: SITE + '/' + (c.genus || 'Anthurium').toLowerCase() + '/' } };
     ctx.people = people.peopleOfRow(c).slice(0, 3).map(pp => ({ name: (AUTHORITY[pp.key] && AUTHORITY[pp.key].name) || pp.key, url: SITE + '/people/' + encodeURIComponent(people.personSlug(pp.key)) + '/' }));
     {
       const st = (((c.origins || []).filter(o => o && !o._type)[0]) || {}).structured || {};
@@ -683,7 +723,7 @@ async function main() {
       // a related entry's English page where it has one, else its Japanese page
       const toEn = x => x && { name: x.name, url: x.key && enEntry.has(x.key) ? En.enUrl(x.url) : x.url };
       const ctxEn = Object.assign({}, ctx, {
-        jaUrl: url,
+        jaUrl: url, photoAlt: EntryMeta.photoAlt(c, 0, (shownPhotos[0] || {}).caption, true), morePhotos: SearchPhotos.moreHtml(c, shownPhotos, photoSrc, true),
         parents: (ctx.parents || []).map(toEn), children: (ctx.children || []).map(toEn), selections: (ctx.selections || []).map(toEn),
         selectedFrom: toEn(ctx.selectedFrom), prev: toEn(ctx.prev), next: toEn(ctx.next)
       });
@@ -695,8 +735,8 @@ async function main() {
           { '@type': 'ListItem', 'position': 2, 'name': genus, 'item': SITE + '/en/' + slug + '/' },
           { '@type': 'ListItem', 'position': 3, 'name': EntryMeta.name(c), 'item': enEntryUrl }] },
         { '@context': 'https://schema.org', '@type': 'ItemPage', 'name': EntryMeta.titleEn(c).replace(/ · Aroid Origins$/, ''), 'url': enEntryUrl, 'inLanguage': 'en',
-          'dateModified': EntryDates.modified(c).iso || undefined,
-          'about': { '@type': 'Thing', 'name': c.cultivar_name, 'description': descEn, 'image': img || undefined } }],
+          'dateModified': changed.iso || undefined, ...photoLd(true),
+          'about': { '@type': 'Thing', 'name': c.cultivar_name, 'description': descEn, 'image': plantImage } }],
         staticHtml: staticEntryHtmlEn(c, ctxEn)
       });
     }
@@ -959,6 +999,16 @@ async function main() {
   console.log('English copies of the other pages (noindex): ' + En.mirrorRest(EN_WORDS));
   // 12-19: the English addresses into the sitemap (written by generate-sitemap.js a step earlier)
   console.log('English pages: ' + enUrls.length + ' in the sitemap (' + enEntry.size + ' entries with English words), added ' + En.addToSitemap(enUrls));
+  // 12-25: each entry's photos under its addresses in the sitemap, Japanese and English
+  for (const [ja, en] of enUrls) if (sitemapPhotos[ja]) sitemapPhotos[en] = sitemapPhotos[ja];
+  {
+    const file = path.join(WIREFRAME, 'sitemap.xml');
+    try {
+      const r = SearchPhotos.addToSitemap(fs.readFileSync(file, 'utf8'), sitemapPhotos);
+      fs.writeFileSync(file, r.xml, 'utf8');
+      console.log('Photos in the sitemap: ' + r.n);
+    } catch (e) { console.warn('sitemap photos: ' + e.message); }
+  }
 }
 
 main().catch(err => { console.error(err); process.exit(1); });
