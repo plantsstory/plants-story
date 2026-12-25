@@ -247,7 +247,43 @@
     return out.join('');
   }
 
-  return { title: title, description: description, photoAlt: photoAlt, lead: lead, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
+  /* the one line under the name (plants.js 12-19): from the sourced label fields only, never the AI draft; '' when
+     nothing is known. The static page draws the same line, so the page does not move when the app takes over (12-25) */
+  function oneLine(d, en) {
+    var L = function (jp, e) { return en ? e : jp; };
+    if (!d || d.type === 'seedling') return '';
+    var s = function (v) { return String(v || '').trim(); };
+    var yr = function (v) { var m = /^(\d{4})/.exec(s(v)); return m ? m[1] : ''; };
+    var t = '';
+    if (d.type === 'species' && !d.isIndividual) {
+      var au = s(d.author), y = yr(d.pubYear);
+      if (au && y) t = L(au + ' が ' + y + ' 年に新種として発表した原種', 'A species described by ' + au + ' in ' + y);
+      else if (au) t = L(au + ' が新種として発表した原種', 'A species described by ' + au);
+      else if (y) t = L(y + ' 年に新種として発表された原種', 'A species described in ' + y);
+    } else if (d.isIndividual) {
+      if (s(d.namer)) t = L(s(d.namer) + ' が名付けた個体（Clone）', 'A plant named by ' + s(d.namer) + ' (clone)');
+    } else {
+      var unsure = (d.tags || []).indexOf('parentage_unconfirmed') !== -1;
+      var br = d.breederSaid ? '' : s(d.breeder), ny = yr(d.namingYear || d.year);
+      var by = [br ? L('作出: ' + br, 'by ' + br) : '', ny ? L(ny + ' 年', ny) : ''].filter(Boolean).join(L('、', ', '));
+      if (!unsure && s(d.parentA) && s(d.parentB)) t = L(s(d.parentA) + ' × ' + s(d.parentB) + ' の交配', 'A cross of ' + s(d.parentA) + ' × ' + s(d.parentB)) + (by ? L('（' + by + '）', ' (' + by + ')') : '');
+      else if (d.type === 'clone' && !br && s(d.namer)) t = L(s(d.namer) + ' が名付けた個体（Clone）', 'A plant named by ' + s(d.namer) + ' (clone)');
+      else if (br) t = L(br + ' が作出した交配種', 'A hybrid made by ' + br) + (ny ? L('（' + ny + ' 年）', ' (' + ny + ')') : '');
+    }
+    return t;
+  }
+
+  /* the other names under the name: at most three Latin-script ones (katakana stays for search and JSON-LD). One with
+     sp./aff./cf. on a Hybrid, Clone or individual contradicts the kind: kept for search, not shown. The app and the
+     static page both ask here (12-25) */
+  function shownAliases(name, aliases, type) {
+    name = String(name || '').toLowerCase();
+    return (aliases || []).filter(function (a, i, arr) {
+      return /[A-Za-z]/.test(a) && !/[゠-ヿ]/.test(a) && arr.indexOf(a) === i && !(type !== 'species' && /\b(sp|aff|cf)\./.test(a)) && name.indexOf("'" + a.toLowerCase() + "'") === -1;
+    }).slice(0, 3);
+  }
+
+  return { shownAliases: shownAliases, oneLine: oneLine, title: title, description: description, photoAlt: photoAlt, lead: lead, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
     slug: slug, segment: segment, path: path, legacyPath: legacyPath,
     titleEn: titleEn, descriptionEn: descriptionEn, englishText: englishText };
 });

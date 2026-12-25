@@ -1399,7 +1399,8 @@ div:has(> .gallery-carousel .gallery__empty) > .plate-policy { display: none; } 
 .names-note { margin: var(--s4) 0 0; font-size: var(--fs-small); color: var(--color-mid); }
 
 /* -- T98: the stub's first screen is the plant page's layout; it stays until the page has drawn -- */
-html[data-boot="entry"] #page-cultivar { display: none !important; }
+/* under the stub the plant page is laid out but not seen, so its photo row and heights are right when it is shown (12-25) */
+html[data-boot="entry"] #page-cultivar { position: absolute; top: 0; left: 0; right: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .static-entry { padding-top: var(--s4); padding-bottom: var(--s4); }
 .static-entry .breadcrumb { margin-bottom: var(--s3); }
 .static-entry .specimen { margin-top: var(--s3); }

@@ -2968,4 +2968,30 @@ html.ao-new .gallery-carousel:focus-visible { outline: 2px solid var(--color-pri
 
 /* ---------- 7. 原種の短い説明 (12-25): what the species is, in two or three sentences over the name details ---------- */
 html.ao-new .entry-lead { margin: var(--s2) 0 var(--s3); max-width: 40em; font-size: var(--fs-body); line-height: 1.85; color: var(--color-ink); }
+
+/* ---------- 8. a plant page's first screen (written into the HTML) in the finished page's own places (12-25) ---------- */
+html.ao-new .static-entry--plant { padding-top: calc(var(--s3) + 12px); }
+html.ao-new .static-entry--plant .breadcrumb { display: none; }
+html.ao-new .static-entry--plant .detail-kindline { display: flex; align-items: center; min-height: var(--tap); }
+html.ao-new .static-entry--plant .detail-title { margin-bottom: 0; }
+html.ao-new .static-entry--plant .detail-standard { margin: 0; font-size: var(--fs-label); }
+html.ao-new .static-entry--plant .pl-origin-line { margin-bottom: 0; }
+html.ao-new .static-entry--plant .detail-title + .pl-origin-line { margin-top: 8px; }
+html.ao-new .static-entry__row { width: 250px; max-width: 100%; height: 48px; margin: var(--s3) 0; border-radius: var(--radius-full); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); }
+html.ao-new .static-entry--plant .static-entry__plate { aspect-ratio: 3 / 4; height: auto; max-height: none; margin: 0; overflow: hidden; border: 0; border-radius: var(--ao-r-lg); background: var(--color-lighter); }
+html.ao-new .static-entry--plant .static-entry__plate img { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+/* the name of the photographer and the row of small photos */
+html.ao-new .static-entry__under { height: 45px; }
+html.ao-new .static-entry__under--many { height: 195px; }
+html.ao-new .static-entry--plant .specimen { margin-top: 0; padding: 0 var(--ao-pad); border-top: 0; border-bottom: 0; border-radius: var(--ao-r-lg); background: var(--ao-surface); box-shadow: var(--ao-shadow-1); }
+html.ao-new .static-entry--plant .specimen__cell:last-child { border-bottom: 0; }
+@media (min-width: 641px) { html.ao-new .static-entry--plant .static-entry__plate { max-width: 480px; } }
+@media (min-width: 960px) {
+  html.ao-new .static-entry--plant { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: var(--s5); align-items: start; align-content: start; }
+  html.ao-new .static-entry--plant > * { grid-column: 2; min-width: 0; }
+  html.ao-new .static-entry--plant .static-entry__plate { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 80px; max-width: none; max-height: calc(100vh - 160px); margin-top: -5px; }
+  html.ao-new .static-entry__under { display: none; }
+  html.ao-new .static-entry__row { margin-bottom: calc(var(--s3) * 2); }
+  html.ao-new .static-entry--plant:not(:has(> .static-entry__plate)) { display: block; max-width: 600px; }
+}
 /* ==== ONE TOUCH END ==== */

@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261225t')
+var _translationsReady = fetch('i18n/translations.json?v=20261225u')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1966,7 +1966,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       // on a page opened from a shared link the list's thumbnails are not in yet: the stub's own photo stands in (T164b)
       var stubImg = !samePlant && document.querySelector('#static-entry .static-entry__plate img');
       var standSrc = tp && window.galleryImg ? window.galleryImg(tp, 1200)
-        : (stubImg && stubImg.getAttribute('alt') === cultivarName ? (stubImg.currentSrc || stubImg.src) : '');
+        : (stubImg && stubImg.getAttribute('data-for') === cultivarName ? (stubImg.currentSrc || stubImg.src) : '');
       var settled = false;
       var addStandIn = function(src) {
         if (settled || standIn || !src) return;
@@ -2050,8 +2050,11 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         // the uploaders' display names (for the photos whose line has no name yet) and their Instagram
         var uids = images.filter(function(i) { return i.user_id; }).map(function(i) { return i.user_id; })
           .filter(function(u, k, a) { return a.indexOf(u) === k; });
+        // this draw is finished when the photos are up and their names are in (app-core.js settleStaticEntry)
+        var left = uids.length ? 2 : 1, done = function() { if (!--left && drawNo === gallery._aoDrawNo) gallery._aoDoneNo = drawNo; };
         if (uids.length) {
           getSupabase().from('profiles').select('id, display_name, sns_instagram').in('id', uids).then(function(pr) {
+            setTimeout(done, 0);
             ((pr && pr.data) || []).forEach(function(p) {
               gallery.querySelectorAll('.gallery__credit[data-uid="' + p.id + '"]').forEach(function(el) {
                 var ym = el.getAttribute('data-ym');
@@ -2071,6 +2074,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           if (standIn) standIn.remove();
           galleryCarouselIdx = 0;
           updateGalleryCarousel();
+          done();
         };
         if (standIn && fresh[0] && !/^pv:/.test(fresh[0])) {
           var pre = new Image();

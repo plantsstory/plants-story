@@ -234,9 +234,37 @@ window.aoPinch = function (frame, getImg) {
 // the plant page has drawn: the stub's first screen gives way without moving the screen
 window.releaseStaticEntry = function() {
   var se = document.getElementById('static-entry');
+  // someone already reading further down keeps their place: the part they are at stays where it is on the screen
+  var y = window.scrollY, at = null;
+  if (se && y > 0) {
+    [['.static-entry__plate', '.detail-photo'], ['.specimen', '#specimen-label .specimen'], ['.record__body', '#origins-container']].forEach(function(p, i) {
+      if (!i && window.innerWidth >= 960) return;   // on a PC the photo is a column of its own, held in view
+      var el = se.querySelector(p[0]);
+      if (el && el.getBoundingClientRect().top < 160) at = { to: p[1], top: el.getBoundingClientRect().top };
+    });
+  }
   if (se) se.remove();
   if (document.documentElement.getAttribute('data-boot') === 'entry') document.documentElement.removeAttribute('data-boot');
   clearTimeout(window._staticEntryTimer);
+  var now = at && document.querySelector('#page-cultivar ' + at.to);
+  if (now && now.getClientRects().length) window.scrollTo(0, window.scrollY + now.getBoundingClientRect().top - at.top);
+};
+// the plant page has its first draw (12-25): it is finished out of sight, under the stub's first screen, and shown once,
+// when the records, the photos, the plants and the habit are in (2.5 s at most) — it used to show at once and then grow
+// four times under the reader's eyes
+window.settleStaticEntry = function() {
+  if (window._staticSettling || !document.getElementById('static-entry')) return;
+  window._staticSettling = true;
+  var from = Date.now(), quiet = 0;
+  (function look() {
+    if (!document.getElementById('static-entry')) { window._staticSettling = false; return; }
+    var g = document.querySelector('#page-cultivar .gallery');
+    var busy = !window._dataFullyLoaded || (g && g._aoDrawNo !== g._aoDoneNo)
+      || !!document.querySelector('#page-cultivar .pl-jump.is-loading') || !!(window.aoTraitsBusy && window.aoTraitsBusy());
+    quiet = busy ? 0 : quiet + 1;
+    if (quiet > 1 || Date.now() - from > 2500) { window._staticSettling = false; window.releaseStaticEntry(); return; }
+    setTimeout(look, 50);
+  })();
 };
 function h1Key(el) { return el ? (el.getAttribute('data-name') || el.textContent) : ''; }
 window.h1Key = h1Key;
@@ -947,11 +975,15 @@ function showPage(pageId) {
   document.documentElement.removeAttribute('data-boot');
   var staticEntry = document.getElementById('static-entry');
   // A plant page keeps the stub's first screen until it has drawn its own (archive.js calls releaseStaticEntry);
-  // any other page replaces it at once. 8 s at most, so a failed load never leaves the stub up.
+  // any other page replaces it at once. While the records are still on their way (a slow line) or could not be read, it
+  // stays: it says everything the page has to say, and taking it away after 8 s left an empty page (12-25).
   if (staticEntry && (pageId === 'cultivar' || pageId === 'ig') && document.body.classList.contains('stub-entry-page')) {
     document.documentElement.setAttribute('data-boot', 'entry');
     clearTimeout(window._staticEntryTimer);
-    window._staticEntryTimer = setTimeout(window.releaseStaticEntry, 8000);
+    window._staticEntryTimer = setTimeout(function wait() {
+      if (window._dataFullyLoaded) window.releaseStaticEntry();
+      else window._staticEntryTimer = setTimeout(wait, 1000);
+    }, 8000);
   } else if (staticEntry) staticEntry.remove();
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));

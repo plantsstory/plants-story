@@ -2036,7 +2036,14 @@ function aoEntryHref(name) {
   // 生え方・葉柄の断面 (12-22): only what a description says, with its source (traits.js, table species_traits),
   // or for the habit, when no description says it, what the herbarium labels say (標本の記録, 12-23).
   // A species with nothing found shows nothing: no 「記録なし」 for these two.
+  // On a species' own page they are in the HTML (12-25, #ao-traits, scripts/generate-static-pages.js), so the label and the
+  // introduction are whole from the first draw; the table is still asked, and a changed value takes its place.
   var _traits = {};
+  window.aoTraitsBusy = function () { var x = window._aoSpecD && _traits[window._aoSpecD.id]; return !!(x && x.wait && !x.rows); };
+  var TRAIT_COLS = 'cultivar_id, field, vals, quote, source, url, source_kind, label_counts';
+  function traitsKey(rows) {
+    return JSON.stringify((rows || []).map(function (r) { return [r.field, r.vals, r.quote, r.source, r.url, r.source_kind, r.label_counts]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }));
+  }
   function traitCell(row) {
     var lang = window.currentLang === 'en' ? 'en' : 'jp';
     var spm = row.source_kind === 'specimen';   // a herbarium label, not a description (12-23)
@@ -2079,18 +2086,25 @@ function aoEntryHref(name) {
   }
   function fillTraits(el, id) {
     if (!window.AoTraits) return;
-    if (_traits[id] && _traits[id].rows) { placeTraits(el, id, _traits[id].rows); return; }
+    if (_traits[id] && _traits[id].rows) {
+      placeTraits(el, id, _traits[id].rows);
+      if (!_traits[id].page) return;
+    }
     if (_traits[id] && _traits[id].wait) { _traits[id].wait.then(function () { placeTraits(el, id, (_traits[id] || {}).rows); }); return; }
-    var sbc = window._supabaseClient;
+    var sbc = window._supabaseClient, had = _traits[id] && _traits[id].rows;
     if (!sbc) return;
-    var p = sbc.from('species_traits').select('field, vals, quote, source, url, source_kind, label_counts').eq('cultivar_id', id)
+    var p = sbc.from('species_traits').select(TRAIT_COLS).eq('cultivar_id', id)
       .then(function (r) {
         // a missing table (before the SQL runs) or an error: nothing is shown, and the next visit tries again
         if (r && !r.error && Array.isArray(r.data)) _traits[id] = { rows: r.data };
-        else delete _traits[id];
-      }, function () { delete _traits[id]; });
-    _traits[id] = { wait: p };
-    p.then(function () { placeTraits(el, id, (_traits[id] || {}).rows); });
+        else if (!had) delete _traits[id];
+      }, function () { if (!had) delete _traits[id]; });
+    _traits[id] = { wait: p, rows: had };
+    p.then(function () {
+      var rows = (_traits[id] || {}).rows;
+      if (had && traitsKey(had) !== traitsKey(rows)) el.querySelectorAll('.specimen__cell--trait').forEach(function (n) { n.remove(); });
+      placeTraits(el, id, rows);
+    });
   }
   function renderSpecimen(d, all) {
     var el = document.getElementById('specimen-label');
@@ -2136,10 +2150,7 @@ function aoEntryHref(name) {
     }
     // an individual: who brought it in and where it came from
     if (d.isIndividual) cells += cell('spec_introduced_by', linkPeople(d.introducedBy)) + cell('individual_acquisition', d.acquisition ? esc(T('acq_' + d.acquisition)) : '') + cell('spec_acquired_from', esc(d.acquiredFrom)) + cell(d.acquisition === 'wild' ? 'spec_collected_at' : 'spec_region', distributionHtml(d.originRegion || d.formLocality || d.locality || d.habitat));
-    // on the label: at most three Latin-script names; katakana stays for search and JSON-LD
-    // an alias with sp./aff./cf. on a Hybrid, Clone or individual contradicts the kind: kept for search, not shown
-    var qualifierClash = function (a) { return d.type !== 'species' && /\b(sp|aff|cf)\./.test(a); };
-    var labelAliases = (d.aliases || []).filter(function (a, i, arr) { return /[A-Za-z]/.test(a) && !/[゠-ヿ]/.test(a) && arr.indexOf(a) === i && !qualifierClash(a) && d.displayName.toLowerCase().indexOf("'" + a.toLowerCase() + "'") === -1; }).slice(0, 3);
+    var labelAliases = window.EntryMeta.shownAliases(d.displayName, d.aliases, d.type);
     // under the name, not in the label (BOARD 10-07 T73)
     var aliasEl = document.getElementById('detail-aliases');
     if (aliasEl) {
@@ -2168,10 +2179,27 @@ function aoEntryHref(name) {
     el.innerHTML = leadHtml(d, leadRows) + (cells ? '<div class="specimen">' + cells + '</div>' : '') + fromLine + (note ? '<p class="specimen__note">' + esc(note) + '</p>' : '');
     aoNoteToChip();
     // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
-    window._aoSpecD = d; window._aoSpecPath = location.pathname;
+    window._aoSpecD = d;
     try { if (d.type === 'species' && !undescribed && d.id) { fillMeaning(el, d); fillTypeSpecimen(el, d); fillTraits(el, d.id); } } catch (e) { /* the label stands without them */ }
     try { document.dispatchEvent(new CustomEvent('ao:specimen')); } catch (e) { /* ignore */ }
   }
+  // the rows written into the page (above), and
+  (function () {
+    var el = document.getElementById('ao-traits');
+    try { if (el) _traits[+el.getAttribute('data-id')] = { rows: JSON.parse(el.textContent), page: true }; } catch (e) { /* asked for as before */ }
+  })();
+  // the other species' too, once, when the page is at rest: opening one from a list draws it whole
+  waitForData(function () {
+    setTimeout(function () {
+      var sbc = window._supabaseClient; if (!sbc) return;
+      sbc.from('species_traits').select(TRAIT_COLS).limit(1000).then(function (r) {
+        if (!r || r.error || !Array.isArray(r.data)) return;
+        var by = {};
+        r.data.forEach(function (x) { (by[x.cultivar_id] = by[x.cultivar_id] || []).push(x); });
+        Object.keys(by).forEach(function (id) { if (!_traits[id]) _traits[id] = { rows: by[id] }; });
+      }, function () { /* asked for one by one, as before */ });
+    }, 2500);
+  });
   /* ---------- name-confusion pages (BOARD 10-07b T99): /names/<slug>/ from data/names.json ---------- */
   var _names = null;
   function loadNames(cb) {
@@ -3274,7 +3302,7 @@ function aoEntryHref(name) {
     window._seedlingSowing = d.type === 'seedling' ? d.sowing : '';
     renderSpecimen(d, all);
     if (LABEL) { window._labelLast = { d: d, all: all }; renderLabelExtras(d, all); renderSpeciesMap(d); }
-    if (window.releaseStaticEntry) setTimeout(window.releaseStaticEntry, 0);
+    if (window.settleStaticEntry) setTimeout(window.settleStaticEntry, 0);
     _labelEntry = d.type === 'seedling' ? null : d;
     // 「この品種を親に実生を記録」: the seedling form opens with this name as the mother
     var sdl = document.getElementById('detail-add-seedling');

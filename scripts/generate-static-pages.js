@@ -73,6 +73,31 @@ function leadHtml(c, en) {
 }
 // the plant's own name in italics, the rest as it is
 function sciHtmlIn(text, name) { return escAttr(text).split(escAttr(name)).join(sciHtml(name)); }
+// what stands between the name and the photo on the plant page (12-25): the one line, then the place of the buttons, which
+// the app fills. Same order and heights, so nothing moves when the app takes over.
+function underNameHtml(c, en) {
+  const o = (c.origins || []).filter(x => x && !x._type).sort((a, b) => (parseInt(b.trust, 10) || 0) - (parseInt(a.trust, 10) || 0))[0] || {}, s = o.structured || {};
+  const t = String, v = x => t(x == null ? '' : x).trim(), tags = c.tags || [], type = c.type || s.origin_type || 'species', year = x => (v(x).match(/\b(1[6-9]\d{2}|20\d{2})\b/) || [''])[0];
+  const d = { type, tags, isIndividual: tags.indexOf('individual') !== -1, author: v(s.author_name), pubYear: year(s.publication_year) || year(o.discovery_year),
+    breeder: v(s.breeder) || (type === 'clone' && v(s.namer) ? '' : v(o.discoverer_or_breeder)), namer: v(s.namer), namingYear: year(s.naming_year),
+    parentA: v(c.parent_a_text), parentB: v(c.parent_b_text) };
+  d.year = d.pubYear || d.namingYear;
+  if (d.isIndividual) { d.namer = d.namer || d.breeder; d.breeder = ''; }
+  if (tags.indexOf('breeder_unconfirmed') !== -1) { d.breederSaid = d.breeder; d.breeder = ''; }
+  const line = EntryMeta.oneLine(d, en);
+  return (line && !(en && require('./lib/en-pages').JA.test(line)) ? '<p class="pl-origin-line">' + sciText(line) + '&nbsp;<span aria-hidden="true">›</span></p>' : '')
+    + '<div class="static-entry__row" aria-hidden="true"></div>';
+}
+function partHtml(c, en) {
+  const sp = (c.type || 'species') === 'species';
+  return '<p class="pl-part">' + (en ? (sp ? 'Name details (sourced)' : 'Name details (sourced, anyone can add)') : (sp ? '名前の情報（出典つき）' : '名前の情報（出典つき・だれでも追加できます）')) + '</p>';
+}
+function kindHtml(kind, en) { return '<div class="detail-kindline"><p class="mono detail-standard"><span class="pl-zukan">' + (en ? 'Archive' : '図鑑') + '</span>' + escAttr(kind) + '</p></div>'; }
+// the habit and the petiole with their sources, for the app (archive.js): the page is whole without waiting for the table
+function traitsDataHtml(c) {
+  const rows = TRAITS[c.id] || [];
+  return rows.length ? '<script type="application/json" id="ao-traits" data-id="' + c.id + '">' + JSON.stringify(rows).replace(/</g, '\\u003c') + '</script>' : '';
+}
 // 12-19 (daily proposal 2): English pages at /en/ (scripts/lib/en-pages.js)
 const En = require('./lib/en-pages');
 
@@ -189,22 +214,23 @@ function staticEntryHtml(c, ctx) {
     if (c.parent_a_text || c.parent_b_text) cells += cell('交配式', sciHtml((c.parent_a_text || '不明') + ' × ' + (c.parent_b_text || '不明')));
   }
   if (type !== 'seedling') cells += '<div class="specimen__cell specimen__cell--wide specimen__cell--verify"><span class="specimen__k">検証</span><span class="specimen__v">' + (c.verified_at ? '<span class="verified-mark">✓</span> 検証済 <span class="num">' + new Date(c.verified_at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).replace(/-/g, '.') + '</span>' : '未検証') + '</span></div>';
-  const aliases = (c.aliases || []).filter(a => /[A-Za-z]/.test(a) && !/[゠-ヿ]/.test(a)).slice(0, 3);
+  const aliases = EntryMeta.shownAliases(name, c.aliases, type);
   const rest = name.startsWith(genus + ' ') ? name.slice(genus.length + 1) : name;
   // the stub is the Japanese page: an English record with an approved Japanese translation shows the translation (11-27)
   const trJa = o.tr && o.tr.ja && o.tr.ja.from === o.body && !o.tr.ja.keep ? String(o.tr.ja.text || '') : '';
   let text = String(trJa || o.body || s.notes || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   if (text.length > 260) text = text.slice(0, 259) + '…';
-  let h = '<article id="static-entry" class="container static-entry">';
+  let h = '<article id="static-entry" class="container static-entry static-entry--plant">';
   h += '<nav class="breadcrumb" aria-label="パンくずリスト"><a href="' + SITE + '/">トップ</a><span class="breadcrumb__sep">/</span><a href="' + SITE + '/' + genus.toLowerCase() + '/">' + escAttr(genus) + '</a><span class="breadcrumb__sep">/</span><span>' + escAttr(rest) + '</span></nav>';
-  h += '<p class="detail-standard">' + escAttr(kind) + '</p>';
+  h += kindHtml(kind, false);
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
   if (aliases.length) h += '<p class="detail-aliases">別名・旧綴り: ' + escAttr(aliases.join(' / ')) + '</p>';
+  h += underNameHtml(c, false);
   // the photo right under the name, as on the plant page (owner, 12-04)
-  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
-  h += leadHtml(c, false);
+  if (ctx.photo) h += '<figure class="static-entry__plate"><img data-for="' + escAttr(c.cultivar_name.replace(' [Seedling]', '')) + '" src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure><div class="static-entry__under' + (ctx.morePhotos ? ' static-entry__under--many' : '') + '" aria-hidden="true"></div>';
+  h += partHtml(c, false) + leadHtml(c, false);
   if (cells) h += '<div class="specimen">' + cells + '</div>';
-  h += '<div class="static-entry__actions" aria-hidden="true"></div>';
+  h += traitsDataHtml(c) + '<div class="static-entry__actions" aria-hidden="true"></div>';
   if (text) h += '<h2 class="section-title">由来の記録</h2><div class="record__body"><p>' + sciText(text) + '</p></div>';
   h += ctx.morePhotos || '';
   // links a crawler can follow from every entry (BOARD 10-07b T84): people, place, neighbours, the genus list
@@ -268,19 +294,20 @@ function staticEntryHtmlEn(c, ctx) {
     if ((c.parent_a_text || c.parent_b_text) && ok(c.parent_a_text || '') && ok(c.parent_b_text || '')) cells += cell('Cross', sciHtml((c.parent_a_text || 'unknown') + ' × ' + (c.parent_b_text || 'unknown')));
   }
   if (type !== 'seedling') cells += '<div class="specimen__cell specimen__cell--wide specimen__cell--verify"><span class="specimen__k">Checked</span><span class="specimen__v">' + (c.verified_at ? '<span class="verified-mark">✓</span> Verified <span class="num">' + new Date(c.verified_at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).replace(/-/g, '.') + '</span>' : 'Not yet verified') + '</span></div>';
-  const aliases = (c.aliases || []).filter(a => /[A-Za-z]/.test(a) && !En.JA.test(a)).slice(0, 3);
+  const aliases = EntryMeta.shownAliases(name, (c.aliases || []).filter(a => !En.JA.test(a)), type);
   const rest = name.startsWith(genus + ' ') ? name.slice(genus.length + 1) : name;
   let text = String(EntryMeta.englishText(c) || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   if (text.length > 260) text = text.slice(0, 259) + '…';
-  let h = '<article id="static-entry" class="container static-entry">';
+  let h = '<article id="static-entry" class="container static-entry static-entry--plant">';
   h += '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="' + SITE + '/en/">Home</a><span class="breadcrumb__sep">/</span><a href="' + SITE + '/en/' + genus.toLowerCase() + '/">' + escAttr(genus) + '</a><span class="breadcrumb__sep">/</span><span>' + escAttr(rest) + '</span></nav>';
-  h += '<p class="detail-standard">' + escAttr(kind) + '</p>';
+  h += kindHtml(kind, true);
   h += '<h1 class="detail-title">' + sciHtml(name) + '</h1>';
   if (aliases.length) h += '<p class="detail-aliases">Also known as: ' + escAttr(aliases.join(' / ')) + '</p>';
-  if (ctx.photo) h += '<figure class="static-entry__plate"><img src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure>';
-  h += leadHtml(c, true);
+  h += underNameHtml(c, true);
+  if (ctx.photo) h += '<figure class="static-entry__plate"><img data-for="' + escAttr(c.cultivar_name.replace(' [Seedling]', '')) + '" src="' + escAttr(ctx.photo) + '"' + (ctx.photoSet ? ' srcset="' + escAttr(ctx.photoSet) + '" sizes="' + PHOTO_SIZES + '"' : '') + ' alt="' + escAttr(ctx.photoAlt || c.cultivar_name) + '" width="720" decoding="async" fetchpriority="high"></figure><div class="static-entry__under' + (ctx.morePhotos ? ' static-entry__under--many' : '') + '" aria-hidden="true"></div>';
+  h += partHtml(c, true) + leadHtml(c, true);
   if (cells) h += '<div class="specimen">' + cells + '</div>';
-  h += '<div class="static-entry__actions" aria-hidden="true"></div>';
+  h += traitsDataHtml(c) + '<div class="static-entry__actions" aria-hidden="true"></div>';
   if (text) h += '<h2 class="section-title">The record of its origin</h2><div class="record__body"><p>' + escAttr(text) + '</p></div>';
   h += ctx.morePhotos || '';
   const lk = (x, sci) => '<a href="' + escAttr(x.url) + '">' + (sci ? sciHtml(x.name) : escAttr(x.name)) + '</a>';

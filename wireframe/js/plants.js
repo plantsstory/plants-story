@@ -3800,7 +3800,7 @@
     a.innerHTML = (n ? '<span class="pl-jump__thumbs">' + list.slice(0, 3).map(function (p) {
         return '<span class="pl-ph"><img alt="" data-src-path="' + esc(p.cover_path || '') + '"></span>'; }).join('') + '</span>' : '<span class="pl-jump__plus" aria-hidden="true">＋</span>')
       + '<span class="pl-part__n pl-jump__num" aria-hidden="true">1</span><span class="pl-jump__t">' + L('みんなの株', 'Everyone\'s plants') + '</span>'
-      + (n ? '<span class="pl-jump__n">' + nPlus(n) + '</span>' : '<span class="pl-jump__first">' + L('最初に記録する', 'Be the first') + '</span>')
+      + (n ? '<span class="pl-jump__n">' + nPlus(n) + '</span>' : (list ? '<span class="pl-jump__first">' + L('最初に記録する', 'Be the first') + '</span>' : ''))
       + '<span class="pl-jump__go" aria-hidden="true">›</span>';
     var row = document.createElement('div');
     row.id = 'pl-jumprow'; row.className = 'pl-jumprow';
@@ -3829,33 +3829,12 @@
   // 12-19 (Yuta: 名前の下に由来を1行; roles' talk): only from the sourced label fields on the page, never the AI draft;
   // nothing known, a seedling, or an unconfirmed parentage: no line. A tap goes to the label (the sources).
   // the one line itself, as plain text (the plant page's 「画像で共有」 draws it too): from the label fields only
-  function originText(d) {
-    if (!d || d.type === 'seedling') return '';
-    var s = function (v) { return String(v || '').trim(); };
-    var yr = function (v) { var m = /^(\d{4})/.exec(s(v)); return m ? m[1] : ''; };
-    var t = '';
-    if (d.type === 'species' && !d.isIndividual) {
-      var au = s(d.author), y = yr(d.pubYear);
-      if (au && y) t = L(au + ' が ' + y + ' 年に新種として発表した原種', 'A species described by ' + au + ' in ' + y);
-      else if (au) t = L(au + ' が新種として発表した原種', 'A species described by ' + au);
-      else if (y) t = L(y + ' 年に新種として発表された原種', 'A species described in ' + y);
-    } else if (d.isIndividual) {
-      if (s(d.namer)) t = L(s(d.namer) + ' が名付けた個体（Clone）', 'A plant named by ' + s(d.namer) + ' (clone)');
-    } else {
-      var unsure = (d.tags || []).indexOf('parentage_unconfirmed') !== -1;
-      var br = d.breederSaid ? '' : s(d.breeder), ny = yr(d.namingYear || d.year);
-      var by = [br ? L('作出: ' + br, 'by ' + br) : '', ny ? L(ny + ' 年', ny) : ''].filter(Boolean).join(L('、', ', '));
-      if (!unsure && s(d.parentA) && s(d.parentB)) t = L(s(d.parentA) + ' × ' + s(d.parentB) + ' の交配', 'A cross of ' + s(d.parentA) + ' × ' + s(d.parentB)) + (by ? L('（' + by + '）', ' (' + by + ')') : '');
-      else if (d.type === 'clone' && !br && s(d.namer)) t = L(s(d.namer) + ' が名付けた個体（Clone）', 'A plant named by ' + s(d.namer) + ' (clone)');
-      else if (br) t = L(br + ' が作出した交配種', 'A hybrid made by ' + br) + (ny ? L('（' + ny + ' 年）', ' (' + ny + ')') : '');
-    }
-    return t;
-  }
+  function originText(d) { return window.EntryMeta && window.EntryMeta.oneLine ? window.EntryMeta.oneLine(d, window.currentLang === 'en') : ''; }
   function originLine() {
     var old = $('pl-origin-line'); if (old) old.remove();
     if (!isNew() || !$('pl-zukan')) return;
     var d = window._aoSpecD, h1 = document.querySelector('#page-cultivar .detail-title');
-    if (!d || !h1 || d.type === 'seedling' || window._aoSpecPath !== location.pathname) return;   // a label from the page before
+    if (!d || !h1 || d.type === 'seedling' || d.fullName !== _entryName) return;   // a label from the page before (by name: opened from a list, the address changes after the label is drawn, and the line was lost)
     var t = originText(d);
     if (!t) return;
     var a = document.createElement('a');
@@ -4008,6 +3987,9 @@
       if (row) row.innerHTML = ''; else s.querySelector('.pl-grid').innerHTML = '';
       s.classList.add('d-none');
     }
+    // the badge, the one line and the headings at once: they do not depend on the list, and arriving after it they pushed
+    // the label down (12-25)
+    if (NEW) drawParts();
     listPlants({ cultivarId: e._id, limit: LIST_CAP }).then(function (list) {
       if (_entryFor !== key || !document.body.contains(s)) return;
       if (list === null || list === false) { s.remove(); dropJump(); return; }   // no table yet / not loaded
