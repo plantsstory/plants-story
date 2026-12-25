@@ -49,9 +49,9 @@
   function en() { return typeof currentLang !== 'undefined' && currentLang === 'en'; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function fmtDate(iso) { return iso ? String(iso).slice(0, 10).replace(/-/g, '.') : ''; }
-  var SHOP_NAME = { rakuten: '楽天市場', yahoo: 'Yahoo!ショッピング', amazon: 'Amazon' };
+  function shopName(k) { return (en() ? { rakuten: 'Rakuten', yahoo: 'Yahoo! Shopping Japan', amazon: 'Amazon Japan' } : { rakuten: '楽天市場', yahoo: 'Yahoo!ショッピング', amazon: 'Amazon' })[k]; }
   // the same words as the product page's own buttons: the label says it leaves for the store (board 15 M2)
-  var SHOP_SHORT = { rakuten: '楽天で見る', yahoo: 'Yahoo!で見る', amazon: 'Amazonで見る' };
+  function shopShort(k) { return (en() ? { rakuten: 'View at Rakuten', yahoo: 'View at Yahoo!', amazon: 'View at Amazon' } : { rakuten: '楽天で見る', yahoo: 'Yahoo!で見る', amazon: 'Amazonで見る' })[k]; }
   var RAKUTEN_CREDIT = '<a href="https://developers.rakuten.com/" target="_blank">Supported by Rakuten Developers</a>';
 
   /* ---------- data ---------- */
@@ -92,7 +92,12 @@
     _slug = slug ? decodeURIComponent(slug) : '';
     _genre = genre || '';
     var body = document.getElementById('tools-body');
-    if (body && !_tools) body.innerHTML = '<div class="loading-text p-xl">…</div>';
+    if (body && !_tools) {
+      body.innerHTML = '<div class="loading-text p-xl">…</div>';
+      // the title does not wait for the list: on /en/ it stood in Japanese until the list had come (12-25)
+      var h = document.getElementById('tools-title');
+      if (h && !_slug && !_genre) h.textContent = T('tools_title');
+    }
     load().then(function () {
       var page = document.getElementById('page-tools');
       if (!page || !page.classList.contains('active')) return;
@@ -131,7 +136,7 @@
       + ((x.maker || x.spec || x.owner_used) ? '<p class="shop-card__maker">' + (x.owner_used ? '<span class="badge">' + esc(T('tools_used')) + '</span> ' : '') + esc([x.maker, x.spec].filter(Boolean).join(' · ')) + '</p>' : '')
       + (priceText(x) ? '<p class="shop-card__price">' + esc(priceText(x)) + '</p>' : '')
       + '<p class="shop-card__shops">' + shops.map(function (s) {
-        return '<a href="' + esc(s.url) + '" target="_blank" rel="nofollow sponsored noopener" data-tool-shop="' + s.shop + '" data-tool-slug="' + esc(x.slug) + '">' + vcPixel(x, s) + esc(SHOP_SHORT[s.shop]) + '</a>';
+        return '<a href="' + esc(s.url) + '" target="_blank" rel="nofollow sponsored noopener" data-tool-shop="' + s.shop + '" data-tool-slug="' + esc(x.slug) + '">' + vcPixel(x, s) + esc(shopShort(s.shop)) + '</a>';
       }).join('') + '</p>'
       + '</div></article>';
   }
@@ -245,12 +250,12 @@
       + '</figure>';
     // buy box
     html += '<div class="shop-item__buy">';
-    if (priceFresh(x)) html += '<p class="shop-item__price">¥' + Number(x.price).toLocaleString('ja-JP') + '<span class="mono">' + esc(T('tools_price_at').replace('{shop}', x.source === 'rakuten' ? '楽天市場' : 'ストア').replace('{d}', fmtDate(x.price_checked_at))) + '</span></p>';
+    if (priceFresh(x)) html += '<p class="shop-item__price">¥' + Number(x.price).toLocaleString('ja-JP') + '<span class="mono">' + esc(T('tools_price_at').replace('{shop}', x.source === 'rakuten' ? shopName('rakuten') : en() ? 'the store' : 'ストア').replace('{d}', fmtDate(x.price_checked_at))) + '</span></p>';
     else if (x.price_band) html += '<p class="shop-item__price">' + esc(x.price_band) + '<span class="mono">' + esc(T('tools_price_band')) + '</span></p>';
     if (shops.length) {
       html += '<p class="pr-line mono">' + esc(T('tools_pr_buy')) + (shops.some(function (s) { return s.shop === 'amazon'; }) ? '<br>' + esc(T('tools_pr_amazon')) : '') + '</p>';
       html += '<div class="shop-buttons">' + shops.map(function (s, i) {
-        return '<a class="shop-btn' + (i === 0 ? ' shop-btn--primary' : '') + '" href="' + esc(s.url) + '" target="_blank" rel="nofollow sponsored noopener" data-tool-shop="' + s.shop + '" data-tool-slug="' + esc(x.slug) + '">' + vcPixel(x, s) + esc(T('tools_view').replace('{shop}', SHOP_NAME[s.shop])) + '</a>';
+        return '<a class="shop-btn' + (i === 0 ? ' shop-btn--primary' : '') + '" href="' + esc(s.url) + '" target="_blank" rel="nofollow sponsored noopener" data-tool-shop="' + s.shop + '" data-tool-slug="' + esc(x.slug) + '">' + vcPixel(x, s) + esc(T('tools_view').replace('{shop}', shopName(s.shop))) + '</a>';
       }).join('') + '</div>';
       var imp = Gate.impUrl(x);
       if (imp) html += '<img class="tool-imp" src="' + esc(imp) + '" width="1" height="1" alt="" referrerpolicy="no-referrer-when-downgrade">';

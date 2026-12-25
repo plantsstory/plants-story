@@ -676,7 +676,7 @@ html.ao-new .pl-quick__vis button:disabled { cursor: default; }
 .pl-count-input { max-width: 120px; }
 #pl-edit-state .form-label + .form-input { margin-top: 4px; }
 #pl-edit-state .form-hint + .form-label { margin-top: 14px; }
-.pl-card__gone { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(30,38,34,.78); color: #fff; font-size: 11px; font-weight: 600; }
+.pl-card__gone { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(30,38,34,.78); color: #fff; font-size: var(--fs-label); font-weight: 600; }
 .pl-card__pots { font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); white-space: nowrap; }
 /* デザイン役 (12-19 16:00): the sourced fact before the empty 由来 card; one 由来の記録を追加 when the empty card already offers it */
 html.ao-new #page-cultivar #record-head-notes { order: -1; }
@@ -2000,8 +2000,10 @@ html.ao-new .preg .preg-sub { margin: 0 0 var(--s2, 8px); font-size: var(--fs-sm
 html.ao-new .preg-par { margin: 0 0 var(--s3, 16px); }
 html.ao-new .preg-par > .form-label { display: block; margin: 0 0 6px; }
 html.ao-new .pl-shelf { display: inline-flex; gap: 4px; margin: 0 0 var(--s3, 16px); padding: 4px; border-radius: 999px; background: var(--color-lighter); }
-html.ao-new .pl-shelf__b { min-height: 40px; min-width: 88px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); cursor: pointer; }
+html.ao-new .pl-shelf__b { min-height: var(--ao-tap); min-width: 88px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-mid); cursor: pointer; }
 html.ao-new .pl-shelf__b.is-on { background: var(--color-paper); color: var(--color-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+html.ao-new .pl-shelf__b:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new #mine-plants-section .pl-card__gone { display: none; }   /* they are all on the shelf 手放した */
 html.ao-new .pl-shelf__n { font-weight: 400; color: var(--color-mid); }
 /* 自分の株 (12-25): the third shelf 手放した, and the search and the order above the shelves (the shape of .shop-search / .shop-sort) */
 html.ao-new .pl-shelf--3 { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
@@ -2020,6 +2022,8 @@ html.ao-new .pl-find__sort { flex: 0 0 auto; max-width: 60%; padding: 0 26px 0 1
 html.ao-new .is-sorting .pl-grid { opacity: .5; }   /* the days are being read */
 html.ao-new .pl-find__q:focus, html.ao-new .pl-find__sort:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
 html.ao-new .pl-card--app .pl-card__last { font-size: var(--fs-label); color: var(--color-mid); }
+html.ao-new .pl-card--app .pl-card__last .num { white-space: nowrap; }
+html.ao-new .search-bar__input::placeholder, html.ao-new .find__input::placeholder, html.ao-new .pl-find__q::placeholder { color: var(--color-mid); opacity: 1; }
 html.ao-new .pl-empty-note { grid-column: 1 / -1; margin: 0 0 var(--s2, 8px); font-size: var(--fs-small); }
 html.ao-new #photo-sheet.is-asking .pl-final { display: none; }
 /* 株を追加 (Fable 5.2 design, SPEC 12-20; owner 「もう少し分かりやすくクオリティ上げて」): the two ways as the 株 / 実生 shelves'
@@ -2447,8 +2451,8 @@ html.ao-new .specimen__cell--typesp { display: block !important; }
 html.ao-new .specimen__cell--typesp .specimen__k { margin-bottom: var(--s1); }
 html.ao-new .specimen__cell--typesp .specimen__v { display: block; line-height: 1.7; }
 html.ao-new .typesp__kind { display: block; font-size: var(--fs-small); line-height: 1.6; color: var(--color-mid); }
-html.ao-new .typesp__link { display: flex; align-items: center; width: fit-content; min-height: var(--ao-tap, 44px); line-height: 1.5; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
-html.ao-new .typesp__link:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 2px; border-radius: 4px; }
+html.ao-new .typesp__link { margin: 0; padding: 0; display: flex; align-items: center; width: fit-content; min-height: var(--ao-tap, 44px); line-height: 1.5; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .typesp__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
 
 /* ==== ONE LOOK (12-25, owner: 「進めて」) START ====
    Rule sheet: docs/design-rules.md.

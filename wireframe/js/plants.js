@@ -3640,7 +3640,7 @@
     t = document.createElement('div');
     t.className = 'pl-find'; t.dataset.lang = en() ? 'en' : 'ja';
     t.innerHTML = '<input type="search" class="pl-find__q" enterkeyhint="search" placeholder="' + L('名前でさがす', 'Find by name') + '" aria-label="' + L('自分の株を名前や呼び名でさがす', 'Find your plants by name or nickname') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
-      + '<select class="pl-find__sort" aria-label="' + L('並べ替え', 'Sort') + '"><option value="new">' + L('追加が新しい順', 'Recently added') + '</option><option value="old">' + L('記録が古い順', 'Not recorded lately') + '</option></select>'
+      + '<select class="pl-find__sort" aria-label="' + L('並べ替え', 'Sort') + '"><option value="new">' + L('追加が新しい順', 'Recently added') + '</option><option value="old">' + L('記録が古い順', 'Oldest record first') + '</option></select>'
       + '<span class="pl-find__say visually-hidden" role="status"></span>';
     var q = t.querySelector('.pl-find__q'), so = t.querySelector('.pl-find__sort');
     q.value = f.q; so.value = f.sort;
@@ -3654,10 +3654,10 @@
     q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) q.blur(); });   // the list is already there: the keyboard goes
     so.addEventListener('change', function () {
       f.sort = so.value;
-      s.classList.toggle('is-sorting', f.sort === 'old');
+      s.classList.toggle('is-sorting', f.sort === 'old'); s.setAttribute('aria-busy', String(f.sort === 'old'));
       if (f.sort !== 'old') { redraw(); return; }
       readLast().then(function (m) {
-        s.classList.remove('is-sorting');
+        s.classList.remove('is-sorting'); s.removeAttribute('aria-busy');
         if (f.sort !== 'old') return;
         if (!m) { f.sort = so.value = 'new'; toast(L('並べ替えできませんでした。もう一度お試しください', 'Couldn\'t sort them. Please try again.'), true); return; }
         f.last = m; redraw();
@@ -3715,7 +3715,7 @@
       }
       if (!list.length) {
         grid.innerHTML = '<p class="text-muted pl-empty-note">' + (f && f.q ? L('当てはまる株はありません。', 'No plants match.') : cur === 'kabu' && gone.length ? L('いま育てている株はありません。', 'You are not growing any plants now.') : cur === 'seed' ? L('実生はまだありません。「株を追加」の「自分の実生」から追加できます。', 'No seedlings yet. Add one with "My seedling" in Add a plant.') : L('株はまだありません。', 'No plants yet.')) + '</p>';
-        if (add) addTile(grid, 0, where);
+        if (add && !(f && f.q)) addTile(grid, 0, where);   // while searching, the sentence is enough
         wireCards(grid);
         more.classList.add('d-none');
         return;

@@ -2118,8 +2118,8 @@
     "en": "ITEMS"
   },
   "tools_exit": {
-    "jp": "Anthurium の一覧 →",
-    "en": "All Anthurium entries →"
+    "jp": "Anthurium の一覧",
+    "en": "All Anthurium entries"
   },
   "tools_exit_locality": {
     "jp": "産地索引 →",
@@ -2250,12 +2250,12 @@
     "en": "There is no record under this name yet. Try another spelling, or ask for it to be recorded from the search page."
   },
   "unrecorded_search": {
-    "jp": "この名前で検索 →",
-    "en": "Search this name →"
+    "jp": "この名前で検索",
+    "en": "Search this name"
   },
   "unrecorded_ledger": {
-    "jp": "Anthurium の一覧 →",
-    "en": "All Anthurium entries →"
+    "jp": "Anthurium の一覧",
+    "en": "All Anthurium entries"
   },
   "notfound_title": {
     "jp": "ページが見つかりません",
@@ -2266,8 +2266,8 @@
     "en": "There is no page at this URL. Search by name or pick one from the list."
   },
   "notfound_search": {
-    "jp": "品種名で検索 →",
-    "en": "Search by name →"
+    "jp": "品種名で検索",
+    "en": "Search by name"
   },
   "detail_more": {
     "jp": "その他",
