@@ -48,7 +48,6 @@
   // アプリっぽい見た目 (owner 12-19 「アプリっぽいデザインに」). Everyone, logged out too: html.ao-new carries all of it
   // (css/archive.css, the block 「アプリっぽい見た目」). ?preview=new-off shows the old look on this browser, ?preview=new undoes it.
   function newUiWanted(u) {
-    if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;   // 「運営として投稿」: no plant parts, so the old look
     try {
       if (/[?&]preview=new-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-new-ui-off', '1');
       if (/[?&]preview=new(?:&|$)/.test(location.search)) localStorage.removeItem('ao-new-ui-off');
@@ -64,7 +63,8 @@
     try { if (want) localStorage.setItem('ao-new-ui', '1'); else localStorage.removeItem('ao-new-ui'); } catch (e) {}
   }
   function isNew() { var root = document.documentElement; return on() && !!(root && root.classList && root.classList.contains('ao-new')); }
-  window.aoNewUi = isNew;
+  // the look alone (html.ao-new). In 「運営として投稿」 the look is the same as everywhere (owner 12-25) and isNew(), the plant parts, stays off
+  window.aoNewUi = function () { var root = document.documentElement; return !!(root && root.classList && root.classList.contains('ao-new')); };
   // the sign-in is known: the session is read once (it may still be on its way when a /plant/ address opens)
   function whenAuth() {
     if (me()) return Promise.resolve(me());

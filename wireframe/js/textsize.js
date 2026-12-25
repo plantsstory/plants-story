@@ -46,8 +46,7 @@
   } catch (e) {}
   if (!labelOff) document.documentElement.classList.add('pv-label');
   // アプリっぽい見た目 (everyone, logged out too): on from the first paint, unless this browser chose the old look with
-  // ?preview=new-off (?preview=new undoes it). js/plants.js syncNewUi() asks the same after the sign-in (運営として投稿
-  // still turns it off). Its styles (css/ao-new.css) are a stylesheet of index.html's <head>
+  // ?preview=new-off (?preview=new undoes it). js/plants.js syncNewUi() asks the same after the sign-in. Its styles (css/ao-new.css) are a stylesheet of index.html's <head>
   try {
     if (/[?&]preview=new-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-new-ui-off', '1');
     if (/[?&]preview=new(?:&|$)/.test(location.search)) localStorage.removeItem('ao-new-ui-off');

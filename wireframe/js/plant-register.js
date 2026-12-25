@@ -437,7 +437,7 @@
   function dictFind(q) { return dictOn() ? window.aoSpeciesDict.find(q) : null; }
   function dictSearch(q, n) { return dictOn() && window.aoSpeciesDict.search ? window.aoSpeciesDict.search(q, n || 400) : null; }
   function isSpKind(k) { return k === 'accepted' || k === 'held' || k === 'new'; }
-  function isOn() { return !!(window.aoNewUi && window.aoNewUi()); }
+  function isOn() { return !!(window.aoNewUi && window.aoNewUi()) && !(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()); }   // 運営として投稿 has no plant pages
   function data() { return (typeof cultivarData !== 'undefined' && cultivarData) || window.cultivarData || {}; }
   var _idx = null, _idxN = -1;
   function index() {

@@ -50,26 +50,25 @@
     'html.ao-official #page-contribute input[name="cultivar-type"][value="seedling"], html.ao-official #page-contribute [data-type-other="seedling"] { display: none !important; }',
     'html.ao-official #page-contribute label:has(> input[name="cultivar-type"][value="seedling"]) { display: none !important; }',
     'html.ao-official #page-contribute .contribute-note, html.ao-official #login-benefits-card { display: none !important; }',
-    '.aop-banner { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 var(--s3, 12px); padding: 8px 12px; border: 1px solid var(--color-ink, #222); background: var(--color-paper-2, #f4f1ea); font-size: 13px; line-height: 1.5; }',
-    '.aop-banner__mark { display: inline-block; padding: 0 6px; border: 1px solid currentColor; font-size: 11px; letter-spacing: .08em; }',
+    '.aop-banner { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; margin: 0 0 16px; padding: 4px 16px; min-height: 48px; border-radius: var(--ao-r-md); background: var(--color-paper-2); box-shadow: var(--ao-shadow-1); font-size: var(--fs-small); line-height: 1.5; }',
+    '.aop-banner__mark, .aop-pv__mark { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ao-tint); color: var(--color-primary-dark); font-size: var(--fs-label); font-weight: 600; white-space: nowrap; }',
     '.aop-banner__who { font-weight: 700; }',
     '.aop-banner__who--empty { font-weight: 400; color: var(--color-danger, #b3261e); }',
-    '.aop-banner button { margin-left: auto; background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; color: inherit; cursor: pointer; }',
-    '.aop-card { border: 2px solid var(--color-ink, #222) !important; }',
-    '.aop-card .aop-title { margin: 0 0 4px; font-size: 16px; font-weight: 700; }',
-    '.aop-card .aop-note { margin: 0 0 12px; font-size: 12px; color: var(--color-ink-2, #555); line-height: 1.6; }',
-    '.aop-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }',
+    '.aop-banner button { margin-left: auto; min-width: 44px; min-height: 44px; background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; color: inherit; cursor: pointer; }',
+    '.aop-banner button:focus-visible, .aop-perm > summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }',
+    '.aop-card .aop-title { margin: 0 0 4px; font-size: var(--fs-body); font-weight: 700; }',
+    '.aop-card .aop-note { margin: 0 0 16px; font-size: var(--fs-label); color: var(--color-mid); line-height: 1.6; }',
+    '.aop-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 8px; }',
     '.aop-at { display: flex; align-items: center; gap: 4px; }',
-    '.aop-at > span { font-family: var(--font-mono, monospace); }',
-    '.aop-perm { margin: 0 0 12px; border-top: 1px solid var(--color-rule, #ddd); border-bottom: 1px solid var(--color-rule, #ddd); }',
-    '.aop-perm > summary { padding: 10px 0; cursor: pointer; font-size: 14px; font-weight: 600; }',
-    '.aop-perm > summary span { font-weight: 400; font-size: 12px; color: var(--color-ink-2, #555); }',
-    '.aop-perm[open] > summary { margin-bottom: 6px; }',
-    '.aop-pv-label { margin: 0; font-size: 12px; color: var(--color-ink-2, #555); }',
-    '.aop-pv { margin-top: 4px; padding: 8px 10px; background: var(--color-paper-2, #f4f1ea); font-size: 12px; line-height: 1.6; }',
-    '.aop-pv__mark { display: inline-block; padding: 0 5px; border: 1px solid currentColor; font-size: 11px; }',
+    '.aop-at > .form-input { flex: 1; min-width: 0; }',
+    '.aop-perm { margin: 0 0 16px; border-top: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-rule); }',
+    '.aop-perm > summary { padding: 11px 0; min-height: 44px; box-sizing: border-box; cursor: pointer; font-size: var(--fs-small); font-weight: 600; }',
+    '.aop-perm > summary span { font-weight: 400; font-size: var(--fs-label); color: var(--color-mid); }',
+    '.aop-perm[open] > summary { margin-bottom: 8px; }',
+    '.aop-pv-label { margin: 0; font-size: var(--fs-label); color: var(--color-mid); }',
+    '.aop-pv { margin-top: 4px; padding: 12px; border-radius: var(--ao-r-sm); background: var(--ao-tint); font-size: var(--fs-label); line-height: 1.8; }',
     '.aop-pv__ig { white-space: nowrap; }',
-    '.aop-pv__empty { color: var(--color-ink-3, #888); }'
+    '.aop-pv__empty { color: var(--color-mid); }'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -117,7 +116,7 @@
       + '<details class="aop-perm" id="aop-perm"><summary>許可の記録 <span id="aop-perm-sum"></span></summary>'
       + '<div class="aop-two"><div class="form-group"><label class="form-label" for="aop-granted-on">許可をもらった日</label><input type="date" class="form-input" id="aop-granted-on"></div>'
       + '<div class="form-group"><label class="form-label" for="aop-granted-via">方法</label><select class="form-input" id="aop-granted-via"><option value="Instagram DM">Instagram DM</option><option value="メール">メール</option><option value="直接">直接</option><option value="その他">その他</option></select></div></div>'
-      + '<div class="form-group"><label class="form-label" for="aop-scope">許可の範囲・メモ（任意）</label><input type="text" class="form-input" id="aop-scope" maxlength="500" placeholder="例: サイトへの掲載と運営の Instagram 投稿"></div>'
+      + '<div class="form-group"><label class="form-label" for="aop-scope">許可の範囲・メモ（任意）</label><input type="text" class="form-input" id="aop-scope" maxlength="500" placeholder="例: サイトと Instagram への掲載"></div>'
       + '<div class="form-group"><label class="form-label" for="aop-evidence">やり取りの画像（任意・管理画面だけで見られます）</label><input type="file" class="form-input" id="aop-evidence" accept="image/jpeg,image/png,image/webp"></div>'
       + '</details>'
       + '<p class="aop-pv-label">サイトでの見え方</p><div class="aop-pv" id="aop-preview"></div>';
@@ -126,6 +125,12 @@
     box.insertBefore(banner, anchor);
     box.insertBefore(card, anchor);
     $('aop-granted-on').value = todayJst();
+    // 実生 is not posted as 運営: its button is hidden, and so are the words around it (自分で播いた株は…します。)
+    var sd = page.querySelector('#type-other [data-type-other="seedling"]');
+    if (sd && sd.previousSibling && sd.nextSibling && sd.previousSibling.nodeType === 3 && sd.nextSibling.nodeType === 3) {
+      sd.previousSibling.data = sd.previousSibling.data.replace(/自分で播いた株は\s*$/, '');
+      sd.nextSibling.data = sd.nextSibling.data.replace(/^\s*します。/, '');
+    }
     card.addEventListener('change', refresh);
     card.addEventListener('input', function (ev) {
       if (ev.target.id === 'aop-ig') { var v = ev.target.value, nv = v.replace(/^[\s@＠]+/, ''); if (nv !== v) ev.target.value = nv; }

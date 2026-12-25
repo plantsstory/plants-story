@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261225r')
+var _translationsReady = fetch('i18n/translations.json?v=20261225s')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -2212,7 +2212,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   function currentEntryName() { var h = document.querySelector('#page-cultivar h1'); return h ? h1Key(h) : ''; }
   function openPhotoPicker() {
     // the new look relabels this button 株を追加 (plants.js drawParts): it opens the plant form with this name, not the
-    // photo picker (owner 12-21); 運営として投稿 and the old look keep the picker
+    // photo picker (owner 12-21); 運営として投稿 (no plant pages) and the old look keep the picker
     var off = window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on();
     if (!off && detailAddPhotoBtn && detailAddPhotoBtn.hasAttribute('data-old-text') && window.aoPlantRegister && window.aoPlantRegister.wanted() && window.aoOpenPlantForm) { window.aoOpenPlantForm({ choose: true }); return; }
     if (window.requireLogin && !window.requireLogin({ a: 'photo', k: currentEntryName() })) return;
