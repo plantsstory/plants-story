@@ -1,6 +1,6 @@
 /* ============================================================
    動き (12-25, docs/design-rules.md 8): what moves under a finger, in one file.
-   1. the photo opens out of its place on the page and goes back into it; pulled down, it closes (window.aoPhotoMove)
+   1. the photo opens out of its place on the page and goes back into it; pulled down or up, it closes (window.aoPhotoMove)
    2. a sheet that comes up from the bottom of a phone follows the finger down and closes
    3. the strip of sections on a name's page
    Everything here only adds to what works without it: with 「視差効果を減らす」 on, nothing moves by itself.
@@ -68,7 +68,7 @@
         if (dlg.getAnimations) dlg.getAnimations().forEach(function (a) { a.cancel(); });
       });
     }
-    // one finger downwards: the picture follows, the black gives way; far or fast enough, it closes
+    // one finger down or up: the picture follows, the black gives way; far or fast enough, it closes
     dlg.addEventListener('touchstart', function (e) {
       g = e.touches.length === 1 && free() && !closing && !(e.target.closest && e.target.closest('button, a')) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now(), on: false, dy: 0, dx: 0 } : null;
     }, { passive: true });
@@ -78,17 +78,17 @@
       var dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
       if (!g.on) {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (dy <= 0 || Math.abs(dx) > dy * 0.8) { g = null; return; }   // sideways is the next photo
+        if (Math.abs(dx) > Math.abs(dy) * 0.8) { g = null; return; }   // sideways is the next photo
         g.on = true;
       }
       if (e.cancelable) e.preventDefault();
-      g.dx = dx; g.dy = Math.max(0, dy);
+      g.dx = dx; g.dy = dy;
       var big = getBig(); if (!big) return;
-      var k = 1 - Math.min(0.25, g.dy / 1600), w = big.offsetWidth;
+      var far = Math.abs(dy), k = 1 - Math.min(0.25, far / 1600), w = big.offsetWidth;
       big.style.transition = ''; big.style.transformOrigin = '0 0';
       g.t = 'translate(' + (g.dx + w * (1 - k) / 2).toFixed(1) + 'px,' + g.dy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
       big.style.transform = g.t;
-      shade(Math.max(0.25, 1 - g.dy / 420).toFixed(2));
+      shade(Math.max(0.25, 1 - far / 420).toFixed(2));
     }, { passive: false });
     function back() {
       var big = getBig(), was = g; g = null;
@@ -99,8 +99,8 @@
     }
     dlg.addEventListener('touchend', function () {
       if (!g || !g.on) { g = null; return; }
-      var quick = g.dy > 40 && g.dy / Math.max(1, Date.now() - g.at) > 0.5;
-      if (g.dy < 110 && !quick) { back(); return; }
+      var far = Math.abs(g.dy), quick = far > 40 && far / Math.max(1, Date.now() - g.at) > 0.5;
+      if (far < 110 && !quick) { back(); return; }
       var now = { transform: g.t, clipPath: WHOLE.clipPath }; g = null;
       if (typeof gtag === 'function') gtag('event', 'photo_zoom_pull', {});
       close(now);
