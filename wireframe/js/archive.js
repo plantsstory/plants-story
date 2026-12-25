@@ -735,13 +735,14 @@ function aoEntryHref(name) {
   };
 
   /* ---------- the names under the search field (js/find.js draws them; board 14 T180, a screen of its own since 12-25) ---------- */
+  // this screen is not put into English by ui-en.js, so its few words are chosen here
   function findPlant(d, alias) {
-    var kind = TYPE_SHORT[d.type] || '';
+    var kind = lang() === 'en' && d.type === 'species' ? 'Species' : TYPE_SHORT[d.type] || '';
     return { href: d.href, attrs: 'data-nav="cultivar" data-key="' + esc(d.fullName) + '"', html: typeof italicizeSciNames === 'function' ? italicizeSciNames(esc(d.shownName)) : esc(d.shownName), img: thumbUrl(d.displayName, 160),
       icon: d.type === 'species' ? 'i-species' : 'i-cross', sub: alias ? (lang() === 'en' ? kind + ', also ' : kind + '。別名 ') + alias : kind };
   }
   function findExtra(x, icon) {
-    return { href: x.href, attrs: 'data-nav="' + x.nav + '" ' + x.attr + '="' + esc(x.slug) + '"', html: esc(x.label), img: '', icon: icon, sub: String(x.sub || '').replace(/<[^>]*>/g, '') };
+    return { href: x.href, attrs: 'data-nav="' + x.nav + '" ' + x.attr + '="' + esc(x.slug) + '"', html: esc(x.label), img: '', icon: icon, sub: String(x.sub || '').replace(/<[^>]*>/g, '').replace(/^原種 /, lang() === 'en' ? 'Species ' : '原種 ') };
   }
   // null while the names are still on their way. One letter offers only the names that begin with it: most names hold it
   // somewhere (12-25, Yuta さん)
