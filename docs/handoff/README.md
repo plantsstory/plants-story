@@ -5,8 +5,16 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261226e**（sw v461）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261226f**（sw v462）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 - 検索と画像検索のしくみは docs/search.md（12-25、20261225r〜）。
+
+### 12-26 原種の記録を原典と照らして直した（PC。20261226f・sw v462。Yuta さん「両方直して」）
+
+- 説明のある原種 29 種を、原記載・後の文献・WCVP と照らした。4 人の読み手と、答えを見ない 2 人の読み直しがすべて一致。直したのは 26 種（一覧と理由は `docs/board/2026-12-26-species-review.html`）。SQL `20261226120000_species_facts_review.sql`。データベースの記録（`ipni_powo`）と「名前の意味」2 件だけで、人が書いた文章には触っていない。
+- 明らかなまちがい: clarinervium の採集者は A. Ramírez、moronense は B. Sparre、veitchii の記載は 772 ページ、metallicum の「Hab.?」は原記載にない、nutibarense は 2005 年の発表が無効だった。
+- IPNI と WCVP が違う 6 種（splendidum・radicans・angamarcanum・dolichostachyum・marmoratum・magnificum）は WCVP に合わせ、本文に IPNI の値を添えた。決まりは `docs/ai-fill-rules.md` の 3-1。
+- 確かめられなかったこと: dressleri・debile・luxurians・kunayalense・wendlingeri の原記載と、Bull・Linden のカタログは読めていない。yetlense の年（1961 か 1962）は IPNI・WCVP どおり 1962 のまま。
+- 検索用のページの分布は、アプリと同じ地域名で出す（「ブラジル北部」「メキシコ（チアパス州）」）。
 
 ### 12-26 古いコードの片付け（PC。Yuta さん「古いコードを消していきたい」「進めて」）
 
@@ -22,7 +30,7 @@ PC の Claude Code で続きを進めるためのメモです。クラウド側�
 - 29 種のうち 19 種に出す。基準は `docs/ai-fill-rules.md` の 3-1c。データは `wireframe/data/type-specimens.json`（手で書く。表も AI も無い）、表示は `archive.js` の `fillTypeSpecimen`、静的ページは `generate-static-pages.js` の `typeSpecimenHtml`、言葉は translations.json の `typesp_*`、テストは `tests/type-specimens.test.js`
 - リンク先: キューの 4 種は標本館のページ、crystallinum と hookeri は基準の図（archive.org）、ほかの 13 種は GBIF の記録ページ（ミズーリ植物園の Tropicos は自動の読み取りを断っていて確かめられないため）。GBIF のページは API の値で確かめただけで、画面では開けていない（人かどうかの確認が出る）
 - 見送った 10 種: magnificum（キューの TYPE は 1875 年の採集日で、1865 年の発表より後）、pallidiflorum（キューの Holotype は Spruce、Engler 1898 が挙げるのは Sodiro）、radicans（2025 年の Willdenowia 55 で選定。本文を読めない）、splendidum・sagittatum・metallicum・vittariifolium・marmoratum・angamarcanum・dolichostachyum（タイプと確かめられる記録が見つからない）
-- 気づいたこと（変えていない）: clarinervium の採集者は図鑑では E. Matuda、原記載では Ing. A. Ramírez
+- 気づいたこと（12-26 に直した）: clarinervium の採集者は図鑑では E. Matuda、原記載では Ing. A. Ramírez
 
 ### 12-25 改善提案の 4 件（20261225m〜n・sw v448、クラウド側。Yuta さん「全部進めて」）
 

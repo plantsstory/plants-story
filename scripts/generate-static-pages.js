@@ -188,7 +188,7 @@ function staticEntryHtml(c, ctx) {
   const absent = s.absent || {};
   const none = '<span class="absent absent--none">記録なし</span>';
   const cell = (k, v) => v ? '<div class="specimen__cell"><span class="specimen__k">' + escAttr(k) + '</span><span class="specimen__v">' + v + '</span></div>' : '';
-  const places = v => { const cs = geo.countriesOf(v); return cs.length && cs.length === String(v).split(/\s*,\s*/).length ? cs.map(geo.countryJa).join('、') : escAttr(v || ''); };
+  const places = v => { const ps = String(v || '').split(/\s*,\s*/).map(placeJa); if (ps.every(Boolean)) return ps.join('、'); const cs = geo.countriesOf(v); return cs.length && cs.length === String(v).split(/\s*,\s*/).length ? cs.map(geo.countryJa).join('、') : escAttr(v || ''); };
   let cells = '';
   if (type === 'species' && !undescribed && !individual) {
     cells += meaningHtml(c, false);
