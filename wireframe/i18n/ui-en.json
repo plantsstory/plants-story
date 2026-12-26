@@ -1,6 +1,24 @@
 {
  "_note": "English for text that has no data-i18n key. Keys are the Japanese text exactly as shown (trimmed). Used by js/ui-en.js only when English is on.",
  "text": {
+  "プロフィールの名前": "your profile name",
+  "この写真に一言（任意）": "A note on this photo (optional)",
+  "例: 新しい葉が開いたところ": "e.g. a new leaf just opened",
+  "写真の日付を読んでいます…": "Reading the photo's date…",
+  "写真に記録された日付です": "This is the date recorded in the photo",
+  "写真に日付がありません。わかれば入れてください": "The photo has no date. Add it if you know it.",
+  "手で入れた日付です": "This is the date you entered",
+  "日付なし": "No date",
+  "撮影日が先の日付になっています": "The date taken is in the future",
+  "自分で撮った写真かどうか、確かめてください": "Please confirm whether you took the photos yourself",
+  "株を追加できませんでした。もう一度お試しください": "The plant could not be added. Please try again.",
+  "入力した内容と写真を消して閉じますか？": "Continue, or close and lose what you entered, photos included?",
+  "送信中…": "Sending…",
+  "写真を載せました": "Photo added",
+  "写真を送れませんでした": "The photos could not be sent",
+  "消しています…": "Deleting…",
+  "写真を消しました": "Photo deleted",
+  "消せませんでした。もう一度お試しください": "Could not delete it. Please try again.",
   "Instagramでフォロー": "Follow on Instagram",
   "植物の由来を1株ずつ紹介しています": "The origin of one plant at a time",
   "タップで変更": "Tap to change",
@@ -518,6 +536,12 @@
   "関連リンクは https:// で始まるアドレスを入れてください": "Please enter a related link that starts with https://"
  },
  "rules": [
+  ["^撮影 (\\d{4}\\.\\d{2}\\.\\d{2})$","Taken $1"],
+  ["^写真は (\\d+) 枚までです（いま (\\d+) 枚）$","Up to $1 photos (now $2)"],
+  ["^一度に載せられるのは (\\d+) 枚までです$","You can add up to $1 photos at a time"],
+  ["^写真を (\\d+) 枚載せました$","$1 photos added"],
+  ["^写真を送っています… (\\d+) / (\\d+)$","Sending photos… $1 / $2"],
+  ["^(\\d+) 枚は載りました。残りの (\\d+) 枚を送れませんでした$","$1 sent. The other $2 could not be sent."],
   [
    "^写真(?: (\\d+) 枚)?はもう一度選んでください ·$",
    "Please choose the photos again ·"

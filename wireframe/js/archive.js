@@ -5269,16 +5269,29 @@ function aoEntryHref(name) {
     if (a) a.classList.toggle('has-dot', n > 0);
   }
   function mineL(ja, e) { return window.currentLang === 'en' ? e : ja; }
+  var _mineLineFor = '', _dotTimer = null;   // the person whose line is being read now (12-26: it was read three times as the home opened)
   function mineLine() {
     var page = document.getElementById('page-top');
     var old = document.getElementById('mine-line');
     if (!window._currentUser || !window._supabaseClient || !page) { if (old) old.remove(); if (page) page.classList.remove('ao-home--in'); markMineDot(0); return; }
     var sbc = window._supabaseClient, me = window._currentUser.id;
+    // on any other page only the bar's dot is wanted, once the page itself is done
+    if (!page.classList.contains('active')) {
+      clearTimeout(_dotTimer);
+      _dotTimer = setTimeout(function () { if (window._currentUser && currentPage() !== 'mypost' && !page.classList.contains('active')) peekUpdates(function (l) { markMineDot(l.length); }); }, 4000);
+      return;
+    }
+    if (_mineLineFor === me) return;
+    _mineLineFor = me;
+    setTimeout(function () { if (_mineLineFor === me) _mineLineFor = ''; }, 8000);
+    var sent = function () { if (_mineLineFor === me) _mineLineFor = ''; };
     Promise.all([
       sbc.from('cultivars').select('id', { count: 'exact', head: true }).eq('user_id', me),
       sbc.from('cultivar_images').select('created_at, taken_on').eq('user_id', me).order('created_at', { ascending: false }).limit(1),
       sbc.from('plants').select('id', { count: 'exact', head: true }).eq('user_id', me).then(function (x) { return x; }, function () { return null; })
     ]).then(function (r) {
+      sent();
+      if (!window._currentUser || window._currentUser.id !== me) return;
       var n = (r[0] && r[0].count) || 0, last = r[1] && r[1].data && r[1].data[0];
       // the new look: 「記録した株」 counts plant pages; before the plant table exists, the names say what they are
       var lab = '自分の株';
@@ -5309,7 +5322,7 @@ function aoEntryHref(name) {
   });
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(mineLine, 200); if (e.detail === 'mypost') markMineDot(0); });
   document.addEventListener('ao:auth', function () { setTimeout(mineLine, 200); });
-  setTimeout(function () { if (window._currentUser) { mineLine(); } }, 2500);
+  setTimeout(function () { if (window._currentUser && !document.getElementById('mine-line')) { mineLine(); } }, 2500);
   // 記録: what happened to my entries since I last looked (my_updates), at most five lines (T124)
   window.drawMyUpdates = function (holder) {
     if (!holder || !window._currentUser || !window._supabaseClient) return;

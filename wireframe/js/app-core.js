@@ -2264,7 +2264,9 @@ if (false) {
       supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         // implicit flow (2026-10-30): the session rides in the return URL, so a login that starts in an in-app
         // browser and ends in Safari/Chrome still completes; PKCE needed the same browser on both ends
-        auth: { flowType: 'implicit', storage: aoStore }
+        auth: { flowType: 'implicit', storage: aoStore },
+        // the page's questions take turns while the database wakes up (12-26, js/db-pace.js)
+        global: window.aoDbPace && window.aoDbPace.fetch ? { fetch: window.aoDbPace.fetch } : {}
       });
       window._supabaseClient = supabase;
       window._SUPABASE_URL = SUPABASE_URL;
@@ -2674,10 +2676,25 @@ if (false) {
         });
       }, 6000);
     })();
+    // the library says the same sign-in again when the tab comes back to the front and when the token is renewed; the
+    // pages were drawn and read again each time (12-26). They hear of it once per person now, and only when every
+    // script is there to hear it.
+    var _authSaid, _authHeld = false;
+    var sayAuth = function(event) {
+      if (document.readyState === 'loading') {
+        if (!_authHeld) document.addEventListener('DOMContentLoaded', function() { _authHeld = false; sayAuth(event); });
+        _authHeld = true;
+        return;
+      }
+      var uid = window._currentUser ? window._currentUser.id : null;
+      if (uid === _authSaid) return;
+      _authSaid = uid;
+      try { document.dispatchEvent(new CustomEvent('ao:auth', { detail: { event: event } })); } catch (e) {}
+    };
     supabase.auth.onAuthStateChange(function(event, session) {
       window._currentUser = session ? session.user : null;
       // pages that show the person's own state (their 正確 / 疑問 marks, 12-13) follow a sign-in or sign-out
-      try { document.dispatchEvent(new CustomEvent('ao:auth', { detail: { event: event } })); } catch (e) {}
+      sayAuth(event);
       // a wish made before logging in (「ログインして受付開始のお知らせを受け取る」)
       if (session) {
         var _intent = null;
@@ -2685,7 +2702,8 @@ if (false) {
         if (_intent) setTimeout(function() { joinMemberNotify(_intent); }, 0);
       }
       updateLoginUI();
-      checkSubscription();
+      // nothing on screen asks about membership while it is paused (12-26)
+      if (!window._MEMBER_PAUSED) checkSubscription();
       // 11-28: a stopped account hears it once per visit, not only as a failed save
       if (session && !window._aoSuspensionChecked) {
         window._aoSuspensionChecked = true;
@@ -2757,7 +2775,7 @@ if (false) {
         // logged in before but no name chosen yet: the same question as after a first login, once per visit
         if (!window._aoAuthReturn) setTimeout(function() { window.aoAskNameIfNeeded(); }, 1500);
         updateLoginUI();
-        checkSubscription();
+        if (!window._MEMBER_PAUSED) checkSubscription();
         if (typeof syncFavoritesFromServer === 'function') syncFavoritesFromServer();
         return;
       }
@@ -2899,7 +2917,7 @@ if (false) {
   // ========================================
   var AO_PERSONAL_LOCAL = ['plants-story-favorites', 'ao-draft:contribute', 'plants-story-user-cultivars',
     'plants-story-gallery-images', 'plants-story-image-votes', 'plants-story-gallery', 'ao-posted', 'ao-photo-own-ok', 'ao-ig-asked'];
-  var AO_PERSONAL_PREFIX = ['ao-last-mypost:', 'ao-draft:'];
+  var AO_PERSONAL_PREFIX = ['ao-last-mypost:', 'ao-draft:', 'ao-mine-plants:'];
   var AO_PERSONAL_SESSION = ['ao-as-official', 'member_notify_intent', 'ao_name_later', 'just_recorded', 'ao_sp_num'];
   var AO_PERSONAL_STORE = ['pending_checkout_plan', 'login_return_intent', 'login_return_path', 'login_source', 'login_started_at'];
   var AO_PERSONAL_PAGES = { contribute: 1, mypost: 1, favorites: 1, 'profile-edit': 1 };
@@ -4147,8 +4165,12 @@ if (false) {
     if (seoLinks) seoLinks.remove();
     window._generaLoaded = loadGenera().then(function() {
       // Fast: fetch top page data from RPCs (genus counts + recent cultivars)
-      refreshRecentlyUpdated();
-      refreshGenusCountsFromServer();
+      // the home's own two questions wait until the home is opened (12-26)
+      var homeAsked = false;
+      var askHome = function() { if (homeAsked) return; homeAsked = true; refreshRecentlyUpdated(); refreshGenusCountsFromServer(); };
+      var homePage = document.getElementById('page-top');
+      if (homePage && homePage.classList.contains('active') && parseRoute().page === 'top') askHome();
+      else document.addEventListener('ao:page', function(e) { if (e.detail === 'top') askHome(); });
       // Full data load (deferred, builds in-memory cache)
       restoreUserCultivars();
       setTimeout(pollPendingAIResearch, 2000);

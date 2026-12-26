@@ -38,7 +38,7 @@
     var c = sb(), u = window._currentUser;
     if (!c) return Promise.resolve();
     if (!u) { var had = mine.size || hidden.size; set(null, [], []); save(); if (had) redraw(); return Promise.resolve(); }
-    var before = owner === u.id ? sig() : '';
+    var before = sig();   // what the page was drawn with; '' here drew every page twice after a first sign-in (12-26)
     return c.rpc('my_block_sets').then(function (r) {
       if (r.error || !r.data) { if (owner !== u.id) { set(u.id, [], []); save(); } return; }   // before the SQL: nothing hidden
       set(u.id, r.data.blocked, r.data.hidden);

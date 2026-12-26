@@ -4093,14 +4093,30 @@
     drawWishSection();
     drawFeedSection();
     var req = ++_mineReq;
+    // the list as it was last time, at once; the fresh one takes its place when it is in (12-26, Yuta さん)
+    var kept = s.querySelector('.pl-grid [data-pl-card]') ? null : mineKept(u.id), keptAs = kept ? JSON.stringify(kept) : '';
+    var fill = function (list) { fillSection(s, list, false, mineEmpty(), true, 'mine'); };
+    if (kept && kept.length) { s.classList.remove('d-none'); fill(kept); }
     listPlants({ userId: u.id, limit: LIST_CAP }).then(function (list) {
       if (req !== _mineReq || !document.body.contains(s)) return;
+      if (list === false && kept && kept.length) return;   // could not be read: last time's list stays
       if (list === null || list === false) { s.remove(); return; }
+      mineKeep(u.id, list);
       s.classList.remove('d-none');
       // back from a plant's page in 「記録が古い順」: the days are read again, as a record may have been added there
       if (s._find && s._find.sort === 'old') readLast().then(function (m) { if (m && req === _mineReq && s._find.sort === 'old' && s._again) { s._find.last = m; s._again(true); } });
-      fillSection(s, list, false, '<p class="text-muted pl-empty-note">' + L('「株を追加」で名前と写真を選ぶと、ここに自分の株が並びます。', 'Add a plant with its name and photos, and it shows here.') + '</p>', true, 'mine');
+      if (keptAs && JSON.stringify(list) === keptAs && s.querySelector('.pl-grid [data-pl-card]')) return;   // nothing changed: no photo blinks
+      fill(list);
     });
+  }
+  function mineEmpty() { return '<p class="text-muted pl-empty-note">' + L('「株を追加」で名前と写真を選ぶと、ここに自分の株が並びます。', 'Add a plant with its name and photos, and it shows here.') + '</p>'; }
+  // kept on this device for the person signed in; signing out takes it away (app-core.js AO_PERSONAL_PREFIX)
+  var MINE_KEPT = 'ao-mine-plants:';
+  function mineKept(uid) {
+    try { var l = JSON.parse(localStorage.getItem(MINE_KEPT + uid) || 'null'); return Array.isArray(l) ? l.filter(function (p) { return p && p.id && p.user_id === uid && genusShown(p.cultivar_name); }) : null; } catch (e) { return null; }
+  }
+  function mineKeep(uid, list) {
+    try { var t = JSON.stringify(list); if (t.length < 300000) localStorage.setItem(MINE_KEPT + uid, t); else localStorage.removeItem(MINE_KEPT + uid); } catch (e) { /* full or private: only slower */ }
   }
 
   // ======================================================================
