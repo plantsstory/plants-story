@@ -1492,15 +1492,15 @@ html.ao-new #page-cultivar #add-origin-section { margin-top: 0; }
 /* ==== 12-20 図鑑の一覧・調べる・検索結果 (便2) ==== Design: Fable 5.2 (SPEC §3). All under html.ao-new; archive.css is untouched.
    DOM changes: js/archive.js (調べるの数の「、」・一覧の 0 件の「絞り込みを外す」), js/pages.js (検索 0 件の 2 つのボタン). */
 /* ---- L0 shared parts: the round search field, the round chips, the two-way switch, white rows ---- */
-html.ao-new #page-genus .genus-content .sort-bar .search-bar, html.ao-new #page-explore .search-bar--explore, html.ao-new #page-search .search-bar--explore {
+html.ao-new #page-genus .genus-content .sort-bar .search-bar, html.ao-new #page-explore .search-bar--explore, html.ao-new #page-species-names .search-bar--explore, html.ao-new #page-search .search-bar--explore {
   display: flex; align-items: center; height: auto; min-height: 48px; margin: 0; padding: 0 4px 0 18px;
   background: var(--ao-surface) !important; border: 0 !important; border-radius: var(--radius-full); box-shadow: var(--ao-shadow-1); overflow: visible;
 }
-html.ao-new #page-genus .genus-content .sort-bar .search-bar .search-bar__input, html.ao-new #page-explore .search-bar--explore .search-bar__input, html.ao-new #page-search .search-bar--explore .search-bar__input {
+html.ao-new #page-genus .genus-content .sort-bar .search-bar .search-bar__input, html.ao-new #page-explore .search-bar--explore .search-bar__input, html.ao-new #page-species-names .search-bar--explore .search-bar__input, html.ao-new #page-search .search-bar--explore .search-bar__input {
   flex: 1 1 auto; min-width: 0; height: 48px; padding: 0; border: 0; background: none; box-shadow: none; font-size: var(--fs-body);
 }
-html.ao-new #page-genus .genus-content .sort-bar .search-bar:focus-within, html.ao-new #page-explore .search-bar--explore:focus-within, html.ao-new #page-search .search-bar--explore:focus-within { box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
-html.ao-new #page-genus .genus-content .sort-bar .search-bar .search-bar__btn, html.ao-new #page-explore .search-bar--explore .search-bar__btn, html.ao-new #page-search .search-bar--explore .search-bar__btn {
+html.ao-new #page-genus .genus-content .sort-bar .search-bar:focus-within, html.ao-new #page-explore .search-bar--explore:focus-within, html.ao-new #page-species-names .search-bar--explore:focus-within, html.ao-new #page-search .search-bar--explore:focus-within { box-shadow: 0 0 0 2px var(--color-primary), var(--ao-shadow-1); }
+html.ao-new #page-genus .genus-content .sort-bar .search-bar .search-bar__btn, html.ao-new #page-explore .search-bar--explore .search-bar__btn, html.ao-new #page-species-names .search-bar--explore .search-bar__btn, html.ao-new #page-search .search-bar--explore .search-bar__btn {
   flex: 0 0 40px; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--color-primary); color: #fff; display: flex; align-items: center; justify-content: center;
 }
 /* chips you press: one row you move with a finger; the chosen one is filled green */
@@ -1528,7 +1528,7 @@ html.ao-new #page-explore .explore__list:not(:first-of-type), html.ao-new #page-
 html.ao-new #page-explore .explore__list:not(:first-of-type) > li, html.ao-new #page-search .search-extra > li { border: 0; border-bottom: 1px solid var(--color-rule); }
 html.ao-new #page-explore .explore__list:not(:first-of-type) > li:last-child, html.ao-new #page-search .search-extra > li:last-child { border-bottom: 0; }
 /* headings of these pages: the section title of the new look, no rule above */
-html.ao-new #page-genus h1.section-title, html.ao-new #page-explore h1.section-title, html.ao-new #page-search h1.section-title { margin: 4px 0 var(--s2); padding: 0; border: 0; }
+html.ao-new #page-genus h1.section-title, html.ao-new #page-explore h1.section-title, html.ao-new #page-species-names h1.section-title, html.ao-new #page-search h1.section-title { margin: 4px 0 var(--s2); padding: 0; border: 0; }
 html.ao-new #page-explore .explore__h, html.ao-new #page-search .section-heading, html.ao-new #page-genus .list-split {
   margin: var(--s4) 0 var(--s2); padding: 0; border: 0; font-family: var(--font-heading); font-size: var(--ao-fs-title); font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--color-ink);
 }
@@ -1619,7 +1619,7 @@ html.ao-new .ao-btn2:hover { background: #E2DCCE; color: var(--color-ink); }
 html.ao-new .ao-btn2:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* ---- L2 調べる (#page-explore): the five ways in as tiles, the rest as rows in two white cards ---- */
-html.ao-new #page-explore .people__intro { margin: 0 0 var(--s3); font-size: var(--fs-small); line-height: 1.7; color: var(--color-mid); }
+html.ao-new #page-explore .people__intro, html.ao-new #page-species-names .people__intro { margin: 0 0 var(--s3); font-size: var(--fs-small); line-height: 1.7; color: var(--color-mid); }
 html.ao-new #page-explore .explore__list:first-of-type { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
 html.ao-new #page-explore .explore__list:first-of-type > li { margin: 0; padding: 0; border: 0; }
 html.ao-new #page-explore .explore__list:first-of-type a {
@@ -1695,7 +1695,7 @@ html.ao-new #page-search #search-cultivar-list .ao-none__req .sheet__cta { displ
 @media (min-width: 900px) {
   html.ao-new #page-explore > .container { max-width: 960px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s4); align-items: start; }
   html.ao-new #page-explore > .container > * { grid-column: 1 / -1; }
-  html.ao-new #page-explore .search-bar--explore { width: 560px; max-width: 100%; }
+  html.ao-new #page-explore .search-bar--explore, html.ao-new #page-species-names .search-bar--explore { width: 560px; max-width: 100%; }
   html.ao-new #page-explore .explore__list:first-of-type { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   html.ao-new #page-explore > .container > .explore__h:nth-of-type(2) { grid-column: 1; grid-row: 7; }
   html.ao-new #page-explore > .container > .explore__list:nth-of-type(2) { grid-column: 1; grid-row: 8; }
@@ -3018,3 +3018,9 @@ html.ao-new .pl-ask .pl-more-ph--in { margin: 4px 0 0; padding: 12px 0 0; border
 /* on a name's page: the part under the photo, at the head of the credit line, in the serif of the page titles (owner 12-26) */
 html.ao-new .gallery__part { flex: 0 0 auto; align-self: baseline; margin: 8px 4px 0 0; color: var(--color-ink); font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 600; line-height: 1.5; letter-spacing: 0; }
 html.ao-new #page-cultivar #gallery-carousel .gallery .gallery__item > .gallery__part ~ .gallery__credit { align-self: baseline; }
+/* the search screen says what the list of scientific names says (js/find.js, 12-27) */
+html.ao-new .find__say { margin: 8px 0 0; font-size: var(--fs-body); line-height: 1.7; color: var(--color-ink); }
+html.ao-new .find__say b { font-weight: 700; overflow-wrap: anywhere; }
+html.ao-new .find__say + .find__rows { margin-top: 8px; }
+html.ao-new .find__more { display: inline-flex; align-items: center; min-height: var(--ao-tap); font-size: var(--fs-small); color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+html.ao-new .find__src { margin: 0; font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }

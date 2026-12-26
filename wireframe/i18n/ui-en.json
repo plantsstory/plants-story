@@ -533,7 +533,13 @@
   "関連リンク（任意）": "Related link (optional)",
   "同じ写真を Instagram などに載せていれば、その投稿のアドレスを。写真のところに「関連リンク（instagram.com）」のように出ます。": "If you posted the same photo on Instagram or elsewhere, add that post’s address. It shows by the photo as “Related link (instagram.com)”.",
   "関連リンク": "Related link",
-  "関連リンクは https:// で始まるアドレスを入れてください": "Please enter a related link that starts with https://"
+  "関連リンクは https:// で始まるアドレスを入れてください": "Please enter a related link that starts with https://",
+  "学名をしらべる": "Look up a scientific name",
+  "アンスリウムの学名を入れると、今も使われている名前か、古い名前かがわかります。": "Type a scientific name of Anthurium to see whether it is in use or an old name.",
+  "学名": "Scientific name",
+  "しらべる": "Look up",
+  "確認中": "Checking",
+  "ログインを確かめています": "Checking your sign-in"
  },
  "rules": [
   ["^撮影 (\\d{4}\\.\\d{2}\\.\\d{2})$","Taken $1"],

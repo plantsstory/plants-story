@@ -518,7 +518,7 @@ async function main() {
 
   // 12-19: the entries that get an English page: recorded, public, not a numbered plant, with English words in the
   // top record (an entry without them would be a Japanese page under an English address)
-  const EN_STATIC = ['about', 'guide', 'glossary'];
+  const EN_STATIC = ['about', 'guide', 'glossary', 'species-names'];
   const enEntry = new Set(publicCultivars.filter(c => RecordGate.state(c) === 'ok' && listed(c) && !(c.tags || []).includes('individual') && EntryMeta.englishText(c)).map(c => c.cultivar_name));
   const enHref = (name, genus) => enEntry.has(name) ? En.enUrl(entryHref(name, genus)) : entryHref(name, genus);
 
@@ -532,6 +532,7 @@ async function main() {
     { dir: 'nurseries', noindex: true, title: 'ナーセリー — アンスリウムの販売サイト一覧 | Aroid Origins', description: 'アンスリウムを扱うナーセリー（株を育てて販売している園芸店）の販売サイトの一覧。' },
     // 調べる (board 13, direction B): noindex until the owner's OK
     { dir: 'explore', title: '調べる — 原種・交配・人物・産地から | Aroid Origins', description: '原種の一覧、交配と系統、人物索引、産地索引、記載史年表、名前の違い、用語集。アンスリウムの由来へのすべての入口。' },
+    { dir: 'species-names', title: 'アンスリウムの学名をしらべる — 今も使われている名前か、古い名前か | Aroid Origins', description: 'アンスリウムの学名を入れると、今も使われている名前か、古い名前（異名）なら今は何と呼ぶのかがわかります。Kew の WCVP と IPNI の一覧から引きます。' },
     { dir: 'timeline', noindex: true, title: '記載の歴史 | Aroid Origins', description: 'アンスリウムの原種が学名として発表された年を、年代ごとに並べた年表。' },
     { dir: 'ig', noindex: true, title: 'Instagram の図版 | Aroid Origins', description: 'Instagram の投稿の「図版」の番号から、その植物の由来のページへ。' },
     { dir: 'guide', title: '使い方ガイド | Aroid Origins', description: '品種の検索・由来の閲覧・投稿・画像アップロードなど、Aroid Originsの使い方を解説します。' },
@@ -570,7 +571,7 @@ async function main() {
     const dir = path.join(WIREFRAME, r.dir);
     fs.mkdirSync(dir, { recursive: true });
     let out = r.dir === 'ig' ? igStatic(html) : html;
-    // English copies: only the pages whose English is complete (about, guide, the glossary)
+    // English copies: only the pages whose English is complete (about, guide, the glossary, 学名をしらべる)
     if (EN_STATIC.includes(r.dir)) {
       out = withEnglish(out, r.dir + '/', { title: EN_META.titles[r.dir], description: EN_META.descriptions[r.dir],
         jsonLd: r.dir === 'glossary' ? [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', 'name': 'Glossary of origins', 'url': SITE + '/en/glossary/', 'inLanguage': 'en' }] : undefined });

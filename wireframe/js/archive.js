@@ -2813,6 +2813,41 @@ function aoEntryHref(name) {
     var c = CLIMATE.filter(function (x) { return x[2] === country; })[0];
     return c ? '<p class="ao-toclimate"><a href="' + esc(base + 'climate/' + c[0] + '/') + '" data-nav="climate" data-country="' + c[0] + '">' + esc(L(c[1] + 'の気候を月ごとに見る', 'Climate of ' + c[2] + ', month by month')) + '</a></p>' : '';
   }
+  /* ---------- 学名をしらべる (12-27, Yuta さん「A」): /species-names/. js/species-names.js draws it; the list of names
+     (js/species-dict.js, 130 KB) is read when the page or the search screen first needs it, once for both ---------- */
+  function besideMe(p) { var me = document.querySelector('script[src*="archive.js"]').src; return new URL(p + (me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : ''), me).href; }
+  function addFile(tag, set) { return new Promise(function (ok, no) { var e = document.createElement(tag); Object.keys(set).forEach(function (k) { e[k] = set[k]; }); e.onload = ok; e.onerror = no; document.head.appendChild(e); }); }
+  var _dictWait = null, _spnWait = null, _spnQ = '';
+  // → true when the list is in, false when it could not be read (asked again the next time)
+  window.aoSpeciesDictLoad = function () {
+    if (_dictWait) return _dictWait;
+    _dictWait = Promise.resolve(window.aoSpeciesDict && window.aoSpeciesDict.ready).then(function (ok) {   // 株を追加 may have read it already
+      return ok || addFile('script', { src: besideMe('species-dict.js') }).then(function () { return window.aoSpeciesDict.ready; });
+    }).catch(function () { return false; }).then(function (ok) { if (!ok) _dictWait = null; return !!ok; });
+    return _dictWait;
+  };
+  // a scientific name with its genus → its page in the 図鑑, only when the 図鑑 has a 原種 written exactly so
+  window.aoSpeciesEntry = function (name) {
+    if (!window._dataFullyLoaded) return null;
+    var d = searchIndex().all.filter(function (d) { return d.type === 'species' && !d.isIndividual && d.speciesStatus !== 'unresolved' && 'Anthurium ' + String(d.displayName).replace(/^Anthurium /, '') === name && (d.genus || 'Anthurium') === 'Anthurium'; })[0];
+    return d ? findPlant(d, '') : null;
+  };
+  window.renderSpeciesNamesPage = function (q) {
+    _spnQ = q || '';
+    var body = document.getElementById('spn-body'), inp = document.getElementById('spn-q');
+    if (!body) return;
+    if (inp) inp.value = _spnQ;
+    if (!_spnWait) {
+      _spnWait = Promise.all([addFile('link', { rel: 'stylesheet', href: besideMe('../css/species-names.css') }), addFile('script', { src: besideMe('species-names.js') }), window.aoSpeciesDictLoad().then(function (ok) { if (!ok) throw new Error('species list'); })]);
+      // the 図鑑's own names come later than the list: the link to a page is added then
+      _spnWait.then(function () { waitForData(function () { if (window._aoRedrawSpeciesNames) window._aoRedrawSpeciesNames(); }); }, function () {});
+    }
+    _spnWait.then(function () { window._aoRenderSpeciesNames(inp && document.activeElement === inp ? inp.value : _spnQ, base); }, function () {
+      _spnWait = null;
+      body.innerHTML = '<p class="empty-state">' + esc(L('学名の一覧を読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The list of names could not be loaded. Check the connection and open the page again.')) + '</p>';
+    });
+  };
+  document.addEventListener('ao:lang', function () { if (window._aoRedrawSpeciesNames) window._aoRedrawSpeciesNames(); });
   window.renderClimatePage = function (slug, sp, back) {
     _climateSlug = slug || '';
     if (!_climateWait) {
@@ -5382,6 +5417,8 @@ function aoEntryHref(name) {
   // until the reader has touched something, whatever is shown is the first page of the visit, not a step away from it
   var touched = false;
   ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { touched = true; }, true); });
+  // a page changed its own address without leaving (学名をしらべる): this step is the new address
+  window.aoTrailHere = function () { if (trail.length) trail[trail.length - 1] = here(); };
   function show(pageId) {
     cur = pageId;
     bar.classList.toggle('is-on', pageId !== 'top');
@@ -5400,7 +5437,7 @@ function aoEntryHref(name) {
       var ex = document.querySelector('#page-cultivar .related__exit a[data-genus]');
       a.setAttribute('data-nav', 'genus'); a.setAttribute('data-genus', ex ? ex.getAttribute('data-genus') : 'anthurium');
     } else if ((cur === 'people' && sub('people')) || (cur === 'locality' && sub('locality')) || (cur === 'tools' && sub('tools')) || (cur === 'climate' && sub('climate'))) a.setAttribute('data-nav', cur);
-    else a.setAttribute('data-nav', { genus: 1, people: 1, locality: 1, search: 1, glossary: 1, names: 1, ig: 1, tools: 1, reading: 1, nurseries: 1, climate: 1 }[cur] ? 'explore' : 'top');
+    else a.setAttribute('data-nav', { genus: 1, people: 1, locality: 1, search: 1, glossary: 1, names: 1, ig: 1, tools: 1, reading: 1, nurseries: 1, climate: 1, 'species-names': 1 }[cur] ? 'explore' : 'top');
     document.body.appendChild(a); a.click(); a.remove();
   });
   document.addEventListener('ao:page', function (e) {

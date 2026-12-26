@@ -424,13 +424,14 @@
     if (_dict) return _dict;
     _dictState = 'loading';
     var me = document.querySelector('script[src*="plant-register.js"]'), src = (me && me.src) || '';
-    _dict = new Promise(function (resolve) {
+    _dict = window.aoSpeciesDictLoad ? window.aoSpeciesDictLoad() : new Promise(function (resolve) {   // archive.js: one copy with the search screen
       var s = document.createElement('script');
       s.src = src ? src.replace('plant-register.js', 'species-dict.js') : 'js/species-dict.js';
       s.onload = function () { resolve(window.aoSpeciesDict ? window.aoSpeciesDict.ready : false); };
       s.onerror = function () { resolve(false); };
       document.body.appendChild(s);
-    }).then(function (ok) { _dictState = ok ? 'ok' : 'failed'; if (!ok) _dict = null; redraw(); return !!ok; });
+    });
+    _dict = _dict.then(function (ok) { _dictState = ok ? 'ok' : 'failed'; if (!ok) _dict = null; redraw(); return !!ok; });
     return _dict;
   }
   function dictOn() { return _dictState === 'ok' && !!window.aoSpeciesDict; }

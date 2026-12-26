@@ -46,7 +46,10 @@
       es.forEach(function (e) { if (e.kind !== 'unplaced' && !(e.kind === 'synonym' && sp)) list.push({ key: k, e: e }); });
     });
     list.sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
-    return { idx: idx, words: words, list: list, byKey: byKey };
+    // the current name (with the genus) → its old names
+    var olds = Object.create(null);
+    (dict.synonyms || []).forEach(function (e) { (olds[e.to] = olds[e.to] || []).push(e); });
+    return { idx: idx, words: words, list: list, byKey: byKey, olds: olds };
   }
 
   // a name's consonants, as katakana gives them (SPEC2 3-4): クリスタリナム → krstrnm, crystallinum → krstrnm
@@ -146,7 +149,31 @@
     return suggest.length ? { kind: 'maybe', suggest: suggest } : { kind: 'unknown' };
   }
 
-  var api = { GENUS: GENUS, makeIndex: makeIndex, norm: norm, lookup: lookup, search: search, kana: kana, kanaKey: kanaKey, latinKey: latinKey, _dist: dist };
+  // the whole answer for one typed name (学名をしらべる and the search screen, 12-27):
+  //   { kind: 'start' }  nothing typed            { kind: 'skip' }  outside the list (sp., ' ', a cross, a number)
+  //   { kind: accepted | held | new | synonym | hybrid | unplaced, e, others }  others = the same spelling by other authors
+  //   { kind: 'rows', rows, more }  names that begin so     { kind: 'kana' | 'maybe', suggest: [e] }     { kind: 'unknown' }
+  function ask(index, q) {
+    var s = norm(q);
+    if (!s) return { kind: 'start', q: q };
+    var hit = lookup(index, q);
+    if (ORDER.indexOf(hit.kind) !== -1) return { kind: hit.kind, e: hit, others: index.idx[s].filter(function (e) { return e !== hit; }), q: q };
+    if (hit.kind === 'skip') return { kind: 'skip', q: q };
+    var r = search(index, q, 6);
+    if (r.rows.length) return { kind: 'rows', rows: r.rows, more: r.more, q: q };
+    var one = function (w) { return current(index, GENUS + ' ' + w); }, k = kana(index, q, 3);
+    if (k.length) return { kind: 'kana', suggest: k.map(one), q: q };
+    return hit.kind === 'maybe' ? { kind: 'maybe', suggest: hit.suggest.map(one), q: q } : { kind: 'unknown', q: q };
+  }
+  // 'Anthurium crystallinum' / 'Anthurium × hero' → its entry in the list, when it is a name in use
+  function current(index, name) {
+    var m = /^Anthurium (× )?(.+)$/.exec(name || '');
+    return m && (index.idx[m[2].toLowerCase()] || []).filter(function (e) { return e.kind === 'hybrid' ? !!m[1] : !m[1] && /^(accepted|held|new)$/.test(e.kind); })[0] || null;
+  }
+  function olds(index, name) { return index.olds[name] || []; }
+  function full(e) { return GENUS + ' ' + (e.kind === 'hybrid' || e.x ? '× ' : '') + e.n; }
+
+  var api = { GENUS: GENUS, makeIndex: makeIndex, norm: norm, lookup: lookup, search: search, kana: kana, kanaKey: kanaKey, latinKey: latinKey, ask: ask, current: current, olds: olds, full: full, _dist: dist };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ---------- in the page: read the list once, with the build's ?v= (the service worker does not keep it ahead) ----------
@@ -166,6 +193,14 @@
   // in the page the list is bound (the node module keeps search(index, q, limit) / kana(index, q, limit) for the tests)
   api.search = function (q, limit) { return index ? search(index, q, limit) : null; };
   api.kana = function (q, limit) { return index ? kana(index, q, limit) : []; };
+  api.ask = function (q) { return index ? ask(index, q) : null; };
+  api.current = function (name) { return index ? current(index, name) : null; };
+  api.olds = function (name) { return index ? olds(index, name) : []; };
   api.meta = function () { return meta; };
+  // the date of a source, as the page writes it: 'wcvp' (its release) / 'ipni' (when it was read)
+  api.day = function (which, english) {
+    var d = meta && (which === 'ipni' ? meta.ipni && meta.ipni.fetched : meta.wcvp && meta.wcvp.released), m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || '');
+    return !m ? '' : english ? +m[3] + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m[2] - 1] + ' ' + m[1] : m[1] + ' 年 ' + +m[2] + ' 月 ' + +m[3] + ' 日';
+  };
   root.aoSpeciesDict = api;
 })(typeof window !== 'undefined' ? window : this);

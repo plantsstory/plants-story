@@ -766,6 +766,7 @@ var AO_PAGE_TITLES_EN = {
   people: 'People | Aroid Origins',
   locality: 'Places of origin | Aroid Origins',
   climate: 'Climate in the wild — rain, temperature and humidity by month where Anthurium grows | Aroid Origins',
+  'species-names': 'Look up a scientific name of Anthurium — in use, or an old name | Aroid Origins',
   tools: 'Tools | Aroid Origins',
   notfound: 'Page not found | Aroid Origins'
 };
@@ -777,6 +778,7 @@ var AO_PAGE_DESCRIPTIONS_EN = {
   terms: 'The terms of use of Aroid Origins.',
   privacy: 'The privacy policy of Aroid Origins.',
   contact: 'Contact Aroid Origins: questions, bug reports and removal requests.',
+  'species-names': 'Type a scientific name of Anthurium to see whether it is in use or an old name, and what the plant is called now. From the lists of Kew (WCVP) and IPNI.',
   climate: 'Rain, temperature, humidity and wind, month by month, at the places in Latin America where Anthurium specimens were collected. A map for each country.',
   pricing: 'Prices and services of Aroid Origins: reading and posting are free.'
 };
@@ -1051,7 +1053,7 @@ function showGenus(genusName) {
 // ---- Path-based routing (History API) ----
 // Known simple pages (no sub-parameters)
 var noStubPages = ['search', 'contribute', 'mypost'];   // no static stub, so no trailing slash
-var simplePages = ['search', 'contribute', 'about', 'terms', 'privacy', 'contact', 'tokushoho', 'mypost', 'guide', 'glossary', 'pricing', 'ig', 'reading', 'nurseries', 'explore'];
+var simplePages = ['search', 'contribute', 'about', 'terms', 'privacy', 'contact', 'tokushoho', 'mypost', 'guide', 'glossary', 'pricing', 'ig', 'reading', 'nurseries', 'explore', 'species-names'];
 // Known genus names for URL mapping
 var knownGenera = []; // Populated dynamically from genera table
 // The site's root: '/' on custom domain, '/plants-story/' on GitHub Pages. Files (images/, data/, icons/,
@@ -1206,6 +1208,7 @@ function buildPath(page, options) {
   if (page === 'people') return _basePath + 'people/' + (options.person ? encodeURIComponent(options.person) + '/' : '');
   if (page === 'locality') return _basePath + 'locality/' + (options.place ? encodeURIComponent(options.place) + '/' : '');
   if (page === 'climate') return _basePath + 'climate/' + (options.country ? encodeURIComponent(options.country) + '/' + (options.sp ? '?sp=' + encodeURIComponent(options.sp) : '') : '');
+  if (page === 'species-names') return _basePath + 'species-names/' + (options.q ? '?q=' + encodeURIComponent(options.q) : '');
   if (page === 'names') return _basePath + 'names/' + (options.nameSlug ? encodeURIComponent(options.nameSlug) + '/' : '');
   if (page === 'tools') return _basePath + 'tools/' + (options.tool ? encodeURIComponent(options.tool) + '/' : (options.genre ? '?g=' + encodeURIComponent(options.genre) : ''));
   if (page === 'glossary' && options.term) return _basePath + 'glossary/' + options.term + '/';
@@ -1293,6 +1296,9 @@ function parseRoute() {
     return segments[1] ? { page: 'tools', tool: segments[1] } : { page: 'tools', genre: new URLSearchParams(location.search).get('g') || '' };
   }
 
+  // 学名をしらべる (12-27): the name asked for is in ?q=
+  if (first === 'species-names') return { page: 'species-names', q: (new URLSearchParams(location.search).get('q') || '').slice(0, 80) };
+
   // Check simple pages
   if (first === 'search') {
     var searchParams = new URLSearchParams(location.search);
@@ -1337,6 +1343,7 @@ function navigateTo(page, options, pushHistory) {
   if (page === 'people' && typeof window.renderPeoplePage === 'function') window.renderPeoplePage(options.person || '');
   if (page === 'locality' && typeof window.renderLocalityPage === 'function') window.renderLocalityPage(options.place || '');
   if (page === 'climate' && typeof window.renderClimatePage === 'function') window.renderClimatePage(options.country || '', options.sp || '', !!_isPopstate);
+  if (page === 'species-names' && typeof window.renderSpeciesNamesPage === 'function') window.renderSpeciesNamesPage(options.q || '');
   if (page === 'names' && typeof window.renderNamesPage === 'function') window.renderNamesPage(options.nameSlug || '');
   if (page === 'ig' && typeof window.renderIgPage === 'function') window.renderIgPage();
   if (page === 'reading' && typeof window.renderReadingPage === 'function') window.renderReadingPage();
@@ -1398,6 +1405,7 @@ function navigateTo(page, options, pushHistory) {
       people: '人物索引 - ' + _defaultTitle,
       locality: '産地索引 - ' + _defaultTitle,
       climate: '現地の気候 — アンスリウムの産地の雨・気温・湿度を月ごとに | Aroid Origins',
+      'species-names': 'アンスリウムの学名をしらべる — 今も使われている名前か、古い名前か | Aroid Origins',
       tools: '道具の目録 - ' + _defaultTitle,
       notfound: 'ページが見つかりません - ' + _defaultTitle,
       glossary: '由来の用語集 - ' + _defaultTitle,
@@ -1422,6 +1430,7 @@ function navigateTo(page, options, pushHistory) {
       explore: '原種の一覧、交配と系統、人物索引、産地索引、記載史年表、名前の違い、用語集。アンスリウムの由来へのすべての入口。',
       people: 'アロイド品種の記載者・採集者・作出者の索引。人物ごとに関連する品種をたどれます',
       locality: 'タイプ産地（国）ごとに原種をたどる索引。コロンビア、パナマ、ペルーなど',
+      'species-names': 'アンスリウムの学名を入れると、今も使われている名前か、古い名前（異名）なら今は何と呼ぶのかがわかります。Kew の WCVP と IPNI の一覧から引きます。',
       climate: 'アンスリウムの標本が採れた中南米の場所の、1月から12月までの雨・気温・湿度・風。国ごとの地図で、場所ごとの1年と採れた原種が分かります。',
       glossary: 'sp. / aff. / cf.、記載者、タイプ産地、交配式、F1、クローン、TC など由来を読むための用語集。葉脈・葉柄・仏炎苞などアンスリウムの部位の名前も写真で解説',
       pricing: 'Aroid Origins の料金とサービス内容。閲覧も投稿も実生ノートもすべて無料で、有料の会員はありません。事業者向けの取扱店の掲載について'
@@ -2585,6 +2594,13 @@ if (false) {
   // --- Auth: session management ---
   window._currentUser = null;
 
+  // a sign-in is kept on this device but not confirmed yet: it runs out every hour and is renewed when the site opens. Until
+  // that answers (or while it cannot, on a bad line) the button said ログイン, as if the person had been signed out (12-27)
+  var _aoTokenKey = 'sb-jpgbehsrglsiwijglhjo-auth-token';
+  function keptLogin() {
+    if (window._currentUser) return false;
+    try { var s = JSON.parse(aoStore.getItem(_aoTokenKey) || 'null'); return !!(s && s.refresh_token); } catch (e) { return false; }
+  }
   function updateLoginUI() {
     var adminFooter = document.getElementById('admin-footer-link');
     if (adminFooter) adminFooter.classList.toggle('d-none', !(window._currentUser && window._currentUser.app_metadata && window._currentUser.app_metadata.role === 'admin'));
@@ -2616,11 +2632,11 @@ if (false) {
       // Logged out: show login button in header, hide profile
       if (headerProfileBtn) headerProfileBtn.classList.add('d-none');
       if (headerAuthBtn) {
-        headerAuthBtn.textContent = 'ログイン';
-        headerAuthBtn.title = 'Googleでログイン';
+        headerAuthBtn.textContent = keptLogin() ? '確認中' : 'ログイン';
+        headerAuthBtn.title = keptLogin() ? 'ログインを確かめています' : 'Googleでログイン';
         headerAuthBtn.classList.remove('d-none');
       }
-      if (navAuth) { navAuth.textContent = 'ログイン'; navAuth.classList.remove('d-none'); }
+      if (navAuth) { navAuth.textContent = keptLogin() ? 'ログインを確かめています' : 'ログイン'; navAuth.classList.remove('d-none'); }
       if (navProfile) navProfile.classList.add('d-none');
     }
     // Show/hide 投稿履歴 menu item
@@ -2691,6 +2707,7 @@ if (false) {
       _authSaid = uid;
       try { document.dispatchEvent(new CustomEvent('ao:auth', { detail: { event: event } })); } catch (e) {}
     };
+    if (keptLogin()) updateLoginUI();
     supabase.auth.onAuthStateChange(function(event, session) {
       window._currentUser = session ? session.user : null;
       // pages that show the person's own state (their 正確 / 疑問 marks, 12-13) follow a sign-in or sign-out
@@ -2964,6 +2981,7 @@ if (false) {
     opts = opts || {};
     var uid = window._currentUser && window._currentUser.id;
     var done = function () {
+      aoStore.removeItem(_aoTokenKey);   // the library keeps it when its call failed (offline)
       aoClearPersonalData(uid);
       if (typeof updateHeaderFavIcon === 'function') updateHeaderFavIcon();
       updateLoginUI();
@@ -3014,7 +3032,7 @@ if (false) {
   // take a moment to report it, and a tap in that moment showed the login sheet to someone already logged in (11-28)
   function storedUser() {
     try {
-      var s = JSON.parse(aoStore.getItem('sb-jpgbehsrglsiwijglhjo-auth-token') || 'null');
+      var s = JSON.parse(aoStore.getItem(_aoTokenKey) || 'null');
       if (s && s.user && s.user.id && (s.expires_at || 0) * 1000 > Date.now() + 30000) return s.user;
     } catch (e) {}
     return null;

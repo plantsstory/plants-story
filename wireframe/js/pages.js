@@ -2352,6 +2352,7 @@ document.addEventListener('click', function(e) {
       if (placeSlug) navOptions.place = placeSlug;
     }
     if (page === 'climate') { navOptions.country = navEl.getAttribute('data-country') || ''; var climSp = navEl.getAttribute('data-climate-sp'); if (climSp) navOptions.sp = climSp; }
+    if (page === 'species-names') navOptions.q = navEl.getAttribute('data-name-q') || '';
     if (page === 'names') navOptions.nameSlug = navEl.getAttribute('data-name-slug') || '';
     if (page === 'tools') {
       var toolSlug = navEl.getAttribute('data-tool');

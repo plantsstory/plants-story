@@ -34,6 +34,34 @@
           + (w[0] === 'genus' ? ' data-genus="anthurium" data-kind="' + w[1] + '"' : '') + '>' + ico(w[2]) + '<span>' + esc(w[3]) + '</span></a>';
       }).join('') + '</p></div>';
   }
+  // what the list of scientific names says (12-27, Yuta さん「A」): one sentence, the name in use when it has a page here, and
+  // the way to 学名をしらべる. The list (js/species-dict.js) is read once three letters are typed.
+  // sure: the name is in the list as typed. Otherwise it speaks only when nothing in the 図鑑 matches.
+  function sciName(q, r) {
+    var D = window.aoSpeciesDict, a = D && D.ask && D.ask(q);
+    if (!a) {
+      if (q.length >= 3 && window.aoSpeciesDictLoad && !sciName.off) window.aoSpeciesDictLoad().then(function (ok) { if (!ok) { sciName.off = true; return; } if (dlg.open) draw(); });
+      return null;
+    }
+    var e = a.e, to = q, say = '', rows = [], sure = !!e, none = !(r.plants.length + r.people.length + r.places.length + (r.near || []).length);
+    if (e) {
+      var n = '<b>' + esc(D.full(e)) + '</b>';
+      say = a.kind === 'synonym' ? L(n + ' は古い名前（今は使われない、別の名前）です。今は <b>' + esc(e.to) + '</b> と呼ばれます。', n + ' is an old name, no longer used. The plant is now called <b>' + esc(e.to) + '</b>.')
+        : a.kind === 'hybrid' ? L(n + ' は、名前のついた交配種です。', n + ' is a named hybrid.') + (e.f ? L('親は ' + esc(e.f) + ' です。', ' Its parents are ' + esc(e.f) + '.') : '')
+        : a.kind === 'new' ? L(n + ' は新しく発表された名前で、Kew の一覧にはまだ載っていません。', n + ' is a newly published name that Kew’s list does not have yet.')
+        : a.kind === 'unplaced' ? L(n + ' は、今のどの名前にあたるかが決まっていない名前です。', 'Which current name ' + n + ' belongs to is not settled.')
+        : L(n + ' は、今も使われている名前です。', n + ' is a name in use.');
+      var page = a.kind === 'synonym' && window.aoSpeciesEntry ? window.aoSpeciesEntry(e.to) : null;
+      if (page && !r.plants.some(function (x) { return x.href === page.href; })) rows = [page];
+    } else if (!none || q.length < 3) return null;
+    else if (a.kind === 'rows') say = L('「' + esc(q) + '」で始まる学名が、一覧に ' + (a.rows.length + a.more) + ' 件あります。', 'Names in the list that begin with “' + esc(q) + '”: ' + (a.rows.length + a.more) + '.');
+    else if (a.kind === 'maybe' || a.kind === 'kana') say = L('近い学名が、一覧にあります。', 'The list has names much like it.');
+    else return null;
+    return { sure: sure, html: '<div class="find__group"><div class="find__head"><h3 class="find__h">' + L('学名の一覧から', 'From the list of scientific names') + '</h3></div><p class="find__say">' + say + '</p>'
+      + (rows.length ? '<ul class="find__rows">' + rows.map(row).join('') + '</ul>' : '')
+      + '<a class="find__more" href="' + esc(base() + 'species-names/?q=' + encodeURIComponent(to)) + '" data-nav="species-names" data-name-q="' + esc(to) + '">' + L('「学名をしらべる」でくわしく見る', 'See more in “Look up a scientific name”') + '</a>'
+      + '<p class="find__src">' + (a.kind === 'new' ? L('IPNI（' + D.day('ipni') + 'に取得）によります。', 'From IPNI, read on ' + D.day('ipni', 1) + '.') : L('Kew の WCVP（' + D.day('wcvp') + '版）によります。', 'From Kew’s WCVP, release of ' + D.day('wcvp', 1) + '.')) + '</p></div>' };
+  }
   function draw() {
     var q = inp.value.trim();
     clear.hidden = !inp.value;
@@ -44,11 +72,12 @@
     var html = group(L('名前', 'Names'), r.plants) + group(L('人物', 'People'), r.people) + group(L('産地', 'Places'), r.places);
     // only the genus so far: every name has it, so nothing is missing yet
     if (!n && r.genus) { note.textContent = ''; list.innerHTML = '<p class="find__none">' + L('続けて名前を打つと、候補が出ます。', 'Keep typing the name to see suggestions.') + '</p>' + start(); return; }
-    var near = !n && r.near || [];
-    if (near.length) html = '<p class="find__none">' + esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.')) + '</p>' + group(L('もしかして', 'Did you mean'), near);
+    var sci = r.genus ? null : sciName(q, r), near = !n && !(sci && sci.sure) && r.near || [];
+    if (!n && sci && sci.sure) html = '';
+    else if (near.length) html = '<p class="find__none">' + esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.')) + '</p>' + group(L('もしかして', 'Did you mean'), near);
     else if (!n) html = '<p class="find__none">' + (q.length < 2 ? esc(L('「' + q + '」で始まる名前はありません。続けて打つと、名前の途中の文字や、人物と産地も探します。', 'No name begins with “' + q + '”. Keep typing to search inside names, people and places too.')) : esc(L('「' + q + '」に合う名前が見つかりません。', 'No name matches “' + q + '”.'))) + '</p>';
-    list.innerHTML = html + '<button type="button" class="btn btn--secondary find__all">' + esc(L('「' + q + '」をすべて検索', 'Search everything for “' + q + '”')) + '</button>';
-    note.textContent = n ? L(n + ' 件の候補', n + ' suggestions') : near.length ? L('合う名前はありません。近い名前が ' + near.length + ' 件あります', 'No match. ' + near.length + ' similar names') : '';
+    list.innerHTML = html + (sci ? sci.html : '') + '<button type="button" class="btn btn--secondary find__all">' + esc(L('「' + q + '」をすべて検索', 'Search everything for “' + q + '”')) + '</button>';
+    note.textContent = n ? L(n + ' 件の候補', n + ' suggestions') : near.length ? L('合う名前はありません。近い名前が ' + near.length + ' 件あります', 'No match. ' + near.length + ' similar names') : sci ? L('学名の一覧に答えがあります', 'The list of scientific names has an answer') : '';
   }
   // Opening is a step in the history, so that Back closes this screen and never leaves the site (as the enlarged photo
   // does). Closing any other way takes the step back first, and only then goes where the reader chose.

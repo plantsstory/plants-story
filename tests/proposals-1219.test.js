@@ -130,7 +130,7 @@ test('2. the glossary terms in English, the sitemap and the deploy', () => {
   assert.strictEqual(t['g-petiole'].term, 'petiole');
   assert.ok(Object.keys(t).length >= 50);
   const gen = read('scripts/generate-static-pages.js');
-  assert.ok(gen.includes("const EN_STATIC = ['about', 'guide', 'glossary'];"));
+  assert.ok(gen.includes("const EN_STATIC = ['about', 'guide', 'glossary', 'species-names'];"));
   assert.ok(gen.includes('En.mirrorRest(EN_WORDS)') && gen.includes('En.addToSitemap(enUrls)'));
   // the deploy runs the sitemap before the stubs, so the stubs can add to it
   const wf = read('.github/workflows/deploy.yml');
