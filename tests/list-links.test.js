@@ -38,7 +38,7 @@ test('the crawl link list on genus pages holds recorded entries only', () => {
 
 test('12-25: the 「、」 of an entry line belongs to the part before it, and the names under the Home search are not cut off', () => {
   const a = fs.readFileSync(path.join(J, 'archive.js'), 'utf8');
-  assert.match(a, /entry__seg">' \+ x \+ \(LABEL && i < last \? \(en \? ',' : '、'\) : ''\)/);
+  assert.match(a, /entry__seg">' \+ x \+ \(i < last \? \(en \? ',' : '、'\) : ''\)/);
   const css = fs.readFileSync(path.join(J, '..', 'css', 'ao-new.css'), 'utf8');
   assert.match(css, /#page-top \.masthead > \.search-bar \{[^}]*overflow: visible/);
 });

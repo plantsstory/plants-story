@@ -116,7 +116,7 @@
   // A sheet that fills the screen (sheet-dialog--full) holds a long form and is closed by its own button only.
   var d = null;
   var SHEET = 'dialog.sheet-dialog[open]:not(.sheet-dialog--full)';
-  function phone() { return window.matchMedia && window.matchMedia('(max-width: 640px)').matches && document.documentElement.classList.contains('app-ui'); }
+  function phone() { return window.matchMedia && window.matchMedia('(max-width: 640px)').matches; }
   document.addEventListener('touchstart', function (e) {
     var s = e.target.closest && e.target.closest(SHEET);
     d = null;

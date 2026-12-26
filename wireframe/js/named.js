@@ -112,7 +112,7 @@
       '</div></section>' +
 
       '<div class="named__sum d-none" id="named-sum"></div>' +
-      // the stepped form records from its own bar; this button is for the one-page form (?preview=off)
+      // hidden while stepped (archive.css): the bar records
       '<p class="cnamed__submit-row"><button type="button" class="btn btn--primary" id="named-submit">' + esc(L('登録する', 'Save')) + '</button></p>';
     nb.insertAdjacentElement('afterend', host);
     var card = nb.closest('.card');

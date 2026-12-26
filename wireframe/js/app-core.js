@@ -3281,53 +3281,6 @@ if (false) {
     });
   };
 
-  // Load my posts (投稿履歴)
-  window.loadMyPosts = function() {
-    var grid = document.getElementById('mypost-grid');
-    var emptyMsg = document.getElementById('mypost-empty');
-    var loginMsg = document.getElementById('mypost-login-msg');
-    if (!grid) return;
-    if (!window._currentUser) {
-      grid.innerHTML = '';
-      if (loginMsg) loginMsg.style.display = '';
-      if (emptyMsg) emptyMsg.style.display = 'none';
-      return;
-    }
-    if (loginMsg) loginMsg.style.display = 'none';
-    grid.innerHTML = skeletonCards(3);
-    var sb = window._supabaseClient;
-    if (!sb) return;
-    sb.from('cultivars').select('id, genus, cultivar_name, type, created_at')
-      .eq('user_id', window._currentUser.id)
-      .order('created_at', { ascending: false })
-      .then(function(res) {
-        grid.innerHTML = '';
-        if (res.error) { grid.innerHTML = '<p class="error-text">エラー: ' + escHtml(res.error.message) + '</p>'; return; }
-        var rows = res.data || [];
-        if (rows.length === 0) {
-          if (emptyMsg) emptyMsg.style.display = '';
-          return;
-        }
-        if (emptyMsg) emptyMsg.style.display = 'none';
-        rows.forEach(function(row) {
-          var card = document.createElement('div');
-          card.className = 'card';
-          card.style.cssText = 'cursor:pointer;padding:var(--space-md);';
-          var displayName = row.cultivar_name.replace(' [Seedling]', '');
-          var date = row.created_at ? new Date(row.created_at).toLocaleDateString('ja-JP') : '';
-          var typeBadge = row.type === 'species' ? 'species' : (row.type === 'seedling' ? 'seedling' : (row.type === 'clone' ? 'clone' : 'hybrid'));
-          card.innerHTML = '<div class="d-flex justify-between items-center">' +
-            '<div><span class="badge badge--' + typeBadge + ' badge--type-sm">' + escHtml(row.type || 'hybrid') + '</span>' +
-            '<strong>' + escHtml(displayName) + '</strong></div>' +
-            '<span class="text-xs text-muted">' + escHtml(date) + '</span></div>';
-          card.addEventListener('click', function() {
-            window.navigateToCultivarById(row.id, row.genus, displayName.replace(row.genus + ' ', ''));
-          });
-          grid.appendChild(card);
-        });
-      });
-  };
-
   // Add cultivar to both Supabase and localStorage
   // Returns a Promise that resolves on success, rejects on DB error
   window.addUserCultivar = function(fullName, entry, meta) {

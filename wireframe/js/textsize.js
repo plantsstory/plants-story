@@ -2,26 +2,14 @@
    Loaded in <head> so the choice is applied before the first paint: every size in the
    stylesheets is rem-based, so moving the root size scales body text, headings and labels
    together. The choice is per browser (localStorage). */
-// The app-like screens are on for everyone (board 9, T117). ?preview=off turns them off on this browser
-// (the old one-page screens), ?preview=app turns them back on.
+// The looks that are everyone's (app-ui 10-08, pv-home 10-30, pv-label 10-31): the stylesheets are written under these
+// classes, so they are always on <html>. The ways back to the older screens (?preview=off, home-off, label-off) are gone
+// since 12-26; what they kept in this browser is cleared.
 (function () {
-  var off = false;
+  document.documentElement.classList.add('app-ui', 'pv-home', 'pv-label');
   try {
-    var q = location.search;
-    if (/[?&]preview=off\b/.test(q)) localStorage.setItem('ao-preview-app', '0');
-    if (/[?&]preview=app\b/.test(q)) localStorage.removeItem('ao-preview-app');
-    off = localStorage.getItem('ao-preview-app') === '0';
+    ['ao-preview-app', 'ao-preview-home', 'ao-preview-label', 'ao-preview-dark', 'ao-preview-photos'].forEach(function (k) { localStorage.removeItem(k); });
   } catch (e) {}
-  if (!off) document.documentElement.classList.add('app-ui');
-  // board 13: direction B (tabs with icons, the four entrances, 調べる) — on for everyone since 10-30;
-  // ?preview=home-off puts this browser back on the old screen, ?preview=home undoes that
-  var homeOff = false;
-  try {
-    if (/[?&]preview=home(?:&|$)/.test(location.search)) localStorage.removeItem('ao-preview-home');
-    if (/[?&]preview=home-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-preview-home', '0');
-    homeOff = localStorage.getItem('ao-preview-home') === '0';
-  } catch (e) {}
-  if (!homeOff) document.documentElement.classList.add('pv-home');
   // board 12: 「読みもの」 links and the plant-page section, shown only with ?preview=reading until the owner's OK
   try {
     if (/[?&]preview=reading(?:&|$)/.test(location.search)) localStorage.setItem('ao-preview-reading', '1');
@@ -34,17 +22,6 @@
     if (/[?&]preview=nurseries-off(?:&|$)/.test(location.search)) localStorage.removeItem('ao-preview-nurseries');
     if (localStorage.getItem('ao-preview-nurseries') === '1') document.documentElement.classList.add('pv-nurseries');
   } catch (e) {}
-  // 10-31 「名札の図鑑」 (the owner's approved design) — on for everyone since 10-31 (owner: 「公開」);
-  // ?preview=label-off puts this browser back on the previous screen, ?preview=label undoes that.
-  // The same day's tries (?preview=dark, ?preview=photos) are withdrawn: their flags are cleared wherever they were set.
-  var labelOff = false;
-  try {
-    localStorage.removeItem('ao-preview-dark'); localStorage.removeItem('ao-preview-photos');
-    if (/[?&]preview=label(?:&|$)/.test(location.search)) localStorage.removeItem('ao-preview-label');
-    if (/[?&]preview=label-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-preview-label', '0');
-    labelOff = localStorage.getItem('ao-preview-label') === '0';
-  } catch (e) {}
-  if (!labelOff) document.documentElement.classList.add('pv-label');
   // アプリっぽい見た目 (everyone, logged out too): on from the first paint, unless this browser chose the old look with
   // ?preview=new-off (?preview=new undoes it). js/plants.js syncNewUi() asks the same after the sign-in. Its styles (css/ao-new.css) are a stylesheet of index.html's <head>
   try {

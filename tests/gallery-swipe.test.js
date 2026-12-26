@@ -24,10 +24,10 @@ test('no width or no photos is the first photo', () => {
   assert.strictEqual(slideAt(300, 0, 7), 0);
   assert.strictEqual(slideAt(300, 400, 0), 0);
 });
-test('the older carousel keeps out of the 名札 look (no inline display, no second swipe or key)', () => {
+test('forms.js only says whether there is a photo: archive.js alone moves between them (the older carousel is gone, 12-26)', () => {
   const F = fs.readFileSync(path.join(ROOT, 'wireframe/js/forms.js'), 'utf8');
-  assert.ok(/archive\.js swipes \(12-22\)/.test(F));
-  assert.ok(/classList\.contains\('pv-label'\)\) return;   \/\/ archive\.js \(12-22\)/.test(F));
+  assert.ok(!/galleryCarouselIdx|gallery-prev|gallery-next|touchstart[^\n]*gallery/.test(F));
+  assert.ok(/classList\.toggle\('detail-photo--none', total === 0\)/.test(F));
 });
 test('the row is the browser own scroll that stops at each photo', () => {
   const C = fs.readFileSync(path.join(ROOT, 'wireframe/css/archive.css'), 'utf8');

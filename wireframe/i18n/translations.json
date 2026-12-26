@@ -848,10 +848,6 @@
     "jp": "＋投稿する",
     "en": "+ Add"
   },
-  "hero_desc": {
-    "jp": "誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑。",
-    "en": "Who named it, when, and where — a sourced archive of aroid origins."
-  },
   "search_crumb": {
     "jp": "検索",
     "en": "Search"
@@ -863,10 +859,6 @@
   "nav_contribute_mobile": {
     "jp": "新しい種・品種を登録",
     "en": "Register a new name"
-  },
-  "plate_caption": {
-    "jp": "図版 I — 葉脈",
-    "en": "Plate I — venation"
   },
   "ledger_years": {
     "jp": "発表年",
@@ -880,69 +872,9 @@
     "jp": "全文と出典を読む →",
     "en": "Read the full record →"
   },
-  "index_title": {
-    "jp": "索引",
-    "en": "Index"
-  },
-  "index_hint": {
-    "jp": "項目を開くと名前が並びます",
-    "en": "Open an item to list its entries"
-  },
-  "index_localities": {
-    "jp": "産地でたどる",
-    "en": "By type locality"
-  },
-  "index_people": {
-    "jp": "人物でたどる",
-    "en": "By person"
-  },
-  "timeline_title": {
-    "jp": "記載史年表",
-    "en": "Timeline of first descriptions"
-  },
-  "timeline_hint": {
-    "jp": "原種が学名として発表された年",
-    "en": "Year each species was validly published"
-  },
-  "timeline_empty": {
-    "jp": "発表年の記録がまだありません",
-    "en": "No publication years recorded yet"
-  },
   "ledger_year": {
     "jp": "年",
     "en": "Year"
-  },
-  "colophon_title": {
-    "jp": "この図鑑について",
-    "en": "About this archive"
-  },
-  "colophon_p1": {
-    "jp": "誰が、いつ、どこで名付けたか — アロイドの由来を出典つきで記録する図鑑。原種は記載者・発表年・タイプ産地を学名データベースと一次文献で照合し、交配種・クローンは作出者や交配式をコレクターの投稿から集めています。すべての記録に出典と信頼度を付けています。",
-    "en": "Who named it, when, and where — a sourced archive of aroid origins. Species are cross-checked against botanical name databases and primary literature for author, year and type locality; hybrids and clones gather breeders and parentage from collector contributions. Every record carries its sources and a trust score."
-  },
-  "colophon_k1": {
-    "jp": "収録範囲",
-    "en": "Scope"
-  },
-  "colophon_v1": {
-    "jp": "Anthurium（Monstera・Philodendron は準備中）",
-    "en": "Anthurium (Monstera and Philodendron in preparation)"
-  },
-  "colophon_k2": {
-    "jp": "一次資料",
-    "en": "Sources"
-  },
-  "colophon_v2": {
-    "jp": "IPNI・POWO・GBIF、原記載論文、育種家の公開情報",
-    "en": "IPNI · POWO · GBIF, protologues, breeders’ published notes"
-  },
-  "colophon_k3": {
-    "jp": "信頼度",
-    "en": "Trust score"
-  },
-  "colophon_v3": {
-    "jp": "出典の階層（S〜D）から算出。管理者が照合した記録には ✓ 検証済",
-    "en": "From the source tier (S–D); records checked by the editor carry ✓ Verified"
   },
   "related_title": {
     "jp": "関連する名前",
@@ -1019,14 +951,6 @@
   "cite_namer": {
     "jp": "命名",
     "en": "named by"
-  },
-  "entries_unit": {
-    "jp": "件",
-    "en": "entries"
-  },
-  "countries_unit": {
-    "jp": "か国",
-    "en": "countries"
   },
   "tab_species_clones": {
     "jp": "名前",
@@ -1164,10 +1088,6 @@
     "jp": "由来のページに出てくる言葉を、このサイトでの使い方に沿って説明します。最後の章では、アンスリウムの部位の名前を写真で紹介します。",
     "en": "Terms used on origin pages, as this site uses them. The last section shows the parts of an Anthurium, with photos."
   },
-  "colophon_k4": {
-    "jp": "読み方",
-    "en": "How to read"
-  },
   "spec_status": {
     "jp": "名前の状態",
     "en": "Name status"
@@ -1268,17 +1188,9 @@
     "jp": "新着の名前",
     "en": "New names"
   },
-  "colophon_cta": {
-    "jp": "あなたの交配を記録する →",
-    "en": "Record your cross →"
-  },
   "nav_locality": {
     "jp": "産地",
     "en": "Localities"
-  },
-  "genus_request_link": {
-    "jp": "属の追加を依頼 →",
-    "en": "Request another genus →"
   },
   "genus_request_link_form": {
     "jp": "収録されていない属は、追加を依頼できます →",
@@ -1975,14 +1887,6 @@
   "kind_seedling": {
     "jp": "実生",
     "en": "Seedling"
-  },
-  "stats_recorded": {
-    "jp": "収録",
-    "en": "Recorded"
-  },
-  "timeline_open": {
-    "jp": "年表を開く",
-    "en": "Open the timeline"
   },
   "genus_lead": {
     "jp": "{genus} の原種・Hybrid・Clone。名前を開くと、誰が・いつ・どこで名付けたかを出典つきで読めます。",

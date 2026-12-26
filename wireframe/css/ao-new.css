@@ -1368,7 +1368,6 @@ html.ao-new #page-top .front-new__foot a { display: inline-flex; align-items: ce
   html.ao-new.app-ui .footer .donate-slot { margin: 0 0 var(--s2); font-size: var(--fs-small); }
   html.ao-new.app-ui .footer__copy { font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-mid); }
 }
-html.ao-new #page-top .timeline, html.ao-new #page-top .colophon, html.ao-new #page-top #archive-index, html.ao-new #page-top .masthead__plate { display: none !important; }
 
 /* ---- H7 wide screens (PC LAYER, 900px〜): photo band on top, 今日の一葉 beside the ways in ---- */
 @media (min-width: 900px) {

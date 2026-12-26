@@ -394,7 +394,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261226b')
+var _translationsReady = fetch('i18n/translations.json?v=20261226c')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1980,7 +1980,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         standIn = createGalleryItem(src, { alt: cultivarName, eager: true });
         standIn.classList.add('gallery__item--standin');
         gallery.insertBefore(standIn, galleryUpload);
-        galleryCarouselIdx = 0;
         updateGalleryCarousel();
       };
       // the stub's photo still on its way: the stand-in waits for that same download, so the photo is not
@@ -2079,7 +2078,6 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         var swap = function() {
           if (swapped) return; swapped = true;
           if (standIn) standIn.remove();
-          galleryCarouselIdx = 0;
           updateGalleryCarousel();
           done();
         };
@@ -2106,110 +2104,18 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       var item = createGalleryItem(src, { isLocal: true, localIdx: i });
       gallery.insertBefore(item, galleryUpload);
     });
-    galleryCarouselIdx = 0;
     updateGalleryCarousel();
   }
 
-  // --- Gallery Carousel ---
-  var galleryCarouselIdx = 0;
+  // --- the photos of a 図鑑 page: with none, the frame says 写真なし. Moving between them is archive.js (.gallery--snap) ---
   function updateGalleryCarousel() {
     var gallery = document.querySelector('#gallery-carousel .gallery');
     if (!gallery) return;
-    var items = gallery.querySelectorAll('.gallery__item[data-user-upload]');
-    var prevBtn = document.getElementById('gallery-prev');
-    var nextBtn = document.getElementById('gallery-next');
-    var counter = document.getElementById('gallery-counter');
-    var total = items.length;
+    var total = gallery.querySelectorAll('.gallery__item[data-user-upload]').length;
     var photoBox = gallery.closest('.detail-photo');
     if (photoBox) photoBox.classList.toggle('detail-photo--none', total === 0);
-
-    if (total <= 1) {
-      // Hide arrows and counter for 0-1 images
-      if (prevBtn) prevBtn.classList.add('d-none');
-      if (nextBtn) nextBtn.classList.add('d-none');
-      if (counter) counter.classList.add('d-none');
-      // Show the single image or placeholder
-      items.forEach(function(item) { item.style.display = ''; });
-      gallery.querySelectorAll('.gallery__empty').forEach(function(el) {
-        el.style.display = total === 0 ? '' : 'none';
-      });
-      return;
-    }
-
-    // the 名札 look (everyone): archive.js shows one photo with the small ones under it and moves it by swipe, ‹ › and
-    // ← → (12-22). This older carousel stays out of its way: no inline display, no arrows, no 「図 n / m」
-    if (document.documentElement.classList.contains('pv-label')) {
-      items.forEach(function(item) { item.style.display = ''; });
-      gallery.querySelectorAll('.gallery__empty').forEach(function(el) { el.style.display = 'none'; });
-      if (prevBtn) prevBtn.classList.add('d-none');
-      if (nextBtn) nextBtn.classList.add('d-none');
-      if (counter) counter.classList.add('d-none');
-      return;
-    }
-
-    // Clamp index
-    if (galleryCarouselIdx >= total) galleryCarouselIdx = 0;
-    if (galleryCarouselIdx < 0) galleryCarouselIdx = total - 1;
-
-    // Hide all, show current
-    items.forEach(function(item, i) {
-      item.style.display = i === galleryCarouselIdx ? '' : 'none';
-    });
-    // Hide empty state
-    gallery.querySelectorAll('.gallery__empty').forEach(function(el) {
-      el.style.display = 'none';
-    });
-
-    // Show arrows and counter
-    if (prevBtn) prevBtn.classList.remove('d-none');
-    if (nextBtn) nextBtn.classList.remove('d-none');
-    if (counter) { counter.classList.remove('d-none'); counter.textContent = (currentLang === 'en' ? 'Plate ' : '図 ') + (galleryCarouselIdx + 1) + ' / ' + total; }
+    gallery.querySelectorAll('.gallery__empty').forEach(function(el) { el.style.display = total === 0 ? '' : 'none'; });
   }
-
-  document.getElementById('gallery-prev').addEventListener('click', function() {
-    galleryCarouselIdx--;
-    updateGalleryCarousel();
-  });
-  document.getElementById('gallery-next').addEventListener('click', function() {
-    galleryCarouselIdx++;
-    updateGalleryCarousel();
-  });
-
-  // Touch swipe support for gallery carousel
-  (function() {
-    var viewport = document.querySelector('#gallery-carousel .gallery-carousel__viewport');
-    if (!viewport) return;
-    var startX = 0, startY = 0, tracking = false;
-    viewport.addEventListener('touchstart', function(e) {
-      if (e.touches.length === 1) {
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        tracking = true;
-      }
-    }, { passive: true });
-    viewport.addEventListener('touchend', function(e) {
-      if (!tracking) return;
-      if (document.documentElement.classList.contains('pv-label')) { tracking = false; return; }   // archive.js swipes (12-22)
-      tracking = false;
-      var endX = e.changedTouches[0].clientX;
-      var endY = e.changedTouches[0].clientY;
-      var dx = endX - startX;
-      var dy = endY - startY;
-      // Only trigger if horizontal swipe > 50px and more horizontal than vertical
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) { galleryCarouselIdx++; } // swipe left = next
-        else { galleryCarouselIdx--; } // swipe right = prev
-        updateGalleryCarousel();
-      }
-    }, { passive: true });
-  })();
-
-  // Keyboard navigation for gallery carousel
-  document.getElementById('gallery-carousel').addEventListener('keydown', function(e) {
-    if (document.documentElement.classList.contains('pv-label')) return;   // archive.js (12-22)
-    if (e.key === 'ArrowLeft') { galleryCarouselIdx--; updateGalleryCarousel(); e.preventDefault(); }
-    if (e.key === 'ArrowRight') { galleryCarouselIdx++; updateGalleryCarousel(); e.preventDefault(); }
-  });
 
   // --- Gallery Upload (cultivar detail page) ---
   var galleryUpload = document.getElementById('gallery-upload');
@@ -2246,46 +2152,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     });
 
     galleryInput.addEventListener('change', function() {
-      // preview (html.app-ui): the photo sheet instead of two prompt() questions
-      if (document.documentElement.classList.contains('app-ui') && window.openPhotoSheet) {
-        var _h = document.querySelector('#page-cultivar h1');
-        var _files = Array.prototype.slice.call(this.files || []);
-        this.value = '';
-        if (_h && _files.length) window.openPhotoSheet(h1Key(_h), _files);
-        return;
-      }
-      var file = this.files[0];
-      if (!file || !validateFile(file)) { this.value = ''; return; }
-
-      var detailPage = document.getElementById('page-cultivar');
-      var h1 = detailPage ? detailPage.querySelector('h1') : null;
-      var cultivarName = h1 ? h1Key(h1) : '';
-      if (!cultivarName) return;
-
-      // Prompt for caption and link
-      var caption = prompt('画像の補足（日付等）を入力してください（任意）：') || '';
-      var linkUrl = prompt('リンクURL（Instagram等）を入力してください（任意）：') || '';
-
-      // Sent to the server or reported as not sent — never kept only on this phone (2026-10-08 app-ux)
-      function send() {
-        if (!getSupabase() || !window._currentUser) { showToast('写真を送るにはログインが必要です', true); return; }
-        var sending = showToast('写真を送っています…', false, { sticky: true });
-        uploadToSupabase(file, cultivarName, caption.trim(), linkUrl.trim()).then(function() {
-          if (sending) sending.remove();
-          renderGalleryForCultivar(cultivarName);
-          trackEvent('gallery_upload', { cultivar_name: cultivarName });
-          if (typeof loadCultivarThumbnails === 'function') loadCultivarThumbnails();
-          showToast('写真を載せました');
-          try { localStorage.setItem('ao-posted', '1'); } catch (e) {}
-          if (typeof window.offerInstall === 'function') setTimeout(window.offerInstall, 4000);
-        }).catch(function(err) {
-          if (sending) sending.remove();
-          console.warn('Photo upload failed:', err);
-          showToast('写真を送れませんでした', true, { sticky: true, action: { label: 'もう一度', fn: send } });
-        });
-      }
-      send();
+      var h = document.querySelector('#page-cultivar h1');
+      var files = Array.prototype.slice.call(this.files || []);
       this.value = '';
+      if (h && files.length && window.openPhotoSheet) window.openPhotoSheet(h1Key(h), files);
     });
 
     // Handle vote and delete clicks
