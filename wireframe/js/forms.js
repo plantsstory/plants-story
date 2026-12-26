@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261226g')
+var _translationsReady = fetch('i18n/translations.json?v=20261226h')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -823,7 +823,20 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       }, function() { return 0; });
   }
 
+  // the display_order of each photo sent together, by the part it shows (photo-parts.js orders): leaves in front, close-ups last
+  function photoOrders(cultivarName, parts) {
+    var sb = getSupabase(), P = window.aoPhotoParts, end = function(asc) {
+      return sb.from('cultivar_images').select('display_order').eq('cultivar_name', String(cultivarName || '').replace(' [Seedling]', ''))
+        .order('display_order', { ascending: asc, nullsFirst: false }).limit(1).then(function(r) {
+          var m = r && !r.error && r.data && r.data[0] && r.data[0].display_order != null ? Number(r.data[0].display_order) : NaN;
+          return isFinite(m) ? m : null;
+        }, function() { return null; });
+    };
+    return Promise.all([end(true), parts.some(P.closeUp) ? end(false) : null]).then(function(m) { return P.orders(parts, m[0], m[1] === null ? m[0] : m[1]); });
+  }
+  window.aoPhotoOrders = photoOrders;
   function uploadToSupabase(file, cultivarName, caption, linkUrl, displayOrder, extra) {
+    var part = (extra && extra.part) || '';   // 写真の部位 (photo-parts.js, 12-26)
     // photos are filed under the shown name: a seedling's ' [Seedling]' is not part of it (renderGalleryForCultivar reads it so)
     cultivarName = String(cultivarName || '').replace(' [Seedling]', '');
     // 運営として投稿 (admin only, official-post.js): the provider is the photographer and the photo is marked 運営
@@ -865,6 +878,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         // who took it (after the uploader confirmed it is their own photo) and which plant it shows (board 9)
         if (extra && extra.credit) row.credit = String(extra.credit).slice(0, 80);
         if (extra && extra.specimen_kind && extra.specimen_kind !== 'unknown') row.specimen_kind = extra.specimen_kind;
+        if (part) row.part = part;
         if (extra && extra.as_official) { row.as_official = true; if (extra.credit_instagram) row.credit_instagram = extra.credit_instagram; }
         return sb.from('cultivar_images').insert(row).select().then(function(dbRes) {
           if (dbRes.error) throw dbRes.error;
@@ -951,6 +965,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var dateGroup = document.getElementById('photo-sheet-date').closest('.form-group');
     if (dateGroup) dateGroup.classList.toggle('d-none', !single);
     _sheetFrames = [];
+    // opened by a button that names a part (the invitation, plants.js); with several photos each is chosen by hand,
+    // since they may show different parts
+    _partPre = (single && !reg && opts && opts.part) || '';
     files.forEach(function(f) { addPlate(f, !single); });
     var dateEl = document.getElementById('photo-sheet-date'), hint = document.getElementById('photo-sheet-date-hint');
     dateEl.value = ''; hint.textContent = '';
@@ -1080,6 +1097,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         }
         var dates = perPhoto ? perPhoto.dates : _sheetFiles.length === 1 ? [document.getElementById('photo-sheet-date').value] : _sheetDates.slice();
         var captions = dates.map(function(d, i) { return [d ? '撮影 ' + d.replace(/-/g, '.') : '', perPhoto ? perPhoto.notes[i] : note].filter(Boolean).join(' · '); });
+        var parts = sheetParts();
         var kindIn = document.querySelector('#photo-sheet-kind:not(.d-none) input:checked');
         var u = window._currentUser || {};
         var extra = {
@@ -1094,9 +1112,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         // 個人の株ページ (12-19, plants.js; admin only during the trial): photos of one of their plants, or of a new one
         var plantChoice = window.aoPlants && window.aoPlants.sheetChoice();
         var send = function(list) {
-          if (plantChoice) window.aoPlants.takeSheet(perPhoto ? { files: list, captions: captions, dates: dates, notes: perPhoto.notes, note: '', link: '', extra: extra, choice: plantChoice }
-            : { files: list, captions: captions, dates: dates, note: note, link: link, extra: extra, choice: plantChoice });
-          else sendPhotos(name, list, captions, link, extra);
+          if (plantChoice) window.aoPlants.takeSheet(perPhoto ? { files: list, captions: captions, dates: dates, parts: parts, notes: perPhoto.notes, note: '', link: '', extra: extra, choice: plantChoice }
+            : { files: list, captions: captions, dates: dates, parts: parts, note: note, link: link, extra: extra, choice: plantChoice });
+          else sendPhotos(name, list, captions, link, extra, parts);
         };
         Promise.all(originals.map(function(f, i) { return exportFramed(_sheetFrames[i], f); }))
           .then(function(framed) { send(framed); }, function() { send(originals); });
@@ -1129,7 +1147,11 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     t.setAttribute('tabindex', '-1');
     try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
   }
-  var _sheetDates = [], _sheetFrames = [];
+  var _sheetDates = [], _sheetFrames = [], _partPre = '';
+  // each photo's 部位 as chosen under it ('' = not said), in the photos' order
+  function sheetParts() {
+    return Array.prototype.map.call(document.querySelectorAll('#photo-sheet-plates > figure'), function(fg) { return window.aoPhotoParts ? window.aoPhotoParts.valueIn(fg) : ''; });
+  }
   // the one form: ids for each photo's fields
   var _plateSeq = 0;
   // 自分の株を記録: photos per plant page at once (owner 12-19: 3 was too few). The usual 写真を追加 stays at 3
@@ -1148,6 +1170,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       if (!withCap) cap.classList.add('d-none');
       fig.appendChild(cap);
     }
+    if (!_compose && window.aoPhotoParts) fig.insertAdjacentHTML('beforeend', window.aoPhotoParts.chooser(_partPre));
     if (_compose) {
       var x = document.createElement('button');
       x.type = 'button'; x.className = 'photo-sheet__x'; x.setAttribute('aria-label', 'この写真を外す'); x.textContent = '×';
@@ -1160,7 +1183,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       // the link is the plant's own, in ③)
       var n = _plateSeq++;
       var meta = document.createElement('div'); meta.className = 'photo-sheet__meta';
-      meta.innerHTML = '<label class="form-label" for="ps-d-' + n + '">撮影日</label>'
+      meta.innerHTML = (window.aoPhotoParts ? window.aoPhotoParts.chooser('') : '') + '<label class="form-label" for="ps-d-' + n + '">撮影日</label>'
         + '<input type="date" class="form-input" id="ps-d-' + n + '" data-ps="date" max="' + todayStr() + '">'
         + '<p class="form-hint" data-ps="datehint">写真の日付を読んでいます…</p>'
         + '<label class="form-label" for="ps-c-' + n + '">この写真に一言（任意）</label>'
@@ -1243,6 +1266,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       plates.parentNode.insertBefore(add, plates.nextSibling);
       var strip = document.createElement('div'); strip.id = 'photo-sheet-strip'; strip.className = 'photo-sheet__strip'; strip.hidden = true;
       plates.parentNode.insertBefore(strip, plates);
+      plates.addEventListener('ao:part', function() { if (_compose) drawStrip(); });   // the part chosen shows on its tile
       strip.addEventListener('click', function(ev) {
         var t = ev.target.closest && ev.target.closest('[data-ps-tile]');
         if (!t) return;
@@ -1355,9 +1379,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (strip.hidden) { strip.innerHTML = ''; return; }
     var en = enUi();
     strip.innerHTML = figs.map(function(fg, i) {
-      var on = !fg.classList.contains('is-shut');
-      return '<button type="button" class="photo-sheet__tile' + (on ? ' is-on' : '') + '" data-ps-tile="' + i + '" aria-pressed="' + on + '" aria-label="' + (en ? 'Photo ' + (i + 1) + ' of ' + n : '写真 ' + (i + 1) + '／' + n) + '">'
-        + '<img alt="" src="' + thumbOf(_sheetFiles[i]) + '">' + (_edit ? '<span class="photo-sheet__tile-new">' + (en ? 'New' : '追加') + '</span>' : '') + '<span class="photo-sheet__tile-n">' + (i + 1) + '/' + n + '</span></button>';
+      var on = !fg.classList.contains('is-shut'), part = window.aoPhotoParts ? window.aoPhotoParts.valueIn(fg) : '';
+      return '<button type="button" class="photo-sheet__tile' + (on ? ' is-on' : '') + '" data-ps-tile="' + i + '" aria-pressed="' + on + '" aria-label="' + (en ? 'Photo ' + (i + 1) + ' of ' + n : '写真 ' + (i + 1) + '／' + n) + (part ? ' ' + window.aoPhotoParts.text(part) : '') + '">'
+        + (part ? window.aoPhotoParts.label(part, 'photo-sheet__tile-part') : '') + '<img alt="" src="' + thumbOf(_sheetFiles[i]) + '">' + (_edit ? '<span class="photo-sheet__tile-new">' + (en ? 'New' : '追加') + '</span>' : '') + '<span class="photo-sheet__tile-n">' + (i + 1) + '/' + n + '</span></button>';
     }).join('');
   }
   function openFig(fig, quiet) {
@@ -1447,7 +1471,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       dates.push(dv); notes.push(cI ? cI.value.trim() : '');
     });
     if (bad) { if (bad.el) bad.el.focus(); showToast(bad.msg, true); return; }
-    var files = _sheetFiles.slice(), frames = _sheetFrames.slice();
+    var files = _sheetFiles.slice(), frames = _sheetFrames.slice(), parts = sheetParts();
     var ownRow = document.getElementById('photo-sheet-own-row'), ownChk = document.getElementById('photo-sheet-own');
     var asking = !!(files.length && ownRow && !ownRow.classList.contains('d-none'));
     if (asking && ownChk && !ownChk.checked) { showToast('自分で撮った写真かどうか、確かめてください', true); return; }
@@ -1455,7 +1479,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var photos = files.length ? function() {
       if (asking) { try { localStorage.setItem('ao-photo-own-ok', '1'); } catch (er) {} }
       return Promise.all(files.map(function(f, i) { return exportFramed(frames[i], f); })).then(function(l) { return l; }, function() { return files; }).then(function(list) {
-        return { files: list, dates: dates, notes: notes, note: '', link: '',
+        return { files: list, dates: dates, parts: parts, notes: notes, note: '', link: '',
           captions: dates.map(function(d, i) { return [d ? '撮影 ' + d.replace(/-/g, '.') : '', notes[i]].filter(Boolean).join(' · '); }),
           extra: { credit: (window._profileCache && window._profileCache[u.id]) || '', specimen_kind: 'unknown' } };
       });
@@ -1659,8 +1683,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   // 12-20 (owner): the seedling form's parent photos get the same frame, in a sheet of their own (plants.js, new look)
   window.aoMakeFramer = makeFramer;
   window.aoExportFramed = exportFramed;
-  function sendPhotos(cultivarName, files, captions, link, extra) {
-    var total = files.length, done = 0, base = null;
+  function sendPhotos(cultivarName, files, captions, link, extra, parts) {
+    parts = (parts || []).slice();
+    var faced = false;   // one of them already stands as the face in the lists
+    var total = files.length, done = 0, places = null;
     captions = captions.slice();
     // the photos being sent show at once in the gallery, marked 送信中 (T128); the redraw after sending replaces them
     var gal = document.getElementById('gallery-upload'), pending = [];
@@ -1694,13 +1720,14 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         return;
       }
       if (msg) msg.textContent = '写真を送っています… ' + (done + 1) + ' / ' + total;
-      // the photos go in front of the plant's photos, in the order they were picked (12-02)
-      (base === null ? frontOrder(cultivarName).then(function(o) { base = o - (total - 1); return base; }) : Promise.resolve(base))
-      .then(function(b) { return uploadToSupabase(files[0], cultivarName, captions[0] || '', link, b + done, extra); }).then(function(row) {
-        // the first of them is now the plant's first photo, so the lists show it (12-02)
+      // the photos go in front of the plant's photos, in the order they were picked (12-02); close-ups of a part to the end
+      while (parts.length < files.length) parts.push('');
+      (places === null ? photoOrders(cultivarName, parts).then(function(l) { places = l; return l; }) : Promise.resolve(places))
+      .then(function(l) { return uploadToSupabase(files[0], cultivarName, captions[0] || '', link, l[done], Object.assign({}, extra || {}, { part: parts[0] || '' })); }).then(function(row) {
+        // the first of them that is no close-up is now the plant's first photo, so the lists show it (12-02)
         var tm = window._thumbMap;
-        if (done === 0 && tm && row && row.storage_path && !/^pv:/.test(row.storage_path)) tm[String(cultivarName).replace(' [Seedling]', '')] = row.storage_path;
-        files.shift(); captions.shift(); done++;
+        if (!faced && tm && row && !window.aoPhotoParts.closeUp(row.part) && row.storage_path && !/^pv:/.test(row.storage_path)) { faced = true; tm[String(cultivarName).replace(' [Seedling]', '')] = row.storage_path; }
+        files.shift(); captions.shift(); parts.shift(); done++;
         trackEvent('gallery_upload', { cultivar_name: cultivarName, via: 'sheet' });
         next();
       }).catch(function(err) {
@@ -1708,7 +1735,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         clearPending();
         console.warn('Photo upload failed:', err);
         if (done && typeof renderGalleryForCultivar === 'function') renderGalleryForCultivar(cultivarName);
-        showToast((done ? done + ' 枚は載りました。残りの ' + files.length + ' 枚を' : '写真を') + '送れませんでした', true, { sticky: true, action: { label: 'もう一度', fn: function() { sendPhotos(cultivarName, files, captions, link, extra); } } });
+        showToast((done ? done + ' 枚は載りました。残りの ' + files.length + ' 枚を' : '写真を') + '送れませんでした', true, { sticky: true, action: { label: 'もう一度', fn: function() { sendPhotos(cultivarName, files, captions, link, extra, parts); } } });
       });
     })();
   }
@@ -1852,7 +1879,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     }
     // which plant the photo shows, when the poster said (board 9): a small mark on the photo, always in sight
     var kindLabel = opts.specimenKind === 'original' ? 'オリジナル由来' : opts.specimenKind === 'f_seedling' ? '実生' : '';
-    var badgeHtml = kindLabel ? '<span class="photo-badge">' + kindLabel + '</span>' : '';
+    // 部位 (12-26): only what the person who put it up chose
+    var partLabel = opts.part && window.aoPhotoParts ? window.aoPhotoParts.label(opts.part) : '';
+    if (partLabel) item.setAttribute('data-part', opts.part);
+    var badgeHtml = kindLabel || partLabel ? '<span class="photo-badge">' + partLabel + (partLabel && kindLabel ? '<i aria-hidden="true"> · </i>' : '') + (kindLabel ? '<span>' + kindLabel + '</span>' : '') + '</span>' : '';
     // who put the photo here and when (board 16 G2): a photo without a name gets no line. The name opens their
     // page; their Instagram (from their profile) follows it, filled in below
     var creditHtml = '';
@@ -2035,6 +2065,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
             // is in the line under the photo, so the band carries the poster's own words only
             caption: String(img.caption || '').replace(/^撮影 \d{4}\.\d{2}\.\d{2}(\s*·\s*)?/, '').trim(),
             specimenKind: img.specimen_kind,
+            part: img.part || '',
             linkUrl: img.link_url,
             ownerId: img.user_id,
             // the photographer the uploader named, else the uploader's display name (filled in below)

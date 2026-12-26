@@ -1435,6 +1435,8 @@ async function fillPrivateImages(root) {
   }
 }
 window.fillPrivateImages = fillPrivateImages;
+// 写真の部位 (12-26, js/photo-parts.js on the site): a wrong one can be put right, or taken off, here
+var PART_LABEL = { leaf: '葉', petiole: '葉柄', new_leaf: '新葉', leaf_back: '葉の裏', flower: '花', whole: '株全体' };
 var SPECIMEN_LABEL = { original: 'オリジナル由来', f_seedling: '実生（F 個体）', unknown: '不明' };
 function imgTag(path, cls) {
   var pv = /^pv:/.test(path || '');
@@ -1458,6 +1460,8 @@ function photoCardHtml(img, opts) {
     + (img.specimen_kind ? ' · ' + escapeHtml(SPECIMEN_LABEL[img.specimen_kind] || img.specimen_kind) : '')
     + (img.taken_on ? ' · 撮影 ' + escapeHtml(img.taken_on) : '') + '</div>'
     + (img.as_official ? '<div class="item-meta">運営として掲載（許可済み）' + (img.credit_instagram ? ' · @' + escapeHtml(img.credit_instagram) : '') + '</div>' : '')
+    + ('part' in img ? '<select aria-label="写っている部位" data-img-field="part" data-img-id="' + img.id + '" class="adm-input-sm"><option value="">部位: 書かれていない</option>'
+      + Object.keys(PART_LABEL).map(function(k) { return '<option value="' + k + '"' + (img.part === k ? ' selected' : '') + '>部位: ' + PART_LABEL[k] + '</option>'; }).join('') + '</select>' : '')
     + '<input type="text" placeholder="補足（日付等）" value="' + escapeHtml(img.caption || '') + '" data-img-field="caption" data-img-id="' + img.id + '" class="adm-input-sm">'
     + '<input type="url" placeholder="リンクURL（https://…）" value="' + escapeHtml(img.link_url || '') + '" data-img-field="link_url" data-img-id="' + img.id + '" class="adm-input-sm">'
     + '<div><button class="btn btn-sm btn-danger" data-delete-image="' + img.id + '">削除</button></div>'

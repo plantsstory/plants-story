@@ -2958,3 +2958,34 @@ html.ao-new .static-entry--plant .specimen__cell:last-child { border-bottom: 0; 
   html.ao-new .static-entry--plant:not(:has(> .static-entry__plate)) { display: block; max-width: 600px; }
 }
 /* ==== ONE TOUCH END ==== */
+
+/* ============================================================
+   写真の部位 (2026-12-26, js/photo-parts.js): the chips under a photo, the mark on its small tile, the invitation on the
+   plant page after posting, and 「部位で見る」 on a name's page. White round chips, the chosen one green (design-rules 3)
+   ============================================================ */
+html.ao-new .ph-part { margin: 0 0 var(--s3); }
+html.ao-new .ph-part__l { margin: 0 0 6px; }
+html.ao-new .ph-part__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 420px; }
+html.ao-new .ph-part__row .ph-part__b { padding: 0 6px; }
+html.ao-new .pl-more-ph__row { display: flex; flex-wrap: wrap; gap: 8px; margin-right: -32px; }
+html.ao-new .ph-part__b { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 56px; min-height: var(--ao-tap, 44px); padding: 0 14px; border: 0; border-radius: var(--radius-full); background: var(--ao-surface); box-shadow: inset 0 0 0 1px var(--color-rule-strong); color: var(--color-ink); font: inherit; font-family: var(--font-primary); font-size: var(--fs-small); line-height: 1.3; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html.ao-new .ph-part__b[aria-pressed="true"] { background: var(--color-primary); box-shadow: none; color: #fff; font-weight: 600; }
+html.ao-new .ph-part__b:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .ph-part .ph-part__h { margin: 6px 0 0; }
+html.ao-new .framer-fig .ph-part__l { margin: 0 0 6px; }
+html.ao-new .framer-fig > .ph-part { margin: var(--s2) 0 var(--s3); }
+html.ao-new .photo-sheet__tile-part { position: absolute; z-index: 1; right: 4px; top: 4px; padding: 0 6px; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; font-size: var(--fs-label); line-height: 1.6; }
+html.ao-new .photo-sheet__tile-part:empty { display: none; }
+html.ao-new .pl-more-ph:not(.pl-more-ph--in) { padding: 14px 44px 14px 14px; background: var(--ao-tint); border-radius: var(--ao-r-md); }
+html.ao-new .pl-more-ph { position: relative; display: grid; gap: 12px; margin: 0; }
+html.ao-new #page-plant .pl-info > .pl-more-ph { order: -1; }
+html.ao-new .pl-more-ph__t { margin: 0; display: grid; gap: 4px; }
+html.ao-new .pl-more-ph__t span { font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .pl-ask .pl-more-ph--in { margin: 4px 0 0; padding: 12px 0 0; border-top: 1px solid var(--color-rule); }
+html.ao-new .gallery-parts { display: flex; gap: 8px; margin: 8px 0 0; padding: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+html.ao-new .gallery-parts::-webkit-scrollbar { display: none; }
+html.ao-new .gallery-parts[hidden] { display: none; }
+html.ao-new .gallery-parts .ph-part__b { flex: 0 0 auto; }
+html.ao-new .gallery__img > .photo-badge i { font-style: normal; }
+/* a photo of another part: out of the row (beats the !important rules that lay the row's photos side by side) */
+html.ao-new.app-ui #page-cultivar #gallery-carousel .gallery.gallery--b > .gallery__item.is-part-off[data-user-upload] { display: none !important; }
