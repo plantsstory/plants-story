@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261226j')
+var _translationsReady = fetch('i18n/translations.json?v=20261226k')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1183,7 +1183,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       // the link is the plant's own, in ③)
       var n = _plateSeq++;
       var meta = document.createElement('div'); meta.className = 'photo-sheet__meta';
-      meta.innerHTML = (window.aoPhotoParts ? window.aoPhotoParts.chooser('') : '') + '<label class="form-label" for="ps-d-' + n + '">撮影日</label>'
+      meta.innerHTML = (window.aoPhotoParts ? window.aoPhotoParts.hidden('') : '') + '<label class="form-label" for="ps-d-' + n + '">撮影日</label>'
         + '<input type="date" class="form-input" id="ps-d-' + n + '" data-ps="date" max="' + todayStr() + '">'
         + '<p class="form-hint" data-ps="datehint">写真の日付を読んでいます…</p>'
         + '<label class="form-label" for="ps-c-' + n + '">この写真に一言（任意）</label>'
@@ -1265,7 +1265,15 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       var plates = document.getElementById('photo-sheet-plates');
       plates.parentNode.insertBefore(add, plates.nextSibling);
       var strip = document.createElement('div'); strip.id = 'photo-sheet-strip'; strip.className = 'photo-sheet__strip'; strip.hidden = true;
-      plates.parentNode.insertBefore(strip, plates);
+      // the tiles and the part of the open photo stay at the top while its photo and its fields scroll under them, as far
+      // as the end of the photos (12-26: the parts right under the small photos)
+      var wrap = document.createElement('div'); wrap.id = 'photo-sheet-photos'; wrap.className = 'photo-sheet__photos';
+      plates.parentNode.insertBefore(wrap, plates);
+      wrap.innerHTML = '<div class="ph-pin" id="photo-sheet-pin">' + (window.aoPhotoParts ? window.aoPhotoParts.picker() : '') + '</div>' + (window.aoPhotoParts ? window.aoPhotoParts.hint() : '');
+      wrap.firstChild.insertBefore(strip, wrap.firstChild.firstChild);
+      wrap.appendChild(plates);
+      if (window.aoPhotoParts) window.aoPhotoParts.bindPicker(wrap, { items: function() { return Array.prototype.slice.call(plates.children); }, open: openOne,
+        go: function(fg) { openFig(fg, true); window.aoPhotoParts.centre(strip, strip.querySelector('.is-on')); } });
       plates.addEventListener('ao:part', function() { if (_compose) drawStrip(); });   // the part chosen shows on its tile
       strip.addEventListener('click', function(ev) {
         var t = ev.target.closest && ev.target.closest('[data-ps-tile]');
@@ -1371,17 +1379,20 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     if (!f._aoThumb) { try { f._aoThumb = URL.createObjectURL(f); } catch (e) { f._aoThumb = ''; } }
     return f._aoThumb;
   }
+  function openOne() { return document.querySelector('#photo-sheet-plates > figure.framer-fig:not(.is-shut)'); }
   function drawStrip() {
     var strip = document.getElementById('photo-sheet-strip'), plates = document.getElementById('photo-sheet-plates');
     if (!strip || !plates) return;
     var figs = Array.prototype.slice.call(plates.children), n = figs.length;
     strip.hidden = !_compose || !n;
+    var pin = document.getElementById('photo-sheet-pin');
+    if (pin) { pin.hidden = strip.hidden; pin.classList.toggle('is-one', n < 2); if (window.aoPhotoParts) window.aoPhotoParts.showPicker(pin.parentNode, strip.hidden ? null : openOne()); }
     if (strip.hidden) { strip.innerHTML = ''; return; }
     var en = enUi();
     strip.innerHTML = figs.map(function(fg, i) {
       var on = !fg.classList.contains('is-shut'), part = window.aoPhotoParts ? window.aoPhotoParts.valueIn(fg) : '';
       return '<button type="button" class="photo-sheet__tile' + (on ? ' is-on' : '') + '" data-ps-tile="' + i + '" aria-pressed="' + on + '" aria-label="' + (en ? 'Photo ' + (i + 1) + ' of ' + n : '写真 ' + (i + 1) + '／' + n) + (part ? ' ' + window.aoPhotoParts.text(part) : '') + '">'
-        + '<span class="photo-sheet__tile-ph"><img alt="" src="' + thumbOf(_sheetFiles[i]) + '">' + (_edit ? '<span class="photo-sheet__tile-new">' + (en ? 'New' : '追加') + '</span>' : '') + '<span class="photo-sheet__tile-n">' + (i + 1) + '/' + n + '</span></span>' + (part ? window.aoPhotoParts.label(part, 'photo-sheet__tile-part') : '') + '</button>';
+        + '<span class="photo-sheet__tile-ph"><img alt="" src="' + thumbOf(_sheetFiles[i]) + '">' + (_edit ? '<span class="photo-sheet__tile-new">' + (en ? 'New' : '追加') + '</span>' : '') + '<span class="photo-sheet__tile-n">' + (i + 1) + '/' + n + '</span></span>' + (part ? window.aoPhotoParts.label(part, 'photo-sheet__tile-part') : '<span class="photo-sheet__tile-part"></span>') + '</button>';
     }).join('');
   }
   function openFig(fig, quiet) {

@@ -2204,7 +2204,7 @@ html.ao-new .pl-edit-tile.is-on { outline: 4px solid var(--color-primary); outli
 html.ao-new .pl-edit-tile .pl-tag, html.ao-new .pl-edit-big .pl-tag { font-size: var(--fs-label); }
 html.ao-new .pl-edit-tile .pl-tag--arc, html.ao-new .pl-edit-big .pl-tag--arc { top: auto; bottom: 4px; left: 4px; right: auto; }
 html.ao-new .pl-edit-tile__n { position: absolute; right: 4px; bottom: 4px; padding: 0 6px; border-radius: 999px; background: rgba(30, 38, 34, 0.74); color: #fff; font-size: var(--fs-label); line-height: 1.6; }
-html.ao-new .pl-edit-row { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 0; border-bottom: 0; }
+html.ao-new .pl-edit-row { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 0 0; border-bottom: 0; }
 html.ao-new .pl-edit-row.d-none { display: none; }
 html.ao-new .pl-edit-big { position: relative; }
 html.ao-new .pl-edit-big__ph { position: relative; border-radius: 12px; overflow: hidden; background: var(--color-lighter); }
@@ -2984,6 +2984,22 @@ html.ao-new .ph-part__b:focus-visible { outline: 2px solid var(--color-primary);
 html.ao-new .ph-part .ph-part__h { margin: 6px 0 0; }
 html.ao-new .framer-fig .ph-part__l { margin: 0 0 6px; }
 html.ao-new .framer-fig > .ph-part { margin: var(--s2) 0 var(--s3); }
+/* 株を追加・編集: the small photos and the parts of the open one stay at the top of the sheet while that photo and its fields
+   scroll under them (owner 12-26). Not with one photo, while a field is written in, while a photo is framed, or on a low screen */
+html.ao-new .ph-pin { position: sticky; top: calc(-1 * var(--s3)); z-index: 5; margin: 0 -16px var(--s2); padding: 6px 16px 10px; background: var(--color-paper-2); box-shadow: 0 8px 10px -10px rgba(30, 38, 34, 0.4); }
+@media (min-width: 641px) { html.ao-new .ph-pin { top: calc(-1 * var(--s4)); } }
+html.ao-new .ph-pin.is-one, html.ao-new .photo-sheet--reg.is-tuning-any .ph-pin, html.ao-new :is(.photo-sheet__photos, .pl-edit-photos):has(input:focus) > .ph-pin { position: relative; top: auto; }
+@media (max-height: 600px) { html.ao-new .ph-pin { position: relative; top: auto; } }
+html.ao-new .ph-pin .photo-sheet__strip { margin: 0; }
+html.ao-new .ph-pin :is(.photo-sheet__tile, .pl-edit-tile) { width: 78px; }
+html.ao-new .ph-pin .photo-sheet__tile-part:empty { display: block; }
+html.ao-new .ph-pin .photo-sheet__tile-part:empty::after { content: "\00a0"; }
+html.ao-new .ph-part--one { margin: 4px 0 0; }
+html.ao-new .ph-part--one[hidden], html.ao-new .ph-part__h[hidden] { display: none; }
+html.ao-new .ph-part--one .ph-part__row:not(.is-en) { display: flex; flex-wrap: wrap; gap: 6px 4px; }
+html.ao-new .ph-part--one .ph-part__row:not(.is-en) .ph-part__b { flex: 1 1 auto; min-width: 40px; white-space: nowrap; }
+html.ao-new .ph-pin + .ph-part__h { margin: 0 0 var(--s2); }
+html.ao-new .photo-sheet__photos figure, html.ao-new .pl-edit-photos .pl-edit-row { scroll-margin-top: 236px; }
 /* the part in words under a small photo, never on it (owner 12-26) */
 html.ao-new .photo-sheet__strip, html.ao-new .pl-edit-strip { align-items: flex-start; }
 html.ao-new .photo-sheet__tile, html.ao-new .pl-edit-tile { overflow: visible; background: none; }

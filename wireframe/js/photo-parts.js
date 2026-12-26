@@ -5,6 +5,9 @@
      is ever guessed. The one time a part is set for the person is when they came by a button that names it
      (「葉柄」 in the invitation), and they can change it.
    - chooser(): the chips under a photo (株を追加・写真を追加・編集). The value sits in a hidden input, [data-ph-part].
+   - picker() / bindPicker(): one set of chips for all the photos of 株を追加 and 編集, under their small tiles (owner 12-26
+     「部位のボタンを小さい写真のすぐ下に」): each photo keeps its own hidden input, and a part chosen goes on to the next
+     photo without one.
    - label(): a part's name on the page, in the language in use (this file changes it when the language changes).
    ============================================================ */
 (function () {
@@ -25,6 +28,62 @@
       + '<div class="ph-part__row" role="group" aria-label="' + (e ? 'What the photo shows' : '写っている部位') + '">'
       + PARTS.map(function (p) { return '<button type="button" class="ph-part__b" data-ph-pick="' + p[0] + '" aria-pressed="' + (p[0] === v) + '" data-ui-keep>' + p[e ? 2 : 1] + '</button>'; }).join('')
       + '</div><p class="form-hint ph-part__h">' + (e ? 'The petiole is the stalk that joins the leaf to the stem.' : '葉柄は、葉と茎をつなぐ柄（え）の部分です。') + '</p></div>';
+  }
+  function hidden(v) { return '<input type="hidden" data-ph-part value="' + (row(v) ? v : '') + '">'; }
+  function picker() {
+    var e = en();
+    return '<div class="ph-part ph-part--one" data-ph-one hidden><p class="form-label ph-part__l">' + (e ? 'What this photo shows (optional)' : 'この写真の部位（任意）') + '</p>'
+      + '<div class="ph-part__row' + (e ? ' is-en' : '') + '" role="group" aria-label="' + (e ? 'What this photo shows' : 'この写真の部位') + '">'
+      + PARTS.map(function (p) { return '<button type="button" class="ph-part__b" data-ph-pick="' + p[0] + '" aria-pressed="false" data-ui-keep>' + p[e ? 2 : 1] + '</button>'; }).join('')
+      + '</div></div>';
+  }
+  // under the chips, outside what stays on screen
+  function hint() { return '<p class="form-hint ph-part__h" data-ph-hint hidden>' + (en() ? 'The petiole is the stalk that joins the leaf to the stem.' : '葉柄は、葉と茎をつなぐ柄（え）の部分です。') + '</p>'; }
+  // the chips say the part of the photo that is open; with none open there is nothing to choose for
+  function showPicker(root, item) {
+    var box = root && root.querySelector('[data-ph-one]'), h = root && root.querySelector('[data-ph-hint]');
+    if (!box) return;
+    box.hidden = !item; if (h) h.hidden = !item;
+    var v = item ? valueIn(item) : '';
+    box.querySelectorAll('[data-ph-pick]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-ph-pick') === v)); });
+  }
+  // the next photo without a part, after this one and then from the first
+  function nextWithout(items, cur) {
+    var i = items.indexOf(cur), l = items.slice(i + 1).concat(items.slice(0, Math.max(i, 0)));
+    return l.filter(function (x) { return !valueIn(x); })[0] || null;
+  }
+  // o.items(): the photos in order (each holds a [data-ph-part]); o.open(): the open one; o.go(item): open that one
+  function bindPicker(root, o) {
+    var timer = 0, fresh = null;
+    root.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('[data-ph-one] [data-ph-pick]');
+      if (!b) return;
+      var cur = o.open(), inp = cur && cur.querySelector('[data-ph-part]');
+      if (!inp) return;
+      // a part put right within the moment before moving on still moves on; one changed later stays where it is
+      var first = !inp.value || fresh === cur, v = b.getAttribute('data-ph-pick');
+      clearTimeout(timer); fresh = null;
+      inp.value = inp.value === v ? '' : v;
+      showPicker(root, cur);
+      inp.dispatchEvent(new CustomEvent('ao:part', { bubbles: true, detail: inp.value }));
+      if (!inp.value || !first) return;
+      fresh = cur;
+      timer = setTimeout(function () {
+        fresh = null;
+        var a = document.activeElement;
+        // not while its date or note is being written, or its frame moved
+        if (o.open() !== cur || (a && cur.contains(a) && a.tagName === 'INPUT') || cur.classList.contains('is-tuning')) return;
+        var nx = nextWithout(o.items(), cur);
+        if (nx) o.go(nx);
+      }, 400);
+    });
+  }
+  // a tile to the middle of its row (the row alone moves, never the sheet)
+  function centre(strip, tile) {
+    if (!strip || !tile) return;
+    var x = Math.max(0, tile.offsetLeft - strip.offsetLeft - (strip.clientWidth - tile.offsetWidth) / 2);
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { strip.scrollTo({ left: x, behavior: still ? 'auto' : 'smooth' }); } catch (e) { strip.scrollLeft = x; }
   }
   // the photo a list shows for the plant is the leaf or the whole plant: a close-up of another part goes after the photos
   // already there (and is not the cover unless the owner chose it)
@@ -64,5 +123,5 @@
       document.querySelectorAll('[data-ph-l]').forEach(function (x) { x.textContent = text(x.getAttribute('data-ph-l')); });
     });
   }
-  window.aoPhotoParts = { list: PARTS.map(function (p) { return p[0]; }), text: text, label: label, chooser: chooser, valueIn: valueIn, closeUp: closeUp, orders: orders, missing: missing, isOff: isOff, off: off };
+  window.aoPhotoParts = { list: PARTS.map(function (p) { return p[0]; }), text: text, label: label, chooser: chooser, hidden: hidden, picker: picker, hint: hint, showPicker: showPicker, bindPicker: bindPicker, nextWithout: nextWithout, centre: centre, valueIn: valueIn, closeUp: closeUp, orders: orders, missing: missing, isOff: isOff, off: off };
 })();

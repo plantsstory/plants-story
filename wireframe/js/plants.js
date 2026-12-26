@@ -1405,6 +1405,11 @@
       + '<p class="form-hint d-none" id="pl-edit-arc-hint">' + L('「図鑑」の印の写真は図鑑にも載っています。ここで撮影日や一言を変えても、図鑑の表示は変わりません。部位は図鑑にも出ます。', 'Photos marked "Archive" are also in the archive. Changing their date or note here does not change the archive. What the photo shows appears there too.') + '</p>'
       + '<div class="pl-edit-photos" id="pl-edit-photos"></div>';
     sec.parentNode.insertBefore(ph, sec.nextSibling);
+    if (window.aoPhotoParts) window.aoPhotoParts.bindPicker(ph, {
+      items: function () { return Array.prototype.slice.call(ph.querySelectorAll('[data-pl-row]')); },
+      open: function () { return ph.querySelector('[data-pl-row]:not(.d-none)'); },
+      go: function (r) { showPhotoRow(r.getAttribute('data-pl-row'), true); window.aoPhotoParts.centre(ph.querySelector('.pl-edit-strip'), ph.querySelector('.pl-edit-tile.is-on')); }
+    });
     ph.addEventListener('ao:part', function (ev) {
       var r = ev.target.closest('[data-pl-row]'), t = r && ph.querySelector('[data-pl-tile="' + r.getAttribute('data-pl-row') + '"] [data-pl-part]');
       if (t) t.textContent = partText(ev.detail);
@@ -1766,12 +1771,12 @@
     var open = box.getAttribute('data-open') || '';
     if (open && !photos.some(function (x) { return String(x.id) === open; })) open = '';
     var tags = function (ph, cover) { return (cover ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + (ph.on_archive ? '<span class="pl-tag pl-tag--arc">' + L('図鑑', 'Archive') + '</span>' : ''); };
-    var strip = '<div class="pl-edit-strip">' + photos.map(function (ph, i) {
+    var strip = '<div class="ph-pin' + (n < 2 ? ' is-one' : '') + '"><div class="pl-edit-strip">' + photos.map(function (ph, i) {
       var cover = coverPh && ph.id === coverPh.id;
       return '<button type="button" class="pl-ph pl-edit-tile' + (cover ? ' is-cover' : '') + (String(ph.id) === open ? ' is-on' : '') + '" data-pl-tile="' + ph.id + '" aria-pressed="' + (String(ph.id) === open) + '" aria-label="' + esc(L('写真 ' + (i + 1) + '／' + n, 'Photo ' + (i + 1) + ' of ' + n)) + '">'
         + '<span class="photo-sheet__tile-ph"><img alt="" data-src-path="' + esc(ph.storage_path) + '">' + tags(ph, cover) + '<span class="pl-edit-tile__n">' + (i + 1) + '/' + n + '</span></span>'
         + '<span class="photo-sheet__tile-part" data-pl-part>' + partText(keep && keep[ph.id] ? keep[ph.id].part : ph.part) + '</span></button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (window.aoPhotoParts ? window.aoPhotoParts.picker() + '</div>' + window.aoPhotoParts.hint() : '</div>');
     var rows = photos.map(function (ph, i) {
       var cover = coverPh && ph.id === coverPh.id, k = keep && keep[ph.id];
       var day = k ? k.day : photoDay(ph), note = k ? k.note : noteOf(ph);
@@ -1784,7 +1789,7 @@
         +   (next ? '<button type="button" class="pl-edit-big__nav pl-edit-big__nav--next" data-pl-nav="' + next.id + '" aria-label="' + L('次の写真', 'Next photo') + '">›</button>' : '')
         + '</div>'
         + '<div class="pl-edit-row__f">'
-        +   (window.aoPhotoParts ? window.aoPhotoParts.chooser(k ? k.part : ph.part) : '')
+        +   (window.aoPhotoParts ? window.aoPhotoParts.hidden(k ? k.part : ph.part) : '')
         +   '<label><span>' + L('撮影日', 'Date') + '</span><input type="date" class="form-input" min="1980-01-01" max="' + max + '" value="' + esc(day) + '"></label>'
         +   '<label><span>' + L('一言', 'Note') + '</span><input type="text" class="form-input" maxlength="80" value="' + esc(note) + '" placeholder="' + L('例: 新しい葉が開いた', 'e.g. a new leaf opened') + '"></label>'
         +   (ph.on_archive && own && arcDay && own !== arcDay ? '<small class="text-muted">' + L('図鑑の日付: ', 'Archive date: ') + esc(dayText(arcDay)) + '</small>' : '')
@@ -1809,6 +1814,7 @@
     if (id) box.setAttribute('data-open', id); else box.removeAttribute('data-open');
     box.querySelectorAll('[data-pl-row]').forEach(function (r) { r.classList.toggle('d-none', r.getAttribute('data-pl-row') !== id); });
     box.querySelectorAll('[data-pl-tile]').forEach(function (t) { var on = t.getAttribute('data-pl-tile') === id; t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', String(on)); });
+    if (window.aoPhotoParts) window.aoPhotoParts.showPicker(box, id ? box.querySelector('[data-pl-row="' + id + '"]') : null);
     if (!id) return;
     var row = box.querySelector('[data-pl-row="' + id + '"]'), img = row && row.querySelector('img[data-big]');
     if (img) { img.removeAttribute('data-big'); fillImg(img, img.getAttribute('data-src-path'), 900); }

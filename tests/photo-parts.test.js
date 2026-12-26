@@ -88,3 +88,23 @@ test('an enlarged photo makes room for its words only where they would lie over 
   assert.strictEqual(room(375, 553, 900, 1200, 47), '47px', 'a small phone');
   assert.strictEqual(room(1280, 700, 900, 1200, 47), '47px', 'a PC');
 });
+
+test('株を追加・編集: one set of chips under the small photos; a part chosen goes on to the next photo without one', () => {
+  const P = load(), it = (v) => ({ v, querySelector: () => ({ value: v }) });
+  const a = it('leaf'), b = it(''), c = it('petiole'), d = it('');
+  assert.strictEqual(P.nextWithout([a, b, c, d], b), d, 'one that has a part is passed over');
+  assert.strictEqual(P.nextWithout([a, b, c, d], d), b, 'then from the first');
+  assert.strictEqual(P.nextWithout([a, c], c), null, 'none left: it stays');
+  assert.strictEqual(P.nextWithout([a, b], b), null, 'never the same photo again');
+  // the chips carry no value of their own: each photo keeps its own, read by the saving code as before
+  assert.ok(!/data-ph-part/.test(P.picker()) && (P.picker().match(/data-ph-pick=/g) || []).length === 6);
+  assert.strictEqual(P.hidden('petiole'), '<input type="hidden" data-ph-part value="petiole">');
+  assert.strictEqual(P.hidden('<b>'), '<input type="hidden" data-ph-part value="">');
+  const f = read('wireframe/js/forms.js'), p = read('wireframe/js/plants.js'), css = read('wireframe/css/ao-new.css');
+  assert.ok(f.includes("window.aoPhotoParts.hidden('')") && f.includes('window.aoPhotoParts.bindPicker(wrap, {'));
+  assert.ok(p.includes('window.aoPhotoParts.hidden(k ? k.part : ph.part)') && p.includes('window.aoPhotoParts.bindPicker(ph, {'));
+  // the usual sheet keeps the chips under its photo
+  assert.ok(f.includes("fig.insertAdjacentHTML('beforeend', window.aoPhotoParts.chooser(_partPre))"));
+  // it lets go while a field is written in or a photo is framed, and on a low screen
+  assert.match(css, /\.is-tuning-any \.ph-pin, html\.ao-new :is\(\.photo-sheet__photos, \.pl-edit-photos\):has\(input:focus\) > \.ph-pin \{ position: relative;/);
+});
