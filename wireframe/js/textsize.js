@@ -3,10 +3,9 @@
    stylesheets is rem-based, so moving the root size scales body text, headings and labels
    together. The choice is per browser (localStorage). */
 // The looks that are everyone's (app-ui 10-08, pv-home 10-30, pv-label 10-31, ao-new 12-21): the stylesheets are written
-// under these classes, so they are always on <html>. The ways back to the older screens (?preview=off, home-off,
+// under these classes, so index.html writes them on <html> itself. The ways back to the older screens (?preview=off, home-off,
 // label-off, new-off) are gone since 12-26; what they kept in this browser is cleared.
 (function () {
-  document.documentElement.classList.add('app-ui', 'pv-home', 'pv-label', 'ao-new');
   try {
     ['ao-preview-app', 'ao-preview-home', 'ao-preview-label', 'ao-preview-dark', 'ao-preview-photos', 'ao-new-ui', 'ao-new-ui-off'].forEach(function (k) { localStorage.removeItem(k); });
   } catch (e) {}

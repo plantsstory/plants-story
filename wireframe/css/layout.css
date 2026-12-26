@@ -31,38 +31,10 @@
 
 /* Flex utilities */
 .flex { display: flex; }
-.flex-wrap { flex-wrap: wrap; }
 .flex-align-center { align-items: center; }
-.gap-xs { gap: var(--space-xs); }
-.gap-sm { gap: var(--space-sm); }
-.gap-md { gap: var(--space-md); }
-.gap-lg { gap: var(--space-lg); }
-
-/* Spacing utilities */
-.mt-sm { margin-top: var(--space-sm); }
-.mt-md { margin-top: var(--space-md); }
-.mt-lg { margin-top: var(--space-lg); }
-.mt-xl { margin-top: var(--space-xl); }
-.mb-sm { margin-bottom: var(--space-sm); }
-.mb-md { margin-bottom: var(--space-md); }
-.mb-lg { margin-bottom: var(--space-lg); }
 
 /* Text utilities */
-.text-center { text-align: center; }
-.text-sm { font-size: var(--font-size-sm); }
-.text-xs { font-size: var(--font-size-xs); }
 .text-lg { font-size: var(--font-size-lg); }
-.text-muted { color: var(--color-mid); }
-.text-gray { color: var(--color-gray); }
-.font-bold { font-weight: 700; }
-
-/* Section title */
-.section-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-dark);
-  margin-bottom: var(--space-lg);
-}
 
 /* Horizontal scroll container (mobile) */
 
@@ -83,8 +55,5 @@
   body {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
-  }
-  .mobile-nav {
-    padding-top: env(safe-area-inset-top);
   }
 }

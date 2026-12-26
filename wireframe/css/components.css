@@ -1,12 +1,6 @@
 /* ========================================
    HEADER / NAVIGATION
    ======================================== */
-.header {
-  background: linear-gradient(135deg, #1A5548 0%, #25685A 100%);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
 
 .header__inner {
   display: flex;
@@ -52,12 +46,6 @@
   transition: color var(--transition);
 }
 
-.header__nav a:hover,
-.header__nav a.active {
-  color: #fff;
-  text-decoration: none;
-}
-
 .header__actions {
   display: flex;
   align-items: center;
@@ -79,9 +67,6 @@
   font-family: inherit;
   transition: all var(--transition);
 }
-.header__btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
 
 /* On PC, always show logout button in header when logged in */
 @media (min-width: 768px) {
@@ -102,12 +87,6 @@
   font-weight: 600;
   font-family: inherit;
   transition: all var(--transition);
-}
-
-.header__lang:hover {
-  border-color: rgba(255, 255, 255, 0.6);
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
 }
 
 .header__hamburger {
@@ -186,11 +165,6 @@
 /* ========================================
    FOOTER
    ======================================== */
-.footer {
-  background: #EFF3F2;
-  padding: var(--space-xl) 0;
-  margin-top: var(--space-3xl);
-}
 
 .footer__inner {
   display: flex;
@@ -206,19 +180,9 @@
   flex-wrap: wrap;
 }
 
-.footer__links a {
-  font-size: var(--font-size-sm);
-  color: var(--color-mid);
-}
-
 .footer__links a:hover {
   color: var(--color-dark);
   text-decoration: none;
-}
-
-.footer__copy {
-  font-size: var(--font-size-xs);
-  color: var(--color-gray);
 }
 
 /* ========================================
@@ -248,23 +212,11 @@
   transform: translateY(1px);
 }
 
-.btn--primary {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
-}
-
 .btn--primary:hover {
   background: var(--color-primary-dark);
   border-color: var(--color-primary-dark);
   text-decoration: none;
   box-shadow: 0 2px 8px rgba(27, 67, 50, 0.25);
-}
-
-.btn--secondary {
-  background: var(--color-white);
-  color: var(--color-dark);
-  border-color: var(--color-light);
 }
 
 .btn--secondary:hover {
@@ -317,16 +269,8 @@
   transition: all var(--transition);
 }
 
-.card:hover {
-  box-shadow: var(--shadow-lg);
-}
-
 .card--clickable {
   cursor: pointer;
-}
-
-.card--clickable:hover {
-  transform: translateY(-2px);
 }
 
 /* Genus Card — Sleek */
@@ -411,9 +355,6 @@ a.genus-card:focus-visible {
   background: var(--color-lighter);
   color: var(--color-gray-dark);
 }
-.genus-stat-chip--species { background: var(--badge-species-bg); color: var(--badge-species-fg); }
-.genus-stat-chip--hybrid { background: var(--badge-hybrid-bg); color: var(--badge-hybrid-fg); }
-.genus-stat-chip--clone { background: var(--badge-clone-bg); color: var(--badge-clone-fg); }
 
 /* Recently added card images */
 
@@ -425,10 +366,6 @@ a.genus-card:focus-visible {
   border-bottom: 1px solid var(--color-lighter);
   cursor: pointer;
   transition: background var(--transition);
-}
-
-.cultivar-row:hover {
-  background: var(--color-bg);
 }
 
 .cultivar-row:last-child {
@@ -528,36 +465,6 @@ a.genus-card:focus-visible {
   letter-spacing: 0.01em;
 }
 
-.badge--species {
-  border-color: var(--color-primary);
-  color: var(--color-dark);
-  background: rgba(27, 67, 50, 0.05);
-}
-
-.badge--hybrid {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
-}
-
-.badge--clone {
-  background: rgba(212, 163, 115, 0.12);
-  border-color: var(--color-accent-warm);
-  color: #8B6B3D;
-}
-
-.badge--seedling {
-  background: rgba(76, 175, 80, 0.12);
-  border-color: #4CAF50;
-  color: #2E7D32;
-}
-
-.badge--ai {
-  background: var(--color-lighter);
-  border-color: var(--color-light);
-  color: var(--color-mid);
-}
-
 .badge--research {
   background: #8b5cf6;
   color: #fff;
@@ -595,15 +502,6 @@ a.genus-card:focus-visible {
   color: #fff;
   background: var(--color-primary);
   border-color: var(--color-primary);
-}
-.genus-tab[data-tab="seedlings"] {
-  background: var(--badge-seedling-bg);
-  border-color: var(--badge-seedling-fg);
-  color: var(--badge-seedling-fg);
-}
-.genus-tab[data-tab="seedlings"]:hover {
-  background: var(--badge-seedling-bg);
-  filter: brightness(0.96);
 }
 .genus-tab[data-tab="seedlings"].active {
   background: var(--badge-seedling-fg);
@@ -703,18 +601,6 @@ a.genus-card:focus-visible {
   color: var(--color-danger);
 }
 
-.vote-btn--active {
-  background: #e8f5e9;
-  border-color: var(--color-primary);
-  color: var(--color-dark);
-}
-
-.vote-btn--active-down {
-  background: #fce4ec;
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
 .vote-btn:active {
   transform: scale(0.93);
 }
@@ -773,10 +659,6 @@ a.genus-card:focus-visible {
   cursor: pointer;
   font-weight: 600;
   color: var(--color-dark);
-}
-
-.formula-parent:hover {
-  background: rgba(27, 67, 50, 0.05);
 }
 
 .formula-operator {
@@ -851,16 +733,6 @@ a.genus-card:focus-visible {
   transition: all var(--transition);
 }
 
-.gallery__empty-glass:hover {
-  background: rgba(255, 255, 255, 0.85);
-}
-
-.gallery__empty-text {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-dark);
-}
-
 /* Hide empty state when uploaded images exist */
 .gallery:has(.gallery__item[data-user-upload]) .gallery__empty {
   display: none;
@@ -893,13 +765,6 @@ a.genus-card:focus-visible {
 .gallery__img {
   position: relative;
   cursor: pointer;
-}
-
-.gallery__img-full {
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  border-radius: var(--radius-md);
 }
 
 .gallery__overlay {
@@ -1033,11 +898,6 @@ a.genus-card:focus-visible {
   box-shadow: var(--shadow-sm);
 }
 
-.search-bar:focus-within {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.08);
-}
-
 .search-bar__input {
   flex: 1;
   padding: var(--space-sm) var(--space-md);
@@ -1059,10 +919,6 @@ a.genus-card:focus-visible {
   cursor: pointer;
   font-size: var(--font-size-base);
   transition: background var(--transition);
-}
-
-.search-bar__btn:hover {
-  background: var(--color-primary-dark);
 }
 
 /* ========================================
@@ -1173,18 +1029,6 @@ a.genus-card:focus-visible {
   margin-bottom: var(--space-lg);
 }
 
-.breadcrumb a {
-  color: var(--color-gray);
-}
-
-.breadcrumb a:hover {
-  color: var(--color-dark);
-}
-
-.breadcrumb__sep {
-  color: var(--color-light);
-}
-
 /* ========================================
    PAGINATION — Sleek pills
    ======================================== */
@@ -1249,20 +1093,10 @@ a.genus-card:focus-visible {
   background: var(--color-white);
 }
 
-.chip:hover {
-  border-color: var(--color-primary);
-  color: var(--color-dark);
-}
-
 .chip.active {
   background: var(--color-primary);
   color: #fff;
   border-color: var(--color-primary);
-}
-
-.filter-chips {
-  border-left: 1px solid var(--color-light);
-  padding-left: var(--space-md);
 }
 
 /* ========================================
@@ -2068,41 +1902,11 @@ dialog.parent-photo-dialog .dialog-label {
 /* ========================================
    TROPICAL SHADE THEME OVERRIDES
    ======================================== */
-/* Header mobile menu */
-.mobile-nav { background: #EFF3F2; }
-
-/* Cards */
-.card { border-color: var(--color-light); }
 
 /* Badge colors — unified Tropical Shade tonal family (tokens in variables.css) */
-.badge--species { background: var(--badge-species-bg); color: var(--badge-species-fg); border-color: transparent; }
-.badge--hybrid { background: var(--badge-hybrid-bg); color: var(--badge-hybrid-fg); border-color: transparent; }
-.badge--clone { background: var(--badge-clone-bg); color: var(--badge-clone-fg); border-color: transparent; }
-.badge--seedling { background: var(--badge-seedling-bg); color: var(--badge-seedling-fg); border-color: transparent; }
 .badge--ai { background: var(--badge-ai-bg); color: var(--badge-ai-fg); animation: none; }
-.badge--locked { background: var(--color-lighter); color: var(--color-mid); }
-
-/* Genus stat chips — same family as the badges */
-.genus-stat-chip--species { background: var(--badge-species-bg); color: var(--badge-species-fg); }
-.genus-stat-chip--hybrid { background: var(--badge-hybrid-bg); color: var(--badge-hybrid-fg); }
-.genus-stat-chip--clone { background: var(--badge-clone-bg); color: var(--badge-clone-fg); }
-
-/* Trust bar background */
-.trust__bar { background: var(--color-lighter); }
-
-/* Origin card */
-.origin-card { border-color: var(--color-light); }
-
-/* Vote buttons */
-.vote-btn { background: var(--color-white); border-color: var(--color-light); color: var(--color-gray); }
-.vote-btn--active { background: #e8f5e9; border-color: var(--color-primary); color: var(--color-primary); }
-.vote-btn--active-down { background: #fce4ec; border-color: var(--color-danger); color: var(--color-danger); }
-
-/* Cultivar row hover */
-.cultivar-row:hover { background: rgba(61, 138, 120, 0.04); }
 
 /* Search bar */
-.search-bar { background: var(--color-white); border-color: var(--color-light); }
 .search-bar__input { color: var(--color-dark); }
 
 /* Dialog */
@@ -2117,8 +1921,7 @@ dialog.parent-photo-dialog .dialog-label {
   border-color: var(--color-light);
 }
 .form-input::placeholder,
-.form-textarea::placeholder,
-.search-bar__input::placeholder {
+.form-textarea::placeholder {
   color: var(--color-gray);
   opacity: 1;
 }
@@ -2132,28 +1935,12 @@ dialog.parent-photo-dialog .dialog-label {
   color: var(--color-dark);
 }
 
-/* Skeleton shimmer */
-.skeleton {
-  background: linear-gradient(90deg, var(--color-lighter) 25%, var(--color-light) 50%, var(--color-lighter) 75%);
-  background-size: 200% 100%;
-}
-
 /* Toast */
 .toast { background: var(--color-white); color: var(--color-dark); border: 1px solid var(--color-light); box-shadow: var(--shadow); }
-
-/* Pagination */
-.page-link { color: var(--color-gray); }
-.page-link.active { background: var(--color-accent); color: #fff; }
 
 /* Scrollbar (webkit) */
 ::-webkit-scrollbar { background: var(--color-bg); }
 ::-webkit-scrollbar-thumb { background: var(--color-light); border-radius: 4px; }
-
-/* About mission card */
-.about-mission { background: linear-gradient(135deg, #1A5548, #25685A); }
-
-/* Login benefits card */
-.login-benefits-bg { background: linear-gradient(135deg, #e8f5e9, #f1f8e9); border-color: #c8e6c9; }
 
 /* Paywall overlay */
 
@@ -2162,12 +1949,9 @@ dialog.parent-photo-dialog .dialog-label {
    Serif display for headings only — body text stays sans
    ======================================== */
 
-.section-title,
 .genus-card__title,
 .paywall-modal__title,
-.detail-title,
-.page h1,
-.legal-page h1 {
+.page h1 {
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -2204,13 +1988,6 @@ dialog.parent-photo-dialog .dialog-label {
     font-weight: 600;
     white-space: nowrap;
   }
-  .header__nav-link:hover { color: #fff; }
-  .header__nav-link--cta {
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: var(--radius-full);
-    padding: 4px 14px;
-  }
-  .header__nav-link--cta:hover { background: rgba(255, 255, 255, 0.12); }
 }
 
 /* Single-genus launch state: centered card instead of a 2/3-empty grid */

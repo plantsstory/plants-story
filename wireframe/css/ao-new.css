@@ -30,7 +30,6 @@
 .pl-facts dd { margin: 0; }
 .pl-lock { margin-left: 6px; font-size: var(--fs-small, 0.8125rem); color: var(--color-accent-warm); }
 .pl-memo { margin-top: var(--s3); }
-.pl-empty-note { margin-top: var(--s3); font-size: var(--fs-small, 0.8125rem); }
 .pl-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; }
 .pl-ph--none img { visibility: hidden; }
 /* photo sheet: which plant */
@@ -69,7 +68,6 @@ html.ao-new .pl-quick__vis.d-none { display: none; }
 .pl-card__who span:last-child, .pl-card__name, .pl-card__nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-card__nick { color: var(--color-mid); }
 .pl-card__lock { color: var(--color-accent-warm); font-size: 0.6875rem; }
-.pl-more { margin-top: var(--s2); }
 /* from the archive */
 .pl-fa-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: var(--s2) 0; }
 .pl-fa-item { padding: 0; border: 0; background: none; cursor: pointer; font-size: 0.6875rem; color: var(--color-mid); }
@@ -146,7 +144,6 @@ html.ao-new #page-cultivar #detail-actions > .detail-more > summary {
   min-height: 48px; border: 0; border-left: 0; border-radius: var(--ao-r-sm);
   background: var(--color-lighter); color: var(--color-ink); font-weight: 600;
 }
-html.ao-new #page-cultivar #detail-actions > #detail-add-photo-btn { background: var(--color-primary); color: #fff; }
 html.ao-new #page-cultivar #detail-actions > #detail-add-photo-btn:hover { background: var(--color-primary-dark); color: #fff; }
 html.ao-new #page-cultivar #detail-actions > .btn:hover, html.ao-new #page-cultivar #detail-actions > .detail-more > summary:hover { color: var(--color-ink); background: #E2DCCE; }
 @media (min-width: 641px) {
@@ -265,7 +262,6 @@ html.ao-new .ps-admin__link.d-none { display: none; }
 html.ao-new #post-sheet .dialog-actions .btn { min-height: var(--ao-tap); border-radius: var(--ao-r-sm); }
 
 /* ---- C-5 the plant page: owner card → photo → name → actions → facts card ---- */
-html.ao-new:has(#page-plant.active) body { background: var(--color-paper); }
 html.ao-new #page-plant .pl-page { display: flex; flex-direction: column; gap: var(--s3); }
 html.ao-new #page-plant .pl-owner { order: 1; margin: 0; padding: 6px 8px 6px 6px; background: var(--ao-surface); border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
 html.ao-new #page-plant .pl-media { order: 2; }
@@ -276,10 +272,7 @@ html.ao-new #page-plant .pl-owner .pl-av { width: 44px; height: 44px; }
 html.ao-new #page-plant .pl-owner__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
 html.ao-new #page-plant .pl-owner__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.ao-new #page-plant .pl-owner__sub { font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
-html.ao-new #page-plant .pl-owner__acts .btn { min-height: var(--ao-tap); border-radius: var(--radius-full); padding: 0 16px; }
 html.ao-new #page-plant .pl-state { padding: 3px 10px; border-radius: var(--radius-full); background: var(--ao-tint); font-weight: 600; }
-html.ao-new #page-plant .pl-state--private { background: #F3E9DA; }   /* accent-warm text on it ≥4.5:1 */
-html.ao-new #page-plant .pl-state::before { content: none; }
 html.ao-new #page-plant .pl-cover { max-width: none; margin: 0; }
 html.ao-new #page-plant .pl-cover img, html.ao-new #page-plant .pl-cover--empty { border-radius: var(--ao-r-lg); }
 html.ao-new #page-plant .pl-cover--empty { background: var(--ao-surface); border-color: var(--color-rule-strong); }
@@ -310,7 +303,6 @@ html.ao-new #page-plant .pl-empty-note { margin: 0; }
 /* the section is placed right after the profile card in the DOM (plants.js drawProfileSection), so reading order = screen order */
 html.ao-new #page-profile > .container > #profile-plants-section { margin-top: var(--s4); }
 html.ao-new #page-profile > .container > .card:first-child { border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
-html.ao-new #page-profile #profile-edit-link .btn { min-height: var(--ao-tap); border-radius: var(--radius-full); padding: 0 18px; display: inline-flex; align-items: center; }
 html.ao-new #page-profile .profile-photos { gap: 6px; }
 html.ao-new #page-profile .profile-photos a { border-radius: 10px; }
 
@@ -544,7 +536,6 @@ html.ao-new .pl-part__n { display: inline-flex; align-items: center; justify-con
 html.ao-new .pl-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s3); }
 html.ao-new .pl-parts a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--ao-surface); box-shadow: 0 0 0 1px var(--ao-line); color: var(--color-ink); font-size: var(--fs-label); font-weight: 600; text-decoration: none; }
 html.ao-new #page-cultivar .pl-parts { justify-self: start; align-self: start; }
-html.ao-new #pl-part-src { margin-top: var(--s2); }
 html.ao-new .pl-admin { margin: var(--s4) 0; padding: 12px var(--ao-pad); border: 1.5px dashed var(--color-rule-strong); border-radius: var(--ao-r-md); }
 html.ao-new .pl-admin__d { margin: 0 0 8px; font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .pl-admin__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
@@ -557,7 +548,7 @@ html.ao-new #page-plant .pl-info > .pl-facts__h { margin: 0 0 -4px; padding: 0 4
 /* ==== 図鑑とユーザーページの見分け (Yuta 12-19 「全体は動かせなそう／個人はユーザーページの括り」) ==== */
 html.ao-new .pl-zukan { display: inline-flex; align-items: center; margin-right: 8px; padding: 1px 8px; border-radius: 4px; background: var(--color-ink); color: var(--color-paper); font-size: var(--fs-label); font-weight: 700; letter-spacing: 0.08em; vertical-align: 1px; }
 /* the user world: a green-tinted ground on a person's plant page and profile (the 図鑑 stays on paper) */
-html.ao-new:has(#page-plant.active) body, html.ao-new:has(#page-profile.active) body, html.ao-new:has(#page-mypost.active) body { background: #EDF1EC; }
+html.ao-new:has(#page-profile.active) body, html.ao-new:has(#page-mypost.active) body { background: #EDF1EC; }
 html.ao-new .pl-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 var(--s2); font-size: var(--fs-label); color: var(--color-mid); }
 html.ao-new .pl-crumb a { display: inline-flex; align-items: center; min-height: 32px; color: var(--color-primary-dark); font-weight: 600; text-decoration: none; }
 html.ao-new .pl-crumb [aria-current] { color: var(--color-ink); font-style: italic; }
@@ -629,7 +620,6 @@ html.ao-new .pl-ask p { margin: 0; display: grid; gap: 4px; }
 html.ao-new .pl-ask p span { font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .pl-ask .btn { justify-self: start; min-height: var(--ao-tap); }
 html.ao-new .pl-ask__x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--color-mid); font-size: var(--fs-body); cursor: pointer; }
-.pl-ask { display: none; }
 html.ao-new .pl-ask { display: grid; }
 html.ao-new .pl-quick__vis button[data-pl-qvis="public"][aria-pressed="true"] { background: var(--color-primary); }
 html.ao-new .pl-quick__vis button[data-pl-qvis="private"][aria-pressed="true"] { background: var(--color-accent-warm); }
@@ -649,7 +639,6 @@ html.ao-new .pl-quick__vis button:disabled { cursor: default; }
 html.ao-new #page-cultivar #record-head-notes { order: -1; }
 html.ao-new #page-cultivar:has(#record-gate:not(.d-none)) #detail-add-record-btn { display: none; }
 /* 実生を記録: 母・父を自分の株から選ぶ (12-19, admin-only new look) */
-.pl-seedpick { display: none; }
 html.ao-new .pl-seedpick { display: block; margin-top: 10px; }
 html.ao-new .pl-seedpick__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html.ao-new .pl-seedpick__row > .btn { width: 100%; min-height: var(--ao-tap); padding: 0 8px; font-size: var(--fs-small); white-space: normal; line-height: 1.3; }
@@ -663,7 +652,6 @@ html.ao-new .pl-seedpick .form-hint { margin-top: 6px; }
 #pl-seed-picker .pl-pick__thumb { flex: 0 0 auto; width: 56px; height: 56px; }
 .pl-adm-hidden { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #F3E9DA; color: var(--color-ink); font-size: var(--fs-small); line-height: 1.6; }
 /* 12-19 設計役・利用者役: a nudge for today's photo; the owner's other plants; "do you grow it too" */
-.pl-nudge, .pl-others, .pl-grow-too { display: none; }
 html.ao-new .pl-nudge { display: grid; gap: 10px; margin: var(--s3) 0; padding: 12px 14px; background: var(--ao-tint); border-radius: var(--ao-r-md); font-size: var(--fs-small); line-height: 1.6; }
 html.ao-new .pl-nudge .btn { justify-self: start; min-height: var(--ao-tap); }
 html.ao-new .pl-others { display: block; margin-top: var(--s5); }
@@ -683,7 +671,6 @@ html.ao-new #page-plant .pl-kin__t b { white-space: normal; overflow-wrap: anywh
 
 /* 株ページの報告 (12-19): a quiet link at the very bottom of someone else's plant page, and its dialog
    (js/plants.js openPlantReport). Hidden outside the new look, like the rest of the trial's plant parts. */
-.pl-report { display: none; }
 html.ao-new .pl-report { display: flex; justify-content: center; margin: var(--s4, 32px) 0 0; }
 html.ao-new .pl-report__btn { min-height: var(--ao-tap, 44px); padding: 0 12px; border: 0; background: none; font: inherit; font-size: var(--fs-small, 0.82rem); color: var(--color-mid); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 html.ao-new .pl-report__btn:hover, html.ao-new .pl-report__btn:focus-visible { color: var(--color-ink); }
@@ -829,7 +816,6 @@ html.ao-new .preg-admin .preg-link { display: block; padding: 0; text-align: lef
 .pl-card-dlg .dialog-actions .btn { min-height: var(--tap, 44px); }
 /* 12-19 「育ててみたい」 (plants.js, SQL 20261219960000): a quiet outlined pill with a bookmark; pressed = tinted with a
    filled mark. No count beside it, ever (only the person's own list, on 自分の株). */
-.pl-wish[hidden], .pl-wishes { display: none; }
 html.ao-new .pl-wish {
   display: inline-flex; align-items: center; gap: 6px; min-height: var(--ao-tap); margin: 0 0 var(--s3) 8px; padding: 0 14px 0 11px; vertical-align: top;
   border: 1px solid var(--color-rule-strong); border-radius: var(--radius-full); background: var(--ao-surface); color: var(--color-ink);
@@ -932,11 +918,9 @@ html.ao-new .photo-sheet--reg .framer-fig.is-tuning { grid-column: 1 / -1; }
 html.ao-new .photo-sheet--reg:not(.is-tuning-any) .photo-sheet__hint-short { display: none; }
 html.ao-new .photo-sheet__tune { display: block; width: 100%; min-height: var(--ao-tap, 44px); padding: 0 6px; border: 0; background: none; font: inherit; font-size: var(--fs-small); color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 html.ao-new .photo-sheet--reg .pl-pub { min-height: var(--ao-tap, 44px); }
-html.ao-new .photo-sheet--reg.no-photos .photo-sheet__addbtn { min-height: 120px; }
 html.ao-new .pl-pub-hint { margin: 0 0 var(--s3); }
 html.ao-new .pl-pub-hint.d-none { display: none; }
 /* ③ この株について: one card */
-html.ao-new .photo-sheet--reg #photo-sheet-plant > legend { font-size: var(--fs-body); }
 html.ao-new .pl-pick__q { margin: 0 0 6px; font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .pl-quick__kind:empty { display: none; }
 html.ao-new .pl-quick__kind { margin: 12px 0 0; }
@@ -948,7 +932,6 @@ html.ao-new #photo-sheet.photo-sheet--reg:not(.is-more) > .form-group:has(#photo
 html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-caption + .form-hint { display: none; }
 @media (min-width: 641px) {
   html.ao-new #photo-sheet.photo-sheet--reg { width: min(640px, 92vw); max-width: 640px; }
-  html.ao-new .photo-sheet--reg .photo-sheet__plates { grid-template-columns: repeat(3, 1fr); }
   html.ao-new .photo-sheet--reg .framer-fig.is-tuning .framer, html.ao-new .photo-sheet--reg .framer-fig.is-tuning .framer__tools { max-width: 420px; margin-left: auto; margin-right: auto; }
 }
 
@@ -1001,7 +984,6 @@ html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning >
 /* 自分の株を記録 */
 html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-plant-rows { width: 100%; }              /* 既存の株を選ぶと幅 0 に潰れていた */
 html.ao-new #photo-sheet.photo-sheet--reg #photo-sheet-plant-rows.d-none { display: none; }     /* 選ぶものがないときの丸 1 つの行 */
-html.ao-new #photo-sheet.photo-sheet--reg { scroll-padding-bottom: 128px; }                      /* 入力欄が下のボタン帯の裏に入らない */
 @media (max-width: 640px) {
   html.ao-new #photo-sheet.sheet-dialog--full .dialog-actions { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }  /* 横に 8px 動いていた */
 }
@@ -1041,7 +1023,6 @@ html.ao-new #page-cultivar .gallery__mydel { display: inline-flex; align-items: 
 .photo-zoom button.pl-zoom__del[hidden] { display: none; }
 
 /* 12-20 the form's two ways in (owner: 自分の株 / 実生 as a choice at the top) */
-html.ao-new .preg-way { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2, 8px); margin: 0 0 var(--s3, 16px); }
 html.ao-new .preg-way__b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 8px; border: 1.5px solid var(--color-rule-strong); border-radius: 10px; background: var(--color-paper); font: inherit; font-weight: 700; color: var(--color-ink); cursor: pointer; }
 html.ao-new .preg-way__b small { font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); }
 html.ao-new .preg-way__b.is-on { border-color: var(--color-primary); background: var(--ao-tint); color: var(--color-primary-dark); }
@@ -1764,7 +1745,6 @@ html.ao-new .mobile-nav.mnav--new .mnav__group > a:focus-visible { outline: 2px 
 html.ao-new .mobile-nav.mnav--new > .mnav__set { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 html.ao-new .mobile-nav.mnav--new > .mnav__set .textsize--nav { grid-column: 1 / -1; justify-content: flex-end; min-height: 60px; margin: 0; gap: 6px; }
 html.ao-new .mobile-nav.mnav--new > .mnav__set .textsize__label { margin-right: auto; font-family: var(--font-primary); font-size: var(--fs-body); letter-spacing: 0; text-transform: none; color: var(--color-ink); }
-html.ao-new .mobile-nav.mnav--new > .mnav__set .textsize__btn { border-radius: var(--ao-r-sm); }
 html.ao-new .mobile-nav.mnav--new > .mnav__set .mnav__lab { grid-column: 1; min-height: 60px; display: flex; align-items: center; border-top: 1px solid var(--color-rule); font-size: var(--fs-body); color: var(--color-ink); }
 html.ao-new .mobile-nav.mnav--new > .mnav__set .header__lang { grid-column: 2; align-self: stretch; margin: 0; padding: 0 0 0 12px; display: flex; align-items: center; justify-content: flex-end; border: 0; border-top: 1px solid var(--color-rule); border-radius: 0; background: none; }
 /* OFUSE: its own line in a white card */
@@ -1833,7 +1813,7 @@ html.ao-new #people-body .ao-person__name { min-width: 0; }
 html.ao-new #people-body .ao-person__name h1.section-title { margin: 0; padding: 0; border: 0; font-size: var(--fs-h2); line-height: 1.3; overflow-wrap: anywhere; }
 html.ao-new #people-body .ao-person__name .people__roles { margin: 4px 0 0; font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; text-transform: none; color: var(--color-mid); font-variant-numeric: tabular-nums; }
 html.ao-new #people-body .ao-person .people__note { margin: var(--s3) 0 0; font-size: var(--fs-small); line-height: 1.8; color: var(--color-ink); }
-html.ao-new #people-body .ao-person .people__facts, html.ao-new #locality-body > .people__facts { margin: var(--s3) 0 0; border-top: 1px solid var(--color-rule); }
+html.ao-new #people-body .ao-person .people__facts { margin: var(--s3) 0 0; border-top: 1px solid var(--color-rule); }
 html.ao-new #people-body .ao-person .people__facts > div:last-child { border-bottom: 0; padding-bottom: 0; }
 html.ao-new #locality-body > .people__facts { margin: 4px 0 0; padding: 0 var(--ao-pad); border: 0; background: var(--ao-surface); border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); }
 html.ao-new #locality-body > .people__facts > div:last-child { border-bottom: 0; }
@@ -2054,8 +2034,6 @@ html.ao-new #preg-tag-hem .pl-mark { min-width: 0; margin: 0; padding: 0; border
 html.ao-new #preg-tag-hem .pl-mark > legend { float: left; width: 100%; margin: 0; padding: 10px 16px 8px; font-size: var(--fs-small); font-weight: 700; color: var(--color-ink); }
 html.ao-new #preg-tag-hem .pl-mark__chips { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0; border-top: 1px solid var(--color-rule-strong); }
 html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip { justify-content: center; min-height: 52px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--fs-body); color: var(--color-ink); }
-html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip + .photo-sheet__chip { border-left: 1px solid var(--color-rule-strong); }
-html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip:has(input:checked) { background: var(--color-ink); color: var(--color-paper-2); font-weight: 700; }
 html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: -4px; }
 html.ao-new #preg-tag-hem .pl-mark__m { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 16px; border-top: 1px solid var(--color-rule-strong); }
 html.ao-new #preg-tag-hem .pl-mark__other, html.ao-new #preg-tag-rows .pl-indiv__q .form-input { background: #fff; }
@@ -2252,7 +2230,6 @@ html.ao-new .photo-sheet__shut button { min-height: var(--tap, 44px); padding: 0
 
 /* 12-21 写真の「編集」「完了」は大きなボタン（Yuta さん: 位置を直す→編集、これでよい→完了） */
 html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig > .photo-sheet__tune { justify-self: stretch; width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; min-height: 48px; padding: 0 16px; border: 1px solid var(--color-ink); border-radius: 10px; background: var(--color-paper, #fff); color: var(--color-ink); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
-html.ao-new .photo-sheet--reg .photo-sheet__plates figure.framer-fig.is-tuning > .photo-sheet__tune { background: var(--color-ink); color: #fff; }
 
 /* 12-21 枠の外の暗さは 4 つの箱で（iPhone で拡大すると box-shadow の暗さが消えて明るくなっていた） */
 html.ao-new .framer__shade { position: absolute; z-index: 2; background: rgba(20, 20, 18, 0.62); pointer-events: none; transform: translateZ(0); }
