@@ -240,8 +240,7 @@ button:focus-visible,
   display: none;
 }
 .field-error.visible { display: block; }
-.form-input--invalid,
-.form-textarea--invalid {
+.form-input--invalid {
   border-color: var(--color-danger) !important;
   box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.15);
 }

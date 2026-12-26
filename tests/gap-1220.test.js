@@ -170,12 +170,12 @@ test('7・8・11・12: the team-only forms, the origin button on a 原種, Engli
   assert.ok(A.includes("if (!sheetOn() || Date.now() - (window._aoOldSeedForm || 0) < 1500) { kept = Date.now(); return; }"));
   assert.ok(A.includes("window.aoPlantRegister.open({ seed: true, mother: a.id === 'detail-add-seedling' ? pageName() : '' });"));
   assert.ok(SRC.includes('window._aoOldSeedForm = Date.now();'));
-  assert.ok(read('wireframe/js/plants.js').includes("if (rb && isNew() && ent && ent._type === 'species') rb.classList.add('pl-sp-norec');"));
+  assert.ok(read('wireframe/js/plants.js').includes("if (rb && ent && ent._type === 'species') rb.classList.add('pl-sp-norec');"));
   assert.ok(read('wireframe/css/ao-new.css').includes('html.ao-new #page-cultivar #detail-actions > #detail-add-record-btn.pl-sp-norec { display: none; }'));
   // 12-24: closed from the first paint, and the form itself opens for the team only
   assert.ok(read('wireframe/js/pages.js').includes("classList.toggle('is-species', !!(cData && cData._type === 'species'))"));
   assert.strictEqual(read('wireframe/js/forms.js').split('if (speciesRecordClosed()) return;').length, 3);
-  for (const t of ["L('名前で絞り込む', 'Filter by name')", "L('写真が古い順', 'Oldest photo first')"]) assert.ok(A.includes(t), t);
+  for (const t of ["L('載せた名前を絞り込む', 'Filter posted names')", "L('写真が古い順', 'Oldest photo first')"]) assert.ok(A.includes(t), t);
   const F = read('wireframe/js/forms.js');
   assert.ok(F.includes("'+ Add photos'") && F.includes("'2. Photos<small>1–'") && F.includes("'Still needed: a name and one photo'"));
   const V = read('wireframe/js/admin-verify.js');

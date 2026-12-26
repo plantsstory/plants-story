@@ -158,7 +158,7 @@
     window._aoProfileUid = userId;
     // ブロック (12-22): a person I blocked shows one line; a person who blocked me, the header only
     var _blk = window.aoBlocks && window.aoBlocks.hides(userId) && !(window._currentUser && window._currentUser.id === userId);   // plants-lazy.js draws 「株」 with it when plants.js comes in later
-    // 個人の株ページ (12-19, plants.js): 「株」, admin only during the trial
+    // 個人の株ページ (12-19, plants.js): 「株」
     if (window.aoPlants) { try { window.aoPlants.drawProfileSection(userId); } catch (e) { console.warn(e); } }
 
     // Reset search input
@@ -1028,11 +1028,6 @@ document.addEventListener('ao:auth', function() {
   if (!name) return;
   paintMyOriginVotes(c, name);
   loadMyOriginVotes(name, c);
-  // the records were drawn before the look was known (12-20 便1: 出典なし as a chip in the new look)
-  setTimeout(function() {
-    if (c.getAttribute('data-records-for') !== name || c._aoNew === !!(window.aoNewUi && window.aoNewUi()) || !cultivarData[name]) return;
-    renderOriginsInner(name, c);
-  }, 0);
 });
 
 function renderOrigins(cultivarName) {
@@ -1353,7 +1348,7 @@ function renderOriginsInner(cultivarName, container) {
         else metaHtml.push(recordWriterHtml(recordWriter(origin, data)));
       }
       // 12-20 (便1, SPEC §2.3 E-c): the new look shows 出典なし as an ochre chip, so it is seen rather than lost in the line
-      var noSrcChip = !hasSources && !!(window.aoNewUi && window.aoNewUi());
+      var noSrcChip = !hasSources;
       if (!hasSources && !noSrcChip) meta.push(t('record_no_sources'));
       var recDate = origin.author && origin.author.date ? String(origin.author.date).slice(0, 10).replace(/-/g, '.') : '';
       rh += '<header class="record__head">';
@@ -1409,7 +1404,6 @@ function renderOriginsInner(cultivarName, container) {
 
   container.innerHTML = html + researchingHtml;
   container.setAttribute('data-records-for', cultivarName);
-  container._aoNew = !!(window.aoNewUi && window.aoNewUi());
   if (window.aoFillParentPhotos) window.aoFillParentPhotos(container);
   loadMyOriginVotes(cultivarName, container);
   if (window.linkGlossaryTerms) window.linkGlossaryTerms(container);
@@ -1751,7 +1745,7 @@ function listWait(genusEl) {
   var container = seedlings ? scope.querySelector('.seedling-list') : (scope.querySelector('.card.card--no-pad') || scope.querySelector('.card'));
   if (container && !container.querySelector('.skeleton')) {
     container._aoHtml = '';
-    container.innerHTML = listWaitHtml(!seedlings && document.documentElement.classList.contains('ao-new'));
+    container.innerHTML = listWaitHtml(!seedlings);
   }
   // the photo list is asked for now, beside the archive, not after it
   if (!window._thumbsReady) loadCultivarThumbnails();
@@ -2112,21 +2106,14 @@ var SEARCH_REQUEST_ERRORS = { duplicate: 'search_request_duplicate', invalid_nam
 function searchNoneDraw(cultivarList, query) {
   // 12-20 便2 (the new look only, SPEC §3.3): a green 「＋ この名前で株を追加」 (the 自分の株 form, starting on this
   // name) and 「原種の一覧を見る」; 収録を依頼する stays as a line under them
-  var aoNone = !!(window.aoNewUi && window.aoNewUi());
   var enNone = window.currentLang === 'en';
   var reqCta = '<a href="#" class="sheet__cta" id="search-request-name" data-name="' + escHtml(query.trim()) + '">' + t('search_request_name').replace('{q}', escHtml(query.trim())) + '</a>';
   cultivarList.innerHTML = '<div class="sheet sheet--search">'
     + '<p class="sheet__title">' + t('no_results') + '</p>'
     + '<p class="sheet__note mono">' + t('search_no_results_hint') + '</p>'
-    + (aoNone
-      ? '<p class="ao-none__acts"><button type="button" class="ao-cta" id="search-add-plant">' + escHtml(enNone ? '+ Add a plant with this name' : '＋ この名前で株を追加') + '</button>'
+    + '<p class="ao-none__acts"><button type="button" class="ao-cta" id="search-add-plant">' + escHtml(enNone ? '+ Add a plant with this name' : '＋ この名前で株を追加') + '</button>'
         + '<a href="/anthurium/?kind=species" class="ao-btn2" data-nav="genus" data-genus="anthurium" data-kind="species">' + escHtml(enNone ? 'See the species' : '原種の一覧を見る') + '</a></p>'
         + '<p class="ao-none__req">' + reqCta + '</p>'
-      : '<p class="sheet__actions">'
-        + reqCta
-        + '<a href="#" class="sheet__cta" data-nav="contribute">' + t('add_this_name') + '</a>'
-        + '<a href="/anthurium/" class="sheet__cta" data-nav="genus" data-genus="anthurium">' + escHtml(t('search_browse_list')) + '</a>'
-        + '</p>')
     + '</div>';
   var addPlant = document.getElementById('search-add-plant');
   if (addPlant) addPlant.addEventListener('click', function() {
@@ -2138,8 +2125,7 @@ function searchNoneDraw(cultivarList, query) {
       return true;
     };
     if (open()) return;
-    var lz = window.aoPlantsLazy, fallback = function() { if (!open() && typeof navigateTo === 'function') navigateTo('contribute', {}); };
-    if (lz && !lz.ready()) lz.load().then(fallback, fallback); else fallback();
+    if (typeof navigateTo === 'function') navigateTo('contribute', {});
   });
   var reqLink = document.getElementById('search-request-name');
   if (reqLink) reqLink.addEventListener('click', function(e) {
@@ -2168,17 +2154,6 @@ function searchNoneDraw(cultivarList, query) {
     });
   });
 }
-// the look follows the sign-in: an open sheet of no results takes the look it now has, keeping its title (the
-// people / places / users found under it may have changed it)
-document.addEventListener('ao:auth', function() {
-  setTimeout(function() {
-    var list = document.getElementById('search-cultivar-list'), sheet = list && list.querySelector('.sheet--search');
-    if (!sheet || !globalSearch._shown || !!sheet.querySelector('#search-add-plant') === !!(window.aoNewUi && window.aoNewUi())) return;
-    var title = sheet.querySelector('.sheet__title'), text = title ? title.textContent : '';
-    searchNoneDraw(list, globalSearch._shown);
-    var t2 = list.querySelector('.sheet__title'); if (t2 && text) t2.textContent = text;
-  }, 0);
-});
 
 function globalSearch(query) {
   var q = query.toLowerCase().trim();

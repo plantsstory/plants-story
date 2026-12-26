@@ -20,7 +20,6 @@
 .pl-state--private { color: var(--color-accent-warm); }
 .pl-kicker { margin: 0 0 4px; font-size: var(--fs-label, 0.75rem); color: var(--color-mid); letter-spacing: .04em; }
 .pl-title { margin: 0; font-family: var(--font-name, inherit); font-size: var(--fs-h1, 1.875rem); line-height: 1.2; }
-.pl-nick { margin: 4px 0 0; font-family: var(--font-display, inherit); font-size: 1.25rem; color: var(--color-mid); }
 .pl-cover { margin: var(--s3) 0 0; max-width: 480px; }
 .pl-cover img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #000; }
 .pl-cover figcaption { margin-top: 6px; font-size: var(--fs-small, 0.8125rem); color: var(--color-mid); }
@@ -33,7 +32,6 @@
 .pl-memo { margin-top: var(--s3); }
 .pl-empty-note { margin-top: var(--s3); font-size: var(--fs-small, 0.8125rem); }
 .pl-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; }
-.pl-to-entry { display: flex; align-items: center; min-height: var(--tap); margin-top: var(--s4, 32px); padding: 0 var(--s3); border: 1px solid var(--color-rule-strong); color: var(--color-ink); text-decoration: none; }
 .pl-ph--none img { visibility: hidden; }
 /* photo sheet: which plant */
 .pl-pick__rows { display: flex; flex-direction: column; border-top: 1px solid var(--color-rule); }
@@ -80,22 +78,17 @@ html.ao-new .pl-quick__vis.d-none { display: none; }
 .pl-fa-item.is-on img { outline: 3px solid var(--color-ink); }
 .pl-fa-item.is-on::after { content: "✓"; position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; line-height: 26px; border-radius: 50%; background: var(--color-ink); color: var(--color-paper-2); font-size: 0.9375rem; text-align: center; }
 .pl-pick__loading { margin: 0; padding: 10px 6px; font-size: var(--fs-small, 0.8125rem); }
-/* the species page: 「みんなの株」 as a row of small photos under the actions; links under 図鑑 photos (12-19) */
-.pl-many--strip { margin: var(--s3) 0 0; }
-.pl-many--strip.d-none { display: none; }
-.pl-many__title { margin: 0 0 8px; font-size: var(--fs-label, 0.75rem); font-weight: 500; color: var(--color-mid); letter-spacing: .04em; }
-.pl-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+/* a plant page's parents and offspring as small photos; links under 図鑑 photos (12-19) */
 .pl-mini { flex: 0 0 76px; display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--color-ink); text-decoration: none; font-size: 0.6875rem; line-height: 1.3; }
 .pl-mini__img { display: block; background: var(--color-lighter); }
 .pl-mini__img img { display: block; width: 76px; aspect-ratio: 3 / 4; object-fit: cover; }
 .pl-mini__who { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.pl-mini__who > span:last-child, .pl-mini__nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-mini__nick { color: var(--color-mid); }
+.pl-mini__who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-bridge { display: inline-block; margin: 2px 0 0; font-size: var(--fs-small, 0.8125rem); color: var(--color-ink); }
 
 /* ============================================================
    アプリっぽい見た目 (owner 12-19 「アプリっぽいデザインに」「全体は詳しく、そこに紐付いた一人ひとりのカード」).
-   Admin only during the trial: everything is under html.ao-new (plants.js syncNewUi). Remove the class = the old look.
+   Everyone's since 12-21: everything is under html.ao-new, a class that is always on <html> (js/textsize.js).
    Palette unchanged (paper ground, paper-2 cards, ink text, one green). Sizes in rem / var(--fs-*) follow 文字の大きさ.
    ============================================================ */
 html.ao-new {
@@ -128,9 +121,7 @@ html.ao-new #page-plant h2.section-title {
   border-top: 0; padding-top: 0; margin: 0 0 var(--s2); gap: var(--s2); align-items: baseline;
 }
 html.ao-new .pl-count { font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 400; color: var(--color-mid); }
-html.ao-new .pl-card__hit:focus-visible, html.ao-new .pl-card__who:focus-visible, html.ao-new .pl-card--add:focus-visible,
-html.ao-new .pl-jump:focus-visible, html.ao-new .ps-choice:focus-visible, html.ao-new .ps-other > summary:focus-visible,
-html.ao-new .ps-rows button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .pl-card__hit:focus-visible, html.ao-new .pl-card__who:focus-visible, html.ao-new .pl-card--add:focus-visible, html.ao-new .pl-jump:focus-visible, html.ao-new .ps-choice:focus-visible, html.ao-new .ps-rows button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 @media (hover: none) {
   html.ao-new .pl-card--app:active, html.ao-new .pl-card--add:active, html.ao-new .ps-choice:active, html.ao-new .pl-jump:active { transform: scale(0.985); }
 }
@@ -239,7 +230,6 @@ html.ao-new .pl-more { margin-top: var(--s3); }
 html.ao-new .pl-more .btn { width: 100%; min-height: var(--ao-tap); border-radius: var(--ao-r-sm); }
 
 /* ---- C-4 the post sheet: 自分の株を記録 first, the rest as rows under it ---- */
-html.ao-new #post-sheet .ps-old { display: none; }
 html.ao-new #post-sheet .ps-new { display: block; margin-top: var(--s3); }
 html.ao-new #post-sheet { border-radius: var(--ao-r-lg) var(--ao-r-lg) 0 0; background: var(--color-paper); }
 @media (min-width: 641px) { html.ao-new #post-sheet { border-radius: var(--ao-r-lg); border: 0; box-shadow: var(--ao-shadow-2); } }
@@ -296,7 +286,6 @@ html.ao-new #page-plant .pl-cover--empty { background: var(--ao-surface); border
 html.ao-new #page-plant .pl-cover figcaption { margin: 8px 4px 0; }
 html.ao-new #page-plant .pl-kicker { margin: 0 0 2px; }
 html.ao-new #page-plant .pl-title { font-size: var(--fs-h1); }
-html.ao-new #page-plant .pl-nick { font-family: var(--font-heading); font-size: var(--fs-h3); font-weight: 600; color: var(--color-mid); }
 html.ao-new #page-plant .pl-acts { order: -1; flex-direction: column; gap: 8px; margin: 0; }
 html.ao-new #page-plant .pl-acts .btn { width: 100%; min-height: 48px; border-radius: var(--ao-r-sm); font-size: var(--fs-body); }
 html.ao-new #page-plant .pl-acts .btn--primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
@@ -308,10 +297,6 @@ html.ao-new #page-plant .pl-memo { padding: var(--ao-pad); }
 html.ao-new #page-plant .pl-facts > div { padding: 12px 0; }
 html.ao-new #page-plant .pl-facts > div:last-child { border-bottom: 0; }
 html.ao-new #page-plant .pl-empty-note { margin: 0; }
-html.ao-new #page-plant .pl-to-entry {
-  justify-content: space-between; min-height: 56px; margin: 0; padding: 0 var(--ao-pad);
-  background: var(--ao-surface); border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1); font-weight: 600;
-}
 @media (min-width: 960px) {
   html.ao-new #page-plant .container--narrow.pl-page { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
     grid-template-areas: "owner owner" "media head" "media info"; grid-template-rows: auto auto 1fr; column-gap: var(--s5); row-gap: var(--s3); align-items: start; }
@@ -412,7 +397,6 @@ html.ao-new #page-cultivar .individuals__add:hover, html.ao-new .pl-more .btn:ho
 
 /* R7 the plant page names the plant in the same type as the species page; 「○○ の図鑑へ」 stays one phrase */
 html.ao-new #page-plant .pl-title, html.ao-new #page-plant .pl-title i { font-family: var(--font-name); font-weight: 600; letter-spacing: 0; line-height: 1.2; }
-html.ao-new #page-plant .pl-to-entry { justify-content: flex-start; flex-wrap: wrap; column-gap: 0.3em; padding-top: 12px; padding-bottom: 12px; }
 /* ==== round 2 END ==== */
 
 /* ==== 成長記録 (株ページ 第2段階, 12-19; the plant page is admin only during the trial) ==== */
@@ -788,7 +772,7 @@ html.ao-new .pl-follow {
 }
 html.ao-new .pl-follow.is-on { background: var(--ao-surface); color: var(--color-primary-dark); border-color: var(--color-rule-strong); }
 html.ao-new .pl-follow:disabled { opacity: .7; cursor: default; }
-html.ao-new .pl-follow:focus-visible, html.ao-new .pl-follow-stat:focus-visible, html.ao-new .pl-feed__people:focus-visible, html.ao-new .pl-fl-who:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .pl-follow:focus-visible, html.ao-new .pl-follow-stat:focus-visible, html.ao-new .pl-fl-who:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 html.ao-new .pl-follow-box { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: var(--s3); }
 html.ao-new .pl-follow-stat {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--ao-tap); padding: 0; border: 0; background: none;
@@ -1385,7 +1369,6 @@ html.ao-new #page-top .front-new__foot a { display: inline-flex; align-items: ce
   html.ao-new #page-top .story__body { grid-area: body; margin: 0 var(--ao-pad); }
   html.ao-new #page-top .story__more { grid-area: more; align-self: start; margin: var(--s3) var(--ao-pad) 0; }
   html.ao-new #page-top .ao-story-foot { grid-area: foot; padding: 0 8px 8px var(--ao-pad); }
-  html.ao-new #page-top .front > .ao-home-side { grid-area: side; display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
   html.ao-new #page-top .front > .label-ways { grid-area: side; grid-column: auto !important; grid-row: auto !important; }
   html.ao-new.pv-label #page-top .label-ways .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   html.ao-new #page-top .front > .front-new, html.ao-new #page-top .front-new { grid-area: new; grid-column: 1 / -1 !important; grid-row: auto !important; }
@@ -1404,9 +1387,7 @@ html.ao-new .ao-chip {
   display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: var(--radius-full);
   background: var(--color-lighter); color: var(--color-ink); font-family: var(--font-primary); font-size: var(--fs-label); font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none;
 }
-html.ao-new .ao-chip--ok { background: var(--ao-tint); color: var(--color-primary-dark); }
 html.ao-new .ao-chip--wait { background: #F3E9DA; color: #6E4712; }        /* 確認待ち・出典なし: ochre on its tint, 6.4:1 */
-html.ao-new .ao-chip--ai { background: transparent; box-shadow: inset 0 0 0 1px var(--color-rule-strong); color: var(--color-mid); }
 
 /* ---- E1 the record card's first line: who says so, how sure, when ---- */
 html.ao-new #page-cultivar #origins-container .record__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; padding: 0; border: 0; font-family: var(--font-primary); font-size: var(--fs-label); letter-spacing: 0; text-transform: none; color: var(--color-mid); }
@@ -1544,17 +1525,17 @@ html.ao-new #page-genus .genus-content .sort-bar .filter-chip[data-filter-type="
 html.ao-new #page-genus .genus-content .sort-bar .filter-chips .chip.active, html.ao-new #page-search #search-chips .chip.active { background: var(--color-primary); box-shadow: none; color: #fff; }
 html.ao-new #page-genus .genus-content .sort-bar .filter-chips .chip:focus-visible, html.ao-new #page-search #search-chips .chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 /* the two-way switch (名前 / 実生ノート) */
-html.ao-new .ao-tabs, html.ao-new #page-genus .genus-tabs { display: flex; width: fit-content; gap: 2px; margin: 0 0 var(--s3); padding: 4px; border: 0; border-radius: var(--radius-full); background: rgba(30, 38, 34, 0.07); }
-html.ao-new .ao-tabs > button, html.ao-new #page-genus .genus-tabs .genus-tab {
+html.ao-new #page-genus .genus-tabs { display: flex; width: fit-content; gap: 2px; margin: 0 0 var(--s3); padding: 4px; border: 0; border-radius: var(--radius-full); background: rgba(30, 38, 34, 0.07); }
+html.ao-new #page-genus .genus-tabs .genus-tab {
   min-height: 40px; margin: 0; padding: 0 20px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-mid); font-family: var(--font-primary); font-size: var(--fs-small); font-weight: 600; letter-spacing: 0;
 }
-html.ao-new .ao-tabs > button.active, html.ao-new #page-genus .genus-tabs .genus-tab.active { background: var(--ao-surface); color: var(--color-ink); box-shadow: var(--ao-shadow-1); }
+html.ao-new #page-genus .genus-tabs .genus-tab.active { background: var(--ao-surface); color: var(--color-ink); box-shadow: var(--ao-shadow-1); }
 /* white rows in one card (.ao-rows; the 調べる lists and the search's people・places・users take the same form) */
-html.ao-new .ao-rows, html.ao-new #page-explore .explore__list:not(:first-of-type), html.ao-new #page-search .search-extra {
+html.ao-new #page-explore .explore__list:not(:first-of-type), html.ao-new #page-search .search-extra {
   list-style: none; margin: 0; padding: 0 var(--ao-pad); background: var(--ao-surface); border: 0; border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1);
 }
-html.ao-new .ao-rows > li, html.ao-new #page-explore .explore__list:not(:first-of-type) > li, html.ao-new #page-search .search-extra > li { border: 0; border-bottom: 1px solid var(--color-rule); }
-html.ao-new .ao-rows > li:last-child, html.ao-new #page-explore .explore__list:not(:first-of-type) > li:last-child, html.ao-new #page-search .search-extra > li:last-child { border-bottom: 0; }
+html.ao-new #page-explore .explore__list:not(:first-of-type) > li, html.ao-new #page-search .search-extra > li { border: 0; border-bottom: 1px solid var(--color-rule); }
+html.ao-new #page-explore .explore__list:not(:first-of-type) > li:last-child, html.ao-new #page-search .search-extra > li:last-child { border-bottom: 0; }
 /* headings of these pages: the section title of the new look, no rule above */
 html.ao-new #page-genus h1.section-title, html.ao-new #page-explore h1.section-title, html.ao-new #page-search h1.section-title { margin: 4px 0 var(--s2); padding: 0; border: 0; }
 html.ao-new #page-explore .explore__h, html.ao-new #page-search .section-heading, html.ao-new #page-genus .list-split {
@@ -1676,7 +1657,7 @@ html.ao-new #page-search .search-bar--explore { margin: 0 0 var(--s2); }
 html.ao-new #page-search #search-summary { margin: 0 4px var(--s3); font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new #page-search #search-cultivar-results > .section-heading { margin-top: var(--s3); }
 html.ao-new #page-search #search-chips { margin-bottom: var(--s2); }
-html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row, html.ao-new .ao-rowcard {
+html.ao-new.pv-label #page-search #search-cultivar-list .cultivar-row {
   display: flex; align-items: center; gap: 12px; min-height: 0; margin: 0 0 8px; padding: 10px 12px 10px 10px; border: 0; background: var(--ao-surface); border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); color: var(--color-ink); text-decoration: none;
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
@@ -2447,7 +2428,6 @@ html.ao-new .shop-card__shops a:focus-visible,
 html.ao-new .shop-card__name a:focus-visible,
 html.ao-new .shop-card__img:focus-visible,
 html.ao-new .suggest a:focus-visible,
-html.ao-new .suggest__all:focus-visible,
 html.ao-new .header__btn:focus-visible,
 html.ao-new .header__nav-link:focus-visible,
 html.ao-new .reading-item a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
@@ -2479,14 +2459,10 @@ html.ao-new .suggest {
   overflow: hidden;
 }
 html.ao-new .suggest li { border-bottom-color: var(--ao-line); }
-html.ao-new .suggest a,
-html.ao-new .suggest__all { padding: 0 var(--ao-pad); font-size: var(--fs-body); }
-html.ao-new .suggest a:focus-visible,
-html.ao-new .suggest__all:focus-visible { outline-offset: -2px; }
+html.ao-new .suggest a { padding: 0 var(--ao-pad); font-size: var(--fs-body); }
+html.ao-new .suggest a:focus-visible { outline-offset: -2px; }
 html.ao-new .suggest a:hover,
-html.ao-new .suggest__all:hover,
-html.ao-new .suggest a:active,
-html.ao-new .suggest__all:active { background: var(--ao-tint); }
+html.ao-new .suggest a:active { background: var(--ao-tint); }
 
 /* ---------- 4. 道具の目録 (/tools/ and one tool's page) ---------- */
 html.ao-new .shop-search { gap: 8px; }

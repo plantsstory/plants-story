@@ -23,7 +23,6 @@
 .ao-cl .ao-cl__play { display: inline-flex; align-items: center; gap: 6px; width: auto; margin-left: auto; padding: 0 4px; font-size: var(--fs-small); white-space: nowrap; }
 
 /* ---------- the first page: the countries in one month ---------- */
-.ao-cl__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ao-cl__tbbox { margin-top: 6px; padding: 4px 8px 8px; border-radius: var(--ao-r-lg, 18px); background: var(--color-paper-2); }
 .ao-cl__tb { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .ao-cl__tb caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

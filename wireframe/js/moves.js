@@ -228,8 +228,7 @@
   function step() {
     raf = 0;
     var active = page && page.classList.contains('active'), host = active ? bar() : null;
-    // the look before 12-15 (?preview=new-off) has no style for it
-    if (!host || !document.documentElement.classList.contains('ao-new')) { hide(); return; }
+    if (!host) { hide(); return; }
     var label = document.getElementById('specimen-label');
     var past = vis(label) && label.getBoundingClientRect().top < host.getBoundingClientRect().bottom + 64;
     if (!past || page.offsetHeight < window.innerHeight * 3) { hide(); return; }

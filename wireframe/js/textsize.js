@@ -2,13 +2,13 @@
    Loaded in <head> so the choice is applied before the first paint: every size in the
    stylesheets is rem-based, so moving the root size scales body text, headings and labels
    together. The choice is per browser (localStorage). */
-// The looks that are everyone's (app-ui 10-08, pv-home 10-30, pv-label 10-31): the stylesheets are written under these
-// classes, so they are always on <html>. The ways back to the older screens (?preview=off, home-off, label-off) are gone
-// since 12-26; what they kept in this browser is cleared.
+// The looks that are everyone's (app-ui 10-08, pv-home 10-30, pv-label 10-31, ao-new 12-21): the stylesheets are written
+// under these classes, so they are always on <html>. The ways back to the older screens (?preview=off, home-off,
+// label-off, new-off) are gone since 12-26; what they kept in this browser is cleared.
 (function () {
-  document.documentElement.classList.add('app-ui', 'pv-home', 'pv-label');
+  document.documentElement.classList.add('app-ui', 'pv-home', 'pv-label', 'ao-new');
   try {
-    ['ao-preview-app', 'ao-preview-home', 'ao-preview-label', 'ao-preview-dark', 'ao-preview-photos'].forEach(function (k) { localStorage.removeItem(k); });
+    ['ao-preview-app', 'ao-preview-home', 'ao-preview-label', 'ao-preview-dark', 'ao-preview-photos', 'ao-new-ui', 'ao-new-ui-off'].forEach(function (k) { localStorage.removeItem(k); });
   } catch (e) {}
   // board 12: 「読みもの」 links and the plant-page section, shown only with ?preview=reading until the owner's OK
   try {
@@ -22,13 +22,6 @@
     if (/[?&]preview=nurseries-off(?:&|$)/.test(location.search)) localStorage.removeItem('ao-preview-nurseries');
     if (localStorage.getItem('ao-preview-nurseries') === '1') document.documentElement.classList.add('pv-nurseries');
   } catch (e) {}
-  // アプリっぽい見た目 (everyone, logged out too): on from the first paint, unless this browser chose the old look with
-  // ?preview=new-off (?preview=new undoes it). js/plants.js syncNewUi() asks the same after the sign-in. Its styles (css/ao-new.css) are a stylesheet of index.html's <head>
-  try {
-    if (/[?&]preview=new-off(?:&|$)/.test(location.search)) localStorage.setItem('ao-new-ui-off', '1');
-    if (/[?&]preview=new(?:&|$)/.test(location.search)) localStorage.removeItem('ao-new-ui-off');
-    if (localStorage.getItem('ao-new-ui-off') !== '1') document.documentElement.classList.add('ao-new');
-  } catch (e) { document.documentElement.classList.add('ao-new'); }
 })();
 (function () {
   'use strict';

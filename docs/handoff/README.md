@@ -5,13 +5,15 @@
 PC の Claude Code で続きを進めるためのメモです。クラウド側（Claude Duet）のチャンネルの記録は PC からは見えないので、必要なことはここに全部書きます。
 秘密の値（鍵・トークン）は書いていません。行番号は目安なので、名前で grep してください。
 
-- 本番の版: **20261226c**（sw v459）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
+- 本番の版: **20261226d**（sw v460）（下の各節を参照）。以前の記録: **20261220t**（sw.js `aroid-origins-v353`、コミット f8f9550）。次に出す版は 20261220u 以降。
 - 検索と画像検索のしくみは docs/search.md（12-25、20261225r〜）。
 
 ### 12-26 古いコードの片付け（PC。Yuta さん「古いコードを消していきたい」「進めて」）
 
 - 1 回目（20261226c・sw v459）: 前の画面に戻す切り替え `?preview=off` / `home-off` / `label-off` と、それでだけ出ていた画面（前の写真の送り方、写真を足すときの 2 つの質問、前の「自分の株」、ホームの索引・年表・この図鑑について・葉脈の図・1 行の数）を消した。見た目は変わらない。
 - `<html>` の `app-ui` `pv-home` `pv-label` は、CSS がこのクラスの下に書いてあるので、いつも付ける（textsize.js）。消さない。
+- 2 回目（20261226d・sw v460）: 12-21 より前の見た目に戻す `?preview=new-off` と、その見た目だけの分かれ道（約 130 か所。plants.js の `isNew()`、archive.js の `aoNew()`、`window.aoNewUi()`）、動く帯、＋投稿シートの前の行、使われていない CSS 49 か所。「運営として投稿」で株の部分が出ない決まりは `on()` に残した。
+- `html.ao-new` もいつも付ける（textsize.js）。CSS はこのクラスの下に書いてあるので消さない。
 - 残すもの: `?preview=reading` / `nurseries`（まだ公開していないページ）と「運営として投稿」。
 
 ### 12-25 原種のページの「名前のもとになった標本」（20261225o・sw v449、クラウド側）
@@ -256,7 +258,7 @@ Yuta さん 12-22「直して」（docs/ai-fill-rules.md 5 章の 11 件）→ �
 
 - 画面: `wireframe/js/plants.js`（株ページ本体）、`wireframe/js/plant-register.js`（自分の株を登録シート）、`wireframe/css/ao-new.css`（新しい見た目と株の部品）。
 - この3つは **管理者のときだけ** `wireframe/js/plants-lazy.js` が読み込む（一般の人のトップが約285KB軽くなった）。一度管理者だったブラウザは `textsize.js` が ao-new.css を先に入れる。
-- 画面のゲート: plants.js の `isAdmin()` / `on()` / `window.aoPlantsOn()`。新しい見た目は `html.ao-new`（archive.js の `window.aoNewUi()`、`?preview=new` / `?preview=new-off`）。
+- 画面のゲート: plants.js の `isAdmin()` / `on()` / `window.aoPlantsOn()`。見た目は `html.ao-new`（12-26 から全員にいつも付く。`window.aoNewUi()` と `?preview=new-off` はもうない）。「運営として投稿」の間は `on()` が false で、株の部分だけ出ない。
 - DB のゲート: `public.plants_open()` が false の間は管理者だけが株の表を読み書きできる。全員に開く = 両方を変える（`02_全員に公開する日の手順.md`）。
 - 表がまだ無いときは静かに何も出さない（42P01 / PGRST202 / PGRST205 / 42703 を noteMissing で扱う）。
 - 管理画面: `wireframe/admin.html` の「株ページ」（`js/admin-plants.js`）、「写真と名前だけの投稿」タブに図鑑にまだない名前（`js/admin-verify.js`）。admin.html の CSP は script-src 'self'（onclick など書かない）。

@@ -36,20 +36,17 @@ function aoEntryHref(name) {
 
   function lang() { return (window.currentLang === 'en') ? 'en' : 'jp'; }
   function T(key) { return (typeof t === 'function') ? t(key) : key; }
-  // 12-20 (便1): the new look (html.ao-new, the admin's trial: js/plants.js window.aoNewUi). Everything it changes
-  // below is asked here; the public look draws as before
-  function aoNew() { return !!(window.aoNewUi && window.aoNewUi()); }
-  // gap review 12-20 (7, README §2): in the new look the full posting form and 原種Clone（ネームド個体） are the team's
-  // (the admin's). Today only the admin has the new look, so this changes nothing until it opens to everyone
-  function aoNotTeam() { var u = window._currentUser; return aoNew() && !(u && u.app_metadata && u.app_metadata.role === 'admin'); }
+  // gap review 12-20 (7, README §2): the full posting form and 原種Clone（ネームド個体） are the team's
+  // (the admin's)
+  function aoNotTeam() { var u = window._currentUser; return !(u && u.app_metadata && u.app_metadata.role === 'admin'); }
   // anyone else's way to /contribute (a link, or the address) opens 株を追加 instead. Editing keeps the form; the
   // admin keeps everything.
-  // Owner 12-20 「自分の実生」 is the only 実生 way in the new look: 「この品種を親に実生を記録」, 「＋ 実生を追加」 and any other
+  // Owner 12-20 「自分の実生」 is the only 実生 way in: 「この品種を親に実生を記録」, 「＋ 実生を追加」 and any other
   // data-contribute-type="seedling" link open 株を追加 on 自分の実生, for the admin too (the admin's old 実生 form is in
   // 株を追加's 運営 fold, which marks its own tap with window._aoOldSeedForm). The name of the page it was tapped on
   // becomes the 母 only when it is one of the person's own plants (plant-register.js seedMother)
   (function () {
-    function sheetOn() { return aoNew() && !!(window.aoPlantRegister && window.aoPlantRegister.wanted()); }
+    function sheetOn() { return !!(window.aoPlantRegister && window.aoPlantRegister.wanted()); }
     function toSheet() { return aoNotTeam() && sheetOn(); }
     function pageName() {
       var pc = document.getElementById('page-cultivar'), h = pc && pc.classList.contains('active') ? pc.querySelector('h1') : null;
@@ -89,20 +86,11 @@ function aoEntryHref(name) {
     });
   })();
   function L(ja, e) { return lang() === 'en' ? e : ja; }
-  // a word the i18n file owns (data-i18n / data-i18n-placeholder) is taken over by the new look, and handed back
-  // when the look goes (a language switch would otherwise put the old word back)
+  // a word written here instead of the i18n file's: its key is taken off (a language switch would put that word back)
   function aoWord(el, attr, text) {
     if (!el) return;
-    var k = el.getAttribute(attr);
-    if (k) { el.setAttribute('data-ao-' + attr.slice(5), k); el.removeAttribute(attr); }
+    el.removeAttribute(attr);
     if (attr === 'data-i18n-placeholder') el.placeholder = text; else el.textContent = text;
-  }
-  function aoWordBack(el, attr) {
-    var k = el && el.getAttribute('data-ao-' + attr.slice(5));
-    if (!k) return;
-    el.setAttribute(attr, k);
-    el.removeAttribute('data-ao-' + attr.slice(5));
-    if (attr === 'data-i18n-placeholder') el.placeholder = T(k); else el.textContent = T(k);
   }
   var _aoHomeLook = null;   // the Home's new look (set in the 名札の図鑑 block below)
   function esc(s) {
@@ -537,9 +525,9 @@ function aoEntryHref(name) {
   window.entryUndescribed = function (fullName, entry, type) {
     try { var d = describe(fullName, entry || {}, type); return d.type === 'species' && !d.isIndividual && isUndescribed(d); } catch (e) { return false; }
   };
-  // 「27、未記載 5」: the described species, and beside them the names still waiting for a description
-  function speciesCountHtml(described, undescribed, bare) {
-    return String(described) + (undescribed ? '<span class="n__sub">' + (bare ? '' : (lang() === 'en' ? ', ' : '、')) + esc(T('kind_undescribed')) + ' ' + undescribed + '</span>' : '');
+  // 「27」 and 「未記載 5」 on its own line: the described species, and the names still waiting for a description
+  function speciesCountHtml(described, undescribed) {
+    return String(described) + (undescribed ? '<span class="n__sub">' + esc(T('kind_undescribed')) + ' ' + undescribed + '</span>' : '');
   }
   window.entryKind = function (fullName, entry, type) {
     try { return kindWord(describe(fullName, entry || {}, type)); } catch (e) { return ''; }
@@ -681,8 +669,7 @@ function aoEntryHref(name) {
       var set = function (key, v) { var el = page.querySelector('[data-count="' + key + '"]'); if (el) el.textContent = v ? String(v) : ''; };
       set('hybrid', n.hybrid); set('clone', n.clone);
       var spEl = page.querySelector('[data-count="species"]');
-      // the new look's tile puts 未記載 on its own line: no 「、」 before it (12-20 便2, as the Home's tiles)
-      if (spEl) spEl.innerHTML = speciesCountHtml(n.species, n.undescribed, aoNew()); set('people', n.people); set('places', n.locality);
+      if (spEl) spEl.innerHTML = speciesCountHtml(n.species, n.undescribed); set('people', n.people); set('places', n.locality);
       // the explore search box behaves like the top one
       var inp = page.querySelector('.search-bar__input');
       var go = function (ev) { if (ev) ev.preventDefault(); if (inp.value.trim() && typeof globalSearch === 'function') globalSearch(inp.value.trim()); };
@@ -1052,7 +1039,7 @@ function aoEntryHref(name) {
         if (!el || !n[k]) return;
         // people are counted the way the people index folds them: not before the authority table (37 → 36, 11-26)
         if (k === 'people' && !_authority) return;
-        if (k === 'species') el.innerHTML = speciesCountHtml(sp - und, und, aoNew()); else el.textContent = n[k];
+        if (k === 'species') el.innerHTML = speciesCountHtml(sp - und, und); else el.textContent = n[k];
       });
     }
     function homeAll() { arrangeHome(); homeCounts(); loadAuthority(function () { arrangeHome(); homeCounts(); timelineStrip(); }); labelOnStory(); if (_aoHomeLook) _aoHomeLook(); }
@@ -1077,46 +1064,27 @@ function aoEntryHref(name) {
       var mast = top.querySelector('.masthead'), hi = top.querySelector('.hero-intro'), hb = document.getElementById('hero-intro-post');
       var span = hi && hi.querySelector('span'), inp = top.querySelector('.masthead .search-bar__input');
       var h = document.querySelector('#front-new > .section-title'), sb = document.getElementById('story-body');
-      if (aoNew()) {
-        top._aoHome = true;
-        if (mast && hi && hi.parentNode === mast) mast.insertAdjacentElement('afterend', hi);
-        aoWord(span, 'data-i18n', L('みんなで作る図鑑です。手元の株の写真や、知っている由来を足せます。', 'A field guide made together. Add photos of your plants and the origins you know.'));
-        if (hb) { hb.className = 'ao-cta'; aoWord(hb, 'data-i18n', L('＋ 株を追加', '+ Add a plant')); }
-        aoWord(inp, 'data-i18n-placeholder', L('名前・人・産地でさがす', 'Search names, people, places'));
-        aoWord(h, 'data-i18n', L('最近更新された名前', 'Recently updated names'));
-        if (sb && !sb.querySelector('.ao-story-foot')) {
-          var y = sb.querySelector(':scope > .story__yesterday'), s = sb.querySelector(':scope > .story__share'), first = y || s;
-          if (first) {
-            var f = document.createElement('div');
-            f.className = 'ao-story-foot';
-            first.parentNode.insertBefore(f, first);
-            if (y) f.appendChild(y);
-            if (s) f.appendChild(s);
-          }
+      if (mast && hi && hi.parentNode === mast) mast.insertAdjacentElement('afterend', hi);
+      aoWord(span, 'data-i18n', L('みんなで作る図鑑です。手元の株の写真や、知っている由来を足せます。', 'A field guide made together. Add photos of your plants and the origins you know.'));
+      if (hb) { hb.className = 'ao-cta'; aoWord(hb, 'data-i18n', L('＋ 株を追加', '+ Add a plant')); }
+      aoWord(inp, 'data-i18n-placeholder', L('名前・人・産地でさがす', 'Search names, people, places'));
+      aoWord(h, 'data-i18n', L('最近更新された名前', 'Recently updated names'));
+      if (sb && !sb.querySelector('.ao-story-foot')) {
+        var y = sb.querySelector(':scope > .story__yesterday'), s = sb.querySelector(':scope > .story__share'), first = y || s;
+        if (first) {
+          var f = document.createElement('div');
+          f.className = 'ao-story-foot';
+          first.parentNode.insertBefore(f, first);
+          if (y) f.appendChild(y);
+          if (s) f.appendChild(s);
         }
-        if (window.aoBandSetup) window.aoBandSetup();
-        document.querySelectorAll('#recently-updated-grid .nstrip:not(.nstrip--wait) .nstrip__card[aria-hidden="true"]').forEach(function (c) { c.parentNode.removeChild(c); });
-        homeCounts();
-      } else if (top._aoHome) {
-        // the look went (signed out on the page): everything back as the public Home has it
-        top._aoHome = false;
-        if (mast && hi && hi.parentNode !== mast) mast.insertBefore(hi, mast.querySelector('.masthead__main'));
-        aoWordBack(span, 'data-i18n');
-        if (hb) { hb.className = 'hero-intro__post'; aoWordBack(hb, 'data-i18n'); }
-        aoWordBack(inp, 'data-i18n-placeholder');
-        aoWordBack(h, 'data-i18n');
-        var ft = sb && sb.querySelector('.ao-story-foot');
-        if (ft) { while (ft.firstChild) ft.parentNode.insertBefore(ft.firstChild, ft); ft.parentNode.removeChild(ft); }
-        var grid = document.getElementById('recently-updated-grid');
-        if (grid && _stripArgs && document.body.contains(_stripArgs[0])) { grid._stripHtml = ''; window.renderNewStrip.apply(null, _stripArgs); }
-        else if (window.aoBandSetup) window.aoBandSetup();
-        homeCounts();
       }
+      document.querySelectorAll('#recently-updated-grid .nstrip:not(.nstrip--wait) .nstrip__card[aria-hidden="true"]').forEach(function (c) { c.parentNode.removeChild(c); });
+      homeCounts();
     }
     _aoHomeLook = aoHomeLook;
     aoHomeLook();
     document.addEventListener('ao:lang', function () { aoHomeLook(); });
-    // the sign-in decides the look (plants.js syncNewUi listens to the same event, after this file)
     document.addEventListener('ao:auth', function () { setTimeout(aoHomeLook, 0); });
   })();
 
@@ -1520,7 +1488,7 @@ function aoEntryHref(name) {
       if (countEl && !countEl.innerHTML) countEl.textContent = '';   // 「この 1 週間」 fills it (board 17 T221)
     }
     // 12-20 便3: a person's and a place's names are photo cards in the new look (a 3:4 frame, so the 240 copies)
-    var cards = !!(opts.cards && aoNew());
+    var cards = !!opts.cards;
     var html = '<ol class="entries' + (cards ? ' ao-entrycards' : '') + '">', lastDay = '', fetched = items;
     if (withDate && grid.id === 'recently-updated-grid') {
       var newest = items.reduce(function (m, it) { return Math.max(m, new Date(it.created_at || it.updated_at || 0).getTime()); }, 0);
@@ -1563,18 +1531,11 @@ function aoEntryHref(name) {
   /* While the page loads (12-02): the heading is the one the last visit settled on, and the band's place holds
      blank cards in the band's own shape, so nothing turns from the old list into the band once the names come.
      The heading stays unseen (its room kept) until it is known. */
-  function newTitle(key) {
+  function newTitle() {
     var h = document.querySelector('#front-new > .section-title');
     if (!h) return;
-    if (aoNew() && key === 'recent_moves_title') { aoWord(h, 'data-i18n', L('最近更新された名前', 'Recently updated names')); var s0 = document.getElementById('front-new'); if (s0) s0.classList.add('is-titled'); return; }
-    if (h.hasAttribute('data-ao-i18n')) h.removeAttribute('data-ao-i18n');
-    h.setAttribute('data-i18n', key);
-    // the word list may not be in yet at the first look
-    var words = { recent_moves_title: ['最近更新された品種', 'Recently updated'] }[key];
-    var text = T(key);
-    h.textContent = text !== key ? text : words[typeof currentLang !== 'undefined' && currentLang === 'en' ? 1 : 0];
-    var sec = document.getElementById('front-new');
-    if (sec) sec.classList.add('is-titled');
+    aoWord(h, 'data-i18n', L('最近更新された名前', 'Recently updated names'));
+    var s0 = document.getElementById('front-new'); if (s0) s0.classList.add('is-titled');
   }
   window.newStripWaitHtml = function () {
     var card = '<span class="nstrip__card"><span class="nstrip__img"></span>'
@@ -1583,7 +1544,7 @@ function aoEntryHref(name) {
   };
   (function () {
     // one heading now (12-08), so it is known from the start
-    newTitle('recent_moves_title');
+    newTitle();
     try { localStorage.removeItem('ao-new-title'); } catch (e) {}
     var grid = document.getElementById('recently-updated-grid');
     if (grid && !grid.querySelector('.nstrip')) grid.innerHTML = window.newStripWaitHtml();
@@ -1645,7 +1606,7 @@ function aoEntryHref(name) {
     }
     thumbMap = thumbMap || {};
     var baseUrl = window._SUPABASE_URL || '';
-    newTitle('recent_moves_title');
+    newTitle();
     var moves = window.aoRecentMoves(items, photos, 12);
     // what happened, in a word on the card (the band's own words if the word list is not in yet); data-i18n swaps
     // it when the language is switched
@@ -1675,8 +1636,7 @@ function aoEntryHref(name) {
         grid._earlyHtml = '';
         grid._stripHtml = html;
         grid.querySelector('.nstrip').removeAttribute('data-early');
-        if (window.aoBandSetup) window.aoBandSetup();
-        if (_aoHomeLook && aoNew()) _aoHomeLook();
+        if (_aoHomeLook) _aoHomeLook();
         return;
       }
       if (!grid._earlyAt) grid._earlyAt = Date.now();
@@ -1692,134 +1652,14 @@ function aoEntryHref(name) {
     if (grid._stripHtml === html && grid.querySelector('.nstrip')) return;
     grid._stripHtml = html;
     grid.innerHTML = html;
-    if (window.aoBandSetup) window.aoBandSetup();
-    if (_aoHomeLook && aoNew()) _aoHomeLook();
+    if (_aoHomeLook) _aoHomeLook();
   };
   // a photo that arrives later fills its card
   document.addEventListener('ao:thumbs', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
   // the cards' words (未記載, 不明・Clone…) follow a switch of language (owner, 12-08)
   document.addEventListener('ao:lang', function () { if (_stripArgs && document.body.contains(_stripArgs[0])) window.renderNewStrip.apply(null, _stripArgs); });
-  /* the band is moved by script, so a finger can drag it either way: left and right move it back and forth, a
-     flick lets it glide a little, and once let go it flows on (owner, 12-02). A drag is not a tap: the card under
-     the finger opens only on a tap. A finger resting on it, the mouse over it or the keyboard's focus in it holds it
-     still. With 「動きを減らす」 on, the CSS row that scrolls by hand stays as it is. */
-  var _band = null;
-  var _reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  var _canHover = window.matchMedia ? window.matchMedia('(hover: hover)').matches : false;
-  function bandWrap(x) {
-    var w = _band.w;
-    if (!(w > 0)) return 0;
-    x = x % w;
-    if (x > 0) x -= w;
-    return x;
-  }
-  function bandPut() { _band.track.style.transform = 'translate3d(' + _band.x.toFixed(2) + 'px,0,0)'; }
-  function bandMeasure() {
-    _band.w = _band.track.scrollWidth / 2;
-    var secs = parseFloat(getComputedStyle(_band.el).getPropertyValue('--nstrip-time')) || 50;
-    _band.speed = _band.w / secs;
-  }
-  function bandSetup() {
-    var el = document.querySelector('.nstrip');
-    // the new look's band does not move: the cards are moved by a finger (SPEC §1.1, 12-20)
-    if (el && aoNew()) { el.classList.remove('is-js'); var tr = el.querySelector('.nstrip__track'); if (tr) tr.style.transform = ''; _band = null; return; }
-    if (!el || (_reduce && _reduce.matches)) { if (el) el.classList.remove('is-js'); _band = null; return; }
-    var track = el.querySelector('.nstrip__track');
-    if (_band && _band.track === track) return;
-    var keep = _band ? _band.x : null;
-    // a band already moving by CSS (the deploy's band, put up before the scripts: 12-13 (5)) goes on from where it is
-    if (keep === null) {
-      try {
-        var m = getComputedStyle(track).transform;
-        var tx = m && m !== 'none' ? parseFloat(m.replace(/^matrix(3d)?\(/, '').split(',')[m.indexOf('matrix3d') === 0 ? 12 : 4]) : NaN;
-        if (tx < 0) keep = tx;
-      } catch (e) {}
-    }
-    el.classList.add('is-js');
-    _band = { el: el, track: track, x: 0, w: 0, speed: 0, drag: null, glide: 0, quiet: 0 };
-    bandMeasure();
-    _band.x = keep !== null ? bandWrap(keep) : -_band.w;
-    bandPut();
-  }
-  window.aoBandSetup = bandSetup;
-  var _last = 0;
-  function bandTick(now) {
-    requestAnimationFrame(bandTick);
-    var dt = _last ? Math.min((now - _last) / 1000, 0.1) : 0;
-    _last = now;
-    if (!_band || !dt || document.hidden || !_band.el.isConnected || !_band.el.offsetParent) return;
-    // a band set up while the top page was hidden (coming back to it from a plant page) was measured as 0 wide
-    // and stood still (owner, 12-07): measure it again once it can be seen
-    if (!(_band.w > 0)) {
-      bandMeasure();
-      if (!(_band.w > 0)) return;
-      _band.x = -_band.w;
-      bandPut();
-    }
-    if (_band.drag) return;
-    if (Math.abs(_band.glide) > 8) {
-      _band.x = bandWrap(_band.x + _band.glide * dt);
-      _band.glide *= Math.exp(-dt * 3.5);
-      bandPut();
-      return;
-    }
-    _band.glide = 0;
-    if (_band.el.matches(':focus-within') || (_canHover && _band.el.matches(':hover'))) return;
-    _band.x = bandWrap(_band.x + _band.speed * dt);
-    bandPut();
-  }
-  requestAnimationFrame(bandTick);
-  document.addEventListener('pointerdown', function (e) {
-    if (!_band || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    if (!e.target.closest || !_band.el.contains(e.target)) return;
-    _band.glide = 0;
-    _band.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, from: _band.x, moved: false, lx: e.clientX, lt: e.timeStamp, v: 0 };
-  }, { passive: true });
-  document.addEventListener('pointermove', function (e) {
-    var d = _band && _band.drag;
-    if (!d || e.pointerId !== d.id) return;
-    var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
-    if (!d.moved) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { _band.drag = null; return; }   // the page is being scrolled
-      if (Math.abs(dx) < 8) return;
-      d.moved = true;
-      _band.el.classList.add('is-dragging');
-      try { _band.el.setPointerCapture(e.pointerId); } catch (err) {}
-    }
-    var dt = (e.timeStamp - d.lt) / 1000;
-    if (dt > 0) d.v = 0.7 * ((e.clientX - d.lx) / dt) + 0.3 * d.v;
-    d.lx = e.clientX; d.lt = e.timeStamp;
-    _band.x = bandWrap(d.from + dx);
-    bandPut();
-  }, { passive: true });
-  function bandRelease(e) {
-    var d = _band && _band.drag;
-    if (!d || e.pointerId !== d.id) return;
-    _band.drag = null;
-    if (!d.moved) return;
-    _band.el.classList.remove('is-dragging');
-    // a flick glides on; a finger that stopped before lifting does not
-    _band.glide = e.timeStamp - d.lt > 80 ? 0 : Math.max(-2400, Math.min(2400, d.v));
-    _band.quiet = Date.now();
-  }
-  document.addEventListener('pointerup', bandRelease, { passive: true });
-  document.addEventListener('pointercancel', bandRelease, { passive: true });
-  // the click that ends a drag opens nothing (caught before the page's own link handling)
-  window.addEventListener('click', function (e) {
-    if (!_band || !_band.quiet || Date.now() - _band.quiet > 400) return;
-    if (!e.target.closest || !e.target.closest('.nstrip')) return;
-    _band.quiet = 0;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  }, true);
+  // the band's cards are moved by a finger (12-20); a drag never picks up a card's picture
   document.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('.nstrip')) e.preventDefault(); });
-  window.addEventListener('resize', function () { if (_band) { bandMeasure(); _band.x = bandWrap(_band.x); bandPut(); } });
-  if (_reduce && _reduce.addEventListener) _reduce.addEventListener('change', function () {
-    var el = document.querySelector('.nstrip');
-    if (el) { el.classList.remove('is-js'); el.querySelector('.nstrip__track').style.transform = ''; }
-    _band = null;
-    bandSetup();
-  });
 
   /* ============================================================
      DETAIL PAGE: specimen label + related entries
@@ -2183,7 +2023,7 @@ function aoEntryHref(name) {
       var others = (hit.items || []).map(function (it) { return it.entry || it.name; }).filter(function (n) { return n && n !== d.fullName && bare(n) !== self; })
         .map(function (n) { return sciNameHtml(String(n).replace(/^Anthurium\s+(?=')/, '')); }).join('・');
       if (!others) return;
-      el.innerHTML = '<p class="names-note">' + esc(T('names_note')) + ' ' + others + (aoNew() ? ' ' : ' — ') + '<a href="' + esc(base + 'names/' + hit.slug + '/') + '" data-nav="names" data-name-slug="' + esc(hit.slug) + '">' + esc(T('names_note_link')) + ' →</a></p>';
+      el.innerHTML = '<p class="names-note">' + esc(T('names_note')) + ' ' + others + ' <a href="' + esc(base + 'names/' + hit.slug + '/') + '" data-nav="names" data-name-slug="' + esc(hit.slug) + '">' + esc(T('names_note_link')) + ' →</a></p>';
     });
   }
 
@@ -2486,19 +2326,14 @@ function aoEntryHref(name) {
   }
   function relatedGroupHtml(titleKey, list, headHtml) {
     if (!list.length) return '';
-    var cards = aoNew();
-    var html = '<div class="related__group"><h3>' + (headHtml || esc(T(titleKey))) + '</h3><ul' + (cards ? ' class="ao-namecards"' : '') + '>';
+    var html = '<div class="related__group"><h3>' + (headHtml || esc(T(titleKey))) + '</h3><ul class="ao-namecards">';
     list.slice(0, 6).forEach(function (d) {
       var meta = d.type === 'species' && !d.isIndividual ? (d.pubYear || '') : joinParts([kindWord(d), d.namingYear || d.year]);
-      if (cards) {
-        // the band's photo size (240: there is no 300 copy) and the band's 「A.」 for the genus (SPEC §2.3 E-a)
-        var src = thumbUrl(d.displayName, 240);
-        var short = window.AoBand && window.AoBand.shortGenus ? window.AoBand.shortGenus(d.shownName) : d.shownName;
-        html += '<li>' + link(d, '<span class="ao-namecard__img">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" width="120" height="160">' : '') + '</span>'
-          + '<span class="ao-namecard__name">' + sciNameHtml(short) + '</span><span class="ao-namecard__sub">' + esc(meta) + '</span>', 'ao-namecard') + '</li>';
-        return;
-      }
-      html += '<li>' + link(d, '<span>' + sciNameHtml(d.shownName) + '</span>') + (meta ? '<span class="num">' + esc(meta) + '</span>' : '') + '</li>';
+      // the band's photo size (240: there is no 300 copy) and the band's 「A.」 for the genus (SPEC §2.3 E-a)
+      var src = thumbUrl(d.displayName, 240);
+      var short = window.AoBand && window.AoBand.shortGenus ? window.AoBand.shortGenus(d.shownName) : d.shownName;
+      html += '<li>' + link(d, '<span class="ao-namecard__img">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" width="120" height="160">' : '') + '</span>'
+        + '<span class="ao-namecard__name">' + sciNameHtml(short) + '</span><span class="ao-namecard__sub">' + esc(meta) + '</span>', 'ao-namecard') + '</li>';
     });
     return html + '</ul></div>';
   }
@@ -2628,7 +2463,7 @@ function aoEntryHref(name) {
   function renderSpeciesMap(d) {
     var old = document.getElementById('species-map');
     if (old && old.getAttribute('data-id') !== String(d.id || '')) old.remove();
-    if (!aoNew() || d.type !== 'species' || d.isIndividual || !d.id) return;
+    if (d.type !== 'species' || d.isIndividual || !d.id) return;
     var draw = function () {
       var o = _spMaps && _spMaps.sp[d.id], host = document.getElementById('label-extras'), h1 = document.querySelector('#page-cultivar h1');
       if (!o || !host || !_detailArgs || !h1 || h1Key(h1).trim() !== _detailArgs[0] || _detailArgs[0] !== d.displayName) return;   // the page moved on
@@ -2797,7 +2632,6 @@ function aoEntryHref(name) {
       + (idx >= 0 ? '<span class="related__pos num">' + (idx + 1) + ' / ' + group.length + '</span>' : '') + '</p>';
     // the exit line alone is reason enough to show the section
     el.innerHTML = html;
-    el._aoNew = aoNew();
     _relLast = { d: d, all: all };
     section.classList.remove('d-none');
   }
@@ -2811,23 +2645,20 @@ function aoEntryHref(name) {
     if (!std) return;
     var old = std.querySelector('.ao-namestatus');
     if (old) old.parentNode.removeChild(old);
-    if (!aoNew()) return;
     var p = document.querySelector('#specimen-label .specimen__note');
     var w = p ? p.textContent : '';
     if (!w || (w !== T('name_status_trade') && w !== T('name_status_informal'))) return;
     p.parentNode.removeChild(p);
     std.insertAdjacentHTML('beforeend', '<span class="ao-chip ao-namestatus">' + esc(w) + '</span>');
   }
-  function aoEntryAgain(photos) {
+  function aoEntryAgain() {
     var p = document.getElementById('page-cultivar'), el = document.getElementById('related-container');
     if (!_relLast || !p || !el || !p.classList.contains('active')) return;
     var h1 = p.querySelector('h1');
     if (!h1 || typeof h1Key !== 'function' || h1Key(h1).trim() !== _relLast.d.displayName) return;
-    if (el._aoNew !== aoNew()) { renderRelated(_relLast.d, _relLast.all); renderNameNote(_relLast.d); aoNoteToChip(); }
-    else if (photos && el._aoNew) renderRelated(_relLast.d, _relLast.all);
+    renderRelated(_relLast.d, _relLast.all);
   }
-  document.addEventListener('ao:auth', function () { setTimeout(function () { aoEntryAgain(false); }, 0); });
-  document.addEventListener('ao:thumbs', function () { aoEntryAgain(true); });
+  document.addEventListener('ao:thumbs', aoEntryAgain);
   /* ============================================================
      PEOPLE: /people/ index and /people/<slug>/ pages
      ============================================================ */
@@ -2862,7 +2693,6 @@ function aoEntryHref(name) {
      「12-20 メニュー・人物・産地・年表」). Same people, places, names, order and counts. The index of people gets a row of
      chips that jump to each role; a person's page puts the name (the page's own h1, moved) at the head of one card; the
      names on a person's or a place's page are photo cards (opts.cards in renderEntriesLedger). */
-  var _aoPP = { people: null, locality: null };
   // the h1 goes back above the body before the body is drawn again (it may sit in the person's card)
   function aoTitleBack(titleId, bodyId) {
     var h = document.getElementById(titleId), b = document.getElementById(bodyId);
@@ -2877,15 +2707,6 @@ function aoEntryHref(name) {
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     t.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
   });
-  // the look came or went while one of these pages was open: drawn again in the look now on
-  document.addEventListener('ao:auth', function () {
-    setTimeout(function () {
-      var nl = aoNew(), pp = document.getElementById('page-people'), pl = document.getElementById('page-locality');
-      if (!window._dataFullyLoaded) return;
-      if (pp && pp.classList.contains('active') && _aoPP.people !== null && _aoPP.people !== nl) renderPeoplePageInner();
-      if (pl && pl.classList.contains('active') && _aoPP.locality !== null && _aoPP.locality !== nl) renderLocalityPageInner();
-    }, 0);
-  });
   function renderPeoplePageInner() {
     if (!_authority) { loadAuthority(function () { renderPeoplePageInner(); }); return; }
     var body = document.getElementById('people-body');
@@ -2894,7 +2715,6 @@ function aoEntryHref(name) {
     var crumbSep = document.getElementById('people-crumb-sep');
     if (!body) return;
     aoTitleBack('people-title', 'people-body');
-    var nl = _aoPP.people = aoNew();
     var all = collectAll();
     var people = peopleIndex(all);
     var slug = _peopleSlug ? decodeURIComponent(_peopleSlug) : '';
@@ -2910,13 +2730,13 @@ function aoEntryHref(name) {
       var ROLES = ['author', 'collector', 'breeder', 'namer', 'grower'];
       var html = '<p class="people__intro">' + esc(T('people_intro')) + '</p>';
       // the new look: one row of chips under the intro, each jumps to its role (記載者 23 / 採集者 9 …)
-      if (nl) html += '<nav class="ao-jump" aria-label="' + esc(L('役ごとに移動', 'Jump to a role')) + '">' + ROLES.filter(function (r) { return groups[r]; }).map(function (r) {
+      html += '<nav class="ao-jump" aria-label="' + esc(L('役ごとに移動', 'Jump to a role')) + '">' + ROLES.filter(function (r) { return groups[r]; }).map(function (r) {
         return '<a class="ao-chip" href="#people-role-' + r + '" data-ao-jump="people-role-' + r + '">' + esc(T(ROLE_KEYS[r])) + ' <span class="num">' + groups[r].length + '</span></a>';
       }).join('') + '</nav>';
       html += '<div class="people__grid">';
       ROLES.forEach(function (r) {
         if (!groups[r]) return;
-        html += '<div class="people__group"><h2 class="mono"' + (nl ? ' id="people-role-' + r + '"' : '') + '>' + esc(T(ROLE_KEYS[r])) + '</h2><ul class="people__list">';
+        html += '<div class="people__group"><h2 class="mono" id="people-role-' + r + '">' + esc(T(ROLE_KEYS[r])) + '</h2><ul class="people__list">';
         groups[r].forEach(function (p) {
           var a = authorityOf(p.key);
           html += '<li><a href="' + esc(base + 'people/' + encodeURIComponent(p.slug) + '/') + '" data-nav="people" data-person="' + esc(p.slug) + '">' + esc(personLabel(p)) + (a && a.name && a.name !== p.key ? ' <span class="people__abbr mono">' + esc(p.key) + '</span>' : '') + '</a><span class="num">' + p.entries.length + '</span></li>';
@@ -2947,10 +2767,10 @@ function aoEntryHref(name) {
     var authLine = auth ? [auth.name && auth.name !== p.key ? p.key : '', auth.years, auth.ipni && auth.ipni !== p.key ? 'IPNI: ' + auth.ipni : ''].filter(Boolean).join(' · ') : '';
     var top = '<p class="people__roles mono">' + rolesLine(p) + (authLine ? ' · ' + esc(authLine) : '') + '</p>' + (personNote(auth) ? '<p class="people__note">' + esc(personNote(auth)) + '</p>' : '') + facts;
     // the new look: the same lines in one card, the round mark and the page's h1 at its head
-    if (nl) top = '<div class="ao-person"><div class="ao-person__head"><span class="ao-person__mark" aria-hidden="true"></span><div class="ao-person__name"></div></div>' + top + '</div>';
+    top = '<div class="ao-person"><div class="ao-person__head"><span class="ao-person__mark" aria-hidden="true"></span><div class="ao-person__name"></div></div>' + top + '</div>';
     var html = top + '<h2 class="section-title"><span>' + esc(T('people_entries')) + '</span></h2><div id="people-ledger"></div>';
     body.innerHTML = html;
-    if (nl && title) { var slot = body.querySelector('.ao-person__name'); if (slot) { slot.appendChild(title); var rl = body.querySelector('.ao-person > .people__roles'); if (rl) slot.appendChild(rl); } }
+    if (title) { var slot = body.querySelector('.ao-person__name'); if (slot) { slot.appendChild(title); var rl = body.querySelector('.ao-person > .people__roles'); if (rl) slot.appendChild(rl); } }
     var sorted = p.entries.slice().sort(function (a, b) { return (a.year || 9999) - (b.year || 9999) || a.displayName.localeCompare(b.displayName); });
     var thumbs = {};
     sorted.forEach(function (d) { var u = (typeof _thumbMap !== 'undefined') ? _thumbMap[d.displayName] : null; if (u) thumbs[d.displayName] = u; });
@@ -3058,7 +2878,6 @@ function aoEntryHref(name) {
   }
   // the map goes in once its table is read; not when another place was opened, or the page drawn again, meanwhile
   function placeMap(slug, put) {
-    if (!aoNew()) return;
     var go = function () { if ((_placeSlug ? decodeURIComponent(_placeSlug) : '') === slug && !document.getElementById('locality-map')) put(); };
     if (_spMaps) go(); else loadSpMaps().then(function (j) { if (j) go(); });
   }
@@ -3079,7 +2898,6 @@ function aoEntryHref(name) {
     var crumbName = document.getElementById('locality-crumb-name');
     var crumbSep = document.getElementById('locality-crumb-sep');
     if (!body) return;
-    var nl = _aoPP.locality = aoNew();
     var all = collectAll();
     var groups = placeGroups(all);
     var slug = _placeSlug ? decodeURIComponent(_placeSlug) : '';
@@ -3091,8 +2909,7 @@ function aoEntryHref(name) {
       groups.forEach(function (g) {
         var meta = T('locality_count').replace('{n}', g.count).replace('{a}', g.typeItems.length).replace('{b}', g.rangeItems.length);
         // the new look: the country, under it 「タイプ産地 6 · 分布 13」 small, and the count as a chip on the right
-        if (nl) html += '<li><a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(g.key)) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(g.key)) + '">' + esc(countryLabel(g.key)) + '<span class="ao-place__sub">' + esc(T('locality_count_short').replace('{a}', g.typeItems.length).replace('{b}', g.rangeItems.length)) + '</span></a><span class="num" title="' + esc(meta) + '">' + g.count + '<span class="visually-hidden">' + esc(L(' 種', ' species')) + '</span></span></li>';
-        else html += '<li><a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(g.key)) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(g.key)) + '">' + esc(countryLabel(g.key)) + '</a><span class="num">' + esc(meta) + '</span></li>';
+        html += '<li><a href="' + esc(base + 'locality/' + encodeURIComponent(countrySlug(g.key)) + '/') + '" data-nav="locality" data-place="' + esc(countrySlug(g.key)) + '">' + esc(countryLabel(g.key)) + '<span class="ao-place__sub">' + esc(T('locality_count_short').replace('{a}', g.typeItems.length).replace('{b}', g.rangeItems.length)) + '</span></a><span class="num" title="' + esc(meta) + '">' + g.count + '<span class="visually-hidden">' + esc(L(' 種', ' species')) + '</span></span></li>';
       });
       body.innerHTML = html + '</ul></div></div>' + powoCountriesHtml(groups);
       placeMap(slug, function () { var at = body.querySelector('.people__intro'), h = indexMapHtml(); if (at && h) at.insertAdjacentHTML('afterend', h + '<p class="ao-toclimate"><a href="' + esc(base + 'climate/') + '" data-nav="climate">' + esc(L('現地の気候を国ごとに見る', 'Climate in the wild, by country')) + '</a></p>'); });
@@ -4426,14 +4243,6 @@ function aoEntryHref(name) {
     var a = e.target.closest && e.target.closest('.appbar [data-appbar]');
     if (a && typeof gtag === 'function') gtag('event', 'appbar_click', { item: a.getAttribute('data-appbar') });
   }, true);
-  var mine = document.querySelector('.appbar [data-appbar="mypost"]');
-  if (mine) mine.addEventListener('click', function (e) {
-    if (window._currentUser || !window._supabaseClient || !window.requireLogin) return;
-    // 12-21 (button check): in the new look /mypost shows a sample of the owner's plants to a reader not logged in
-    if (window.aoNewUi && window.aoNewUi()) return;
-    e.preventDefault(); e.stopPropagation();
-    window.requireLogin({ a: 'mypost', path: (typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost' });
-  }, true);
   // the row the reader taps is remembered, so Back can bring it on screen (T121)
   document.addEventListener('click', function (e) {
     var n = e.target.closest && e.target.closest('[data-nav]');
@@ -4530,7 +4339,7 @@ function aoEntryHref(name) {
   // Logged out (the new look for everyone, later): the login sheet, and 株を追加 after the sign-in (plant-register.js
   // open → requireLogin 'plant-add'). The sheet below stays for 運営として投稿 and while the plant pages are off
   function oneEntrance() {
-    if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted()) return false;
+    if (!window.aoPlantRegister || !window.aoPlantRegister.wanted()) return false;
     if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;
     if (window._currentUser && !(window.aoPlantsOn && window.aoPlantsOn())) return false;
     openPlantForm();
@@ -4553,56 +4362,35 @@ function aoEntryHref(name) {
     var dlg = $('post-sheet');
     if (!dlg || typeof dlg.showModal !== 'function') return;
     if (oneEntrance()) return;
-    var lz = window.aoPlantsLazy;
-    if (document.documentElement.classList.contains('ao-new') && lz && !lz.ready() && !openPostSheet._waiting) {
-      openPostSheet._waiting = true;
-      lz.load().then(function () { openPostSheet._waiting = false; openPostSheet(); }, function () { openPostSheet._waiting = false; openPostSheet._failed = true; openPostSheet(); });
-      return;
-    }
     _sheetOnEntry = currentPage() === 'cultivar' && !!entryName();
     var std = document.querySelector('#page-cultivar .detail-standard');
     var h1 = document.querySelector('#page-cultivar h1');
     // the kind only (the new look puts a 「図鑑」 label inside the same line)
     var stdText = std ? Array.prototype.map.call(std.childNodes, function (n) { return n.nodeType === 1 && n.classList.contains('pl-zukan') ? '' : n.textContent; }).join('').trim() : '';
     $('post-sheet-kind').textContent = _sheetOnEntry ? stdText : '';
-    // the new look (admin trial) adds plants: 何を追加しますか; everyone else's sheet keeps its title for now
-    $('post-sheet-name').innerHTML = _sheetOnEntry && h1 ? h1.innerHTML : (window.aoNewUi && window.aoNewUi() ? '何を追加しますか' : '何を記録しますか');
-    // 写真を追加 is the first row everywhere (owner, 12-01); off a plant page it opens the name chooser (photo-pick.js)
-    $('post-sheet-photo-t').textContent = '写真を追加';
-    $('post-sheet-photo-d').textContent = _sheetOnEntry ? 'このページの名前に、自分で撮った写真を' : '図鑑にある株に、自分で撮った写真を';
-    // off a plant page the individual row leads to choosing a species; on one, the row below does it
-    $('post-sheet-seedling-d').textContent = _sheetOnEntry ? '親の欄にこの名前を入れて、交配式と播種日' : '自分で種を播いた株の交配式と播種日';
+    $('post-sheet-name').innerHTML = _sheetOnEntry && h1 ? h1.innerHTML : '何を追加しますか';
     var ind = $('detail-add-individual'), sdl = $('detail-add-seedling'), rec = $('detail-add-record-btn'), ph = $('detail-add-photo-btn');
-    $('post-sheet-entry-more').classList.toggle('d-none', !_sheetOnEntry);
-    $('post-sheet-ind').classList.toggle('d-none', !_sheetOnEntry || !ind || ind.classList.contains('d-none'));
-    dlg.querySelector('[data-post-act="record"]').parentNode.classList.toggle('d-none', !_sheetOnEntry || !rec || rec.style.display === 'none');
-    // on a plant page without a photo button (another person's seedling) there is nothing to add a photo to
-    dlg.querySelector('[data-post-act="photo"]').parentNode.classList.toggle('d-none', _sheetOnEntry && (!ph || ph.style.display === 'none'));
-    dlg.querySelector('[data-post-act="seedling"]').parentNode.classList.toggle('d-none', _sheetOnEntry && (!sdl || sdl.classList.contains('d-none')));
-    // the new look's rows (.ps-new; html.ao-new, admin only for now): every copy of a row, not only the first
-    function rowsOf(a) { return Array.prototype.map.call(dlg.querySelectorAll('.ps-new [data-post-act="' + a + '"]'), function (b) { return b.closest('li') || b; }); }
+    // every copy of a row, not only the first
+    function rowsOf(a) { return Array.prototype.map.call(dlg.querySelectorAll('[data-post-act="' + a + '"]'), function (b) { return b.closest('li') || b; }); }
     function hide(a, yes) { rowsOf(a).forEach(function (n) { n.classList.toggle('d-none', !!yes); }); }
     var noPhoto = _sheetOnEntry && (!ph || ph.style.display === 'none');
     hide('record', !_sheetOnEntry || !rec || rec.style.display === 'none');
-    hide('photo', noPhoto);
     hide('plant', noPhoto || !(window.aoPlantsOn && window.aoPlantsOn()) || !!(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()));
     hide('seedling', _sheetOnEntry && (!sdl || sdl.classList.contains('d-none')));
     hide('individual', !_sheetOnEntry || !ind || ind.classList.contains('d-none'));
     // the new look (12-19, Yuta: users record their own plants; the 図鑑 grows from the names): 由来の説 is for a
     // Hybrid/Clone name (a 原種's comes from the taxonomic sources); 記録した株に写真を足す once there is a plant;
     // the full new-name form and the named-individual form are the team's tools, a small line at the bottom
-    if (window.aoNewUi && window.aoNewUi()) {
-      var cd = (typeof cultivarData !== 'undefined' && cultivarData) || window.cultivarData || {};
-      var ce = _sheetOnEntry ? cd[entryName()] : null;
-      if (ce && ce._type === 'species') hide('record', true);
-      var u0 = window._currentUser, adm = !!(u0 && u0.app_metadata && u0.app_metadata.role === 'admin');
-      var pa = $('ps-admin'); if (pa) pa.classList.toggle('d-none', !adm);
-      hide('myphoto', !_hasMine);
-      if (!_hasMine && u0 && window._supabaseClient) {
-        Promise.resolve(window._supabaseClient.rpc('list_plants', { p_cultivar_id: null, p_user_id: u0.id, p_limit: 1 })).then(function (r) {
-          if (r && !r.error && Array.isArray(r.data) && r.data.length) { _hasMine = true; if (dlg.open) hide('myphoto', false); }
-        }, function () {});
-      }
+    var cd = (typeof cultivarData !== 'undefined' && cultivarData) || window.cultivarData || {};
+    var ce = _sheetOnEntry ? cd[entryName()] : null;
+    if (ce && ce._type === 'species') hide('record', true);
+    var u0 = window._currentUser, adm = !!(u0 && u0.app_metadata && u0.app_metadata.role === 'admin');
+    var pa = $('ps-admin'); if (pa) pa.classList.toggle('d-none', !adm);
+    hide('myphoto', !_hasMine);
+    if (!_hasMine && u0 && window._supabaseClient) {
+      Promise.resolve(window._supabaseClient.rpc('list_plants', { p_cultivar_id: null, p_user_id: u0.id, p_limit: 1 })).then(function (r) {
+        if (r && !r.error && Array.isArray(r.data) && r.data.length) { _hasMine = true; if (dlg.open) hide('myphoto', false); }
+      }, function () {});
     }
     var pd = $('ps-plant-d'); if (pd) pd.textContent = _sheetOnEntry ? 'このページの名前で、写真からあなたの株のページを作ります' : '名前と写真を選ぶだけで、あなたの株のページができます';
     dlg.showModal();
@@ -4628,7 +4416,7 @@ function aoEntryHref(name) {
   window.aoStartPlantRecord = function () {
     // the new look (owner 12-21): the form first, signed in or not (signed out: the login, then the form)
     var off = window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on();
-    if (!off && window.aoNewUi && window.aoNewUi() && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm({ choose: true }); return; }
+    if (!off && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm({ choose: true }); return; }
     window._aoPlantIntent = { at: Date.now() };
     var onEntry = currentPage() === 'cultivar' && !!entryName(), b = $('detail-add-photo-btn');
     if (onEntry && b && b.style.display !== 'none') { b.click(); return; }   // same tap → file chooser (iPhone)
@@ -4649,26 +4437,19 @@ function aoEntryHref(name) {
     ps.close();
     // 閉じる only closes (it fell through to the new-name form, or the login sheet when logged out: 12-01)
     if (act === 'close') return;
-    // 「自分の株を記録する」 (new look): the photo flow, ending on the plant page
+    // 「自分の株を記録する」: the photo flow, ending on the plant page
     if (act === 'plant') { if (window.aoStartPlantRecord) window.aoStartPlantRecord(); return; }
-    // 「記録した株に写真を足す」 (new look): the 自分の株を記録 sheet, which lists your plants first
+    // 「記録した株に写真を足す」: the 自分の株を記録 sheet, which lists your plants first
     if (act === 'myphoto') { window._aoPlantIntent = null; if (window.aoOpenPhotoPick) window.aoOpenPhotoPick(); return; }
-    // 「図鑑に写真だけ載せる」 (new look): the same photo flow with 「株のページには入れない」 chosen
-    window._aoPlantIntent = (act === 'photo' && b.closest('.ps-new')) ? { mode: 'archive', at: Date.now() } : null;
+    window._aoPlantIntent = null;
     // each row hands over to the button that already does it (same login check, same form)
     if (typeof gtag === 'function') gtag('event', 'post_sheet_choice', { choice: act, on_entry: _sheetOnEntry ? 1 : 0 });
-    var map = { photo: 'detail-add-photo-btn', record: 'detail-add-record-btn', individual: 'detail-add-individual', seedling: 'detail-add-seedling' };
+    var map = { record: 'detail-add-record-btn', individual: 'detail-add-individual', seedling: 'detail-add-seedling' };
     if (_sheetOnEntry && map[act]) { var el = $(map[act]); if (el) el.click(); return; }
     var base = (typeof _basePath !== 'undefined' ? _basePath : '/');
-    if (act === 'photo' && window.aoOpenPhotoPick) {
-      // off a plant page: the name is chosen in a sheet of its own, your own plants first (owner, 12-01 案A)
-      window.aoOpenPhotoPick();
-      return;
-    }
-    if (act === 'photo' || act === 'individual-any') {
-      // off a plant page: the name is chosen first (any name, not only the ones without a photo); its page then
-      // opens the photo sheet or the individual form by itself (board 15 B7)
-      window.aoStartPick(act === 'photo' ? 'photo' : 'individual');
+    if (act === 'individual-any') {
+      // off a plant page: the name is chosen first; its page then opens the individual form by itself (board 15 B7)
+      window.aoStartPick('individual');
       return;
     }
     // seedling / new name: the contribute form (the header link carries the login check and the kind)
@@ -4981,7 +4762,7 @@ function aoEntryHref(name) {
     var seed = isSeedling(), first = seed ? 2 : 1;
     // the new look lays a seedling's form out as 株を追加 (plants.js seedLayout, 12-20); any other kind, the old look
     // and a form that is no longer a seedling's get every field back where it was
-    var sf = !!(seed && window.aoNewUi && window.aoNewUi() && window.aoPlants && window.aoPlants.seedLayout);
+    var sf = !!(seed && window.aoPlants && window.aoPlants.seedLayout);
     if (window.aoPlants && window.aoPlants.seedLayout) window.aoPlants.seedLayout(sf);
     sf = sf && page().classList.contains('contribute--seedf');
     n = Math.max(first, Math.min(LAST, n));
@@ -5090,7 +4871,7 @@ function aoEntryHref(name) {
       if (emptyMsg) emptyMsg.style.display = 'none';
       var lb = $('mypost-login-btn');
       if (lb) lb.addEventListener('click', function () { if (window.requireLogin) window.requireLogin({ a: 'mypost', path: (typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost' }); });
-      if (!(aoNewMine() && window.aoPlants && window.aoPlants.drawMineSample && window.aoPlants.drawMineSample(grid, MINE_EXAMPLE_USER, function () { drawMineExample(grid); }))) drawMineExample(grid);
+      if (!(window.aoPlants && window.aoPlants.drawMineSample && window.aoPlants.drawMineSample(grid, MINE_EXAMPLE_USER, function () { drawMineExample(grid); }))) drawMineExample(grid);
       return;
     }
     if (loginMsg) loginMsg.style.display = 'none';
@@ -5153,7 +4934,7 @@ function aoEntryHref(name) {
               + '<button type="button" data-my="pick" data-key="' + esc(r.cultivar_name) + '">' + (seedling ? esc(T('seedling_add_growth')) : L('写真を追加', 'Add photo')) + '</button>'
                 + (r.type === 'seedling' ? '' : ' ' + '<button type="button" data-my="record" data-key="' + esc(r.cultivar_name) + '">' + L('記録を追加', 'Add a record') + '</button>')
                 // 個人の株ページ (12-19, admin-only new look): a name already posted becomes a plant page in one tap
-                + (window.aoNewUi && window.aoNewUi() && r.id ? ' ' + '<button type="button" data-pl-mk="' + esc(r.id) + '" data-key="' + esc(r.cultivar_name) + '">' + L('株のページへ', 'Plant page') + '</button>' : '');
+                + (r.id ? ' ' + '<button type="button" data-pl-mk="' + esc(r.id) + '" data-key="' + esc(r.cultivar_name) + '">' + L('株のページへ', 'Plant page') + '</button>' : '');
             // the last photo's day (撮影 when the photo carries it), else the day the plant was added
             var last = lastAt[r.cultivar_name];
             var sep = L('、', ', ');
@@ -5168,14 +4949,13 @@ function aoEntryHref(name) {
           var many = items.length >= 8;
           var noPhoto = items.filter(function (x) { return !x.n; }).length;
           // the new look (admin trial): these are names, the plants themselves are the cards above (利用者役 12-19)
-          var aoN = !!(window.aoNewUi && window.aoNewUi());
-          var head = '<p class="mypost-counts">' + (aoN ? L('載せた名前', 'Names you posted') : L('株', 'Plants')) + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · ' + L('自分だけ', 'Only me') + ' <span class="num">' + priv + '</span></span></p>'
+          var head = '<p class="mypost-counts">' + L('載せた名前', 'Names you posted') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · ' + L('自分だけ', 'Only me') + ' <span class="num">' + priv + '</span></span></p>'
             + '<div id="mypost-updates"></div>'
-            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto"><span class="mypost-next__t">' + L('写真のない' + (aoN ? '名前' : '株') + 'が', (aoN ? 'Names' : 'Plants') + ' without a photo: ') + '<span class="num">' + noPhoto + '</span>' + L('件あります', '') + ' <span class="mypost-next__go">' + L('→ 写真を足す', '→ Add photos') + '</span></span></button></p>' : '');
+            + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto"><span class="mypost-next__t">' + L('写真のない名前が', 'Names without a photo: ') + '<span class="num">' + noPhoto + '</span>' + L('件あります', '') + ' <span class="mypost-next__go">' + L('→ 写真を足す', '→ Add photos') + '</span></span></button></p>' : '');
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
             head += '<div class="mypost-tools"><div class="chips">' + chip('all', L('すべて', 'All')) + (noPhoto ? chip('nophoto', L('写真なし', 'No photo')) : '') + (seeds ? chip('seedling', L('実生', 'Seedling')) : '') + (priv ? chip('private', L('自分だけ', 'Only me')) : '') + '</div>'
-              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="' + (aoN ? L('載せた名前を絞り込む', 'Filter posted names') : L('名前で絞り込む', 'Filter by name')) + '" aria-label="' + (aoN ? L('載せた名前を絞り込む', 'Filter posted names') : L('名前で絞り込む', 'Filter by name')) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
+              + '<div class="mypost-tools__row"><input type="search" class="form-input" id="mypost-q" placeholder="' + L('載せた名前を絞り込む', 'Filter posted names') + '" aria-label="' + L('載せた名前を絞り込む', 'Filter posted names') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'
               + '<select class="form-input" id="mypost-sort" aria-label="' + L('並べ替え', 'Sort') + '"><option value="new">' + L('新しい順', 'Newest') + '</option><option value="name">' + L('名前順', 'By name') + '</option><option value="old-photo">' + L('写真が古い順', 'Oldest photo first') + '</option></select></div></div>';
           }
           // the seedling allowance and the members' notice: only once the count gets near the free 20 (board 10: when it matters)
@@ -5251,7 +5031,6 @@ function aoEntryHref(name) {
   });
   // logged out: what the page becomes, with three of the operator's public plants that have photos (board 16 G10)
   var MINE_EXAMPLE_USER = '629508da-9fdd-4d3a-9ec6-22fd3bdb7346';
-  function aoNewMine() { return !!(window.aoNewUi && window.aoNewUi()); }
   function drawMineExample(grid) {
     var sbc = window._supabaseClient;
     if (!sbc || !window.entryLine || !window._describeEntry) return;
@@ -5485,17 +5264,16 @@ function aoEntryHref(name) {
     var old = document.getElementById('mine-line');
     if (!window._currentUser || !window._supabaseClient || !page) { if (old) old.remove(); if (page) page.classList.remove('ao-home--in'); markMineDot(0); return; }
     var sbc = window._supabaseClient, me = window._currentUser.id;
-    var newLook = !!(window.aoNewUi && window.aoNewUi());
     Promise.all([
       sbc.from('cultivars').select('id', { count: 'exact', head: true }).eq('user_id', me),
       sbc.from('cultivar_images').select('created_at, taken_on').eq('user_id', me).order('created_at', { ascending: false }).limit(1),
-      newLook ? sbc.from('plants').select('id', { count: 'exact', head: true }).eq('user_id', me).then(function (x) { return x; }, function () { return null; }) : Promise.resolve(null)
+      sbc.from('plants').select('id', { count: 'exact', head: true }).eq('user_id', me).then(function (x) { return x; }, function () { return null; })
     ]).then(function (r) {
       var n = (r[0] && r[0].count) || 0, last = r[1] && r[1].data && r[1].data[0];
       // the new look: 「記録した株」 counts plant pages; before the plant table exists, the names say what they are
       var lab = '自分の株';
       // 12-20 Home (便1, SPEC §1.4): 「自分の株 N」 in the new look as well
-      if (newLook) { if (r[2] && !r[2].error) { n = r[2].count || 0; lab = mineL('自分の株', 'My plants'); } else lab = '載せた名前'; }
+      if (r[2] && !r[2].error) { n = r[2].count || 0; lab = mineL('自分の株', 'My plants'); } else lab = '載せた名前';
       peekUpdates(function (lines) {
         markMineDot(lines.length);
         var el = document.getElementById('mine-line');
@@ -5503,27 +5281,17 @@ function aoEntryHref(name) {
         var day = function (t) { return t ? String(t).slice(0, 10).replace(/-/g, '.') : ''; };
         // 12-20 Home (便1, SPEC §1.3 H-a): in the new look the line is a card under the search field, and its button
         // is the green 「＋ 株を追加」, the same way in as ＋投稿 (the sheet 何を追加しますか)
-        var nl = !!(window.aoNewUi && window.aoNewUi());
         el.innerHTML = '<p class="mine-line__row"><a href="' + esc((typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost') + '" data-nav="mypost">' + lab + ' <span class="num">' + n + '</span></a>'
           + (last ? '<span class="mine-line__seg">最後の写真 <span class="num">' + esc(day(last.taken_on || last.created_at)) + '</span></span>' : '')
-          + (nl ? '</p><button type="button" class="ao-cta" data-mine-post>' + esc(mineL('＋ 株を追加', '+ Add a plant')) + '</button>' : '<button type="button" class="mine-line__btn" data-mine-photo>写真を追加</button></p>')
+          + '</p><button type="button" class="ao-cta" data-mine-post>' + esc(mineL('＋ 株を追加', '+ Add a plant')) + '</button>'
           + (lines.length ? '<ul class="mine-line__news">' + lines.slice(0, 3).map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' : '');
         var mast = page.querySelector('.masthead');
-        if (nl) {
-          el.classList.add('ao-home-me');
-          if (mast && el.previousElementSibling !== mast) mast.insertAdjacentElement('afterend', el);
-          page.classList.add('ao-home--in');
-        } else if (el.classList.contains('ao-home-me')) {
-          // the look went: back where the public Home has the line
-          el.classList.remove('ao-home-me');
-          page.classList.remove('ao-home--in');
-          var c0 = page.querySelector('.container'), sl0 = document.getElementById('since-line');
-          if (sl0 && sl0.parentNode === c0) sl0.insertAdjacentElement('afterend', el); else if (c0) c0.insertBefore(el, c0.firstChild);
-        }
+        el.classList.add('ao-home-me');
+        if (mast && el.previousElementSibling !== mast) mast.insertAdjacentElement('afterend', el);
+        page.classList.add('ao-home--in');
       });
     });
   }
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-mine-photo]')) { if (window.aoOpenPhotoPick) window.aoOpenPhotoPick(); else if (window.aoStartPick) window.aoStartPick('photo'); } });
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('[data-mine-post]')) return;
     if (typeof gtag === 'function') gtag('event', 'appbar_click', { item: 'post_mine' });
@@ -5639,7 +5407,7 @@ function aoEntryHref(name) {
   // 12-20 便2 (the new look only): nothing matches the search and the kind — one button takes them off
   function unfilterButton(container) {
     var empty = container.querySelector(':scope > .empty-state');
-    if (!empty || empty.querySelector('[data-ao-unfilter]') || !(window.aoNewUi && window.aoNewUi())) return;
+    if (!empty || empty.querySelector('[data-ao-unfilter]')) return;
     // nothing is searched or picked: there is no filter to take off (12-24, the empty 実生ノート)
     var sc = container.closest('[data-genus-view]') || container.closest('.genus-content');
     var q = sc && sc.querySelector('.sort-bar .search-bar__input'), on = sc && sc.querySelector('.filter-chip[data-filter-type].active');
@@ -6401,7 +6169,6 @@ function aoEntryHref(name) {
   'use strict';
   var nav = document.getElementById('mobileNav');
   if (!nav) return;
-  function aoNew() { return !!(window.aoNewUi && window.aoNewUi()); }
   function en() { return window.currentLang === 'en'; }
   function L(ja, e) { return en() ? e : ja; }
   function kid(sel) { return nav.querySelector(':scope > ' + sel); }
@@ -6418,7 +6185,7 @@ function aoEntryHref(name) {
     lab: nav.querySelector('.mnav__lab')
   };
   var only = Array.prototype.slice.call(nav.querySelectorAll('.ao-only'));
-  var orig = null, made = [], built = false, who = { uid: '', name: '', av: '' };
+  var built = false, who = { uid: '', name: '', av: '' };
 
   function words() {
     if (R.hRead) R.hRead.textContent = L('図鑑を読む', 'Read the guide');
@@ -6477,9 +6244,7 @@ function aoEntryHref(name) {
   }
   function build() {
     if (!built) {
-      orig = Array.prototype.slice.call(nav.children);
       var head = kid('.mobile-nav__head'), box = div('mnav__loginbox'), g1 = div('mnav__group'), g2 = div('mnav__group');
-      made = [box, g1, g2];
       [R.reading, R.glossary, R.names, R.people, R.locality, R.climate, R.nurseries, R.tools].forEach(function (a) { if (a) g1.appendChild(a); });
       [R.guide, R.about, R.contact].forEach(function (a) { if (a) g2.appendChild(a); });
       if (R.login) box.appendChild(R.login);
@@ -6496,26 +6261,9 @@ function aoEntryHref(name) {
     placeAuth();
     meCard();
   }
-  function unbuild() {
-    if (!built) return;
-    built = false;
-    if (R.names && R.more) R.more.appendChild(R.names);
-    if (R.login) nav.appendChild(R.login);
-    orig.forEach(function (n) { nav.appendChild(n); });
-    made.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
-    made = [];
-    if (R.divider) R.divider.classList.remove('mnav__group', 'mnav__set');
-    if (R.auth) R.auth.classList.remove('mnav__signin');
-    if (R.profile && R.profile.querySelector('.mnav__av')) R.profile.textContent = 'プロフィール';
-    only.forEach(function (e) { e.hidden = true; });
-    nav.classList.remove('mnav--new');
-  }
-  function sync() { if (aoNew()) build(); else unbuild(); }
-  window._aoMenuLook = sync;
-  sync();
-  // the sign-in decides the look (plants.js syncNewUi listens to the same event and comes first)
-  document.addEventListener('ao:auth', function () { setTimeout(sync, 0); });
+  build();
+  document.addEventListener('ao:auth', function () { setTimeout(build, 0); });
   document.addEventListener('ao:lang', function () { if (built) { words(); meCard(); } });
-  // checked again each time the menu opens (the look may have come since)
-  if (window.MutationObserver) new MutationObserver(function () { if (nav.classList.contains('open')) sync(); }).observe(nav, { attributes: true, attributeFilter: ['class'] });
+  // read again each time the menu opens
+  if (window.MutationObserver) new MutationObserver(function () { if (nav.classList.contains('open')) build(); }).observe(nav, { attributes: true, attributeFilter: ['class'] });
 })();

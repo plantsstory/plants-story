@@ -411,7 +411,7 @@ a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1p
 .vote-btn--active-down { background: transparent; border-color: var(--color-danger); color: var(--color-danger); }
 /* paywall */
 .pricing-card { border-radius: var(--radius-sm); box-shadow: none; border: 1px solid var(--color-rule); }
-.pricing-card:hover, .pricing-card.selected, .pricing-card--selected { border-color: var(--color-ink); box-shadow: none; transform: none; }
+.pricing-card:hover, .pricing-card.selected { border-color: var(--color-ink); box-shadow: none; transform: none; }
 .paywall-modal__content { border-radius: var(--radius-sm); }
 .paywall-modal__icon { display: none; }
 /* specimen label: hairlines only between cells, no stray verticals at row ends */
@@ -647,7 +647,7 @@ dialog.dialog-clean { margin: auto; }
 .record--draft > summary:hover { color: var(--color-ink); }
 .record--draft[open] > summary { border-bottom: 1px dotted var(--color-rule); }
 .record--draft .record__inner { border-top: 0; padding-top: var(--space-md); opacity: 0.85; }
-.cultivar-row__state--none, .ledger-table__state { color: var(--color-mid); }
+.cultivar-row__state--none { color: var(--color-mid); }
 .cultivar-row__state--unrecorded { color: var(--color-accent-warm); }
 .sheet--gate { margin: 0 0 var(--space-lg); }
 #record-gate.d-none { display: none; }
@@ -869,8 +869,8 @@ html[data-boot="deep"] #page-top { display: none !important; }
 .verified-mark { margin-left: 4px; color: var(--color-green); font-weight: 700; font-size: var(--fs-small); }
 
 /* T56: names use lining numerals ('HR1' must not read 'HRı'); italics come from sciNameHtml */
-h1, h2, h3, .ledger-table__name, .cultivar-row__name, .story__title, .related__nav-name, .shop-card__name { font-variant-numeric: lining-nums; }
-.cultivar-row__name i, .ledger-table__name i, h1 i, .story__title i { font-style: italic; }
+h1, h2, h3, .cultivar-row__name, .story__title, .related__nav-name, .shop-card__name { font-variant-numeric: lining-nums; }
+.cultivar-row__name i, h1 i, .story__title i { font-style: italic; }
 
 /* T57: plain first screen of a stub (before the scripts run). The real pages are hidden behind it on a deep link. */
 .static-entry { padding-top: var(--space-lg); padding-bottom: var(--space-xl); }
@@ -918,10 +918,7 @@ html[data-boot="deep"] #static-entry ~ .page { display: none !important; }
 /* -- type roles: no uppercase anywhere; Japanese words in the sans; mono for figures only -- */
 body *:not(.header__logo) { text-transform: none !important; }
 .mono { letter-spacing: 0.02em; }
-.specimen__k, .badge, .badge--inline, .badge--type-sm, .chip, .genus-tab, .record-add, .story__more, .sheet__cta,
-.share-band__btn, .share-band__title, .related__exit, .detail-more > summary, .record-add__details > summary,
-.header__nav-link, .header__lang, .header__btn, .footer__links a, .footer__title, .shops__note, .specimen__flag,
-.detail-actions > .btn, .detail-more__items .btn, .detail-more__items a.btn {
+.specimen__k, .badge, .badge--inline, .badge--type-sm, .chip, .genus-tab, .record-add, .story__more, .sheet__cta, .share-band__btn, .share-band__title, .related__exit, .detail-more > summary, .record-add__details > summary, .header__nav-link, .header__lang, .header__btn, .footer__links a, .shops__note, .detail-actions > .btn, .detail-more__items .btn, .detail-more__items a.btn {
   font-family: var(--font-primary); letter-spacing: 0.02em;
 }
 
@@ -939,7 +936,7 @@ h2.section-title, .legal-page h2, .section-heading, h2.text-lg.font-bold {
   border-left: 0; border-top: 1px solid var(--color-ink); padding: var(--s2) 0 0; margin: var(--s5) 0 var(--s3);
 }
 .legal-page h1 { letter-spacing: 0.005em; }
-.glossary dt, .cultivar-row__name, .genus-content .cultivar-row__name, .ledger-table__name, .related__group li a, .lineage__name, .related__nav-name, .people__list a, .individuals__list a, .sheet__title, .name-builder__result {
+.glossary dt, .cultivar-row__name, .genus-content .cultivar-row__name, .related__group li a, .related__nav-name, .people__list a, .sheet__title, .name-builder__result {
   font-size: var(--fs-h3); line-height: 1.35;
 }
 @media (max-width: 640px) {
@@ -955,7 +952,7 @@ h2.section-title, .legal-page h2, .section-heading, h2.text-lg.font-bold {
   font-size: var(--fs-small);
 }
 .legal-date, .legal-page .legal-date, .shops__blurb, .shop-card__maker, .legal-notice { color: var(--color-mid); }
-.mono, .badge, .badge--inline, .badge--type-sm, .specimen__k, .breadcrumb, .record__head, .ledger-table__meta, .ledger-table__no, .footer__copy, .genus-stat-chip, .shops__note, .specimen__flag, .pr-line {
+.mono, .badge, .badge--inline, .badge--type-sm, .specimen__k, .breadcrumb, .record__head, .footer__copy, .genus-stat-chip, .shops__note, .pr-line {
   font-size: var(--fs-label);
 }
 .specimen__k { margin-bottom: var(--s1); }
@@ -965,7 +962,7 @@ h2.section-title, .legal-page h2, .section-heading, h2.text-lg.font-bold {
 .badge, .badge--inline, .badge--type-sm, .badge--species, .badge--hybrid, .badge--clone, .badge--seedling, .badge--ai, .badge--locked, .badge--private {
   color: var(--color-ink); background: transparent; border: 1px solid var(--color-rule-strong); font-weight: 500;
 }
-.specimen__note, .specimen__flag { color: var(--color-ink); }
+.specimen__note { color: var(--color-ink); }
 .share-band__title { color: var(--color-ink); }
 .pr-line { color: var(--color-mid); }
 
@@ -1622,10 +1619,10 @@ body.menu-open .pwa-install-banner { display: none !important; }
 .suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 90; margin: 0; padding: 0; list-style: none; background: var(--color-paper-2); border: 1px solid var(--color-ink); box-shadow: 0 6px 16px rgba(30, 38, 34, 0.12); }
 .suggest li { border-bottom: 1px solid var(--color-rule); }
 .suggest li:last-child { border-bottom: 0; }
-.suggest a, .suggest__all { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s2); width: 100%; min-height: 48px; padding: 0 var(--s3); color: var(--color-ink); text-decoration: none; background: none; border: 0; font: inherit; font-size: var(--fs-body); text-align: left; cursor: pointer; }
+.suggest a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s2); width: 100%; min-height: 48px; padding: 0 var(--s3); color: var(--color-ink); text-decoration: none; background: none; border: 0; font: inherit; font-size: var(--fs-body); text-align: left; cursor: pointer; }
 .suggest a > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest .ico { width: 20px; height: 20px; color: var(--color-primary); }
-.suggest a:active, .suggest__all:active { background: var(--color-paper); }
+.suggest a:active { background: var(--color-paper); }
 .search-extra__h { margin-top: var(--s4); }
 /* 12-01: users found by name — the round icon, the name, then @username */
 .search-users .search-user__av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--color-lighter); border: 1px solid var(--color-rule); }
@@ -1712,7 +1709,7 @@ html.pv-label .story__figure img { display: block; width: 100%; aspect-ratio: 4 
 html.pv-label .story__figure::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: linear-gradient(180deg, rgba(30,38,34,0), rgba(30,38,34,.86)); pointer-events: none; }
 html.pv-label .plate-label { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 0 16px var(--s4); display: grid; gap: 2px; color: var(--color-paper); }
 html.pv-label .plate-label__name { font-family: var(--font-name); font-weight: 600; font-size: var(--fs-h2); line-height: 1.15; }
-html.pv-label .plate-label__name .cultivar-quote, html.pv-label .plate-label__name .cv { font-style: normal; }
+html.pv-label .plate-label__name .cv { font-style: normal; }
 html.pv-label .plate-label__by { font-size: var(--fs-small); color: rgba(244,241,234,.86); }
 html.pv-label .plate-label__by .year { color: #E2C27A; }
 html.pv-label .story__title, html.pv-label .story__cite { display: none; }
@@ -1903,7 +1900,7 @@ html.pv-label #page-cultivar #detail-actions > .btn:active, html.pv-label #page-
 #page-cultivar > .container > .share-band { margin-bottom: var(--s4); }
 /* after the records: 記録を追加 and 写真を追加 side by side; no second 写真を追加 where the photo-less band already asks */
 #add-origin-toggle { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
-#page-cultivar:has(.sheet--inline) #read-end-photo, #page-cultivar:has(.sheet--plate) #read-end-photo { display: none; }
+#page-cultivar:has(.sheet--plate) #read-end-photo { display: none; }
 /* the posting screen: the same two-part hem — やめる／戻る ｜ 次へ */
 @media (max-width: 640px) {
   html.pv-label .contribute--stepped .cstep-bar { gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--color-paper-2); border-top: 1px solid var(--color-ink); }
@@ -2157,7 +2154,6 @@ body.cstep-on footer, body.cstep-on .site-footer { display: none !important; }
 .mine-line__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s3); margin: 0; font-size: var(--fs-small); }
 .mine-line__row a { color: var(--color-ink); font-weight: 700; }
 .mine-line__seg { color: var(--color-mid); }
-.mine-line__btn { margin-left: auto; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-ink); background: none; font: inherit; font-size: var(--fs-small); cursor: pointer; }
 .mine-line__news { margin: var(--s2) 0 0; padding-left: 1.1em; font-size: var(--fs-small); }
 .appbar__item { position: relative; }
 .appbar__item.has-dot::after { content: ""; position: absolute; top: 8px; left: calc(50% + 10px); width: 7px; height: 7px; border-radius: 50%; background: var(--color-ink); }
@@ -2659,9 +2655,6 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .nstrip__track { display: flex; width: max-content; animation: nstrip-flow var(--nstrip-time, 50s) linear infinite; will-change: transform; }
 .nstrip:focus-within .nstrip__track { animation-play-state: paused; }
 /* moved by script (drag either way, 12-02): no CSS animation; a sideways drag is the band's, an up-down one the page's */
-.nstrip.is-js { touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
-.nstrip.is-js.is-dragging { cursor: grabbing; }
-.nstrip.is-js .nstrip__track { animation: none; }
 @media (hover: hover) { .nstrip:hover .nstrip__track { animation-play-state: paused; } }
 @keyframes nstrip-flow { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .nstrip__card { flex: none; width: 128px; margin-right: 10px; display: flex; flex-direction: column; color: inherit; text-decoration: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -2727,7 +2720,6 @@ html.photo-notes-off .gallery__img > .photo-note__open { display: inline-flex; a
 .gallery__official { white-space: nowrap; margin-left: var(--s2); }
 .gallery__credit .gallery__official-mark { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.92em; line-height: 1.5; text-decoration: none; }
 /* 運営として載せた由来の説 (12-05): 話してくれた人 @Instagram · 許可を得て掲載 [運営], like the team's photos */
-.record__teller [data-ui-keep] { color: var(--color-ink); text-transform: none; letter-spacing: normal; }
 .record__ig { display: inline-flex; align-items: center; gap: 3px; color: var(--color-mid); text-transform: none; letter-spacing: normal; }
 .record__ig svg { flex: none; }
 .record__official { white-space: nowrap; }
@@ -2759,13 +2751,11 @@ a.cultivar-row:hover, a.card--clickable:hover { text-decoration: none; }
 @media (min-width: 700px) { .locality-powo__list { columns: 2; column-gap: var(--space-2xl); } .locality-powo__list li { break-inside: avoid; } }
 
 /* ============================================================
-   個人の株ページ (12-19). The rules for it (and the new look, html.ao-new) are in css/ao-new.css, which js/plants-lazy.js
-   loads for the admin account only during the trial. Kept here: what styles markup that everyone has in the page
-   (the new rows of the post sheet and the photo hint stay hidden; the plant page while it is still deciding).
+   個人の株ページ (12-19). Its rules, and the look of every page (html.ao-new), are in css/ao-new.css. Kept here: the photo
+   hint, and the plant page while it is still deciding.
    ============================================================ */
 html:has(#page-plant.active) body { background: var(--color-paper-2); }
 .pl-page { padding-top: var(--s3); padding-bottom: var(--s5, 48px); }
-.ps-new { display: none; }
 .photo-sheet__hint-short { display: none; }
 
 /* 12-19 (owner: どんなページ移動でも見やすい位置から): while a modal sheet is open the page behind stays where it is,
@@ -2789,6 +2779,3 @@ html.ao-no-seedlings .genus-tabs { display: none; }
 .trait-src__q { display: block; margin: 4px 0 2px; font-size: var(--fs-label); font-style: italic; color: var(--color-ink); line-height: 1.5; quotes: '“' '”'; }
 .trait-src__n { display: inline-block; }   /* 「地生 4・着生 1」 stays on one line */
 .trait-src__cite { display: block; font-size: var(--fs-label); color: var(--color-mid); line-height: 1.5; }
-
-/* 12-25 the search buttons of the bars belong to the new look (find.js) */
-html:not(.ao-new) .topbar__find, html:not(.ao-new) .header__find { display: none; }

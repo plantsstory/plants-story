@@ -279,7 +279,6 @@ const addOriginForm = document.getElementById('add-origin-form');
 // 12-24 (Yuta さん「原種はかけないようになっていますよね？」): a 原種's origin comes from the taxonomic sources, so its form opens for the
 // admin only, whichever button, link or return from the login asks for it
 function speciesRecordClosed() {
-  if (!document.documentElement.classList.contains('ao-new')) return false;
   var h = document.querySelector('#page-cultivar h1'), e = h ? cultivarData[h1Key(h)] : null, u = window._currentUser;
   if (!e || e._type !== 'species' || (u && u.app_metadata && u.app_metadata.role === 'admin')) return false;
   showToast(window.currentLang === 'en' ? 'The record of a species comes from the taxonomic sources, so it cannot be added here.' : '原種の由来は、分類の文献やデータベースから載せています。ここからは追加できません。');
@@ -394,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261226c')
+var _translationsReady = fetch('i18n/translations.json?v=20261226d')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1525,7 +1524,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     box.appendChild(under); box.appendChild(img); box.appendChild(win);
     // the dark around the frame: four plain boxes on their own layer. The window's wide box-shadow went light on iPhone
     // once the photo was zoomed past a size (owner 12-21 「拡大すると途中から明るくなり」)
-    var shades = !document.documentElement.classList.contains('ao-new') ? [] : ['t', 'b', 'l', 'r'].map(function(k) { var s = document.createElement('div'); s.className = 'framer__shade'; s.setAttribute('aria-hidden', 'true'); box.appendChild(s); return s; });
+    var shades = ['t', 'b', 'l', 'r'].map(function(k) { var s = document.createElement('div'); s.className = 'framer__shade'; s.setAttribute('aria-hidden', 'true'); box.appendChild(s); return s; });
     if (shades.length) box.classList.add('has-shade');
     var tools = document.createElement('div'); tools.className = 'framer__tools';
     tools.innerHTML = '<button type="button" data-fit="width" aria-pressed="false">左右に合わせる</button><button type="button" data-fit="height" aria-pressed="false">上下に合わせる</button>'
@@ -2129,7 +2128,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
   function currentEntryName() { var h = document.querySelector('#page-cultivar h1'); return h ? h1Key(h) : ''; }
   function openPhotoPicker() {
     // the new look relabels this button 株を追加 (plants.js drawParts): it opens the plant form with this name, not the
-    // photo picker (owner 12-21); 運営として投稿 (no plant pages) and the old look keep the picker
+    // photo picker (owner 12-21); 運営として投稿 (no plant pages) keeps the picker
     var off = window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on();
     if (!off && detailAddPhotoBtn && detailAddPhotoBtn.hasAttribute('data-old-text') && window.aoPlantRegister && window.aoPlantRegister.wanted() && window.aoOpenPlantForm) { window.aoOpenPlantForm({ choose: true }); return; }
     if (window.requireLogin && !window.requireLogin({ a: 'photo', k: currentEntryName() })) return;

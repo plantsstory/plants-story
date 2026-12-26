@@ -3176,7 +3176,6 @@ if (false) {
       if (ri.a === 'plant-add') {
         var reg = window.aoPlantRegister;
         if (!(reg && reg.wanted && reg.wanted())) {
-          if (tries === 1 && window.aoPlantsLazy && !window.aoPlantsLazy.ready()) window.aoPlantsLazy.load().catch(function () {});
           if (tries < 40) { setTimeout(step, 250); return; }
           if (typeof window.aoOpenPhotoPick === 'function') window.aoOpenPhotoPick();
           return;

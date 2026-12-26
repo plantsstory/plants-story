@@ -1,7 +1,7 @@
 /* ============================================================
    自分の株を登録 (12-19, Yuta: 「入力の形も簡単尚且つしっかり全体の図鑑に既存の同じ種があれば紐づける形で、なければ新規として
    作成。時間をかけて全体図鑑を構築。ユーザーは自分の株の投稿だけに集中できる形。」 / 「原種orそれ以外で良くなったのでは？」)
-   One sheet, new look + admin only during the trial (window.aoNewUi). photo-pick.js hands over to it; for everyone
+   One sheet. photo-pick.js hands over to it; for everyone
    else nothing here draws, and 写真を追加 stays as it was.
 
    1. どの植物ですか: one search box. From the first letter: your own plants, then the 図鑑's names (exact → starts
@@ -437,7 +437,7 @@
   function dictFind(q) { return dictOn() ? window.aoSpeciesDict.find(q) : null; }
   function dictSearch(q, n) { return dictOn() && window.aoSpeciesDict.search ? window.aoSpeciesDict.search(q, n || 400) : null; }
   function isSpKind(k) { return k === 'accepted' || k === 'held' || k === 'new'; }
-  function isOn() { return !!(window.aoNewUi && window.aoNewUi()) && !(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()); }   // 運営として投稿 has no plant pages
+  function isOn() { return !(window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()); }   // 運営として投稿 has no plant pages
   function data() { return (typeof cultivarData !== 'undefined' && cultivarData) || window.cultivarData || {}; }
   var _idx = null, _idxN = -1;
   function index() {

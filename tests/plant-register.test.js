@@ -1,6 +1,6 @@
 // 12-19 自分の株を登録 (js/plant-register.js): the typed name made plain, the 図鑑's names found from it (exact →
 // starts with → contains → a letter off; other names, synonyms, a cross written the other way), how a new name will
-// be shown, and nothing for anyone but the admin's new look.
+// be shown, and nothing while 運営として投稿 is on.
 const test = require('node:test');
 const assert = require('node:assert');
 const vm = require('vm');
@@ -18,13 +18,11 @@ function load(win, globals) {
   return { r: w.aoPlantRegister, calls };
 }
 
-test('nothing for anyone but the new look', () => {
-  for (const ui of [undefined, () => false]) {
-    const { r, calls } = load({ aoNewUi: ui });
-    assert.strictEqual(r.wanted(), false);
-    assert.deepStrictEqual(calls, []);
-  }
-  assert.strictEqual(load({ aoNewUi: () => true }).r.wanted(), true);
+test('for everyone, except while 運営として投稿 is on', () => {
+  const { r, calls } = load({ aoOfficial: { on: () => true } });
+  assert.strictEqual(r.wanted(), false);
+  assert.deepStrictEqual(calls, []);
+  assert.strictEqual(load().r.wanted(), true);
   // photo-pick.js hands over only when wanted
   const pick = fs.readFileSync(path.join(W, 'js', 'photo-pick.js'), 'utf8');
   assert.ok(pick.includes('if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open(); return; }'));
@@ -188,7 +186,7 @@ test('one request key per sheet, sent again on retry', () => {
   assert.ok(SQL.includes("v_key_in !~ '^[A-Za-z0-9-]{16,64}$'"));
 });
 
-// 12-19 one entrance (Yuta 「では入口を一緒にして欲しい」): ＋投稿 opens this sheet in the new look; the team's full forms
+// 12-19 one entrance (Yuta 「では入口を一緒にして欲しい」): ＋投稿 opens this sheet; the team's full forms
 // fold at its foot and start with the typed name where the form can take it
 test('the admin forms start with the typed name only where the kind is clear', () => {
   const { r } = load();
@@ -201,35 +199,33 @@ test('the admin forms start with the typed name only where the kind is clear', (
   for (const q of ['', 'クリスタ', "sp. 'Peru'", 'sp. "Peru"']) assert.strictEqual(r._contributeSeed(q), null, q);
 });
 
-test('＋投稿 is one entrance in the new look, the old sheet stays for everyone else', () => {
+test('＋投稿 is one entrance, the sheet stays for 運営として投稿', () => {
   const AR = fs.readFileSync(path.join(W, 'js', 'archive.js'), 'utf8');
   const m = AR.match(/  function oneEntrance\(\) \{[\s\S]*?\n  \}\n/);
   assert.ok(m);
-  // new look + plant pages on (or logged out: the login first) + not 運営として投稿, and only then
-  assert.ok(m[0].includes("if (!(window.aoNewUi && window.aoNewUi()) || !window.aoPlantRegister || !window.aoPlantRegister.wanted()) return false;"));
+  // plant pages on (or logged out: the login first) + not 運営として投稿, and only then
+  assert.ok(m[0].includes("if (!window.aoPlantRegister || !window.aoPlantRegister.wanted()) return false;"));
   assert.ok(m[0].includes('if (window._currentUser && !(window.aoPlantsOn && window.aoPlantsOn())) return false;'));
   assert.ok(m[0].includes('if (window.aoOfficial && window.aoOfficial.on && window.aoOfficial.on()) return false;'));
   // owner 12-20: no 「何を追加しますか」 chooser — 株を追加 itself, on the page's name
   assert.ok(m[0].includes('openPlantForm();') && !AR.includes('openWayChooser') && !AR.includes('ao-way'));
   assert.ok(AR.includes("if (window.aoPlantRegister && window.aoPlantRegister.wanted()) { window.aoPlantRegister.open({ q: q, name: o && o.choose && q ? q : '' }); return; }"));
   // 12-21: the 図鑑's own 株を追加 (the tile, the relabelled photo button) opens the form with the name chosen, signed in or not
-  assert.ok(AR.includes("if (!off && window.aoNewUi && window.aoNewUi() && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm({ choose: true }); return; }"));
+  assert.ok(AR.includes("if (!off && window.aoPlantRegister && window.aoPlantRegister.wanted()) { openPlantForm({ choose: true }); return; }"));
   const FM = fs.readFileSync(path.join(W, 'js', 'forms.js'), 'utf8');
   assert.ok(FM.includes("window.aoOpenPlantForm({ choose: true }); return; }"));
   // logged out: the login sheet, then 株を追加 again (app-core.js 'plant-add')
   assert.ok(SRC.includes("if (window.requireLogin && !window.requireLogin({ a: 'plant-add', q: o.q || '', seed: !!o.seed, mother: o.mother || '', name: o.name || '', path: location.pathname })) return;"));
   const AC = fs.readFileSync(path.join(W, 'js', 'app-core.js'), 'utf8');
   assert.ok(AC.includes("reg.open({ q: ri.q || '', seed: !!ri.seed, mother: ri.mother || '', name: ri.name || '' });") && AC.includes("ri.a !== 'mypost' && ri.a !== 'plant-add'"));
-  assert.ok(AR.includes('    if (oneEntrance()) return;\n    var lz = window.aoPlantsLazy;'));
-  // 12-20: the first tap before the plant files are here waits for them, so the same form opens every time
-  assert.ok(AR.includes('lz.load().then(function () { openPostSheet._waiting = false; openPostSheet(); }'));
+  assert.ok(AR.includes('    if (oneEntrance()) return;'));
   // the admin's fold is hidden unless the account is the admin's
   assert.ok(SRC.includes("adm.hidden = !(u && u.app_metadata && u.app_metadata.role === 'admin')"));
   assert.ok(SRC.includes('<details class="preg-admin" id="preg-admin" hidden>'));
 });
 
 test('self is how a plant was made, not a name (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   for (const q of ["'Dark Mama' self", 'Dark Mama self', 'crystallinum self', 'crystallinum x self', "'Dark Mama' × 'Dark Mama'", 'dark mama selfing']) {
     assert.strictEqual(r._displayFor(q, 'other').error, 'self', q);
   }
@@ -237,7 +233,7 @@ test('self is how a plant was made, not a name (owner 12-20)', () => {
 });
 
 test('the parent of a self, for the 実生 form (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   assert.strictEqual(r._selfParent('Angels dream self'), "'Angels dream'");
   assert.strictEqual(r._selfParent("'Angels dream' self"), "'Angels dream'");
   assert.strictEqual(r._selfParent("'Angels dream' x self"), "'Angels dream'");
@@ -247,7 +243,7 @@ test('the parent of a self, for the 実生 form (owner 12-20)', () => {
 
 // owner 12-20 「それ以外←交配種(名前がついたもの)」「実生←交配式で管理しているもの」: a cross is not a それ以外 name any more
 test('a cross is a 実生, not a それ以外 name (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   for (const q of ['crystallinum x Dark Mama', "forgetii × 'Titanium'", 'A. crystallinum × A. magnificum', 'Dark Mama x Ace of Spades'])
     assert.strictEqual(r._displayFor(q, 'other').error, 'cross', q);
   assert.strictEqual(r._displayFor('forgetii × Titanium', 'species').error, 'species_marks');
@@ -260,7 +256,7 @@ test('a cross is a 実生, not a それ以外 name (owner 12-20)', () => {
 
 // owner 12-20 「実生は書き方が自由なので Anthurium の後ろに項目が1つあれば自由にかける」
 test('the 実生 field is kept as written (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   let d = r._seedName("forgetii × 'Titanium'");
   assert.strictEqual(d.error, ''); assert.strictEqual(d.name, "Anthurium forgetii × 'Titanium'");
   assert.strictEqual(r._seedName("  ‘Ralph Lynam’   self ").name, "Anthurium 'Ralph Lynam' self", 'curly quotes and spaces only');
@@ -301,7 +297,7 @@ test('「この株は」: the name with its mark (owner 12-20)', () => {
 // owner 12-20 round 2: one road for a seedling of a named plant — a 図鑑 name then a mark goes to that name (実生),
 // anything else in the 実生 field stays free text
 test('the 実生 field sends a named plant\'s seedling to its name (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   const names = { "'angels dream'": "Anthurium 'Angels dream'", "papillilaminum 'ralph lynam'": "Anthurium papillilaminum 'Ralph Lynam'" };
   const exact = t => names[r._stripGenus(t).toLowerCase()] || '';
   const sp = w => ({ papillilaminum: 'papillilaminum', crystallinum: 'crystallinum' })[w] || '';
@@ -335,7 +331,7 @@ test('「その株そのもの？ 種から？」: only for a name that has a cl
 
 // UX review 12-20: a named plant's seedling that is not in the 図鑑 as written is not kept as free text silently
 test('the 実生 field: a named seedling not in the 図鑑 is not free text (UX review 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   for (const q of ["'Ralph Lynam' self", 'Ralph Lynam self', "‘Unknown One’ S2", "Anthurium 'Ralph Lynam' self #3", 'Ralph Lynam sib'])
     assert.strictEqual(r._namedSeedText(q), true, q);
   for (const q of ["forgetii × 'Titanium'", "forgetii x 'Titanium' self", 'crystallinum self', 'Lot A', '友人の種子 2026 #3', "'Angels dream'", ''])
@@ -359,7 +355,7 @@ test('the 実生 field: a named seedling not in the 図鑑 is not free text (UX 
 
 // plan B (owner 12-20): what is typed under 名前のある株 is sorted — a 図鑑 name, a cross / a seedling's mark, or one question
 test('plan B: a cross or a seedling mark is told apart from a name (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   const names = { "'galaxy'": "Anthurium 'Galaxy'", "'angels dream' self": '', 'crystallinum': 'Anthurium crystallinum', "'f1 hybrid'": "Anthurium 'F1 Hybrid'" };
   const exact = t => names[r._stripGenus(t).toLowerCase()] || '';
   for (const q of ["forgetii × 'Titanium'", "forgetii x 'Titanium'", 'forgetii X crystallinum', 'crystallinum F2', "'Ace' S2", 'papillilaminum self', "'Angels dream' self", 'warocqueanum sib', "'Ralph Lynam' self #3", 'Anthurium crystallinum f1', "regale 'Big' selfing", '(forgetii × regale) sibs'])
@@ -469,7 +465,7 @@ test('自分の実生 keeps what is typed; 母に自分の … を選びます�
 
 // owner 12-20 「交配種 ' ' の中の最初の文字を大文字」: in the 自分の実生 name, the first letter in each ' ', the rest as written
 test('自分の実生: the first letter inside \' \' is a capital (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   assert.strictEqual(r._seedName("forgetii × 'titanium'").name, "Anthurium forgetii × 'Titanium'");
   assert.strictEqual(r._seedName("'ace of spades' self").name, "Anthurium 'Ace of spades' self", 'only the first letter');
   assert.strictEqual(r._seedName("crystallinum × 'dark Mama' F2").name, "Anthurium crystallinum × 'Dark Mama' F2");
@@ -490,7 +486,7 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
   assert.ok(!R.slice(R.indexOf('function nameRow'), R.indexOf('function markHtml')).includes("markHtml('zukan')"), 'no 図鑑 mark per row');
   assert.ok(R.includes("L('図鑑にまだない名前です', 'Not in the archive yet')") && R.includes("L('この中にないとき', 'Not in this list')"));
   const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
-  assert.ok(P.includes("if (opts && opts.seedling && opts.rename && _pick && _pick.loose && _pick.seedEntry && isNew()) { _pick.name = shown(cultivarName); syncPreview(); return; }"), 'typing keeps what was chosen below');
+  assert.ok(P.includes("if (opts && opts.seedling && opts.rename && _pick && _pick.loose && _pick.seedEntry) { _pick.name = shown(cultivarName); syncPreview(); return; }"), 'typing keeps what was chosen below');
   // the hem: self / S2 / F2 fill the field (owner 12-20); 個体名・番号 without （任意）
   assert.ok(P.includes("['self', 'S2', 'F2'].map(") && P.includes('data-pl-markset') && P.includes("L('個体名・番号（任意）', 'Plant name or number (optional)')"));
   assert.ok(P.includes('mountTag: mountTag,') && P.includes('parkTag: parkTag,'));
@@ -514,7 +510,7 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
 
 // owner 12-20 fixes A and B
 test('fix A: 「その株そのもの？ 種から？」 only for a name that has a clone (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   // a 図鑑 Clone: Hybrid・Clone ('Angels dream'), 不明 ('Ace of Spades', always Clone), 原種Clone (a named species plant)
   assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['parentage:hybrid'] }), 'always');
   assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['parentage:unknown'] }), 'always');
@@ -533,7 +529,7 @@ test('fix A: 「その株そのもの？ 種から？」 only for a name that ha
 });
 
 test('fix B: a named seedling the 図鑑 does not have is asked 原種の個体名 or 交配種の名前 (owner 12-20)', () => {
-  const { r } = load({ aoNewUi: () => true });
+  const { r } = load();
   assert.deepStrictEqual(JSON.parse(JSON.stringify(r._namedSeedParts("'Ralph Lynam' self"))), { nick: 'Ralph Lynam', mark: 'self' });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(r._namedSeedParts('Ralph Lynam S2'))), { nick: 'Ralph Lynam', mark: 'S2' });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(r._namedSeedParts("Anthurium ‘Unknown One’ S1"))), { nick: 'Unknown One', mark: 'self' });

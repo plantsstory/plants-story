@@ -68,7 +68,6 @@
     if (dlg && dlg.open && pushed) { pushed = false; dlg.close(); return true; }
     return false;
   };
-  function isNew() { return document.documentElement.classList.contains('ao-new'); }
   function submit() {
     var q = inp.value.trim();
     if (!q || typeof window.globalSearch !== 'function') return;
@@ -142,17 +141,15 @@
   function wire(field, how) {
     var bar = field && field.closest('.search-bar');
     if (!bar) return;
-    // the look before 12-15 keeps its plain field: it has no style for this screen
     var sync = function () {
-      var y = isNew();
-      field.readOnly = y; bar.classList.toggle('search-bar--open', y);
-      if (y) field.setAttribute('aria-haspopup', 'dialog'); else field.removeAttribute('aria-haspopup');
+      field.readOnly = true; bar.classList.add('search-bar--open');
+      field.setAttribute('aria-haspopup', 'dialog');
     };
     sync();
     ['pointerdown', 'focusin'].forEach(function (n) { bar.addEventListener(n, sync, true); });
-    bar.addEventListener('click', function (e) { if (!isNew()) return; e.preventDefault(); e.stopPropagation(); open(field.value.trim(), how); }, true);
+    bar.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(field.value.trim(), how); }, true);
     field.addEventListener('keydown', function (e) {
-      if (!isNew() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       if (e.key !== 'Enter' && e.key.length !== 1) return;
       e.preventDefault(); e.stopImmediatePropagation();
       // In Japanese the letter is not carried over: it would come first as a Latin letter (「kうらり」)
@@ -161,7 +158,7 @@
       if (letter && inp) inp.setSelectionRange(1, 1);
     }, true);
     // words put in by another part of the site (plant-register.js: the 原種 of an individual)
-    field.addEventListener('input', function () { if (isNew() && field.value.trim()) open(field.value.trim(), how); });
+    field.addEventListener('input', function () { if (field.value.trim()) open(field.value.trim(), how); });
   }
   wire(document.querySelector('.masthead .search-bar__input'), 'top');
   wire(document.querySelector('#page-explore .search-bar__input'), 'explore');
