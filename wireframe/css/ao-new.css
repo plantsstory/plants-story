@@ -414,8 +414,12 @@ html.ao-new #page-plant .pl-title, html.ao-new #page-plant .pl-title i { font-fa
   .pl-tl__row { grid-template-columns: 7em minmax(0, 1fr); }
   .pl-tl__ph { flex-basis: 112px; }
 }
-.pl-zoom__cap { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); color: #fff; font-size: var(--fs-small); text-align: center; }
+.pl-zoom__cap { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); color: #fff; font-size: var(--fs-small); text-align: center; overflow-wrap: anywhere; }
 .pl-zoom__cap:empty { display: none; }
+.photo-zoom.pl-zoom img, .photo-zoom .photo-zoom__slide img { height: calc(100% - var(--cap-h, 0px)); }
+.photo-zoom__slide { position: relative; }
+.photo-zoom__slide .pl-zoom__cap { position: absolute; }
+.pl-zoom.is-pz-zoomed .pl-zoom__cap, .photo-zoom.is-zoomed .pl-zoom__cap { opacity: 0; pointer-events: none; }
 html.ao-new #page-plant .pl-tl { margin-top: 0; padding: 4px var(--ao-pad) 8px; }
 html.ao-new #page-plant .pl-tl > .section-title { margin-top: 12px; }
 /* the edit sheet: one row per photo with its date and note */
@@ -2960,8 +2964,8 @@ html.ao-new .static-entry--plant .specimen__cell:last-child { border-bottom: 0; 
 /* ==== ONE TOUCH END ==== */
 
 /* ============================================================
-   写真の部位 (2026-12-26, js/photo-parts.js): the chips under a photo, the mark on its small tile, the invitation on the
-   plant page after posting, and 「部位で見る」 on a name's page. White round chips, the chosen one green (design-rules 3)
+   写真の部位 (2026-12-26, js/photo-parts.js): the chips under a photo, the word under its small tile, the invitation on the
+   plant page after posting, and the word under a photo on a name's page. White round chips, the chosen one green (design-rules 3)
    ============================================================ */
 html.ao-new .ph-part { margin: 0 0 var(--s3); }
 html.ao-new .ph-part__l { margin: 0 0 6px; }
@@ -2974,7 +2978,14 @@ html.ao-new .ph-part__b:focus-visible { outline: 2px solid var(--color-primary);
 html.ao-new .ph-part .ph-part__h { margin: 6px 0 0; }
 html.ao-new .framer-fig .ph-part__l { margin: 0 0 6px; }
 html.ao-new .framer-fig > .ph-part { margin: var(--s2) 0 var(--s3); }
-html.ao-new .photo-sheet__tile-part { position: absolute; z-index: 1; right: 4px; top: 4px; padding: 0 6px; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; font-size: var(--fs-label); line-height: 1.6; }
+/* the part in words under a small photo, never on it (owner 12-26) */
+html.ao-new .photo-sheet__strip, html.ao-new .pl-edit-strip { align-items: flex-start; }
+html.ao-new .photo-sheet__tile, html.ao-new .pl-edit-tile { overflow: visible; background: none; }
+html.ao-new .photo-sheet__tile-ph { position: relative; display: block; overflow: hidden; border-radius: var(--ao-r-sm); background: var(--color-lighter); }
+html.ao-new .photo-sheet__tile.is-on, html.ao-new .pl-edit-tile.is-on { outline: 0; }
+html.ao-new .photo-sheet__tile:focus-visible, html.ao-new .pl-edit-tile:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .is-on > .photo-sheet__tile-ph { outline: 4px solid var(--color-primary); outline-offset: -4px; }
+html.ao-new .photo-sheet__tile-part { display: block; padding: 4px 0 0; color: var(--color-ink); font-family: var(--font-primary); font-size: var(--fs-label); line-height: 1.5; text-align: center; }
 html.ao-new .photo-sheet__tile-part:empty { display: none; }
 html.ao-new .pl-more-ph:not(.pl-more-ph--in) { padding: 14px 44px 14px 14px; background: var(--ao-tint); border-radius: var(--ao-r-md); }
 html.ao-new .pl-more-ph { position: relative; display: grid; gap: 12px; margin: 0; }
@@ -2982,10 +2993,5 @@ html.ao-new #page-plant .pl-info > .pl-more-ph { order: -1; }
 html.ao-new .pl-more-ph__t { margin: 0; display: grid; gap: 4px; }
 html.ao-new .pl-more-ph__t span { font-size: var(--fs-small); color: var(--color-mid); }
 html.ao-new .pl-ask .pl-more-ph--in { margin: 4px 0 0; padding: 12px 0 0; border-top: 1px solid var(--color-rule); }
-html.ao-new .gallery-parts { display: flex; gap: 8px; margin: 8px 0 0; padding: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-html.ao-new .gallery-parts::-webkit-scrollbar { display: none; }
-html.ao-new .gallery-parts[hidden] { display: none; }
-html.ao-new .gallery-parts .ph-part__b { flex: 0 0 auto; }
-html.ao-new .gallery__img > .photo-badge i { font-style: normal; }
-/* a photo of another part: out of the row (beats the !important rules that lay the row's photos side by side) */
-html.ao-new.app-ui #page-cultivar #gallery-carousel .gallery.gallery--b > .gallery__item.is-part-off[data-user-upload] { display: none !important; }
+/* on a name's page: the part under the photo, at the head of the credit line */
+html.ao-new .gallery__part { flex: 0 0 auto; align-self: center; margin: 0; padding-left: 4px; color: var(--color-ink); font-family: var(--font-primary); font-size: var(--fs-label); font-weight: 600; }

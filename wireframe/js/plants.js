@@ -1769,7 +1769,8 @@
     var strip = '<div class="pl-edit-strip">' + photos.map(function (ph, i) {
       var cover = coverPh && ph.id === coverPh.id;
       return '<button type="button" class="pl-ph pl-edit-tile' + (cover ? ' is-cover' : '') + (String(ph.id) === open ? ' is-on' : '') + '" data-pl-tile="' + ph.id + '" aria-pressed="' + (String(ph.id) === open) + '" aria-label="' + esc(L('写真 ' + (i + 1) + '／' + n, 'Photo ' + (i + 1) + ' of ' + n)) + '">'
-        + '<img alt="" data-src-path="' + esc(ph.storage_path) + '">' + tags(ph, cover) + '<span class="photo-sheet__tile-part" data-pl-part>' + partText(keep && keep[ph.id] ? keep[ph.id].part : ph.part) + '</span><span class="pl-edit-tile__n">' + (i + 1) + '/' + n + '</span></button>';
+        + '<span class="photo-sheet__tile-ph"><img alt="" data-src-path="' + esc(ph.storage_path) + '">' + tags(ph, cover) + '<span class="pl-edit-tile__n">' + (i + 1) + '/' + n + '</span></span>'
+        + '<span class="photo-sheet__tile-part" data-pl-part>' + partText(keep && keep[ph.id] ? keep[ph.id].part : ph.part) + '</span></button>';
     }).join('') + '</div>';
     var rows = photos.map(function (ph, i) {
       var cover = coverPh && ph.id === coverPh.id, k = keep && keep[ph.id];
@@ -2718,6 +2719,8 @@
       if (window.aoPinch) _zoomPinch = window.aoPinch(_zoom, function () { return _zoom.querySelector('img'); });
       if (window.aoPhotoMove) _zoomMove = window.aoPhotoMove(_zoom, function () { return _zoom.querySelector('img'); }, function () { var im = _zoomFor && _zoomFor.from; return im && im.isConnected && im.naturalWidth ? im : null; }, function () { return !_zoom.classList.contains('is-pz-zoomed'); });
       _zoom.addEventListener('close', function () { if (_zoomPinch) _zoomPinch.reset(); });
+      _zoom.querySelector('img').addEventListener('load', zoomRoom);
+      window.addEventListener('resize', zoomRoom);
       _zoom.addEventListener('click', function (ev) {
         if (ev.target.closest && ev.target.closest('.pl-zoom__close')) { if (_zoomMove) _zoomMove.close(); else _zoom.close(); return; }
         if (!(ev.target.closest && ev.target.closest('.pl-zoom__del'))) return;
@@ -2750,8 +2753,10 @@
     if (_zoomPinch) _zoomPinch.reset();
     _zoom.querySelector('.pl-zoom__cap').textContent = [partText(ph.part), ph.taken_on ? L('撮影 ', 'Taken ') + dayText(ph.taken_on) : '', noteOf(ph)].filter(Boolean).join(' · ');
     _zoom.showModal();
+    zoomRoom();
     if (_zoomMove) _zoomMove.opened();
   }
+  function zoomRoom() { if (_zoom && _zoom.open && window.aoCapRoom) window.aoCapRoom(_zoom, _zoom.querySelector('img'), _zoom.querySelector('.pl-zoom__cap')); }
   // ---------- 系統 on the plant page (phase 2): one generation up and one down ----------
   var KIN_TAG = { from: ['この株から Clone', 'Clone of this plant', 'この株から株分け・挿し木など', 'Divided or cut from this plant'], mother: ['この株が母', 'This plant is the mother', 'この株の種から', 'From this plant\'s seed'], father: ['この株が父', 'This plant is the father', 'この株の花粉から', 'From this plant\'s pollen'] };
   function kinCard(x, p) {

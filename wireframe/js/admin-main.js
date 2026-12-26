@@ -294,7 +294,11 @@ function enterAdmin(user) {
   // the new layout is drawn already: show it. Otherwise admin-shell.js does, when it has run (admin-boot.js)
   if (window.admBootDone && document.documentElement.classList.contains('adm-shell')) admBootDone();
   // the records first (the inbox and the lists read them), then what waits for the owner
-  loadAllCultivars().then(function() { if (window.refreshInbox) window.refreshInbox(); });
+  loadAllCultivars().then(function() {
+    var go = function() { if (window.refreshInbox) window.refreshInbox(); };
+    // the records can answer before the page's last scripts are in: the inbox waits for them (12-26)
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  });
   showSection('inbox');
   // a notification's link (?open=quick&entry=ID, js/admin-push.js) opens that list instead (12-20)
   if (window.aoAdminLanding) window.aoAdminLanding();
@@ -327,6 +331,7 @@ var SECTION_LOADERS = {
   'verify': function() { if (window.loadVerify) window.loadVerify(); },
   'name-checks': function() { if (window.loadNameChecks) window.loadNameChecks(); },
   'images': function() { loadImages(); },
+  'photo-parts': function() { if (window.loadPhotoParts) window.loadPhotoParts(); },
   'photo-owners': function() { if (window.loadPhotoOwners) window.loadPhotoOwners(); },
   'official-post': function() { if (window.loadOfficialPost) window.loadOfficialPost(); },
   'photo-permissions': function() { if (window.loadPhotoPermissions) window.loadPhotoPermissions(); },
@@ -1435,7 +1440,7 @@ async function fillPrivateImages(root) {
   }
 }
 window.fillPrivateImages = fillPrivateImages;
-// 写真の部位 (12-26, js/photo-parts.js on the site): a wrong one can be put right, or taken off, here
+// 写真の部位 (12-26, js/photo-parts.js on the site): the buttons and the 部位なしの写真 page are in admin-photo-parts.js
 var PART_LABEL = { leaf: '葉', petiole: '葉柄', new_leaf: '新葉', leaf_back: '葉の裏', flower: '花', whole: '株全体' };
 var SPECIMEN_LABEL = { original: 'オリジナル由来', f_seedling: '実生（F 個体）', unknown: '不明' };
 function imgTag(path, cls) {
@@ -1460,8 +1465,7 @@ function photoCardHtml(img, opts) {
     + (img.specimen_kind ? ' · ' + escapeHtml(SPECIMEN_LABEL[img.specimen_kind] || img.specimen_kind) : '')
     + (img.taken_on ? ' · 撮影 ' + escapeHtml(img.taken_on) : '') + '</div>'
     + (img.as_official ? '<div class="item-meta">運営として掲載（許可済み）' + (img.credit_instagram ? ' · @' + escapeHtml(img.credit_instagram) : '') + '</div>' : '')
-    + ('part' in img ? '<select aria-label="写っている部位" data-img-field="part" data-img-id="' + img.id + '" class="adm-input-sm"><option value="">部位: 書かれていない</option>'
-      + Object.keys(PART_LABEL).map(function(k) { return '<option value="' + k + '"' + (img.part === k ? ' selected' : '') + '>部位: ' + PART_LABEL[k] + '</option>'; }).join('') + '</select>' : '')
+    + ('part' in img && window.partButtons ? '<div class="item-meta">写っている部位' + (img.part ? '' : ': まだ付いていません') + '</div>' + window.partButtons('img', img.id, img.part || '') : '')
     + '<input type="text" placeholder="補足（日付等）" value="' + escapeHtml(img.caption || '') + '" data-img-field="caption" data-img-id="' + img.id + '" class="adm-input-sm">'
     + '<input type="url" placeholder="リンクURL（https://…）" value="' + escapeHtml(img.link_url || '') + '" data-img-field="link_url" data-img-id="' + img.id + '" class="adm-input-sm">'
     + '<div><button class="btn btn-sm btn-danger" data-delete-image="' + img.id + '">削除</button></div>'

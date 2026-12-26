@@ -25,3 +25,29 @@ do $$ declare j jsonb; begin
   perform pg_temp.ok('and can be taken off', not exists (select 1 from public.plant_photos where part is not null));
 end $$;
 reset role;
+
+-- 管理画面 (20261226210000): only the admin, only a photo of a public plant page alone
+create temp table t_ph as select max(id) filter (where image_id is null) as own, max(id) filter (where image_id is not null) as arc, max(plant_id) as plant from public.plant_photos;
+grant select on t_ph to authenticated;
+set role authenticated;
+do $$ begin
+  begin perform public.admin_set_plant_photo_part((select own from t_ph), 'flower'); perform pg_temp.ok('another person cannot use the admin''s function', false);
+  exception when raise_exception then perform pg_temp.ok('another person cannot use the admin''s function', sqlerrm = 'admin only'); end;
+end $$;
+reset role;
+update auth.ctx set uid = '00000000-0000-0000-0000-00000000000a', admin = true;
+set role authenticated;
+do $$ begin
+  perform pg_temp.ok('the admin sets it', public.admin_set_plant_photo_part((select own from t_ph), 'flower'));
+  perform pg_temp.ok('it is written', (select part from public.plant_photos where id = (select own from t_ph)) = 'flower');
+  perform public.admin_set_plant_photo_part((select own from t_ph), '');
+  perform pg_temp.ok('and taken off', (select part from public.plant_photos where id = (select own from t_ph)) is null);
+  perform pg_temp.ok('a photo that is in the 図鑑 is left alone', not public.admin_set_plant_photo_part((select arc from t_ph), 'flower'));
+  begin perform public.admin_set_plant_photo_part((select own from t_ph), 'root'); perform pg_temp.ok('the admin too: an unknown part is refused', false);
+  exception when check_violation then perform pg_temp.ok('the admin too: an unknown part is refused', true); end;
+end $$;
+reset role;
+update public.plants set visibility = 'private' where id = (select plant from t_ph);
+set role authenticated;
+do $$ begin perform pg_temp.ok('a private plant''s photo is left alone', not public.admin_set_plant_photo_part((select own from t_ph), 'flower')); end $$;
+reset role;

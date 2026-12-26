@@ -5484,48 +5484,16 @@ function aoEntryHref(name) {
   } // end slideAt
   var strip = document.createElement('div'); strip.className = 'gallery-thumbs'; strip.hidden = true;
   var count = document.createElement('p'); count.className = 'gallery-count'; count.hidden = true;
-  // 部位で見る (12-26): the parts the photos of this page are labelled with, over the small photos; one tapped leaves only
-  // those photos in the row. Not drawn while no photo has a part, or when every photo has the same one
-  var partBar = document.createElement('div'); partBar.className = 'gallery-parts'; partBar.hidden = true; partBar.setAttribute('role', 'group');
   gal.insertAdjacentElement('afterend', strip); strip.insertAdjacentElement('afterend', count);
-  gal.insertAdjacentElement('afterend', partBar);
-  var part = '', partFor = '';
-  function partOf(it) { return it.getAttribute('data-part') || ''; }
-  function drawParts(all) {
-    var P = window.aoPhotoParts, n = {}, name = gal.getAttribute('data-for') || '';
-    if (name !== partFor) { partFor = name; part = ''; }
-    all.forEach(function (it) { var v = partOf(it); if (v) n[v] = (n[v] || 0) + 1; });
-    var have = P ? P.list.filter(function (v) { return n[v]; }) : [];
-    if (part && !n[part]) part = '';
-    partBar.hidden = !have.length || (have.length === 1 && n[have[0]] === all.length);
-    if (partBar.hidden) { part = ''; partBar.innerHTML = ''; return; }
-    var en = window.currentLang === 'en', left = partBar.scrollLeft;
-    partBar.setAttribute('aria-label', en ? 'Photos by part' : '部位で見る');
-    partBar.innerHTML = [''].concat(have).map(function (v) {
-      return '<button type="button" class="ph-part__b" data-part-show="' + v + '" aria-pressed="' + (v === part) + '" data-ui-keep>' + esc(v ? P.text(v) : (en ? 'All' : 'すべて')) + ' <span class="num">' + (v ? n[v] : all.length) + '</span></button>';
-    }).join('');
-    partBar.scrollLeft = left;
-  }
-  partBar.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-part-show]'); if (!b) return;
-    part = b.getAttribute('data-part-show');
-    layout();
-    var again = partBar.querySelector('[data-part-show="' + part + '"]');
-    if (again) { try { again.focus({ preventScroll: true }); } catch (er) { /* old browsers */ } }
-    if (typeof gtag === 'function') gtag('event', 'photo_part', { part: part || 'all' });
-  });
   var shown = '';
   function keyOf(it) { var im = it.querySelector('img'); return it.getAttribute('data-image-id') || it.getAttribute('data-storage-path') || (im ? im.getAttribute('src') : ''); }
   function layout(noAlign) {
-    var all = [].slice.call(gal.querySelectorAll('.gallery__item[data-user-upload]'));
-    drawParts(all);
-    all.forEach(function (it) { it.classList.toggle('is-part-off', !!part && partOf(it) !== part); });
-    var items = photos();
+    var items = [].slice.call(gal.querySelectorAll('.gallery__item[data-user-upload]'));
     gal.classList.toggle('gallery--b', items.length > 0);
     if (!items.length) { strip.hidden = true; strip.innerHTML = ''; count.hidden = true; return; }
     var cur = items.filter(function (it) { return keyOf(it) === shown; })[0] || items[0];
     shown = keyOf(cur);
-    all.forEach(function (it) { it.classList.toggle('is-shown', it === cur); });   // all: a photo the chips hide is not the one shown
+    items.forEach(function (it) { it.classList.toggle('is-shown', it === cur); });
     var many = items.length > 1;
     gal.classList.toggle('gallery--snap', many);
     placeNav(cur, items.indexOf(cur), items.length);
@@ -5561,8 +5529,6 @@ function aoEntryHref(name) {
   }
   // at once, before the next paint: a 30 ms wait let every photo show at full height for a frame and push the page down (CLS, 11-26)
   new MutationObserver(function () { layout(); }).observe(gal, { childList: true });
-  // photos were just sent: every photo again, or the new ones could sit hidden behind the part chosen before
-  document.addEventListener('ao:photo-sent', function () { if (part) { part = ''; layout(); } });
   // the language switched: the count, the small photos' names and ‹ › in the new language
   document.addEventListener('ao:lang', function () { layout(true); if (zoom && zoom.open) zTexts(); });
   strip.addEventListener('click', function (e) {
@@ -5581,7 +5547,7 @@ function aoEntryHref(name) {
   nav.innerHTML = '<button type="button" class="gallery-nav__btn gallery-nav__btn--prev" data-go="-1">‹</button>'
     + '<button type="button" class="gallery-nav__btn gallery-nav__btn--next" data-go="1">›</button>'
     + '<span class="gallery-nav__count num" aria-live="polite"></span>';
-  function photos() { return [].slice.call(gal.querySelectorAll('.gallery__item[data-user-upload]:not(.is-part-off)')); }
+  function photos() { return [].slice.call(gal.querySelectorAll('.gallery__item[data-user-upload]')); }
   // ‹ › and the count lie over the photo frame (not over the name line under it); they stay put while the row scrolls
   function placeNav(cur, i, n) {
     var frame = cur && cur.querySelector('.gallery__img');
@@ -5797,6 +5763,8 @@ function aoEntryHref(name) {
       im.setAttribute('alt', (p ? (en ? 'Photo of ' + p + ', full size' : p + ' の写真（拡大）') : (en ? 'Photo, full size' : '写真（拡大）')) + (n > 1 ? ' ' + (i + 1) + ' / ' + n : ''));
     });
   }
+  function zRoom(sl) { var cap = sl.querySelector('.pl-zoom__cap'); if (cap && zoom.open && window.aoCapRoom) window.aoCapRoom(sl, sl.querySelector('img'), cap); }
+  window.addEventListener('resize', function () { if (zoom && zoom.open) zSlides.forEach(zRoom); });
   function zMark(i) {
     var n = zItems.length;
     if (i !== zAt) { zReset(false); zAt = i; }
@@ -5941,12 +5909,18 @@ function aoEntryHref(name) {
     if (typeof zoom.showModal !== 'function') return;
     zItems = photos();
     var at = Math.max(0, zItems.indexOf(im.closest('.gallery__item')));
-    zTrack.innerHTML = zItems.map(function () { return '<div class="photo-zoom__slide"><img alt="" decoding="async"></div>'; }).join('');
+    // the part under the photo, as on the plant page (12-26); a photo with none has no line
+    zTrack.innerHTML = zItems.map(function (it) {
+      var pt = it.querySelector('.gallery__part'), word = pt && window.aoPhotoParts ? window.aoPhotoParts.label(pt.getAttribute('data-ph-l')) : '';
+      return '<div class="photo-zoom__slide"><img alt="" decoding="async">' + (word ? '<p class="pl-zoom__cap">' + word + '</p>' : '') + '</div>';
+    }).join('');
     zSlides = [].slice.call(zTrack.children);
+    zSlides.forEach(function (sl) { sl.querySelector('img').addEventListener('load', function () { zRoom(sl); }); });
     zoom.classList.toggle('is-one', zItems.length < 2);
     zs = { s: 1, tx: 0, ty: 0 }; zAt = at;
     zTexts();
     zoom.showModal();
+    zSlides.forEach(zRoom);
     zAlign(at, false); zMark(at);
     if (zMove) zMove.opened();
     zName = zPage();

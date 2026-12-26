@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
-  var SEEN_KEY = { posts: 'admin_seen_new_posts', genus: 'admin_seen_genus_requests' };
+  var SEEN_KEY = { posts: 'admin_seen_new_posts', genus: 'admin_seen_genus_requests', parts: 'admin_seen_photo_parts' };
   var WEEK = 7 * 24 * 3600 * 1000;
 
   function seen(kind) {
@@ -77,7 +77,7 @@
       + '<span class="adm-todo__go">' + (n === '' || n == null ? '' : '<span class="adm-n' + (n === '?' ? ' adm-n--quiet' : '') + '">' + esc(n) + '</span>') + '<span aria-hidden="true">›</span></span></a></li>';
   }
   // 時間のあるときに (unverified Anthurium names) and 最近あったこと (the last changes to records), under the list
-  function drawLater(hist) {
+  function drawLater(hist, partsLeft) {
     var box = document.getElementById('inbox-later');
     if (!box) {
       box = document.createElement('div');
@@ -90,9 +90,10 @@
     var unv = allCultivars.filter(function (c) { return c.genus === 'Anthurium' && !c.is_private && c.type !== 'seedling' && !c.verified_at && !isNeeds(c); });
     var by = {};
     unv.forEach(function (c) { var k = KIND[c.type] || 'ほか'; by[k] = (by[k] || 0) + 1; });
-    var later = unv.length ? '<h3 class="adm-h2">時間のあるときに</h3><ul class="adm-todo">'
-      + todoRow(' data-goto="verify" data-verify-tab="list"', 'check', '出典を開いて検証する',
-        '未検証の名前。' + Object.keys(by).map(function (k) { return k + ' ' + by[k]; }).join('・'), unv.length) + '</ul>' : '';
+    var later = unv.length || partsLeft ? '<h3 class="adm-h2">時間のあるときに</h3><ul class="adm-todo">'
+      + (partsLeft ? todoRow(' data-goto="photo-parts"', 'tag', '写真に部位を付ける', '部位なしの写真。葉・葉柄・花などを押すだけで付きます', partsLeft) : '')
+      + (unv.length ? todoRow(' data-goto="verify" data-verify-tab="list"', 'check', '出典を開いて検証する',
+        '未検証の名前。' + Object.keys(by).map(function (k) { return k + ' ' + by[k]; }).join('・'), unv.length) : '') + '</ul>' : '';
     var rows = hist && !hist.error ? (hist.data || []) : [];
     var name = {};
     allCultivars.forEach(function (c) { name[c.id] = c.cultivar_name; });
@@ -224,6 +225,14 @@
         (cand.up.length ? '株についた個体名: ' + cand.up.slice(0, 3).join('、') + (cand.up.length > 3 ? ' ほか' : '') : '')
         + (cand.move ? (cand.up.length ? '・' : '') + '図鑑の個体名へ移す株 ' + cand.move : ''), cand.up.length + cand.move);
     }
+    // 部位なしの写真 (12-26): how many came in since that page was last opened; the older ones wait under 時間のあるときに
+    var partless = window.loadPartless ? await window.loadPartless().catch(function () { return null; }) : null;
+    var partsSeen = seen('parts'), partsNew = (partless || []).filter(function (x) { return new Date(x.created_at) > partsSeen; });
+    if (partsNew.length) {
+      html += todoRow(' data-goto="photo-parts"', 'tag', '新しい写真に部位を付ける',
+        partsNew.map(function (x) { return x.name; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 3).join('、') + (partless.length > partsNew.length ? '・前からの分も入れて ' + partless.length + ' 枚' : ''), partsNew.length);
+      total += partsNew.length;
+    }
     html = html ? '<ul class="adm-todo">' + html + '</ul>' : '';
     var grid = document.getElementById('inbox-grid');
     if (grid) {
@@ -233,7 +242,7 @@
       line.innerHTML = idle.length ? 'いま待ちなし: ' + idle.map(function (c) { return '<a href="#"' + go(c) + '>' + esc(c.title) + '</a>'; }).join('・') : '';
       line.classList.toggle('d-none', !idle.length);
     }
-    drawLater(res[13]);
+    drawLater(res[13], partsNew.length ? 0 : (partless || []).length);
     setBadge('inbox-badge', total);
     var up = document.getElementById('inbox-updated');
     if (up) up.textContent = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 時点' + (total ? '' : '・待っているものはありません');

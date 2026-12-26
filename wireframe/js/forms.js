@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261226h')
+var _translationsReady = fetch('i18n/translations.json?v=20261226i')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1381,7 +1381,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     strip.innerHTML = figs.map(function(fg, i) {
       var on = !fg.classList.contains('is-shut'), part = window.aoPhotoParts ? window.aoPhotoParts.valueIn(fg) : '';
       return '<button type="button" class="photo-sheet__tile' + (on ? ' is-on' : '') + '" data-ps-tile="' + i + '" aria-pressed="' + on + '" aria-label="' + (en ? 'Photo ' + (i + 1) + ' of ' + n : '写真 ' + (i + 1) + '／' + n) + (part ? ' ' + window.aoPhotoParts.text(part) : '') + '">'
-        + (part ? window.aoPhotoParts.label(part, 'photo-sheet__tile-part') : '') + '<img alt="" src="' + thumbOf(_sheetFiles[i]) + '">' + (_edit ? '<span class="photo-sheet__tile-new">' + (en ? 'New' : '追加') + '</span>' : '') + '<span class="photo-sheet__tile-n">' + (i + 1) + '/' + n + '</span></button>';
+        + '<span class="photo-sheet__tile-ph"><img alt="" src="' + thumbOf(_sheetFiles[i]) + '">' + (_edit ? '<span class="photo-sheet__tile-new">' + (en ? 'New' : '追加') + '</span>' : '') + '<span class="photo-sheet__tile-n">' + (i + 1) + '/' + n + '</span></span>' + (part ? window.aoPhotoParts.label(part, 'photo-sheet__tile-part') : '') + '</button>';
     }).join('');
   }
   function openFig(fig, quiet) {
@@ -1879,10 +1879,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     }
     // which plant the photo shows, when the poster said (board 9): a small mark on the photo, always in sight
     var kindLabel = opts.specimenKind === 'original' ? 'オリジナル由来' : opts.specimenKind === 'f_seedling' ? '実生' : '';
-    // 部位 (12-26): only what the person who put it up chose
-    var partLabel = opts.part && window.aoPhotoParts ? window.aoPhotoParts.label(opts.part) : '';
-    if (partLabel) item.setAttribute('data-part', opts.part);
-    var badgeHtml = kindLabel || partLabel ? '<span class="photo-badge">' + partLabel + (partLabel && kindLabel ? '<i aria-hidden="true"> · </i>' : '') + (kindLabel ? '<span>' + kindLabel + '</span>' : '') + '</span>' : '';
+    var badgeHtml = kindLabel ? '<span class="photo-badge">' + kindLabel + '</span>' : '';
+    // 部位 (12-26): only what was chosen for it, in words under the photo, before its credit (owner: 写真の中に重ねない)
+    var partLabel = opts.part && window.aoPhotoParts ? window.aoPhotoParts.label(opts.part, 'gallery__part') : '';
     // who put the photo here and when (board 16 G2): a photo without a name gets no line. The name opens their
     // page; their Instagram (from their profile) follows it, filled in below
     var creditHtml = '';
@@ -1900,7 +1899,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var _gu = document.getElementById('gallery-upload');
     var altText = opts.alt || (_gu && _gu.parentNode && _gu.parentNode.getAttribute('data-for')) || '';
     item.innerHTML =
-      '<div class="gallery__img"><img' + (opts.reuseImg ? ' data-reuse-slot' : ' src="' + src + '"') + ' class="gallery__img-full" alt="' + escHtml(altText) + '"' + (opts.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" sizes="(max-width: 768px) 100vw, 600px">' + badgeHtml + overlayHtml + '</div>' + creditHtml +
+      '<div class="gallery__img"><img' + (opts.reuseImg ? ' data-reuse-slot' : ' src="' + src + '"') + ' class="gallery__img-full" alt="' + escHtml(altText) + '"' + (opts.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" sizes="(max-width: 768px) 100vw, 600px">' + badgeHtml + overlayHtml + '</div>' + partLabel + creditHtml +
       '<div class="gallery__actions">' +
         imageReportLink(opts) +
       '</div>';

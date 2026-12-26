@@ -155,6 +155,15 @@ function zoomMath() {
   return { clampPan: clampPan, pinch: pinch, toggle: toggle, MAX: MAX };
 } // end zoomMath
 window.aoZoomMath = zoomMath;
+// the words under an enlarged photo (12-26, owner: nothing is written on a photo). Where they would lie over it (a long
+// 一言, a low screen, a PC), the photo is fitted above them; where they do not, it stays in the middle at its full size.
+// box: what the photo fills, words included. Zoomed further, the words are hidden (ao-new.css)
+window.aoCapRoom = function (box, img, cap) {
+  var w = box.clientWidth, h = box.clientHeight, c = cap ? Math.ceil(cap.getBoundingClientRect().height) : 0;
+  var ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 4 / 3;   // a photo is framed 3:4 when it is posted; older ones may differ
+  var under = (h - Math.min(h, w * ratio)) / 2;                                  // the black under it, in the middle
+  box.style.setProperty('--cap-h', (c > under ? c : 0) + 'px');
+};
 // frame: the box the photo fills (its size is the photo's room); getImg(): the <img> to scale. Returns reset().
 window.aoPinch = function (frame, getImg) {
   var ZM = zoomMath(), zs = { s: 1, tx: 0, ty: 0 }, g = null, lastTap = null, touchAt = 0, drag = null;

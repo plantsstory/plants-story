@@ -52,10 +52,39 @@ test('the part goes with the photo: to the 図鑑 photo, or to a photo of the pl
   assert.ok(read('wireframe/index.html').indexOf('js/photo-parts.js') < read('wireframe/index.html').indexOf('js/forms.js'));
 });
 
-test('a photo the chips hide is never the one shown, and new photos are not hidden behind the chosen part', () => {
-  const a = read('wireframe/js/archive.js');
-  assert.ok(a.includes("all.forEach(function (it) { it.classList.toggle('is-shown', it === cur); });"));
-  assert.ok(a.includes("document.addEventListener('ao:photo-sent', function () { if (part) { part = ''; layout(); } });"));
+test('the part is written under the photos, never on them, and a name\'s page has no filter by part (owner 12-26)', () => {
+  const f = read('wireframe/js/forms.js'), p = read('wireframe/js/plants.js'), a = read('wireframe/js/archive.js'), css = read('wireframe/css/ao-new.css');
+  assert.ok(f.includes("overlayHtml + '</div>' + partLabel + creditHtml +"), 'after the photo frame, before the credit');
+  assert.ok(f.includes("var badgeHtml = kindLabel ? '<span class=\"photo-badge\">' + kindLabel + '</span>' : '';"), 'the mark on the photo is the kind alone');
+  assert.ok(f.includes("'</span></span>' + (part ? window.aoPhotoParts.label(part, 'photo-sheet__tile-part')"));
+  assert.ok(/<\/span><\/span>'\n\s+\+ '<span class="photo-sheet__tile-part" data-pl-part>/.test(p));
+  assert.ok(!/position: absolute/.test((css.match(/\.photo-sheet__tile-part \{[^}]*\}/) || [''])[0]));
+  assert.ok(!/gallery-parts|data-part-show|is-part-off/.test(a + css + f));
+  // the enlarged photo of a plant page: fitted above its words, which go while it is zoomed further
+  assert.match(css, /\.photo-zoom\.pl-zoom img, \.photo-zoom \.photo-zoom__slide img \{ height: calc\(100% - var\(--cap-h, 0px\)\); \}/);
+  assert.match(css, /\.pl-zoom\.is-pz-zoomed \.pl-zoom__cap, \.photo-zoom\.is-zoomed \.pl-zoom__cap \{ opacity: 0;/);
+  assert.ok(/_zoom\.showModal\(\);\n    zoomRoom\(\);\n    if \(_zoomMove\) _zoomMove\.opened\(\);/.test(p), 'measured before the photo opens out of its place');
   // the part named by the invitation is chosen beforehand only when one photo was picked
-  assert.ok(read('wireframe/js/forms.js').includes("_partPre = (single && !reg && opts && opts.part) || '';"));
+  assert.ok(f.includes("_partPre = (single && !reg && opts && opts.part) || '';"));
+});
+
+test('管理画面 部位なしの写真: the six parts are buttons side by side, no select; private photos are left out', () => {
+  const j = read('wireframe/js/admin-photo-parts.js'), m = read('wireframe/js/admin-main.js'), h = read('wireframe/admin.html');
+  assert.ok(!/<select[^>]*写っている部位/.test(m + j));
+  assert.ok(m.includes("window.partButtons('img', img.id, img.part || '')"));
+  const keys = [...m.match(/var PART_LABEL = \{([^}]*)\}/)[1].matchAll(/(\w+): '/g)].map((x) => x[1]);
+  assert.deepStrictEqual(keys.sort(), [...load().list].sort());
+  assert.ok(j.includes("!/^pv:/.test(x.storage_path || '')") && j.includes("c.is_private") && j.includes("visibility === 'public'"));
+  // the inbox reads loadPartless as it draws, so the file comes before it
+  assert.ok(h.indexOf('js/admin-photo-parts.js') < h.indexOf('js/admin-inbox.js'));
+});
+
+test('an enlarged photo makes room for its words only where they would lie over it', () => {
+  const src = read('wireframe/js/app-core.js'), i = src.indexOf('window.aoCapRoom = '), window = {};
+  new Function('window', src.slice(i, src.indexOf('\n};', i) + 3))(window);
+  const room = (w, h, nw, nh, cap) => { let v = ''; window.aoCapRoom({ clientWidth: w, clientHeight: h, style: { setProperty: (k, x) => { v = x; } } }, { naturalWidth: nw, naturalHeight: nh }, { getBoundingClientRect: () => ({ height: cap }) }); return v; };
+  assert.strictEqual(room(390, 750, 900, 1200, 47), '0px', 'a 3:4 photo on a phone, one line: as before');
+  assert.strictEqual(room(390, 750, 900, 1200, 137), '137px', 'a long 一言');
+  assert.strictEqual(room(375, 553, 900, 1200, 47), '47px', 'a small phone');
+  assert.strictEqual(room(1280, 700, 900, 1200, 47), '47px', 'a PC');
 });

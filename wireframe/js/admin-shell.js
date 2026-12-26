@@ -20,7 +20,7 @@
       ['post-checks', 'contact', 'translations'], ['inbox-badge']],
     ['zukan', '図鑑', [['cultivars', '図鑑の一覧'], ['gate', '未収録・点検'], ['official-post', '運営として載せる']],
       ['entry', 'name-checks', 'photo-permissions'], []],
-    ['kabu', '株', [['plants', '株ページ'], ['images', '写真']], ['photo-owners'], []],
+    ['kabu', '株', [['plants', '株ページ'], ['images', '写真'], ['photo-parts', '部位なしの写真']], ['photo-owners'], []],
     ['hito', '人', [['users', 'ユーザー'], ['cases', '受付簿・利用停止']], ['poster', 'suspensions', 'person'], ['grp-badge-cases']],
     ['settei', '設定', [['settings', '設定'], ['genera', '属の公開'], ['dashboard', 'サイトの状況'], ['ai-usage', 'AI'], ['error-logs', 'エラー'],
       ['affiliates', '道具'], ['articles', '読みもの'], ['nurseries', 'ナーセリー'], ['actions', '操作記録'], ['bulk', '書き出し'], ['external', 'リンク集']],

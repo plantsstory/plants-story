@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/utilities.css?v=20261219a">
-  <link rel="stylesheet" href="css/admin.css?v=20261222zl">
+  <link rel="stylesheet" href="css/admin.css?v=20261226i">
   <!-- Login-gate guard: keep the login form and admin panel hidden until auth, even if an external stylesheet fails to load -->
   <style>#login-screen.hidden,#admin-app.hidden{display:none!important}
   /* until the new layout is there, only 「読み込み中…」 (js/admin-boot.js) */
@@ -95,6 +95,7 @@
       <div class="nav-group">株と写真</div>
       <a href="#" data-section="plants">株ページ</a>
       <a href="#" data-section="images" data-group="photos">写真・写真の持ち主</a>
+      <a href="#" data-section="photo-parts">部位なしの写真</a>
       <div class="nav-group">人</div>
       <a href="#" data-section="users" data-group="people">ユーザー・投稿者を調べる</a>
       <a href="#" data-section="cases" data-group="cases">受付簿・利用停止 <span class="nav-badge d-none" id="grp-badge-cases"></span></a>
@@ -500,6 +501,18 @@
         </div>
       </section>
 
+      <!-- ---- 部位なしの写真 (12-26, js/admin-photo-parts.js) ---- -->
+      <section id="sec-photo-parts" class="hidden">
+        <h2 class="section-title">部位なしの写真</h2>
+        <p class="desc-text">何が写っているか、まだ付いていない写真です。部位を押すと、すぐ保存されます。もう一度押すと外れます。付けた写真は「更新」を押すまでここに残るので、押し間違えてもその場で直せます。分からない写真は、そのままでかまいません。非公開の写真は出ません。</p>
+        <div class="toolbar flex-wrap gap-xs">
+          <span id="pp-stats" class="desc-text" role="status"></span>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-parts">更新</button>
+        </div>
+        <div id="pp-grid" class="adm-pp-grid"></div>
+        <p id="pp-more" class="d-none"><button type="button" class="adm-btn" id="btn-more-parts">もっと見る</button></p>
+      </section>
+
       <section id="sec-photo-owners" class="hidden">
         <h2 class="section-title">写真の持ち主</h2>
         <p class="desc-text">写真を選んで、持ち主のアカウントに振り分けます。振り分けた写真には、サイトで「写真: 表示名」とプロフィール・Instagram へのリンクが出ます。アカウントがない人の写真は名前だけ入れておき、アカウントができたらここで振り分け直してください。</p>
@@ -900,12 +913,13 @@
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast"></div>
 
-<script src="js/admin-main.js?v=20261226h"></script>
+<script src="js/admin-main.js?v=20261226i"></script>
 <script src="js/admin-entry.js?v=20261224a"></script>
 <script src="js/admin-reports.js?v=20261219b"></script>
-<script src="js/admin-inbox.js?v=20261225m"></script>
+<script src="js/admin-photo-parts.js?v=20261226i"></script>
+<script src="js/admin-inbox.js?v=20261226i"></script>
 <script src="js/admin-mobile.js?v=20261213a"></script>
-<script src="js/admin-poster.js?v=20261226h"></script>
+<script src="js/admin-poster.js?v=20261226i"></script>
 <script src="js/admin-cases.js?v=20261219a"></script>
 <script src="js/admin-photo-owners.js?v=20261219a"></script>
 <script src="js/admin-permissions.js?v=20261213a"></script>
@@ -918,6 +932,6 @@
 <script src="js/admin-plants.js?v=20261222o"></script>
 <script src="js/admin-push.js?v=20261222s"></script>
 <script src="js/admin-person.js?v=20261222q"></script>
-<script src="js/admin-shell.js?v=20261222zk"></script>
+<script src="js/admin-shell.js?v=20261226i"></script>
 </body>
 </html>
