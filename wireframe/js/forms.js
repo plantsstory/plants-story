@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261226f')
+var _translationsReady = fetch('i18n/translations.json?v=20261226g')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1764,7 +1764,12 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var gu = document.getElementById('gallery-upload');
     var name = (gu && gu.parentNode && gu.parentNode.getAttribute('data-for')) || '';
     onPlantPage(id).then(function(onPlant) {
-      if (!window.confirm('この写真を消します。元には戻せません。' + (onPlant ? '\n株のページにも載っている写真なので、株のページからも消えます。' : ''))) return;
+      var en = enUi();
+      return window.aoConfirm({ title: en ? 'Delete this photo?' : 'この写真を消しますか？',
+        text: (onPlant ? (en ? 'It is on a plant page too, so it goes from there as well. ' : '株のページにも載っている写真なので、株のページからも消えます。') : '') + (en ? 'This cannot be undone.' : '元には戻せません。'),
+        ok: en ? 'Delete' : '消す' });
+    }).then(function(yes) {
+      if (!yes || link.getAttribute('aria-busy') === 'true') return;
       link.setAttribute('aria-busy', 'true'); link.textContent = '消しています…';
       window.aoDeleteMyPhoto(id, path).then(function() {
         showToast('写真を消しました');

@@ -2,7 +2,7 @@
   "_meta": {
     "title": "人物典拠表 (people authority) — 初版 2026-09-07 taxonomy-editor",
     "key": "archive.js / scripts/lib/people.js の personKey() が返す索引キー（例: 'G.Don' → 'Don', 'T. B. Croat' → 'Croat', 'N.E.Br.' はそのまま）。lookup は personKey(raw) → raw の順で試す",
-    "fields": "name=見出しに使う本名 / years=生没年（不明は空） / ipni=IPNI 標準略称（IPNI 著者でなければ空） / note=所属・役割（確度の低い情報は書かない） / kind=person|nursery|handle（省略時 person） / alias_of=同一人物の正キー / note_en=note の英語（英語ページで使う。無ければ英語ページでは出さない）",
+    "fields": "name=見出しに使う本名 / years=生没年（不明は空） / ipni=IPNI 標準略称（IPNI 著者でなければ空） / note=所属・役割（確度の低い情報は書かない） / kind=person|nursery|handle（省略時 person） / alias_of=同一人物の正キー / note_en=note の英語（英語ページで使う。無ければ英語ページでは出さない） / src=根拠にした資料（画面には出さない。12-26 から）",
     "rule": "表に無いキーは従来どおり raw 表示。敬称（Mr）・@ は表示前に除去。見出しは name、mono 行に『IPNI 略称 xxx』を併記"
   },
   "Croat": {
@@ -307,5 +307,48 @@
     "ipni": "",
     "note": "'Dark Mama' の最初の作出者とされる（Vannini の記事）",
     "note_en": "Said to be the first breeder of 'Dark Mama' (article by Vannini)"
+  },
+  "Wallis": {
+    "alias_of": "Gustav Wallis"
+  },
+  "A. Ramírez": {
+    "name": "A. Ramírez",
+    "years": "",
+    "ipni": "",
+    "note": "A. clarinervium のタイプ標本を採集した人。原記載には「Ing. A. Ramírez」（Ing. は技師の肩書き）とだけ書かれている",
+    "note_en": "Collected the type specimen of A. clarinervium. The original description gives only \"Ing. A. Ramírez\" (Ing.: engineer)",
+    "src": "Matuda 1952, Anales Inst. Biol. Univ. Nac. México 22: 375"
+  },
+  "Braam": {
+    "name": "Braam",
+    "years": "",
+    "ipni": "",
+    "note": "ベルギーの Linden の採集者。コロンビアのクンディナマルカで A. magnificum を見つけた",
+    "note_en": "Collector for Linden of Belgium. Found A. magnificum in Cundinamarca, Colombia",
+    "src": "La Belgique Horticole 15: 98 (1865)"
+  },
+  "Ule": {
+    "name": "Ernst Heinrich Georg Ule",
+    "years": "1854–1915",
+    "ipni": "Ule",
+    "note": "ドイツの植物学者・植物採集家。1900 年からブラジルのアマゾン地域を調査し、1901 年に Juruá 川をさかのぼった",
+    "note_en": "German botanist and plant collector. Explored the Brazilian Amazon from 1900 and travelled up the Juruá River in 1901",
+    "src": "Herbarium Hamburgense: Ule biography (translation 2016); Harvard Index of Botanists 2595; NYBG Steere Herbarium"
+  },
+  "T. MacDougall": {
+    "name": "Thomas Baillie MacDougall",
+    "years": "1895/96–1973",
+    "ipni": "",
+    "note": "スコットランド出身の園芸家・植物採集家。1930〜1971 年にメキシコのオアハカ州とチアパス州を中心に採集した",
+    "note_en": "Scottish-born horticulturist and plant collector. Collected in Mexico from 1930 to 1971, mainly in Oaxaca and Chiapas",
+    "src": "Botanical Sciences 93(2), SciELO México; American Museum of Natural History Library; Harvard Index of Botanists 35261"
+  },
+  "Wendlinger": {
+    "name": "Kurt Wendlinger",
+    "years": "",
+    "ipni": "",
+    "note": "ドイツの園芸家。ベネズエラ・カラカスの植物園の園芸主任だったときに、コスタリカで A. wendlingeri のタイプ標本を採集した",
+    "note_en": "German horticulturist. Collected the type specimen of A. wendlingeri in Costa Rica while chief horticulturist of the botanical garden in Caracas, Venezuela",
+    "src": "Croat 2022, Aroideana 45(3): 33"
   }
 }

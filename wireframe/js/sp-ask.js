@@ -195,10 +195,12 @@
     var del = t.closest('[data-ask-del]');
     if (del) {
       e.preventDefault();
-      if (!window.confirm(L('このコメントを削除しますか？', 'Delete this comment?'))) return;
-      sb().from('ask_comments').delete().eq('id', Number(del.getAttribute('data-ask-del'))).then(function (r) {
-        if (r && r.error) return toast(r.error.message, true);
-        toast(L('コメントを削除しました', 'Comment deleted')); loadComments();
+      window.aoConfirm({ title: L('このコメントを消しますか？', 'Delete this comment?'), text: L('元には戻せません。', 'This cannot be undone.'), ok: L('消す', 'Delete') }).then(function (yes) {
+        if (!yes) return;
+        sb().from('ask_comments').delete().eq('id', Number(del.getAttribute('data-ask-del'))).then(function (r) {
+          if (r && r.error) return toast(window.aoFailText(r.error, L('消せませんでした', 'Could not delete it')), true);
+          toast(L('コメントを消しました', 'Comment deleted')); loadComments();
+        });
       });
       return;
     }
@@ -206,7 +208,7 @@
     if (hide) {
       e.preventDefault();
       sb().rpc('admin_hide_ask_comment', { p_id: Number(hide.getAttribute('data-ask-hide')), p_hidden: true }).then(function (r) {
-        if (r && (r.error || (r.data && r.data.success === false))) return toast((r.error && r.error.message) || r.data.error, true);
+        if (r && (r.error || (r.data && r.data.success === false))) return toast(window.aoFailText(r.error || r.data.error, L('隠せませんでした', 'Could not hide it')), true);
         toast(L('コメントを隠しました', 'Comment hidden')); loadComments();
       });
     }
@@ -220,7 +222,7 @@
     btn.disabled = true;
     sb().rpc('add_ask_comment', { p_cultivar_id: cur.id, p_body: body }).then(function (r) {
       btn.disabled = false;
-      if (r && (r.error || (r.data && r.data.success === false))) return toast((r.error && r.error.message) || r.data.error || L('送信できませんでした', 'Could not send'), true);
+      if (r && (r.error || (r.data && r.data.success === false))) return toast(window.aoFailText(r.error || r.data.error, L('送れませんでした', 'Could not send it')), true);
       ta.value = '';
       toast(L('コメントしました', 'Comment posted'));
       loadComments();
@@ -285,7 +287,7 @@
     var prev = asks[id];
     if (!sel.topics && !prev) return Promise.resolve();
     return sb().rpc('set_cultivar_ask', { p_cultivar_id: id, p_topics: sel.topics, p_other: sel.other }).then(function (r) {
-      if (r && (r.error || (r.data && r.data.success === false))) { toast(L('質問を保存できませんでした: ', 'The question was not saved: ') + ((r.error && r.error.message) || r.data.error), true); return; }
+      if (r && (r.error || (r.data && r.data.success === false))) { toast(window.aoFailText(r.error || r.data.error, L('質問を保存できませんでした', 'The question was not saved')), true); return; }
       if (sel.topics) {
         var c = (window.cultivarData && fullName && window.cultivarData[fullName]) || null;
         asks[id] = Object.assign({}, prev || {}, { id: id, cultivar_name: fullName || (prev && prev.cultivar_name) || '', genus: (fullName || '').split(' ')[0] || (prev && prev.genus),

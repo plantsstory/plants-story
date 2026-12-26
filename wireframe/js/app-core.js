@@ -687,7 +687,7 @@ function guardSubmit(btn, asyncFn) {
   }).catch(function(e) {
     btn.disabled = false;
     btn.textContent = origText;
-    showToast(e.message || 'エラーが発生しました', true);
+    showToast(window.aoFailText ? window.aoFailText(e, currentLang === 'en' ? 'That did not work' : 'うまくいきませんでした') : 'エラーが発生しました', true);
   });
 }
 psExport('guardSubmit', guardSubmit);
@@ -1568,6 +1568,13 @@ function aoCloseSheetOnBack() {
 
 // Handle browser back/forward
 window.addEventListener('popstate', function(e) {
+  // the 「消しますか？」 window (dialogs.js, 12-26): Back is its やめる, and nothing under it moves
+  if (!_aoUndoBack && window.aoConfirmPop && window.aoConfirmPop()) {
+    _aoUndoBack = true;
+    setTimeout(function() { _aoUndoBack = false; }, 1500);
+    history.forward();
+    return;
+  }
   // the enlarged photo of a 図鑑 page (archive.js, 12-22): Back closes it and stays on the page
   if (window.aoZoomPop && window.aoZoomPop(e)) return;
   // the search screen (find.js, 12-25): the same

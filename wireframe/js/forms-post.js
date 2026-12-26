@@ -7,6 +7,9 @@
 // CONTRIBUTE FORM - Full functionality
 // ========================================
 (function() {
+  function words(ja, en) { return typeof currentLang !== 'undefined' && currentLang === 'en' ? en : ja; }
+  // a reason already written for the reader (dialogs.js aoFailText shows it as it is)
+  function reason(text) { var e = new Error(text); e.aoSay = true; return e; }
   var contributeGenus = document.querySelector('#page-contribute .form-select');
   var contributeName = document.getElementById('cultivar-name-input');
   // Set aria-required on required fields
@@ -288,17 +291,20 @@
                 var imageId = this.getAttribute('data-image-id');
                 var storagePath = this.getAttribute('data-storage-path');
                 var idx = parseInt(this.getAttribute('data-idx'), 10);
-                if (!confirm('この画像を削除しますか？')) return;
-                // a private seedling's photo (pv:) is in private-images
-                var _pvf = /^pv:/.test(storagePath || '');
-                _sbForGallery.storage.from(_pvf ? 'private-images' : 'gallery-images').remove([_pvf ? storagePath.slice(3) : storagePath]).then(function() {
-                  return _sbForGallery.from('cultivar_images').delete().eq('id', imageId);
-                }).then(function() {
-                  editImages.splice(idx, 1);
-                  renderEditImagePreviews();
-                  showToast(t('toast_image_deleted'));
-                }).catch(function(err) {
-                  showToast('画像削除エラー: ' + (err.message || err), true);
+                window.aoConfirm({ title: words('この写真を消しますか？', 'Delete this photo?'), text: words('元には戻せません。', 'This cannot be undone.'), ok: words('消す', 'Delete') }).then(function(yes) {
+                  if (!yes) return;
+                  // a private seedling's photo (pv:) is in private-images
+                  var _pvf = /^pv:/.test(storagePath || '');
+                  _sbForGallery.storage.from(_pvf ? 'private-images' : 'gallery-images').remove([_pvf ? storagePath.slice(3) : storagePath]).then(function() {
+                    return _sbForGallery.from('cultivar_images').delete().eq('id', imageId);
+                  }).then(function(res) {
+                    if (res && res.error) throw res.error;
+                    editImages.splice(idx, 1);
+                    renderEditImagePreviews();
+                    showToast(t('toast_image_deleted'));
+                  }).catch(function(err) {
+                    showToast(window.aoFailText(err, words('写真を消せませんでした', 'Could not delete the photo')), true);
+                  });
                 });
               });
             });
@@ -417,8 +423,12 @@
   document.addEventListener('click', function(e) {
     var btn = e.target.closest('#edit-delete-btn');
     if (!btn || !editMode || !editCultivarKey) return;
-    if (!confirm('「' + editCultivarKey + '」を削除しますか？この操作は取り消せません。')) return;
-
+    var askedFor = editCultivarKey;
+    window.aoConfirm({ title: words('「' + askedFor + '」を消しますか？', 'Delete "' + askedFor + '"?'), text: words('元には戻せません。', 'This cannot be undone.'), ok: words('消す', 'Delete') }).then(function(yes) {
+      if (yes && editMode && editCultivarKey === askedFor && !btn.disabled) deleteEdited(btn);
+    });
+  });
+  function deleteEdited(btn) {
     var sbClient = window._supabaseClient;
     if (!sbClient) { showToast('データベース接続エラー', true); return; }
     if (!window._currentUser) { showToast('削除するにはログインが必要です', true); return; }
@@ -454,9 +464,9 @@
     }).catch(function(err) {
       btn.disabled = false;
       btn.textContent = '\uD83D\uDDD1 この品種を削除';
-      showToast('削除エラー: ' + err.message, true);
+      showToast(window.aoFailText(err, words('消せませんでした', 'Could not delete it')), true);
     });
-  });
+  }
 
   // Clear example sources on load
   if (contributeSourceList) contributeSourceList.innerHTML = '';
@@ -624,7 +634,7 @@
         return fullName;
       }, function(err) {
         var msg = (err && err.message) || String(err);
-        throw new Error(/duplicate|unique/i.test(msg) ? t('individual_dup') : msg);
+        throw /duplicate|unique/i.test(msg) ? reason(t('individual_dup')) : err;
       });
   };
   // ---- Individuals: "+ 個体を追加" on a species page opens this compact form (species fixed) ----
@@ -682,8 +692,7 @@
         })
         .catch(function(err) {
           btn.disabled = false;
-          var msg = (err && err.message) || String(err);
-          showToast(/duplicate|unique/i.test(msg) ? t('individual_dup') : msg, true);
+          showToast(window.aoFailText(err, words('登録できませんでした', 'Could not record it')), true);
         });
     });
   })();
@@ -923,7 +932,7 @@
   window.aoSpeciesFor = function(genus, epithet) {
     var name = genus + ' ' + String(epithet || '').trim().toLowerCase();
     var hit = cultivarData[name] ? name : window.findContributeDuplicate(name, genus).exact;
-    var notSpecies = function(n) { return new Error(currentLang === 'en' ? '"' + n + '" is recorded here, but not as a species. Please check the name.' : '「' + n + '」は原種ではない区分で登録されています。名前を確かめてください'); };
+    var notSpecies = function(n) { return reason(currentLang === 'en' ? '"' + n + '" is recorded here, but not as a species. Please check the name.' : '「' + n + '」は原種ではない区分で登録されています。名前を確かめてください'); };
     if (hit && cultivarData[hit]) {
       if (cultivarData[hit]._type !== 'species') return Promise.reject(notSpecies(hit));
       if (cultivarData[hit]._id) return Promise.resolve({ id: cultivarData[hit]._id, name: hit, created: false });
@@ -940,7 +949,7 @@
       var entry = { origins: [], _type: 'species', _tags: ['quick_post'], _created_at: new Date().toISOString() };
       return addUserCultivar(name, entry, { genus: genus, type: 'species', meta: { tags: ['quick_post'] } }).then(function(rpc) {
         entry._id = rpc && rpc.id ? rpc.id : null;
-        if (!entry._id) throw new Error(currentLang === 'en' ? 'The species page could not be made.' : '原種のページを作れませんでした');
+        if (!entry._id) throw reason(currentLang === 'en' ? 'The species page could not be made.' : '原種のページを作れませんでした');
         entry._userId = window._currentUser ? window._currentUser.id : null;
         entry._posterName = (window._profileCache && entry._userId && window._profileCache[entry._userId]) || '';
         cultivarData[name] = entry;
@@ -1349,7 +1358,7 @@
         }).catch(function(err) {
           submitBtn.disabled = false;
           submitBtn.style.opacity = '';
-          showToast('更新エラー: ' + (err.message || err), true);
+          showToast(window.aoFailText(err, words('保存できませんでした', 'Could not save it')), true);
         });
         return; // Don't continue to new registration logic
       }
@@ -1636,7 +1645,7 @@
           handleSubmitError('無料の実生の記録枠を使い切りました。会員の受付を始めたらお知らせします');
           showPaywallModal('contribute_quota');
         } else {
-          handleSubmitError('エラー: ' + msg);
+          handleSubmitError(window.aoFailText(err, words('登録できませんでした', 'Could not record it')));
         }
       });
     });

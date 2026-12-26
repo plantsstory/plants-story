@@ -54,8 +54,12 @@
     if (!uid) return Promise.resolve(false);
     if (!u) { if (window.requireLogin) window.requireLogin({}); return Promise.resolve(false); }
     var who = name0(name);
-    if (!window.confirm(L(who + 'をブロックしますか？\n\n' + who + 'の株・写真・記録・コメントが、あなたに表示されなくなります。' + who + 'にも、あなたの載せたものが表示されなくなります。お互いのフォローは外れます。\n\n相手には知らされません。設定（プロフィールを編集）の「ブロック」から解除できます。',
-      'Block ' + (name || 'this person') + '?\n\nTheir plants, photos, records and comments will be hidden from you, and yours from them. Follows between you are removed. They are not told. You can unblock in Settings (Edit profile) → Blocked.'))) return Promise.resolve(false);
+    return window.aoConfirm({ title: L(who + 'をブロックしますか？', 'Block ' + (name || 'this person') + '?'),
+      text: L(who + 'の株・写真・記録・コメントが、あなたに表示されなくなります。' + who + 'にも、あなたの載せたものが表示されなくなります。お互いのフォローは外れます。\n相手には知らされません。設定（プロフィールを編集）の「ブロック」から解除できます。',
+        'Their plants, photos, records and comments will be hidden from you, and yours from them. Follows between you are removed.\nThey are not told. You can unblock in Settings (Edit profile) → Blocked.'),
+      ok: L('ブロックする', 'Block') }).then(function (yes) { return yes ? blockNow(c, uid, who) : false; });
+  }
+  function blockNow(c, uid, who) {
     return c.rpc('block_user', { p_user: uid }).then(function (r) {
       var d = r.data || {};
       if (r.error || d.success === false) {
@@ -144,11 +148,13 @@
     var b = e.target.closest && e.target.closest('[data-unblock]');
     if (!b || b.disabled) return;
     var nm = b.getAttribute('data-name') || '';
-    if (!window.confirm(L(nm + ' さんのブロックを解除しますか？', 'Unblock ' + nm + '?'))) return;
-    b.disabled = true;
-    unblock(b.getAttribute('data-unblock')).then(function (ok) {
-      if (ok) toast(L('ブロックを解除しました', 'Unblocked'));
-      drawSettings();
+    window.aoConfirm({ title: L(nm + ' さんのブロックを解除しますか？', 'Unblock ' + nm + '?'), ok: L('解除する', 'Unblock'), danger: false }).then(function (yes) {
+      if (!yes || b.disabled) return;
+      b.disabled = true;
+      unblock(b.getAttribute('data-unblock')).then(function (ok) {
+        if (ok) toast(L('ブロックを解除しました', 'Unblocked'));
+        drawSettings();
+      });
     });
   });
 })();

@@ -48,6 +48,89 @@
     });
   })();
 
+  // ---- 確認の窓と、保存できなかったときの文 (12-26, Yuta さん「全部進めて」) ----
+  (function() {
+    function L(ja, en) { return typeof currentLang !== 'undefined' && currentLang === 'en' ? en : ja; }
+    var dlg = null, answer = null;
+    function settle(v) { var a = answer; answer = null; if (a) a(v); }
+    function build() {
+      dlg = document.createElement('dialog');
+      dlg.id = 'ao-confirm'; dlg.className = 'dialog-clean ao-confirm';
+      dlg.setAttribute('role', 'alertdialog'); dlg.setAttribute('aria-modal', 'true');
+      dlg.setAttribute('aria-labelledby', 'ao-confirm-title'); dlg.setAttribute('aria-describedby', 'ao-confirm-text');
+      dlg.setAttribute('data-ui-keep', '');   // written in the page's language already
+      dlg.innerHTML = '<h3 class="dialog-title" id="ao-confirm-title"></h3><div class="ao-confirm__text" id="ao-confirm-text"></div>'
+        + '<div class="dialog-actions"><button type="button" class="btn btn--secondary" data-ao-no></button><button type="button" class="btn" data-ao-yes></button></div>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', function(e) {
+        e.stopPropagation();   // the page under it does not take this tap as a tap of its own
+        if (e.target.closest('[data-ao-yes]')) { var a = answer; answer = null; dlg.close(); if (a) a(true); return; }
+        if (e.target.closest('[data-ao-no]')) { dlg.close(); return; }
+        if (e.target !== dlg) return;
+        var r = dlg.getBoundingClientRect();   // the card's own blank edge is not a tap outside it
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+      });
+      // やめる, Esc, Back and a tap outside all end here: the answer is no
+      dlg.addEventListener('close', function() { settle(false); });
+    }
+    // o: { title, text (a new line = a new paragraph), ok, cancel, danger (true unless false) } → a promise of true / false.
+    // Used in place of window.confirm, which shows the browser's own grey window.
+    window.aoConfirm = function(o) {
+      var lines = String(o.text || '').split(/\n+/).filter(Boolean);
+      if (typeof HTMLDialogElement !== 'function' || !HTMLDialogElement.prototype.showModal) {
+        return Promise.resolve(window.confirm([o.title].concat(lines).join('\n')));
+      }
+      if (!dlg) build();
+      if (dlg.open) dlg.close();
+      settle(false);
+      dlg.querySelector('#ao-confirm-title').textContent = o.title;
+      var box = dlg.querySelector('#ao-confirm-text');
+      box.textContent = ''; box.hidden = !lines.length;
+      lines.forEach(function(x) { var p = document.createElement('p'); p.textContent = x; box.appendChild(p); });
+      var yes = dlg.querySelector('[data-ao-yes]'), no = dlg.querySelector('[data-ao-no]');
+      yes.textContent = o.ok; no.textContent = o.cancel || L('やめる', 'Cancel');
+      yes.className = 'btn ' + (o.danger === false ? 'btn--primary' : 'text-danger-border');
+      return new Promise(function(done) {
+        answer = done;
+        dlg.showModal();
+        no.focus({ preventScroll: true });   // Enter by mistake deletes nothing
+      });
+    };
+    // Back (app-core.js popstate): closes this window first, whatever is open under it
+    window.aoConfirmPop = function() { if (!dlg || !dlg.open) return false; dlg.close(); return true; };
+
+    // What to say when something could not be saved, sent or deleted: what to do next, never the system's own words
+    // ("Failed to fetch"). what: the first sentence in the page's language. A reason the database wrote in Japanese
+    // for the reader is kept. The system's words go to the console.
+    window.aoFailText = function(err, what) {
+      if (err && err.aoSay) return err.message;
+      var raw = String((err && (err.message || err.error_description)) || (typeof err === 'string' ? err : '') || '');
+      if (raw) console.warn('[ao]', what || '', raw);
+      var head = what ? what + L('。', '. ') : '';
+      if ((typeof navigator !== 'undefined' && navigator.onLine === false) || /failed to fetch|networkerror|load failed|network ?(request|connection|error)|connection was lost|err_(network|internet|connection)|aborterror|fetch failed/i.test(raw)) {
+        return head + L('通信を確かめて、もう一度お試しください', 'Check your connection and try again.');
+      }
+      if (/jwt|authentication required|not authenticated|not_signed_in|invalid (refresh )?token|session.*(missing|expired)/i.test(raw)) {
+        return head + L('ログインが切れています。ログインし直してから、もう一度お試しください', 'You are signed out. Sign in again and retry.');
+      }
+      if (/permission denied|row-level security|not the owner|not_owner|not allowed|no edit key|invalid edit key/i.test(raw)) {
+        return head + L('この記録を変えられるのは、載せた人だけです', 'Only the person who posted it can change it.');
+      }
+      if (/not[ _]found/i.test(raw)) {
+        return head + L('記録が見つかりません。ページを開き直してください', 'The record was not found. Open the page again.');
+      }
+      if (/rate.?limit|too many|too_many/i.test(raw)) {
+        return head + L('短い時間に続けて送られました。少し時間をおいてお試しください', 'Too many tries in a short time. Please wait a little and try again.');
+      }
+      if (/duplicate key|already exists|unique constraint/i.test(raw)) {
+        return head + L('同じ名前がもうあります', 'That name is already there.');
+      }
+      // a reason the database wrote for the reader, in Japanese (the English page swaps it by js/ui-en.js)
+      if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(raw)) return raw;
+      return head + L('時間をおいて、もう一度お試しください', 'Please try again in a little while.');
+    };
+  })();
+
   // ---- Deletion Request System ----
   (function() {
     var currentRequest = null; // { targetType, targetId, targetName }
@@ -123,7 +206,7 @@
         }).catch(function(err) {
           _submitBtn.disabled = false;
           _submitBtn.textContent = '送信';
-          showToast(err.message || '送信に失敗しました', true);
+          showToast(window.aoFailText(err, currentLang === 'en' ? 'Could not send it' : '送れませんでした'), true);
         });
       });
     }

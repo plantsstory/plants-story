@@ -622,7 +622,7 @@
           showToast(t('toast_avatar_uploaded'));
         });
       }).catch(function(err) {
-        showToast(t('avatar_upload_failed') + ': ' + (err.message || err), true);
+        showToast(window.aoFailText(err, t('avatar_upload_failed')), true);
       }).finally(function() {
         avatarBtn.textContent = t('avatar_upload_btn');
         avatarBtn.disabled = false;
@@ -665,6 +665,8 @@
       saveBtn.disabled = true;
 
       var usernameVal = document.getElementById('edit-username').value.trim() || null;
+      // what was typed stays in the boxes (12-26)
+      var failed = function(err) { showToast(window.aoFailText(err, currentLang === 'en' ? 'Could not save it' : '保存できませんでした'), true); };
       sb.rpc('upsert_profile', {
         p_display_name: document.getElementById('edit-display-name').value.trim(),
         p_bio: document.getElementById('edit-bio').value.trim(),
@@ -674,9 +676,9 @@
         p_username: usernameVal
       }).then(function(res) {
         if (res.error) {
-          showToast('保存に失敗しました: ' + res.error.message, true);
+          failed(res.error);
         } else if (res.data && res.data.success === false) {
-          showToast(res.data.error || '保存に失敗しました', true);
+          failed(res.data.error);
         } else {
           showToast(t('toast_profile_saved'));
           // a name saved here is a name chosen here: not asked again (11-28)
@@ -688,7 +690,7 @@
             navigateTo('profile', { userId: window._currentUser.id });
           }
         }
-      }).finally(function() {
+      }).catch(failed).finally(function() {
         saveBtn.textContent = '保存';
         saveBtn.disabled = false;
       });
@@ -2488,7 +2490,7 @@ document.addEventListener('keydown', function(e) {
     }).catch(function(err) {
       editBtn.disabled = false;
       editBtn.style.opacity = '';
-      showToast(err.message || '確認できませんでした', true);
+      showToast(window.aoFailText(err, currentLang === 'en' ? 'Could not check it' : '確かめられませんでした'), true);
     });
   });
 })();

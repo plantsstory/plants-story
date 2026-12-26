@@ -400,7 +400,7 @@
       if (files.length && window.openPhotoSheet) setTimeout(function () { window.openPhotoSheet(fullName, files); }, 600);
     }).catch(function (err) {
       done();
-      showToast((err && err.message) || String(err), true);
+      showToast(window.aoFailText(err, L('登録できませんでした', 'Could not record it')), true);
     });
   }
 

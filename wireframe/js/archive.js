@@ -2748,6 +2748,13 @@ function aoEntryHref(name) {
       return;
     }
     var p = people.filter(function (x) { return x.slug === slug; })[0];
+    // the address of another way of writing the same person (「G. Wallis」 → Gustav Wallis, 12-26)
+    if (!p) Object.keys(_authority).some(function (k) {
+      var to = _authority[k] && _authority[k].alias_of;
+      if (!to || personSlug(k) !== slug) return false;
+      p = people.filter(function (x) { return x.key === to; })[0];
+      return !!p;
+    });
     if (!p) {
       if (title) title.textContent = slug;
       body.innerHTML = '<p class="empty-state">' + esc(T('people_none')) + '</p>';
@@ -4044,7 +4051,7 @@ function aoEntryHref(name) {
       }, function (err) {
         sw.classList.remove('is-busy');
         paint(sw, !next);
-        showToast(T('pv_failed') + (err && err.message ? '（' + err.message + '）' : ''), true);
+        showToast(window.aoFailText(err, L('切り替えられませんでした', 'Could not change it')), true);
       });
     }, true);
     // every switch and bar for the plant follows the change
@@ -5184,7 +5191,7 @@ function aoEntryHref(name) {
     gtag('set', 'user_properties', { display_mode: dm });
     try { if (!sessionStorage.getItem('ao-dm-sent')) { gtag('event', 'display_mode', { mode: dm }); sessionStorage.setItem('ao-dm-sent', '1'); } } catch (e) {}
   }
-  // ?do=photo|record|seedling|new|mypost&k=<entry>: the action asked for elsewhere (an in-app browser's copied link,
+  // ?do=photo|record|seedling|new|mypost|plant&k=<entry>: the action asked for elsewhere (an in-app browser's copied link,
   // a home-screen shortcut) continues here — after the login if needed (board 9 T118/T122)
   (function () {
     var q = new URLSearchParams(location.search), act = q.get('do'), k = q.get('k') || '';
@@ -5198,6 +5205,8 @@ function aoEntryHref(name) {
     (function go() {
       if (!window._dataFullyLoaded && Date.now() - t0 < 8000) { setTimeout(go, 300); return; }
       setTimeout(function () {
+        // 「株を追加」 of the home-screen icon's long press (manifest.json, 12-26): the form asks for the login itself
+        if (act === 'plant') { if (window.aoOpenPlantForm) window.aoOpenPlantForm(); return; }
         if (!window._currentUser) { if (window.requireLogin) window.requireLogin(intent); return; }
         if ((act === 'photo' || act === 'record') && k && typeof navigateTo === 'function') navigateTo('cultivar', { cultivar: k });
         if (window.resumeLoginIntentPublic) window.resumeLoginIntentPublic(intent);

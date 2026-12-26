@@ -29,13 +29,13 @@
   ],
   "shortcuts": [
     {
-      "name": "実生を記録",
-      "short_name": "実生",
-      "url": "/contribute?do=seedling&src=pwa"
+      "name": "株を追加",
+      "short_name": "株を追加",
+      "url": "/?do=plant&src=pwa"
     },
     {
-      "name": "記録",
-      "short_name": "記録",
+      "name": "自分の株",
+      "short_name": "自分の株",
       "url": "/mypost?src=pwa"
     }
   ]

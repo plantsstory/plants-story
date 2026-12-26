@@ -2025,7 +2025,7 @@
         deletePlantPhoto(ph).then(done, function () { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); });
         return;
       }
-      if (m === 'delete' && !window.confirm(L('この写真を消します。元には戻せません。', 'This deletes the photo. It cannot be undone.'))) return;
+      if (m === 'delete') { window.aoConfirm({ title: L('この写真を消しますか？', 'Delete this photo?'), text: L('元には戻せません。', 'This cannot be undone.'), ok: L('消す', 'Delete') }).then(function (yes) { if (yes) go(); }); return; }
       go();
     });
   }
@@ -2075,7 +2075,7 @@
     var f = _form;
     if (!f || !f.plant) return;
     var p = f.plant;
-    var text = L('株のページを消します。図鑑に載せた写真は図鑑に残ります。株のページだけの写真は消えます。', 'This deletes the plant page. Photos in the archive stay there; photos only on this page are deleted.');
+    var text = L('図鑑に載せた写真は図鑑に残ります。株のページだけの写真は消えます。元には戻せません。', 'Photos in the archive stay there; photos only on this page are deleted. This cannot be undone.');
     var failed = function () { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); };
     var go = function () {
       var c = sb(), own = (p.photos || []).filter(function (x) { return !x.on_archive && /^pv:/.test(x.storage_path || ''); }).map(function (x) { return x.storage_path.slice(3); });
@@ -2102,7 +2102,7 @@
     delRpc(p.id, true).then(function (dry) {
       var gone = !!(dry && dry.entry_deleted), nm = gone ? shown(dry.entry_name) : '';
       var t = text + (gone ? '\n' + L('図鑑の『' + nm + '』も消えます（ほかに株や記録がないため）', 'The archive entry "' + nm + '" goes too (nothing else is on it).') : '');
-      if (window.confirm(t)) go();
+      window.aoConfirm({ title: L('株のページを消しますか？', 'Delete this plant page?'), text: t, ok: L('消す', 'Delete') }).then(function (yes) { if (yes) go(); });
     }, function () { toast(L('読み込めませんでした。もう一度お試しください', 'Couldn\'t load. Please try again.'), true); });
   }
 
@@ -2481,7 +2481,10 @@
       }, function () { busy(false); err(evErrText(null)); });
     };
     var del = function () {
-      if (f.busy || !cur || !window.confirm(L('この出来事を消します。元には戻せません。', 'This deletes the event. It cannot be undone.'))) return;
+      if (f.busy || !cur) return;
+      window.aoConfirm({ title: L('この出来事を消しますか？', 'Delete this event?'), text: L('元には戻せません。', 'This cannot be undone.'), ok: L('消す', 'Delete') }).then(function (yes) { if (yes && !f.busy) delGo(); });
+    };
+    var delGo = function () {
       busy(true);
       sb().from('plant_events').delete().eq('id', cur.id).eq('plant_id', p.id).then(function (r) {
         busy(false);
@@ -2670,9 +2673,11 @@
   // rejects on failure, resolves to false when the person said no.
   function deletePlantPhoto(ph) {
     var c = sb();
-    var text = ph.on_archive ? L('この写真を消します。図鑑にも載っている写真なので、図鑑からも消えます。元には戻せません。', 'This deletes the photo. It is in the archive too, so it goes from there as well. It cannot be undone.')
-      : L('この写真を消します。元には戻せません。', 'This deletes the photo. It cannot be undone.');
-    if (!window.confirm(text)) return Promise.resolve(false);
+    var text = ph.on_archive ? L('図鑑にも載っている写真なので、図鑑からも消えます。元には戻せません。', 'It is in the archive too, so it goes from there as well. This cannot be undone.')
+      : L('元には戻せません。', 'This cannot be undone.');
+    return window.aoConfirm({ title: L('この写真を消しますか？', 'Delete this photo?'), text: text, ok: L('消す', 'Delete') }).then(function (yes) { return yes ? deletePlantPhotoNow(ph, c) : false; });
+  }
+  function deletePlantPhotoNow(ph, c) {
     if (ph.on_archive && ph.image_id && window.aoDeleteMyPhoto) return window.aoDeleteMyPhoto(ph.image_id, ph.storage_path).then(function () { return true; });
     return c.from('plant_photos').delete().eq('id', ph.id).select('id').then(function (r) {
       if (r.error || !r.data || !r.data.length) throw r.error || new Error('not allowed');

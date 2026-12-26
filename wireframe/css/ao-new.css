@@ -2783,6 +2783,17 @@ html.ao-new .names__index a:hover { color: var(--color-primary-dark); }
 html.ao-new .names__index a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--ao-r-sm); }
 /* ==== ONE LOOK 2 END ==== */
 
+/* ==== 確認の窓 (12-26, js/dialogs.js aoConfirm): 消す前・ブロックの前。.dialog-clean の白いカードのまま ==== */
+html.ao-new .ao-confirm { box-sizing: border-box; width: calc(100% - 40px); max-width: 380px; max-height: calc(100svh - 40px); overflow-y: auto; padding: 22px 20px 20px; overscroll-behavior: contain; }
+html.ao-new .ao-confirm::backdrop { background: rgba(30, 38, 34, 0.45); }
+html.ao-new .ao-confirm .dialog-title { margin: 0; font-size: var(--ao-fs-title); line-height: 1.5; overflow-wrap: anywhere; }
+html.ao-new .ao-confirm__text { margin-top: 8px; font-size: var(--fs-body); line-height: 1.7; }
+html.ao-new .ao-confirm__text[hidden] { display: none; }
+html.ao-new .ao-confirm__text p { margin: 0; }
+html.ao-new .ao-confirm__text p + p { margin-top: 8px; }
+html.ao-new .ao-confirm .dialog-actions { margin-top: 20px; }
+html.ao-new .ao-confirm .dialog-actions .btn { flex: 1 1 0; min-width: 0; min-height: var(--tap); }
+
 /* ==== ONE TOUCH (12-25, owner: 「全部して」) START ====
    Rule sheet: docs/design-rules.md 8. The search screen (js/find.js), the notices lying on one another (app-core.js
    toastStack), and js/moves.js: the photo opening out of its place, the strip of sections, sheets pulled down. */
