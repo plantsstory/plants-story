@@ -10,6 +10,10 @@
 'use strict';
 const EntryMeta = require('../../wireframe/js/entry-meta');
 const MAX = 12;
+// 12-26 (Search Console: copyrightNotice, license, acquireLicensePage missing): the words of 利用規約 第5条 — the photographer
+// keeps the copyright, and the page that says how a photo may be used is the terms. acquireLicensePage is left out on
+// purpose: it offers a way to obtain the photo, and nobody here can grant that for the people who took them.
+const TERMS = 'https://aroidorigins.com/terms/', TERMS_EN = 'https://aroidorigins.com/en/terms/';
 
 // { name: [photo rows, the page's order, private ones left out] }
 function byName(images) {
@@ -29,6 +33,8 @@ function imageObjects(rec, photos, urlOf, en) {
     const o = { '@type': 'ImageObject', contentUrl: urlOf(p.storage_path, 1200), thumbnailUrl: urlOf(p.storage_path, 480), name: EntryMeta.photoAlt(rec, i, p.caption, en) };
     if (i === 0) o.representativeOfPage = true;
     const who = String(p.credit || '').trim();
+    o.copyrightNotice = who ? '© ' + who : en ? 'Copyright in this photo belongs to the person who took it' : '写真の著作権は撮影した人にあります';
+    o.license = en ? TERMS_EN : TERMS;
     if (who) { o.creditText = who; o.creator = { '@type': 'Person', name: who }; }
     return o;
   });

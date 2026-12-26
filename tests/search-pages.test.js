@@ -25,6 +25,12 @@ test('private photos stay out, and the photographer is named only where the phot
   assert.equal(o[0].creditText, 'P');
   assert.equal(o[0].representativeOfPage, true);
   assert.equal('creditText' in o[1] || 'creator' in o[1], false);
+  // the rights as 利用規約 第5条 says them; no offer to obtain a photo that belongs to someone else
+  assert.equal(o[0].copyrightNotice, '© P');
+  assert.equal(o[1].copyrightNotice, '写真の著作権は撮影した人にあります');
+  assert.equal(o[1].license, SITE + 'terms/');
+  assert.equal(SearchPhotos.imageObjects({ cultivar_name: 'A', type: 'species' }, by.A, (p, w) => p + w, true)[1].license, SITE + 'en/terms/');
+  assert.equal('acquireLicensePage' in o[0], false);
 });
 
 test('the sitemap names the photos, and its date only moves forward', () => {
