@@ -704,7 +704,7 @@
       if (typeof window.aoSignOut === 'function') { window.aoSignOut({ toTop: true }); return; }
       var sb = window._supabaseClient;
       if (sb) {
-        sb.auth.signOut().then(function() {
+        sb.auth.signOut({ scope: 'local' }).then(function() {
           window._currentUser = null;
           if (typeof updateLoginUI === 'function') updateLoginUI();
           navigateTo('top');
@@ -721,7 +721,7 @@
       if (typeof window.aoSignOut === 'function') { window.aoSignOut({ toTop: true }); return; }
       var sb = window._supabaseClient;
       if (sb) {
-        sb.auth.signOut().then(function() {
+        sb.auth.signOut({ scope: 'local' }).then(function() {
           window._currentUser = null;
           if (typeof updateLoginUI === 'function') updateLoginUI();
           navigateTo('top');

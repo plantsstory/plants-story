@@ -2977,6 +2977,7 @@ if (false) {
     if (uid && window._profileCache) { try { delete window._profileCache[uid]; } catch (e) {} }
   }
   psExport('aoSignOut', aoSignOut);
+  // scope 'local' (12-27, Yuta さん「押した端末だけにします」): the library's own default ends the sign-in on every device
   function aoSignOut(opts) {
     opts = opts || {};
     var uid = window._currentUser && window._currentUser.id;
@@ -2992,7 +2993,7 @@ if (false) {
     };
     // cleared even when the sign-out call fails (offline): the device must not keep the last person's things
     if (!supabase) { done(); return Promise.resolve(); }
-    return supabase.auth.signOut().then(done, done);
+    return supabase.auth.signOut({ scope: 'local' }).then(done, done);
   }
 
   // Logout button (contribute page)

@@ -241,7 +241,7 @@ document.getElementById('btn-login').addEventListener('click', async function() 
 
   var role = result.data.user && result.data.user.app_metadata && result.data.user.app_metadata.role;
   if (role !== 'admin') {
-    await sb.auth.signOut();
+    await sb.auth.signOut({ scope: 'local' });
     errEl.textContent = '管理者権限がありません';
     errEl.style.display = 'block';
     return;
@@ -258,7 +258,7 @@ document.getElementById('login-password').addEventListener('keydown', function(e
 });
 
 document.getElementById('btn-logout').addEventListener('click', async function() {
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: 'local' });
   currentSession = null;
   sessionStorage.removeItem('admin_gate_passed');
   document.getElementById('admin-app').classList.add('hidden');

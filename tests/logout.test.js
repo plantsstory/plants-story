@@ -10,7 +10,7 @@ const pages = fs.readFileSync(path.join(J, 'pages.js'), 'utf8');
 test('only aoSignOut calls signOut on the public site', () => {
   const coreCalls = core.split('\n').filter(l => /auth\.signOut\(/.test(l));
   assert.strictEqual(coreCalls.length, 1, coreCalls.join('\n'));
-  assert.match(core, /function aoSignOut[\s\S]{0,900}supabase\.auth\.signOut\(\)\.then\(done, done\)/);
+  assert.match(core, /function aoSignOut[\s\S]{0,900}supabase\.auth\.signOut\(\{ scope: 'local' \}\)\.then\(done, done\)/);
   // the profile page's two buttons hand over to aoSignOut (the old code stays only as a fallback)
   assert.strictEqual((pages.match(/window\.aoSignOut\(\{ toTop: true \}\)/g) || []).length, 2);
 });
@@ -28,4 +28,13 @@ test('the person\'s things are on the list that a logout clears', () => {
   // device settings stay
   const list = core.match(/var AO_PERSONAL_LOCAL = \[[^\]]+\]/)[0];
   for (const k of ['plants-story-lang', 'plants-story-textsize', 'ao-visits', 'ao_vid']) assert.ok(!list.includes(k), k);
+});
+
+test('a logout ends only the device it is pressed on (12-27, owner: 押した端末だけ)', () => {
+  const admin = fs.readFileSync(path.join(J, 'admin-main.js'), 'utf8');
+  for (const [n, src] of [['app-core', core], ['pages', pages], ['admin-main', admin]]) {
+    const calls = src.match(/auth\.signOut\([^)]*\)/g) || [];
+    assert.ok(calls.length, n);
+    for (const c of calls) assert.strictEqual(c, "auth.signOut({ scope: 'local' })", n);
+  }
 });
