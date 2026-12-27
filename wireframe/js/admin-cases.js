@@ -16,7 +16,8 @@
     hold_on: '保全した', hold_off: '保全をやめた', 'delete': '削除した', report_fixed: '報告を「直した」にした',
     report_approved: '報告から削除した', report_rejected: '報告を却下した', report_pending: '報告を未対応に戻した',
     comment_hide: 'コメントを隠した', comment_show: 'コメントを戻した', contact_done: 'お問い合わせを対応済みにした', contact_new: 'お問い合わせを未対応に戻した', lookup: '投稿者を調べた',
-    plant_hide: '株ページを非表示にした', plant_unhide: '株ページの非表示を解いた', plant_delete: '株ページを削除した'
+    plant_hide: '株ページを非表示にした', plant_unhide: '株ページの非表示を解いた', plant_delete: '株ページを削除した',
+    archive_off: '図鑑から外した', archive_on: '図鑑に戻した'
   };
   var FIELD = { kind: '種類', status: '状態', received_at: '受け付けた日', due_at: '期限', requester: '申出た人', requester_contact: '連絡先',
     summary: '申出の内容', decision: '判断と理由', item_type: '対象', item_id: '対象', item_label: '対象', poster_id: '投稿者', source_type: 'もと', source_id: 'もと' };
@@ -205,7 +206,7 @@
     }
     if (e.action === 'case_ask') t += '（返事の期限 ' + (d.days || '') + ' 日）';
     if ((e.action === 'case_note' || e.action === 'case_reply') && d.body) t += ': ' + d.body;
-    if ((e.action === 'suspend' || e.action === 'hold_on' || e.action === 'plant_hide' || e.action === 'plant_delete') && d.reason) t += ': ' + d.reason;
+    if ((e.action === 'suspend' || e.action === 'hold_on' || e.action === 'plant_hide' || e.action === 'plant_delete' || e.action === 'archive_off' || e.action === 'archive_on') && d.reason) t += ': ' + d.reason;
     if (e.action === 'suspend' && d.until) t += '（' + jstDate(d.until) + ' まで）';
     if (e.action === 'case_export' && d.what) t += '（' + d.what + '）';
     return t;

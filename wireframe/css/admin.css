@@ -894,6 +894,11 @@ body {
 .pl-adm-tag--hidden { border-color: var(--color-danger, #c0392b); color: var(--color-danger, #c0392b); }
 .pl-adm-link { padding: 0; border: 0; background: none; color: var(--color-primary-dark); font-size: var(--font-size-xs); text-decoration: underline; cursor: pointer; min-height: 32px; }
 .pl-adm-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-adm-photos figure { width: 154px; }
+.off-slot:empty { display: none; }
+.off-slot { margin-top: 6px; }
+.off-slot .adm-btn { width: 100%; }
+.off-note { margin: 0 0 6px; font-size: var(--font-size-xs); line-height: 1.5; color: var(--color-dark, #1E2622); }
 .pl-adm-photos figure { margin: 0; text-align: center; font-size: var(--font-size-xs); color: var(--color-gray); }
 #sec-plants .desc-text { margin-bottom: var(--space-md, 12px); }
 .pl-adm-link { white-space: nowrap; }

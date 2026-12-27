@@ -1578,7 +1578,7 @@ function aoEntryHref(name) {
     if (_photoTimesLoading) return _photoTimesLoading;
     var sb = window._supabaseClient;
     if (!sb) return Promise.resolve();
-    _photoTimesLoading = sb.from('cultivar_images').select('cultivar_name, storage_path, created_at')
+    _photoTimesLoading = sb.from('cultivar_images').select('cultivar_name, storage_path, created_at').is('off_archive_at', null)
       .order('created_at', { ascending: false }).limit(1000)
       .then(function (r) {
         if (r && !r.error && r.data) { window._aoPhotoTimes = r.data; window._aoPhotoTimesIn = true; }
@@ -4927,7 +4927,7 @@ function aoEntryHref(name) {
       sbc.from('cultivars').select('id, genus, cultivar_name, type, created_at, origins, tags, is_private')
         .eq('user_id', meId).order('created_at', { ascending: false }).limit(200),
       // the names the person put photos on, also when someone else recorded the name (T199 B14)
-      sbc.from('cultivar_images').select('cultivar_name, created_at, as_official').eq('user_id', meId).order('created_at', { ascending: false }).limit(300)
+      sbc.from('cultivar_images').select('cultivar_name, created_at, as_official').is('off_archive_at', null).eq('user_id', meId).order('created_at', { ascending: false }).limit(300)
     ]).then(function (both) {
         var res = both[0], mine = both[1];
         if (res.error) { grid.innerHTML = '<p class="error-text">読み込めませんでした。もう一度開いてください</p>'; return; }
@@ -4952,7 +4952,7 @@ function aoEntryHref(name) {
         var shown = function (n) { return String(n || '').replace(' [Seedling]', ''); };
         var names = rows.map(function (r) { return shown(r.cultivar_name); });
         // newest photo first: it is the thumbnail and its date is the line's date
-        return sbc.from('cultivar_images').select('cultivar_name, storage_path, created_at, taken_on').in('cultivar_name', names).order('created_at', { ascending: false }).then(function (ir) {
+        return sbc.from('cultivar_images').select('cultivar_name, storage_path, created_at, taken_on').in('cultivar_name', names).is('off_archive_at', null).order('created_at', { ascending: false }).then(function (ir) {
           var count = {}, first = {}, lastAt = {};
           (ir.data || []).forEach(function (i) {
             count[i.cultivar_name] = (count[i.cultivar_name] || 0) + 1;
@@ -5082,7 +5082,7 @@ function aoEntryHref(name) {
       var rows = ((res && res.data) || []).filter(function (r) { return (r.tags || []).indexOf('official_post') === -1; });
       if (!rows.length) return;
       var shown = function (n) { return String(n || '').replace(' [Seedling]', ''); };
-      return sbc.from('cultivar_images').select('cultivar_name, storage_path, created_at').in('cultivar_name', rows.map(function (r) { return shown(r.cultivar_name); })).order('created_at', { ascending: false }).then(function (ir) {
+      return sbc.from('cultivar_images').select('cultivar_name, storage_path, created_at').in('cultivar_name', rows.map(function (r) { return shown(r.cultivar_name); })).is('off_archive_at', null).order('created_at', { ascending: false }).then(function (ir) {
         var count = {}, first = {};
         ((ir && ir.data) || []).forEach(function (i) {
           if (/^pv:/.test(i.storage_path || '')) return;

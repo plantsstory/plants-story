@@ -78,7 +78,7 @@
       : r.target_type !== 'image' && r.reason === 'inappropriate' ? '不適切な内容' : (REASON[r.reason] || r.reason || '');
     var h = '<div class="item-card' + (pending ? '' : ' done') + '" data-report-id="' + r.id + '"><div style="display:flex;gap:var(--space-md);align-items:flex-start;flex-wrap:wrap;">';
     if (r.target_type === 'image') {
-      h += '<div style="width:120px;flex-shrink:0;">' + (r._img ? imgTag(r._img.storage_path) : '<div class="desc-text">写真はもうありません</div>') + '</div>';
+      h += '<div style="width:120px;flex-shrink:0;">' + (r._img ? imgTag(r._img.storage_path) + (pending ? '<div class="off-slot" data-off-slot="' + r._img.id + '"></div>' : '') : '<div class="desc-text">写真はもうありません</div>') + '</div>';
     }
     h += '<div style="flex:1;min-width:220px;">';
     var entry = r._entry || (r._img && allCultivars.find(function (c) { return (r._img.cultivar_id && c.id === r._img.cultivar_id) || c.cultivar_name === r._img.cultivar_name; }));
@@ -127,7 +127,7 @@
         h += '<button class="btn btn-primary btn-sm" data-report-act="fixed">直した</button>';
         if (r._entry) h += '<button class="btn btn-danger btn-sm" data-report-act="delete-entry">記録ごと削除</button>';
       } else {
-        h += r._img ? '<button class="btn btn-danger btn-sm" data-report-act="delete-photo">写真を削除</button>' : '<button class="btn btn-primary btn-sm" data-report-act="fixed">片付ける</button>';
+        h += r._img ? '<button class="btn btn-primary btn-sm" data-report-act="fixed">対応した</button><button class="btn btn-danger btn-sm" data-report-act="delete-photo">写真を削除</button>' : '<button class="btn btn-primary btn-sm" data-report-act="fixed">片付ける</button>';
       }
       h += '<button class="btn btn-outline btn-sm" data-report-act="rejected">却下（問題なし）</button>'
         + '<button class="btn btn-outline btn-sm" data-case-from="report" data-case-src="' + r.id + '">受付簿に入れる</button></div>';

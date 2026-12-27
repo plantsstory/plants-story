@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261227d')
+var _translationsReady = fetch('i18n/translations.json?v=20261227e')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1763,6 +1763,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     return window.aoShare('photos:' + cultivarName, function() { return sb.from('cultivar_images')
       .select('*')
       .eq('cultivar_name', cultivarName)
+      .is('off_archive_at', null)   // 「図鑑から外す」 (12-27): its owner and the admin can read it, the page leaves it out
       // a photo added later goes first (12-02): it gets a smaller display_order when it is sent, and among
       // photos with the same number the newer one comes first
       .order('display_order', { ascending: true })

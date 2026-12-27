@@ -1764,13 +1764,13 @@
     var box = $('pl-edit-photos');
     var photos = (p.photos || []).slice();
     var hint = $('pl-edit-arc-hint');
-    if (hint) hint.classList.toggle('d-none', !photos.some(function (x) { return x.on_archive; }));
+    if (hint) hint.classList.toggle('d-none', !photos.some(function (x) { return x.on_archive && !x.off_archive; }));
     if (!photos.length) { box.removeAttribute('data-open'); box.innerHTML = '<p class="text-xs text-muted">' + L('写真はまだありません', 'No photos yet') + '</p>'; return; }
     photos.sort(function (a, b) { var x = photoDay(a), y = photoDay(b); if (x && y && x !== y) return x < y ? -1 : 1; if (!x !== !y) return x ? -1 : 1; return (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id; });
     var coverPh = coverOf(p, p.photos || []), max = todayIso(), n = photos.length;
     var open = box.getAttribute('data-open') || '';
     if (open && !photos.some(function (x) { return String(x.id) === open; })) open = '';
-    var tags = function (ph, cover) { return (cover ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + (ph.on_archive ? '<span class="pl-tag pl-tag--arc">' + L('図鑑', 'Archive') + '</span>' : ''); };
+    var tags = function (ph, cover) { return (cover ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '') + (ph.off_archive ? '<span class="pl-tag">' + L('株だけ', 'This page only') + '</span>' : ph.on_archive ? '<span class="pl-tag pl-tag--arc">' + L('図鑑', 'Archive') + '</span>' : ''); };
     var strip = '<div class="ph-pin' + (n < 2 ? ' is-one' : '') + '"><div class="pl-edit-strip">' + photos.map(function (ph, i) {
       var cover = coverPh && ph.id === coverPh.id;
       return '<button type="button" class="pl-ph pl-edit-tile' + (cover ? ' is-cover' : '') + (String(ph.id) === open ? ' is-on' : '') + '" data-pl-tile="' + ph.id + '" aria-pressed="' + (String(ph.id) === open) + '" aria-label="' + esc(L('写真 ' + (i + 1) + '／' + n, 'Photo ' + (i + 1) + ' of ' + n)) + '">'
@@ -2026,7 +2026,8 @@
       return;
     }
     menu.innerHTML = (isCover ? '' : '<button type="button" data-m="cover">' + L('表紙にする', 'Use as cover') + '</button>')
-      + (ph.on_archive ? '<button type="button" data-m="unlink">' + L('この株から外す（図鑑には残ります）', 'Remove from this plant (stays in the archive)') + '</button>'
+      + (ph.off_archive ? '<button type="button" data-m="delete-all" class="text-danger">' + L('この写真を消す', 'Delete this photo') + '</button>'
+        : ph.on_archive ? '<button type="button" data-m="unlink">' + L('この株から外す（図鑑には残ります）', 'Remove from this plant (stays in the archive)') + '</button>'
                        + '<button type="button" data-m="delete-all" class="text-danger">' + L('写真を消す（図鑑からも消えます）', 'Delete the photo (from the archive too)') + '</button>'
                        : '<button type="button" data-m="delete" class="text-danger">' + L('この写真を消す', 'Delete this photo') + '</button>');
     // under the photos, so nothing in the grid moves under the finger
@@ -2224,6 +2225,19 @@
       var ow = s.querySelector('.pl-owner');
       (ow || s.firstElementChild || s).insertAdjacentElement('afterend', n);
     }, function () {});
+  }
+  // 「図鑑から外す」 (12-27, SQL 20261227200000): the team leaves this plant, or some of its photos, out of the 図鑑. Only
+  // the owner is told, on their own page; it says what is so and not that the name is wrong
+  function offArchiveNote(p, s) {
+    var n = (p.photos || []).filter(function (x) { return x.off_archive; }).length;
+    if ((!p.off_archive && !n) || s.querySelector('.pl-off-arc')) return;
+    var el = document.createElement('p');
+    el.className = 'pl-adm-hidden pl-off-arc';
+    el.textContent = (p.off_archive ? L('この株は、運営が図鑑には出していません。', 'The site team is leaving this plant out of the archive. ')
+        : L('写真 ' + n + ' 枚は、運営が図鑑には出していません。', 'The site team is leaving ' + n + (n === 1 ? ' photo' : ' photos') + ' out of the archive. '))
+      + L('この株のページは、これまでどおり見られます。くわしくはお問い合わせから聞けます。', 'This page stays as it is. You can ask about it through the contact form.');
+    var ow = s.querySelector('.pl-owner');
+    (ow || s.firstElementChild || s).insertAdjacentElement('afterend', el);
   }
   // 運営だけ (owner 12-21): a 原種's plant with a 個体名 → 「図鑑に上げる」: the name 〈原種〉 '〈個体名〉' goes in the 図鑑 as
   // 原種Clone（ネームド個体） (the same entry 「原種Clone（ネームド個体）を追加」 makes, forms-post.js aoSaveIndividual), then
@@ -2737,7 +2751,7 @@
   // rejects on failure, resolves to false when the person said no.
   function deletePlantPhoto(ph) {
     var c = sb();
-    var text = ph.on_archive ? L('図鑑にも載っている写真なので、図鑑からも消えます。元には戻せません。', 'It is in the archive too, so it goes from there as well. This cannot be undone.')
+    var text = ph.on_archive && !ph.off_archive ? L('図鑑にも載っている写真なので、図鑑からも消えます。元には戻せません。', 'It is in the archive too, so it goes from there as well. This cannot be undone.')
       : L('元には戻せません。', 'This cannot be undone.');
     return window.aoConfirm({ title: L('この写真を消しますか？', 'Delete this photo?'), text: text, ok: L('消す', 'Delete') }).then(function (yes) { return yes ? deletePlantPhotoNow(ph, c) : false; });
   }
@@ -3015,7 +3029,7 @@
     s.innerHTML = h;
     fillHome(p, 0);
     wireAvatars(s);
-    if (p.mine) adminHiddenNote(p.id, s);
+    if (p.mine) { adminHiddenNote(p.id, s); offArchiveNote(p, s); }
     promoteBox(p, s);
     if (p.mine) { var fa = null; try { fa = sessionStorage.getItem('ao-pl-fa'); } catch (e) { /* ignore */ } if (fa === String(p.id)) { try { sessionStorage.removeItem('ao-pl-fa'); } catch (e) { /* ignore */ } openFromArchive(p, true); } }
     if (!p.mine) { othersOf(p); growToo(p); if (me()) { fillFollowBtn(s.querySelector('.pl-owner [data-pl-follow]'), p.user_id, o.display_name || ''); fillWishBtn(s.querySelector('#pl-grow-too [data-pl-wish]')); } }

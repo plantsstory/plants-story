@@ -21,10 +21,15 @@
   var NO_SQL = '<p class="desc-text pl-adm-note">株の表を入れる前は出ません。</p>';
   var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null, relinkOk = null, filt = '';
   // the filter (12-21): from what admin_list_plants answers, and the open reports read here
-  var FILTERS = [['', 'すべて'], ['reported', '報告あり'], ['hidden', '運営が非表示'], ['private', '自分だけ'], ['seed', '自分の実生（図鑑なし）']];
+  var FILTERS = [['', 'すべて'], ['reported', '報告あり'], ['hidden', '運営が非表示'], ['off', '図鑑から外した'], ['private', '自分だけ'], ['seed', '自分の実生（図鑑なし）']];
+  // 「図鑑から外す」 (12-27, admin-off-archive.js): the whole plant, or some of its photos
+  var off = { ok: false, plants: {}, images: {}, plantOf: {} };
+  function offPhotos(p) { return Object.keys(off.images).filter(function (k) { return String(off.plantOf[k]) === String(p.id); }).length; }
+  function isOff(p) { return !!off.plants[p.id] || offPhotos(p) > 0; }
   function passes(p, f) {
     if (f === 'reported') return !!reportsN[String(p.id)];
     if (f === 'hidden') return !!p.hidden_by_admin;
+    if (f === 'off') return isOff(p);
     if (f === 'private') return !p.hidden_by_admin && p.visibility !== 'public';
     if (f === 'seed') return !p.cultivar_id && p.propagation === 'seed';
     return true;
@@ -241,6 +246,7 @@
       }
     }
     await loadDetails(rows);
+    if (window.offArchiveState) off = await window.offArchiveState(true);
     // 名前を付け替える (20261219800000_plants_register.sql): shown once the function is there
     if (relinkOk === null) { var pr = await sb.rpc('admin_relink_plant', { p_plant_id: 0, p_cultivar_id: 0 }); relinkOk = !pr.error; }
     // each choice says how many it holds
@@ -277,9 +283,11 @@
           + (p._rootsHit ? '<div class="pl-adm-sub">ルーツに「' + esc(q) + '」</div>' : '')
           + fieldsHtml(p) + '</div>'
           + '<div class="adm-note"><span class="adm-note__t">' + seenTxt
+          + (off.plants[p.id] ? '。<b>図鑑には出していません</b>' : offPhotos(p) ? '。写真 ' + offPhotos(p) + ' 枚は図鑑に出していません' : '')
           + (nRep ? '。<a href="#" data-goto="delete-requests" data-dr-go="plant">報告 ' + esc(nRep) + ' 件</a>' : '') + '</span>'
           + '<span class="adm-note__acts">'
           + (p.photo_count ? '<button type="button" class="adm-btn" data-pl-act="photos" data-pl-id="' + id + '">写真を見る</button>' : '')
+          + (off.ok && p.cultivar_id ? '<button type="button" class="adm-btn" data-pl-act="' + (off.plants[p.id] ? 'archive-on' : 'archive-off') + '" data-pl-id="' + id + '">' + (off.plants[p.id] ? '株ごと図鑑に戻す' : '株ごと図鑑から外す') + '</button>' : '')
           + '<details class="adm-more"><summary>その他</summary><div class="adm-more__in"><div class="adm-acts">'
           + (p.hidden_by_admin
             ? '<button type="button" class="adm-btn" data-pl-act="unhide" data-pl-id="' + id + '">非表示を解く</button>'
@@ -314,7 +322,7 @@
     var phs = r.data || [];
     cell.innerHTML = phs.length ? '<div class="pl-adm-photos">' + phs.map(function (ph) {
       var path = ph.storage_path || (ph.cultivar_images && ph.cultivar_images.storage_path) || '';
-      return '<figure>' + imgTag(path, 'adm-img-thumb') + '<figcaption>' + (ph.image_id ? '図鑑にも' : '株だけ') + '</figcaption></figure>';
+      return '<figure>' + imgTag(path, 'adm-img-thumb') + (ph.image_id && off.ok ? '' : '<figcaption>' + (ph.image_id ? '図鑑にも' : '株だけ') + '</figcaption>') + (ph.image_id ? '<div class="off-slot" data-off-slot="' + ph.image_id + '"></div>' : '') + '</figure>';
     }).join('') + '</div>' : '<span class="desc-text">写真はありません。</span>';
     fillPrivateImages(cell);
   }
@@ -404,6 +412,7 @@
     else if (act === 'unhide') hide(p, false, b);
     else if (act === 'delete') remove(p, b);
     else if (act === 'relink') relink(p, b);
+    else if (act === 'archive-off' || act === 'archive-on') window.setOffArchive({ plant: p.id, image: null, off: act === 'archive-off', name: label(p) }, b).then(function (ok) { if (ok) refreshList(); });
     else if (act === 'roots') toggleRoots(id, b);
   });
 

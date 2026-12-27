@@ -170,7 +170,7 @@ test('the band read from the database (app-core.js): the same question while the
       order() { return q; }, limit(n) { asked.push(['limit', n]); return q; },
       then(ok) { return Promise.resolve(ok({ data: F.rows.slice().reverse().map(r => ({ id: r.id, cultivar_name: r.cultivar_name, tags: r.tags, created_at: r.created_at })) })); }
     };
-    const ph = { select() { return ph; }, order() { return ph; }, limit() { return ph; }, then(ok) { return Promise.resolve(ok({ data: [] })); } };
+    const ph = { select() { return ph; }, is() { return ph; }, order() { return ph; }, limit() { return ph; }, then(ok) { return Promise.resolve(ok({ data: [] })); } };
     const ctx = {
       window: { RecordGate, _generaData: [{ name: 'Anthurium' }], newStripWaitHtml: () => '' },
       document: { getElementById: () => ({ querySelector: () => null, innerHTML: '' }) },

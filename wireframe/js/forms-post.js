@@ -252,6 +252,7 @@
       _sbForGallery.from('cultivar_images')
         .select('id, storage_path, caption, link_url, display_order')
         .eq('cultivar_name', editDisplayName)
+        .is('off_archive_at', null)
         .order('display_order', { ascending: true })
         .order('created_at', { ascending: false })
         .then(function(res) {

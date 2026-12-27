@@ -299,7 +299,7 @@
     if (!sb || !sec || !box) return;
     sec.hidden = true; box.innerHTML = ''; if (wrap) wrap.hidden = true;
     // '*': as_official is read too (the team's photos, put up for their photographers, are not this person's, 12-05)
-    sb.from('cultivar_images').select('*').eq('user_id', userId).not('storage_path', 'like', 'pv:%')
+    sb.from('cultivar_images').select('*').eq('user_id', userId).not('storage_path', 'like', 'pv:%').is('off_archive_at', null)
       .order('created_at', { ascending: false }).limit(60).then(function(res) {
         if (_currentProfileUserId !== userId) return;
         var rows = ((res && res.data) || []).filter(function(r) {
@@ -805,6 +805,7 @@ function loadCultivarThumbnails() {
   _thumbMapLoading = true;
   sb.from('cultivar_images')
     .select('cultivar_name, storage_path, created_at, user_id')
+    .is('off_archive_at', null)
     .order('display_order', { ascending: true })
     .order('created_at', { ascending: false })
     .then(function(res) {

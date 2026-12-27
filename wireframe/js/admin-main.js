@@ -1429,6 +1429,7 @@ function getImageUrl(storagePath) {
 }
 window.getImageUrl = getImageUrl;
 async function fillPrivateImages(root) {
+  if (window.fillOffArchive) window.fillOffArchive(root);   // 「図鑑から外す」 on every photo just drawn (admin-off-archive.js)
   var imgs = (root || document).querySelectorAll('img[data-pv-path]');
   for (var i = 0; i < imgs.length; i++) {
     var path = imgs[i].getAttribute('data-pv-path');
@@ -1468,6 +1469,7 @@ function photoCardHtml(img, opts) {
     + ('part' in img && window.partButtons ? '<div class="item-meta">写っている部位' + (img.part ? '' : ': まだ付いていません') + '</div>' + window.partButtons('img', img.id, img.part || '') : '')
     + '<input type="text" placeholder="補足（日付等）" value="' + escapeHtml(img.caption || '') + '" data-img-field="caption" data-img-id="' + img.id + '" class="adm-input-sm">'
     + '<input type="url" placeholder="リンクURL（https://…）" value="' + escapeHtml(img.link_url || '') + '" data-img-field="link_url" data-img-id="' + img.id + '" class="adm-input-sm">'
+    + '<div class="off-slot" data-off-slot="' + img.id + '"></div>'
     + '<div><button class="btn btn-sm btn-danger" data-delete-image="' + img.id + '">削除</button></div>'
     + '</div></div>';
   return h;

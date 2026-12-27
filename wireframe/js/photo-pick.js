@@ -148,7 +148,7 @@
     var sb = window._supabaseClient, me = window._currentUser && window._currentUser.id;
     if (sb && me && _readFor !== me) {
       _readFor = me;
-      sb.from('cultivar_images').select('cultivar_name, storage_path, created_at').eq('user_id', me)
+      sb.from('cultivar_images').select('cultivar_name, storage_path, created_at').eq('user_id', me).is('off_archive_at', null)
         .order('created_at', { ascending: false }).limit(500).then(function (r) {
           var pv = [];
           ((r && r.data) || []).forEach(function (x) {

@@ -3865,7 +3865,8 @@ if (false) {
       // 「最近更新された品種」 (owner, 12-08): the band also brings up plants that got a photo or an origin lately.
       // The newest photos come from here (photos of private entries are not readable); origins come from the
       // archive once it is in (archive.js aoRecentMoves)
-      var photoQuery = supabase.from('cultivar_images').select('cultivar_name, storage_path, created_at')
+      // (a photo the team took out of the 図鑑 is still readable by its owner and the admin: left out in each of these reads)
+      var photoQuery = supabase.from('cultivar_images').select('cultivar_name, storage_path, created_at').is('off_archive_at', null)
         .order('created_at', { ascending: false }).limit(60);
       Promise.all([recentQuery, photoQuery.then(function(r) { return r; }, function() { return { data: null }; })])
         .then(function(both) {
@@ -3932,7 +3933,7 @@ if (false) {
     var thumbPromise;
     if (supabase && baseUrl) {
       // each plant's first photo in its page's order (newest first, 12-02)
-      thumbPromise = supabase.from('cultivar_images').select('cultivar_name, storage_path').in('cultivar_name', names)
+      thumbPromise = supabase.from('cultivar_images').select('cultivar_name, storage_path').in('cultivar_name', names).is('off_archive_at', null)
         .order('display_order', { ascending: true }).order('created_at', { ascending: false }).then(function(res) {
         var map = {};
         if (res.data) res.data.forEach(function(img) { if (!map[img.cultivar_name]) map[img.cultivar_name] = img.storage_path; });
@@ -4006,7 +4007,7 @@ if (false) {
         // Fetch thumbnails
         var thumbPromise = supabase.from('cultivar_images')
           .select('cultivar_name, storage_path')
-          .in('cultivar_name', names)
+          .in('cultivar_name', names).is('off_archive_at', null)
           .order('display_order', { ascending: true }).order('created_at', { ascending: false })
           .then(function(imgRes) {
             var map = {};
