@@ -25,3 +25,9 @@ test('no photo stands in the 成長記録: every photo is in the row, and the ro
 test('the events are drawn when the page does not show them yet, also when it was drawn twice', () => {
   assert.ok(/if \(tlPartHtml\(p\) !== s\._tl\) redrawTl\(s, p\);/.test(P));
 });
+test('the large photo is the same size on a 図鑑 page, on a plant page and on the first screen (12-27)', () => {
+  assert.ok(/#page-plant \.pl-cover img \{ width: 100%; max-width: calc\(62svh \* 3 \/ 4\);[^}]*object-fit: cover/.test(C));
+  assert.ok(/> \.gallery__img \{ flex: 0 0 auto; width: min\(100%, 62svh \* 3 \/ 4\)/.test(C));
+  assert.ok(/\.static-entry__plate \{ aspect-ratio: 3 \/ 4; width: 100%; max-width: calc\(62svh \* 3 \/ 4\)/.test(C));
+  assert.ok(/gallery__img-full \{ object-fit: cover; \}/.test(C) && /static-entry__plate img \{[^}]*object-fit: cover/.test(C));
+});

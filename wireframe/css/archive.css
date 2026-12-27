@@ -2166,11 +2166,10 @@ html:not(.pv-reading) #page-reading .pr-line { display: none; } /* the note abou
   /* -- 11. a name's page: the photo on the left, held in view; the name, the record and everything under it on the
         right (it was one 1150px column with the photo in its left third and the right two-thirds empty).
         Every child but the photo goes to the right column, so parts the scripts add later land there too. -- */
-  html.pv-label #page-cultivar:not(.is-unrecorded) > .container { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: var(--s5); row-gap: 0; align-items: start; align-content: start; }
+  html.pv-label #page-cultivar:not(.is-unrecorded) > .container { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); column-gap: var(--s5); row-gap: 0; align-items: start; align-content: start; }
   html.pv-label #page-cultivar:not(.is-unrecorded) > .container > * { grid-column: 2; min-width: 0; }
   html.pv-label #page-cultivar:not(.is-unrecorded) > .container > .detail-photo { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 80px; margin-bottom: 0; }
   html.pv-label #page-cultivar .detail-photo .gallery.gallery--b, html.pv-label #page-cultivar .detail-photo .gallery-thumbs { max-width: none; }
-  html.pv-label #page-cultivar .detail-photo .gallery__img { max-height: calc(100vh - 160px); }
   /* a name without a photo (12-20, 写真募集中 given up): no empty left column, the page is one reading column */
   html.pv-label #page-cultivar:not(.is-unrecorded):not(.is-seedling) > .container:has(> .detail-photo--none):not(:has(.gallery__item)) { display: block; max-width: 600px; }
 }
