@@ -224,8 +224,8 @@
       if (_pick && (markLive() !== !!_pick.markShown || (_pick.markShown && _pick.ask === 'nick'))) drawQuick(); else syncPreview();
     });
   }
-  // 「この株は？」 (owner 12-27, 「省略から展開できるようにしたら？」): one row under the name, a tap opens its buttons
-  // (drawKabuRow); nothing to type there. What is typed in the name box is read there (plant-register.js typedOf): self, S2
+  // 「この株は？」 (owner 12-27, 「selfなどなら表示しない。分からない時は表示する」): its buttons are under the name (drawKabuRow),
+  // only when the name typed does not say it; nothing to type there. What is typed in the name box is read there (plant-register.js typedOf): self, S2
   // or a cross = 実生; other words (NSE, SKG) are kept as they are and nothing is decided by them. Without an answer the new
   // plant's page asks once (kabuAskHtml); 編集 has the whole of it
   function markLive() {
@@ -324,20 +324,19 @@
     var i = box.querySelector('input');
     i.addEventListener('change', function () { i.value = cleanMark(i.value); });
   }
-  // the row 「この株は？（任意）　選ぶ ▾」 at the foot of the 名札. The answer is kept in _pick (kabu, and self・sib・S2・F2 at the
+  // 「この株は？」 at the foot of the 名札, not there when 'Galaxy' self or a cross was typed. The answer is kept in _pick (kabu, and self・sib・S2・F2 at the
   // head of markPreset), so the row can be made again whenever the 名札 is drawn
   function kabuFormMark(q) { return cleanMark([q, splitWay(cleanMark(_pick.markPreset || '')).t].filter(Boolean).join('・')); }
   function drawKabuRow() {
     var hem = $('preg-tag-hem'), box = $('pl-kabu-row');
-    if (!markWanted() || !hem) { if (box) box.remove(); return; }
+    if (_pick && _pick.kabuTyped == null) _pick.kabuTyped = !!_pick.kabu;   // the name typed said 実生
+    if (!markWanted() || !hem || _pick.kabuTyped) { if (box) box.remove(); return; }
     if (!box) {
-      box = document.createElement('details'); box.id = 'pl-kabu-row'; box.className = 'pl-kabu-row'; box.open = !!_pick.kabuOpen;
+      box = document.createElement('div'); box.id = 'pl-kabu-row'; box.className = 'pl-kabu-row';
       var b = function (v, t) { return '<button type="button" class="ph-part__b" data-kabu-f="' + v + '" aria-pressed="false">' + t + '</button>'; };
-      box.innerHTML = '<summary><span class="form-label" id="pl-kabu-row-l">' + KABU_Q() + L('（任意）', ' (optional)') + '</span><span class="pl-kabu-row__v"></span></summary>'
-        + '<div class="pl-kabu-row__in"><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-l">' + b('clone', 'Clone') + b('seed', L('実生', 'Seedling')) + b('none', L('わからない', 'Not sure')) + '</div>'
+      box.innerHTML = '<div class="pl-kabu-ask__line"><span class="form-label" id="pl-kabu-row-l">' + KABU_Q() + L('（任意）', ' (optional)') + '</span><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-l">' + b('clone', 'Clone') + b('seed', L('実生', 'Seedling')) + b('none', L('わからない', 'Not sure')) + '</div></div>'
         + '<p class="form-hint" data-kabu-note>' + cloneNote() + '</p>'
-        + '<div class="pl-kabu-ask__line" data-kabu-seed><span class="form-label" id="pl-kabu-row-s">' + L('self や sib など（任意）', 'self, sib and so on (optional)') + '</span><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-s">' + wayBtns() + '</div></div></div>';
-      box.addEventListener('toggle', function () { if (_pick) _pick.kabuOpen = box.open; });
+        + '<div class="pl-kabu-ask__line" data-kabu-seed><span class="form-label" id="pl-kabu-row-s">' + L('self や sib など（任意）', 'self, sib and so on (optional)') + '</span><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-s">' + wayBtns() + '</div></div>';
       // pressed again = taken back
       box.addEventListener('click', function (ev) {
         var k = ev.target.closest('[data-kabu-f]'), q = ev.target.closest('[data-way-q]');
@@ -355,7 +354,6 @@
     box.querySelectorAll('[data-way-q]').forEach(function (n) { n.setAttribute('aria-pressed', String(seed && n.getAttribute('data-way-q') === way.q)); });
     box.querySelector('[data-kabu-note]').hidden = !c || seed;
     box.querySelector('[data-kabu-seed]').hidden = !seed;
-    box.querySelector('.pl-kabu-row__v').textContent = !_pick.kabu ? L('選ぶ', 'Choose') : _pick.kabu === 'none' ? L('わからない', 'Not sure') : wayOf(_pick.kabu, markText());
   }
   // the 名札 (plant-register.js drawChip): 個体名・番号 as its row. It lives by the
   // photos' heading otherwise, so what was typed in them is kept while the 名札 is drawn again (parkTag)

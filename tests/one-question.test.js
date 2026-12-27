@@ -49,9 +49,9 @@ test('the question comes before the photos\' parts, and × or わからない le
   // one place to type (owner 12-27 「入口が多くならない？」): the card has buttons only, 編集 has the field
   const ask = P.slice(P.indexOf('function kabuAskHtml'), P.indexOf('function kabuSave'));
   assert.ok(!/<input/.test(ask) && !ask.includes('wayFields') && ask.includes('kabu-way'));
-  // the form: one row, closed until tapped, buttons only (owner 12-27 「省略から展開できるようにしたら？」)
+  // the form: buttons only, in sight, and not there when the name typed says 実生 (owner 12-27 「selfなどなら表示しない。分からない時は表示する」)
   const row = P.slice(P.indexOf('function drawKabuRow'), P.indexOf('// the 名札 (plant-register.js drawChip)'));
-  assert.ok(row.includes("createElement('details')") && row.includes('box.open = !!_pick.kabuOpen') && !/<input/.test(row) && row.includes("L('選ぶ', 'Choose')"));
+  assert.ok(row.includes('|| _pick.kabuTyped) { if (box) box.remove(); return; }') && !/<input|details/.test(row) && row.includes('KABU_Q()'));
   assert.ok(!P.includes("'pl-mark'") && (P.match(/wayFields\(/g) || []).length === 2, 'its definition and 編集');
 });
 test('the short form: optional fields are folded, 見せる相手 and the photo\'s 図鑑 tick are not; a wrong field opens the rest', () => {
