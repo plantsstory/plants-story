@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261227g')
+var _translationsReady = fetch('i18n/translations.json?v=20261227h')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1247,6 +1247,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     dlg.classList.toggle('photo-sheet--edit', !!(on && _edit));
     dlg.classList.toggle('sheet-dialog--full', on);
     dlg.classList.remove('is-named', 'is-asking', 'is-tuning-any');
+    detailBtn(dlg, on && !_edit);
+    setDetail(false);
     var reg = document.getElementById('plant-reg'); if (reg) reg.hidden = !on;
     // 個体名 and ルーツ (plants.js) belong to one form: empty when it opens, gone for the usual sheet
     ['pl-indiv', 'pl-roots', 'pl-quick-origin'].forEach(function(id) {
@@ -1337,6 +1339,28 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       if (on) { if (!sendB.dataset.regLabel) sendB.dataset.regLabel = sendB.textContent; sendB.textContent = _edit ? (enUi() ? 'Save' : '保存する') : 'この内容で追加'; }
       else if (sendB.dataset.regLabel) { sendB.textContent = sendB.dataset.regLabel; delete sendB.dataset.regLabel; }
     }
+  }
+  // owner 12-27 「全てを的確にすると項目が増えて離脱が増える」: 株を追加 starts with the name and the photos; everything optional
+  // (the parts, 撮影日, 一言, 個体名, この株は？, ルーツ, links, 由来, Instagram) is under 「くわしく書く」, in its usual place
+  function detailBtn(dlg, on) {
+    var w = document.getElementById('photo-sheet-detail');
+    if (!w && on) {
+      w = document.createElement('p'); w.id = 'photo-sheet-detail'; w.className = 'photo-sheet__detail';
+      w.innerHTML = '<button type="button" class="preg-link" aria-expanded="false"></button>';
+      var note = document.getElementById('photo-sheet-note');
+      note.parentNode.insertBefore(w, note.nextSibling);
+      // opened: from the top, where the first of the added fields is
+      w.firstChild.addEventListener('click', function() { var open = dlg.classList.contains('is-brief'); setDetail(open); if (open) dlg.scrollTop = 0; });
+    }
+    if (w) w.hidden = !on;
+  }
+  function setDetail(open) {
+    var dlg = document.getElementById('photo-sheet'), w = document.getElementById('photo-sheet-detail'), brief = !!(w && !w.hidden && !open);
+    dlg.classList.toggle('is-brief', brief);
+    if (!w) return;
+    var b = w.firstChild;
+    b.textContent = brief ? (enUi() ? 'Write more (optional) ›' : 'くわしく書く（任意）›') : (enUi() ? 'Fewer fields' : '任意の項目を閉じる');
+    b.setAttribute('aria-expanded', String(!brief));
   }
   var _askThen = null;
   function showAsk(on, then) {
@@ -1505,6 +1529,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     count: function() { return _sheetFiles.length; },
     dirty: composeDirty,
     askClose: askClose,
+    // a folded field that has to be put right opens the rest (plants.js bad)
+    detail: function(open) { if (_compose && !_edit) setDetail(!!open); },
     hold: function(key, on) { _holds[key] = !!on; syncCompose(); },
     // the photos in the sheet now, and photos put into the one form (photos picked before the form opened, 12-21)
     files: function() { return _sheetFiles.slice(); },

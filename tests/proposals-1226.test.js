@@ -66,5 +66,5 @@ test('Back closes the confirm window before anything under it', () => {
 test('the long-press menu of the home-screen icon: 株を追加 and 自分の株', () => {
   const m = JSON.parse(read('wireframe/manifest.json'));
   assert.deepStrictEqual(m.shortcuts.map((s) => [s.name, s.url]), [['株を追加', '/?do=plant&src=pwa'], ['自分の株', '/mypost?src=pwa']]);
-  assert.ok(/if \(act === 'plant'\) \{ if \(window\.aoOpenPlantForm\) window\.aoOpenPlantForm\(\); return; \}/.test(read('wireframe/js/archive.js')));
+  assert.ok(/if \(act === 'plant'\) \{[\s\S]{0,700}if \(window\.aoOpenPlantForm\) window\.aoOpenPlantForm\(\); return;/.test(read('wireframe/js/archive.js')));
 });

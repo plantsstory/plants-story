@@ -261,8 +261,8 @@ test('the 実生 field is kept as written (owner 12-20)', () => {
   assert.strictEqual(d.error, ''); assert.strictEqual(d.name, "Anthurium forgetii × 'Titanium'");
   assert.strictEqual(r._seedName("  ‘Ralph Lynam’   self ").name, "Anthurium 'Ralph Lynam' self", 'curly quotes and spaces only');
   assert.strictEqual(r._seedName('友人の種子 2026 #3').name, 'Anthurium 友人の種子 2026 #3', 'any letters');
-  assert.strictEqual(r._seedName('ＦＯＲＧＥＴＩＩ x titanium').name, 'Anthurium FORGETII x titanium', 'width only, no case or × changes');
-  assert.strictEqual(r._seedName('Anthurium forgetii x Lot A').name, 'Anthurium forgetii x Lot A', 'the genus is not doubled');
+  assert.strictEqual(r._seedName('ＦＯＲＧＥＴＩＩ x titanium').name, 'Anthurium FORGETII × titanium', 'the width, and an x between words is × (12-27); no case changes');
+  assert.strictEqual(r._seedName('Anthurium forgetii x Lot A').name, 'Anthurium forgetii × Lot A', 'the genus is not doubled');
   assert.strictEqual(r._seedName('A. forgetii').name, 'Anthurium forgetii');
   assert.strictEqual(r._seedName('   ').error, 'empty');
   assert.strictEqual(r._seedName('Anthurium').error, 'empty');
@@ -285,9 +285,11 @@ test('「この株は」: the name with its mark (owner 12-20)', () => {
   assert.strictEqual(p._cleanMark('  Ｓ２ '), 'S2');
   assert.strictEqual(p._cleanMark('S1'), 'self', 'self and S1 are the same (owner 12-20)');
   assert.strictEqual(p._cleanMark('<Lot A>'), 'Lot A');
-  assert.strictEqual(p._cleanMark('x'.repeat(30)).length, 20);
+  assert.strictEqual(p._cleanMark('x'.repeat(50)).length, 40, 'as long as the database takes (12-27)');
+  assert.strictEqual(p._cleanMark('Tezula x RA10'), 'Tezula × RA10');
+  assert.strictEqual(p._cleanMark('Lot X'), 'Lot X');
   // the mark waits for its column; the old radio stays for the old look
-  assert.ok(SRCP.includes("if (q.mark && prop === 'seed' && _seedColOk) v.seed_mark = q.mark;"));
+  assert.ok(SRCP.includes('if (q.mark && prop && _seedColOk) v.seed_mark = q.mark;'));
   assert.ok(SRCP.includes("c.from('plants').select('seed_mark').limit(1)"));
   const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261220120000_plant_seed_mark.sql'), 'utf8');
   for (const fn of ['get_plant', 'list_plants', 'plant_card', 'plants_set_name']) assert.ok(sql.includes('FUNCTION public.' + fn + '('), fn);
@@ -313,20 +315,19 @@ test('the 実生 field sends a named plant\'s seedling to its name (owner 12-20)
     assert.strictEqual(r._seedRedirect(q, exact, sp), null, q);
 });
 
-test('「その株そのもの？ 種から？」: only for a name that has a clone, Clone or 種から (owner 12-20)', () => {
+test('「この株は？」: nothing chosen beforehand, Clone / 実生 / わからない and one line (owner 12-27)', () => {
   const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
-  // fix A (owner 12-20): plant-register.js kabuAsk decides; a mark typed with the name still comes as 種から
-  assert.ok(P.includes("return _pick.ask === 'always' || (_pick.ask === 'nick' && !!(nk && bareName(nk.value)));"), 'a 図鑑 Clone, or a 原種 with its 個体名');
-  assert.ok(P.includes('if (_pick.markPreset != null) return true;'), "'Galaxy' self is still 種から + self");
+  assert.ok(P.includes("return _pick.markPreset != null || _pick.ask !== 'never';"), "every name; 'Galaxy' self is 実生 + self");
+  assert.ok(P.includes("return _pick.kabu === 'clone' || _pick.kabu === 'seed' ? _pick.kabu : null;"), 'not answered is not a Clone');
   assert.ok(P.includes('nickPreset: opts.nick || \'\', ask: askOf(e) };') && P.includes("ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: mark != null ? 'seed' : '', markPreset: mark != null ? String(mark) : null, nickPreset: nick || '' };"));
-  assert.ok(P.includes("[['clone', 'Clone'], ['seed', L('種から', 'From seed')]]"), 'two chips');
-  assert.ok(P.includes("L('その株そのもの？ 種から？', 'That plant itself, or from its seed?')"), 'the question');
+  assert.ok(P.includes("[['clone', 'Clone'], ['seed', L('実生', 'Seedling')], ['none', L('わからない', 'Not sure')]]"), 'three chips');
+  assert.ok(P.includes("L('この株は？', 'Is this plant a …?')") && !P.includes('その株そのもの'), 'the question');
   assert.ok(P.includes("nickname: _pick.namedClone || _pick.loose ? '' :"), "a name with its own ' ' has no second one, also as 実生 (UX review 12-20)");
-  // owner 12-20 「例や説明も一々多い」: the chips and the one preview line, no hint sentence; the field says self
+  // owner 12-20 「例や説明も一々多い」: the chips and the one line, no hint sentence
   assert.ok(!P.includes('pl-mark-hint'), 'no hint under the chips');
-  assert.ok(P.includes('placeholder="self"'));
+  assert.ok(P.includes("L('ラベルに書いてあること（任意）'") && P.includes('Tezula × RA10'));
   assert.ok(!/TC/.test(P.slice(P.indexOf('function ensureMark'), P.indexOf('function syncPreview'))), 'no TC (owner 12-20)');
-  assert.ok(P.includes("o.value = _pick.markPreset != null ? _pick.markPreset : 'self';"), '実生 starts with self');
+  assert.ok(P.includes("o.value = _pick.markPreset != null ? _pick.markPreset : '';"), 'nothing is written for the person: a 実生 is not always self');
 });
 
 // UX review 12-20: a named plant's seedling that is not in the 図鑑 as written is not kept as free text silently
@@ -487,8 +488,7 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
   assert.ok(R.includes("L('図鑑にまだない名前です', 'Not in the archive yet')") && R.includes("L('この中にないとき', 'Not in this list')"));
   const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
   assert.ok(P.includes("if (opts && opts.seedling && opts.rename && _pick && _pick.loose && _pick.seedEntry) { _pick.name = shown(cultivarName); syncPreview(); return; }"), 'typing keeps what was chosen below');
-  // the hem: self / S2 / F2 fill the field (owner 12-20); 個体名・番号 without （任意）
-  assert.ok(P.includes("['self', 'S2', 'F2'].map(") && P.includes('data-pl-markset') && P.includes("L('個体名・番号（任意）', 'Plant name or number (optional)')"));
+  assert.ok(P.includes("L('個体名・番号（任意）', 'Plant name or number (optional)')"));
   assert.ok(P.includes('mountTag: mountTag,') && P.includes('parkTag: parkTag,'));
   // こう登録します: the name and 直す only
   const F = P.slice(P.indexOf('function syncPreview'), P.indexOf('var _tagShown'));
@@ -509,20 +509,20 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
 });
 
 // owner 12-20 fixes A and B
-test('fix A: 「その株そのもの？ 種から？」 only for a name that has a clone (owner 12-20)', () => {
+test('「この株は？」: which names are asked, and whether Clone is an answer (owner 12-27)', () => {
   const { r } = load();
   // a 図鑑 Clone: Hybrid・Clone ('Angels dream'), 不明 ('Ace of Spades', always Clone), 原種Clone (a named species plant)
   assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['parentage:hybrid'] }), 'always');
   assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['parentage:unknown'] }), 'always');
   assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: ['individual'], _selectedFrom: 32 }), 'always');
   assert.strictEqual(r.kabuAsk({ _type: 'clone', _tags: null }), 'always');
-  // a 原種: once its 個体名 is typed (a new 原種 too)
+  // a 原種 or sp.: 実生 / わからない, and Clone once its 個体名 is typed (a new 原種 too)
   assert.strictEqual(r.kabuAsk({ _type: 'species', _tags: null }), 'nick');
   assert.strictEqual(r.kabuAsk(null, 'species'), 'nick');
-  // never: a Hybrid ('Galaxy', 'Dark Mama' have no one plant), a 実生, a new 交配種 (the team decides its kind)
-  assert.strictEqual(r.kabuAsk({ _type: 'hybrid', _tags: ['parentage:hybrid'] }), 'never');
+  // a Hybrid ('Red Crystallinum' is sold as clones and as seedlings) and a new 交配種 too; a 実生 record never
+  assert.strictEqual(r.kabuAsk({ _type: 'hybrid', _tags: ['parentage:hybrid'] }), 'always');
   assert.strictEqual(r.kabuAsk({ _type: 'seedling', _tags: [] }), 'never');
-  assert.strictEqual(r.kabuAsk(null, 'other'), 'never');
+  assert.strictEqual(r.kabuAsk(null, 'other'), 'always');
   assert.strictEqual(r.kabuAsk(null), 'never');
   const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
   assert.ok(R.includes("setTarget(c && kabuAsk(e) === 'nick' ? { name: name, nick: c.nick, mark: c.mark } : { name: name });"), 'a waiting 個体名 goes to a 原種 only');

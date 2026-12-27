@@ -3223,7 +3223,10 @@ if (false) {
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveBtn.click(); } });
     var keepBtn = dlg.querySelector('#name-sheet-keep');
     if (keepBtn) keepBtn.addEventListener('click', function () { keepBtn.disabled = true; markChosen().then(function () { done(keep); }); });
-    dlg.querySelector('#name-sheet-later').addEventListener('click', function () { try { sessionStorage.setItem('ao_name_later', '1'); } catch (e) {} dlg.close(); });
+    dlg.querySelector('#name-sheet-later').addEventListener('click', function () { try { sessionStorage.setItem('ao_name_later', '1'); } catch (e) {} dlg.close();
+      // something was waiting for the name (株を追加, a post): say so, with the way on (12-27: nothing was said)
+      if (after) showToast(en ? 'Choose a name to go on. Nothing has been posted.' : '名前を決めると、続きができます。まだ何も投稿していません', false, { sticky: true, action: { label: en ? 'Choose a name' : '名前を決める', fn: function () { aoNameSheet(after); } } });
+    });
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
     setTimeout(function () { input.focus(); }, 50);
   }
@@ -3283,7 +3286,16 @@ if (false) {
     if (chromeBtn) {
       chromeBtn.classList.toggle('d-none', !(inApp && android));
       var ru = resumeUrl(intent || {});
-      chromeBtn.href = 'intent://' + ru.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+      // LINE opens an address with openExternalBrowser=1 in the phone's own browser, iPhone too (LINE's own rule)
+      var line = /\bLine\//.test(navigator.userAgent || '');
+      if (line) {
+        chromeBtn.classList.remove('d-none');
+        var inNote = document.getElementById('login-sheet-inapp');
+        if (inNote) inNote.textContent = window.currentLang === 'en' ? 'Google login does not work inside LINE. Press "Open in browser" below.' : 'LINE の中では Google のログインが使えません。下の「ブラウザで開く」を押してください。';
+      }
+      chromeBtn.textContent = line ? (window.currentLang === 'en' ? 'Open in browser' : 'ブラウザで開く') : (window.currentLang === 'en' ? 'Open in Chrome' : 'Chrome で開く');
+      if (line) { var lu = new URL(ru); lu.searchParams.set('openExternalBrowser', '1'); chromeBtn.href = lu.toString(); }
+      else chromeBtn.href = 'intent://' + ru.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
     }
     dlg._intent = intent || {};
     dlg.showModal();
@@ -3293,12 +3305,15 @@ if (false) {
   // the page link plus what the person was doing (?do=photo|record|seedling|new|mypost&k=<entry>)
   function resumeUrl(intent) {
     intent = intent || {};
-    var doMap = { photo: 'photo', record: 'record', individual: 'new', mypost: 'mypost', contribute: intent.type === 'seedling' ? 'seedling' : 'new' };
+    var doMap = { photo: 'photo', record: 'record', individual: 'new', mypost: 'mypost', 'plant-add': 'plant', contribute: intent.type === 'seedling' ? 'seedling' : 'new' };
     var u = new URL(window.location.href);
-    u.searchParams.delete('do'); u.searchParams.delete('k');
+    ['do', 'k', 'seed', 'openExternalBrowser'].forEach(function (n) { u.searchParams.delete(n); });
     if (doMap[intent.a]) u.searchParams.set('do', doMap[intent.a]);
     if (intent.k) u.searchParams.set('k', intent.k);
     else if (intent.parent) u.searchParams.set('k', intent.parent);
+    // 株を追加 (12-27: the link was only the page's, so the name chosen before the login was lost)
+    else if (intent.a === 'plant-add' && (intent.name || intent.q)) u.searchParams.set('k', intent.name || intent.q);
+    if (intent.a === 'plant-add' && intent.seed) u.searchParams.set('seed', '1');
     return u.toString();
   }
   window.resumeLoginIntentPublic = function(ri) { resumeLoginIntent(Object.assign({ t: Date.now() }, ri)); };

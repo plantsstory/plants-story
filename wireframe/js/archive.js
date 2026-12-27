@@ -5220,7 +5220,8 @@ function aoEntryHref(name) {
   (function () {
     var q = new URLSearchParams(location.search), act = q.get('do'), k = q.get('k') || '';
     if (!act) return;
-    q.delete('do'); q.delete('k');
+    var seed = q.get('seed') === '1';
+    ['do', 'k', 'seed', 'openExternalBrowser'].forEach(function (n) { q.delete(n); });
     history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
     var base = (typeof _basePath !== 'undefined' ? _basePath : '/');
     var intent = act === 'photo' ? { a: 'photo', k: k } : act === 'record' ? { a: 'record', k: k } : act === 'mypost' ? { a: 'mypost', path: base + 'mypost' }
@@ -5230,7 +5231,11 @@ function aoEntryHref(name) {
       if (!window._dataFullyLoaded && Date.now() - t0 < 8000) { setTimeout(go, 300); return; }
       setTimeout(function () {
         // 「株を追加」 of the home-screen icon's long press (manifest.json, 12-26): the form asks for the login itself
-        if (act === 'plant') { if (window.aoOpenPlantForm) window.aoOpenPlantForm(); return; }
+        if (act === 'plant') {
+          // the name chosen before the login, in the browser the link was copied from (12-27)
+          if (k || seed) { if (window.resumeLoginIntentPublic && window._currentUser) window.resumeLoginIntentPublic({ a: 'plant-add', name: k, seed: seed }); else if (window.requireLogin) window.requireLogin({ a: 'plant-add', name: k, seed: seed, path: location.pathname }); return; }
+          if (window.aoOpenPlantForm) window.aoOpenPlantForm(); return;
+        }
         if (!window._currentUser) { if (window.requireLogin) window.requireLogin(intent); return; }
         if ((act === 'photo' || act === 'record') && k && typeof navigateTo === 'function') navigateTo('cultivar', { cultivar: k });
         if (window.resumeLoginIntentPublic) window.resumeLoginIntentPublic(intent);

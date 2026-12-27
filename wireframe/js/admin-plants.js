@@ -193,7 +193,7 @@
   }
   // --- end 図鑑に上げる候補
 
-  function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? ' ' + p.seed_mark : ''); }
+  function label(p) { return (p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? '・' + p.seed_mark : ''); }
   function owner(p) { return p.display_name || (p.username ? '@' + p.username : '') || (window.personName ? personName(p.user_id) : ''); }
   function shown(p) {
     if (p.hidden_by_admin) return '<span class="pl-adm-tag pl-adm-tag--hidden">運営が非表示</span>';

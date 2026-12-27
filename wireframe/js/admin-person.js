@@ -70,7 +70,7 @@
       if (box) box.innerHTML = ps.length ? '<ul class="adm-set">' + ps.map(function (p) {
         var seen = p.hidden_by_admin ? '運営が非表示' : p.visibility === 'public' ? '公開' : '自分だけ';
         return '<li><a class="adm-set__row" href="/plant/' + esc(p.id) + '/" target="_blank" rel="noopener"><span class="adm-set__t"><span class="adm-set__k">'
-          + esc((p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? ' ' + p.seed_mark : '')) + '</span>'
+          + esc((p.cultivar_name || '') + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? '・' + p.seed_mark : '')) + '</span>'
           + '<span class="adm-set__s">' + esc(seen) + ' · ' + esc(fmtDate(p.created_at)) + '</span></span><span class="adm-set__go" aria-hidden="true">↗</span></a></li>';
       }).join('') + '</ul>' : '<p class="desc-text">株はまだありません。</p>';
     }

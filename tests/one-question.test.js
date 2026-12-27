@@ -1,0 +1,60 @@
+// 12-27 (owner): 株を追加 asks for the name and the photos; 「この株は？」 comes once, on the page just made. A Clone is not
+// 「the original」, a 実生 says so, and an unanswered plant is neither. Plus the three finds of the first-post walk-through.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const P = rd('wireframe/js/plants.js'), F = rd('wireframe/js/forms.js'), A = rd('wireframe/js/app-core.js'), AR = rd('wireframe/js/archive.js'), C = rd('wireframe/css/ao-new.css');
+function load(lang) {
+  const document = { getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return { forEach() {} }; }, createElement() { return {}; }, addEventListener() {}, body: {} };
+  const win = { currentLang: lang || 'ja' };
+  const cultivarData = { "Anthurium 'Ace of Spades'": { _type: 'clone', _tags: ['parentage:unknown'] }, "Anthurium 'Red Crystallinum'": { _type: 'hybrid', _tags: [] }, 'Anthurium crystallinum': { _type: 'species' } };
+  vm.runInContext(P, vm.createContext({ window: win, document, console, Promise, Date, String, Math, Object, Array, cultivarData, currentLang: lang || 'ja', CustomEvent: function () {}, setTimeout, clearTimeout }));
+  return win.aoPlants;
+}
+test('the name: a 実生 of a one-plant name says so; a Clone\'s line is never part of the name', () => {
+  const p = load(), ace = "Anthurium 'Ace of Spades'";
+  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'seed' }), '実生');
+  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'seed', seed_mark: 'self' }), 'self');
+  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'clone', seed_mark: 'SKG' }), '');
+  assert.strictEqual(p._nickMark({ cultivar_name: ace, propagation: 'clone', seed_mark: 'SKG' }), 'Clone・SKG');
+  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: null }), '', 'not answered: nothing is said');
+  // a Hybrid or a plain 原種 name does not point to one plant: the 実生 mark beside the name says it
+  assert.strictEqual(p._markOf({ cultivar_name: "Anthurium 'Red Crystallinum'", propagation: 'seed' }), '');
+  assert.strictEqual(p._markOf({ cultivar_name: 'Anthurium crystallinum', propagation: 'seed', seed_mark: 'Tezula × RA10' }), '', 'a long line would read as part of the name');
+  assert.strictEqual(p._nickMark({ cultivar_name: 'Anthurium crystallinum', propagation: 'seed', seed_mark: 'Tezula × RA10' }), '実生・Tezula × RA10');
+  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'seed', seed_mark: 'Tezula × RA10' }), '実生');
+  for (const m of ['self', 'sib', 'S2', 'F3', 'F2 self']) assert.strictEqual(p._markOf({ cultivar_name: 'Anthurium crystallinum', propagation: 'seed', seed_mark: m }), m);
+  assert.strictEqual(p._nickMark({ cultivar_name: ace, propagation: 'seed', seed_mark: 'self' }), 'self', 'not said twice');
+  assert.strictEqual(p._markOf({ cultivar_name: 'Anthurium crystallinum', nickname: 'RA10', propagation: 'seed' }), '実生');
+  assert.strictEqual(load('en')._markOf({ cultivar_name: ace, propagation: 'seed' }), 'seedling');
+});
+test('Clone is an answer for a name in quotes, and for a 原種 only with its 個体名', () => {
+  const p = load();
+  assert.ok(p._cloneOk('always', '') && p._cloneOk('nick', 'RA10') && !p._cloneOk('nick', ''));
+});
+test('a photo in the 図鑑 is called 実生, never オリジナル由来, from the answer', () => {
+  assert.ok(!/specimen_kind: 'original'/.test(P) && !/\? 'original'/.test(P));
+  assert.ok(/update\(\{ specimen_kind: null \}\)\.in\('id', ids\)\.eq\('specimen_kind', 'f_seedling'\)/.test(P), 'a mark set by the team stays');
+});
+test('the question comes before the photos\' parts, and × or わからない lets the parts come', () => {
+  assert.ok(P.includes('(kabuAskHtml(p) || partAskHtml(p, true))'));
+  assert.ok(P.includes("if (a === 'ask-off' && $('pl-kabu')) { kabuLine(p); kabuDone(p); return; }"));
+});
+test('the short form: optional fields are folded, 見せる相手 and the photo\'s 図鑑 tick are not; a wrong field opens the rest', () => {
+  const css = C.slice(C.indexOf('/* 12-27 (owner 「項目が増えて離脱が増える」)'));
+  for (const id of ['#pl-indiv', '#pl-mark', '#pl-roots', '#pl-lin', '#pl-quick-origin', '#photo-sheet-ig-row', '.photo-sheet__meta']) assert.ok(css.includes(id), id);
+  assert.ok(!/is-brief[^{]*\.pl-pub/.test(css) && !/is-brief[^{]*#pl-quick[ ,)]/.test(css) && !/is-brief[^{]*own-row/.test(css));
+  assert.ok(F.includes('detailBtn(dlg, on && !_edit);') && F.includes('setDetail(false);'), 'closed each time it opens; 編集 has every field');
+  assert.ok(P.includes('window.aoPhotoSheet.detail(true);'));
+});
+test('the link from an in-app browser keeps the name chosen; LINE is asked for the phone\'s own browser', () => {
+  const src = A.slice(A.indexOf('  function resumeUrl(intent) {'), A.indexOf('  window.resumeLoginIntentPublic'));
+  const f = vm.runInNewContext('(function(){' + src + ';return resumeUrl})()', { window: { location: { href: 'https://x.test/anthurium/a/?openExternalBrowser=1' } }, URL });
+  assert.strictEqual(f({ a: 'plant-add', name: "Anthurium 'Ace of Spades'" }), 'https://x.test/anthurium/a/?do=plant&k=Anthurium+%27Ace+of+Spades%27');
+  assert.strictEqual(f({ a: 'plant-add', seed: true }), 'https://x.test/anthurium/a/?do=plant&seed=1');
+  assert.strictEqual(f({ a: 'photo', k: 'Anthurium regale' }), 'https://x.test/anthurium/a/?do=photo&k=Anthurium+regale');
+  assert.ok(A.includes("lu.searchParams.set('openExternalBrowser', '1')"));
+  assert.ok(AR.includes("{ a: 'plant-add', name: k, seed: seed"));
+});
+test('「あとで」 on the name with something waiting says how to go on', () => {
+  assert.ok(/if \(after\) showToast\(en \? 'Choose a name to go on/.test(A) && A.includes("'名前を決める', fn: function () { aoNameSheet(after); }"));
+});

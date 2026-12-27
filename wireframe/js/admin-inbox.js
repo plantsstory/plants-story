@@ -37,7 +37,7 @@
   function plantLabel(p) {
     var c = p.cultivar_id ? allCultivars.filter(function (x) { return x.id === p.cultivar_id; })[0] : null;
     var name = (c ? String(c.cultivar_name || '').replace(' [Seedling]', '') : p.cultivar_name) || '名前なし';
-    return name + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? ' ' + p.seed_mark : '');
+    return name + (p.nickname ? '（' + p.nickname + '）' : '') + (p.seed_mark ? '・' + p.seed_mark : '');
   }
   function isNeeds(c) { return (c.tags || []).indexOf('needs_kind') !== -1 && !c.is_private && c.type !== 'seedling'; }
 

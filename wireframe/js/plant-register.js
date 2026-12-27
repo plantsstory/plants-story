@@ -191,6 +191,7 @@
     if (!body || /^(?:anthurium|anth\.?|a\.)$/i.test(body)) return { error: 'empty' };   // the genus alone is not a name
     if (body.length > SEED_MAX) return { error: 'long' };
     if (/[<>\[\]{}\\]|[\u0000-\u001f\u007f]/.test(body) || /\[Seedling\]/i.test(body)) return { error: 'chars' };
+    body = body.replace(/(\S) [xX](?= \S)/g, '$1 ×');   // crystallinum x magnificum → × (12-27)
     // owner 12-20 「交配種 ' ' の中の最初の文字を大文字」: forgetii × 'titanium' → 'Titanium' (the rest as written)
     body = body.replace(/'([^']+)'/g, function (m, w) { return "'" + w.charAt(0).toUpperCase() + w.slice(1) + "'"; });
     return { name: GENUS + ' ' + body, body: body, error: '' };
@@ -253,15 +254,14 @@
     if (!nick || !mark || mark.length > 20 || /[<>\[\]{}\\×]/.test(mark)) return null;
     return { nick: nick, mark: /^(?:s1|self)$/i.test(mark) ? 'self' : mark };
   }
-  // owner 12-20 (fix A): 「その株そのもの？ 種から？」 only for a name that has a clone: 'always' for a 図鑑 Clone
-  // (Hybrid・Clone, 不明, 原種Clone), 'nick' for a 原種 once its 個体名 is typed (a new 原種 too), 'never' for a Hybrid
-  // ('Galaxy' has no one plant), a 実生, or a new 交配種 name (the team decides its kind). e: the 図鑑 entry, or null
-  // with pendingKind ('species' / 'other') for a new name
+  // 「この株は？」 (owner 12-27): 'always' = Clone / 実生 / わからない, for every name but a 原種 (a Hybrid too: 'Red
+  // Crystallinum' is sold both ways), 'nick' = a 原種 or sp.: 実生 / わからない, and Clone once it has a 個体名; 'never' for a
+  // 実生 record. e: the 図鑑 entry, or null with pendingKind ('species' / 'other') for a new name
   function kabuAsk(e, pendingKind) {
-    if (pendingKind) return pendingKind === 'species' ? 'nick' : 'never';
+    if (pendingKind) return pendingKind === 'species' ? 'nick' : 'always';
     if (!e || e._type === 'seedling') return 'never';
-    if (e._type === 'clone' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) return 'always';
-    return e._type === 'species' ? 'nick' : 'never';
+    if ((e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) return 'always';
+    return e._type === 'species' ? 'nick' : 'always';
   }
   // a species epithet as typed (the posting form's 種小名): one plain word (or word var. word)
   function epithetWord(q) {
@@ -1034,7 +1034,7 @@
     return '<span class="preg-plus" aria-hidden="true">＋</span><span class="photo-pick__txt"><span class="sheet-rows__t">' + t + '</span>' + (d ? '<span class="sheet-rows__d">' + d + '</span>' : '') + '</span>';
   }
   // the 名札 (SPEC 3-7): the name (it follows 個体名・番号 and 種から's mark as they are typed: plants.js syncPreview), one
-  // small line and 変える; 個体名・番号 under it and 「その株そのもの？ 種から？」 in its hem (plants.js mountTag moves them in)
+  // small line and 変える; 個体名・番号 under it and 「この株は？」 in its hem (plants.js mountTag moves them in)
   function drawChip(t) {
     var name = t.pending ? t.pending.name : t.seedling ? t.seedling.name : t.name, e = t.pending || t.seedling ? null : (data()[name] || data()[name + ' [Seedling]']);
     var sub = t.edit ? (t.loose ? L('実生', 'Seedling') : e ? L('図鑑の名前・', 'In the archive · ') + kindText(e) : '') : t.pending ? (t.pending.kind === 'species' && t.pending.dict === 'in' ? L('原種・図鑑にはまだページがありません', 'Species · no page in the archive yet') : L('新しい名前・運営が確かめます', 'A new name · the team checks it')) : t.bought ? L('交配の名前・図鑑には入れません', 'A cross · not added to the archive') : t.seedling ? L('実生', 'Seedling')
@@ -1368,7 +1368,7 @@
       draw();
       return { list: $('preg-list').innerHTML, make: $('preg-new').innerHTML, nrows: _st.nrows, typed: _st.typed };
     },
-    // plants.js asks it which names get 「その株そのもの？ 種から？」
+    // plants.js asks it which names get 「この株は？」, and with which answers
     kabuAsk: kabuAsk
   };
 })();

@@ -86,14 +86,15 @@ test('5: a 原種 and a mark alone is the 原種 種から + the mark', () => {
 test('6: a cross under 名前のある株 is registered by that name (no 図鑑), or goes on to 自分の実生', () => {
   for (const q of ['magnificum x crystallinum', "forgetii × 'Lucky Leaf'"]) {
     const d = draw(q);
-    assert.deepStrictEqual(plain(d.nrows), [{ k: 'bought', name: 'Anthurium ' + q }, { k: 'seedway', why: '×' }], q);
-    assert.ok(text(d.make).startsWith('＋ ' + q + ' の名前で登録 図鑑には入れません ＋ 自分で種をまいた株なら 自分の実生へ 母・父とつなげます'), q + ': ' + text(d.make));
+    const x = q.replace(/ x /g, ' × ');   // an x between words is written × (12-27)
+    assert.deepStrictEqual(plain(d.nrows), [{ k: 'bought', name: 'Anthurium ' + x }, { k: 'seedway', why: '×' }], q);
+    assert.ok(text(d.make).startsWith('＋ ' + x + ' の名前で登録 図鑑には入れません ＋ 自分で種をまいた株なら 自分の実生へ 母・父とつなげます'), q + ': ' + text(d.make));
     assert.ok(d.make.includes('class="preg-newrow preg-make__row preg-make__row--sub" data-preg-make="1"'), 'the 自分の実生 row is the smaller one');
     assert.ok(!d.make.includes('を新しい名前で登録') && !d.make.includes('aria-expanded'), q + ': never folded');
   }
   // a 図鑑 name in ' ' then x and a name: a cross, not that name with the mark 'x crystallinum'
   const c = draw("'Dark Mama' x crystallinum");
-  assert.deepStrictEqual(plain(c.nrows), [{ k: 'bought', name: "Anthurium 'Dark Mama' x crystallinum" }, { k: 'seedway', why: '×' }]);
+  assert.deepStrictEqual(plain(c.nrows), [{ k: 'bought', name: "Anthurium 'Dark Mama' × crystallinum" }, { k: 'seedway', why: '×' }]);
   assert.strictEqual(c.typed, null);
   // never folded under 「…を新しい名前で登録」, also with names above it
   assert.ok(SRC.includes("open = cross || !cands") && SRC.includes('if (cands && nr.length > 1 && !cross) {'));
@@ -106,10 +107,11 @@ test('6: a cross under 名前のある株 is registered by that name (no 図鑑)
 test('name: (A × B) × self, A × B F2, (A × B) × sib are crosses: by that name, or on to 自分の実生, kept as typed', () => {
   for (const q of ['(forgetii × magnificum) × self', 'forgetii × magnificum F2', '(forgetii × magnificum) × sib', "(forgetii × 'Titanium') × sib", '(crystallinum x magnificum) x self']) {
     const d = draw(q);
-    assert.deepStrictEqual(plain(d.nrows), [{ k: 'bought', name: 'Anthurium ' + q }, { k: 'seedway', why: '×' }], q);
-    assert.ok(text(d.make).includes(q + ' の名前で登録') && text(d.make).includes('自分で種をまいた株なら 自分の実生へ') && !text(d.list), q);
+    const x = q.replace(/ x /g, ' × ');
+    assert.deepStrictEqual(plain(d.nrows), [{ k: 'bought', name: 'Anthurium ' + x }, { k: 'seedway', why: '×' }], q);
+    assert.ok(text(d.make).includes(x + ' の名前で登録') && text(d.make).includes('自分で種をまいた株なら 自分の実生へ') && !text(d.list), q);
     const n = R._seedName(q);
-    assert.deepStrictEqual([n.name, n.error], ['Anthurium ' + q, ''], q);
+    assert.deepStrictEqual([n.name, n.error], ['Anthurium ' + x, ''], q);
   }
   assert.strictEqual(R._splitTyped('(forgetii × magnificum) × self', sp), null, 'never a 原種 + 個体名');
 });

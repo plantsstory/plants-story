@@ -196,7 +196,7 @@
   function quickProp() {
     if (!_pick) return null;
     if (_pick.seedEntry) return 'seed';
-    if (markWanted()) return (_pick.kabu || 'clone') === 'clone' ? 'clone' : 'seed';
+    if (markWanted()) return _pick.kabu === 'clone' || _pick.kabu === 'seed' ? _pick.kabu : null;   // not answered, or わからない (owner 12-27)
     var k = document.querySelector('#photo-sheet-kind:not(.d-none) input:checked');
     return k ? ({ original: 'clone', f_seedling: 'seed' })[k.value] || null : null;
   }
@@ -221,78 +221,89 @@
     inp.addEventListener('input', function () {
       if (/^\s*['‘’＇"“”]/.test(inp.value)) inp.value = inp.value.replace(/^\s*['‘’＇"“”]+/, '');
       // a 原種 with a 個体名 has a ' ' part now: 「この株は」 comes (or goes when it is emptied)
-      if (_pick && markLive() !== !!_pick.markShown) drawQuick(); else syncPreview();
+      if (_pick && (markLive() !== !!_pick.markShown || (_pick.markShown && _pick.ask === 'nick'))) drawQuick(); else syncPreview();
     });
   }
-  // 「この株は」 (owner 12-20): Clone (nothing chosen; 不明はいつも Clone) or 実生 with one short mark (self, S2, sib, F2,
-  // Lot A …). Only for a name with a ' ' part: a 原種 once its 個体名・番号 is typed, or a name in ' ' (from the 図鑑 or
-  // new). A plain 原種 is asked nothing (most are seedlings of unknown parents, so Clone would be wrong) and keeps its
-  // 増え方 as before. It replaces the old 「写っている株」 radio in the one form.
-  // Asked while the form is drawn (syncIndiv) and kept on the pick: forms.js reads the answers after the form has closed
-  // owner 12-20 (fix A): only a name that has a clone is asked (plant-register.js kabuAsk: a 図鑑 Clone always, a 原種
-  // once its 個体名 is typed; a Hybrid, a 実生 and a new 交配種 never). A mark typed with the name ('Galaxy' self) is
-  // still that name 種から + the mark
+  // 「この株は？」 (owner 12-27, 「全てを的確にすると項目が増えて離脱が増える」): Clone / 実生 / わからない, nothing chosen
+  // beforehand (before, an unanswered plant was kept as a Clone), and one line for what the label says (SKG, self,
+  // Tezula × RA10). Clone is how the plant was multiplied, not 「the original」. In the form it is under くわしく書く; a
+  // plant added without an answer is asked once on its page (kabuAskHtml). A plain 原種 (or sp.) is asked 実生 /
+  // わからない only: Clone comes with its 個体名. A mark typed with the name ('Galaxy' self) is 実生 + the mark
   function markLive() {
     if (!(_pick && composing() && _pick.value === 'new' && !_pick.seedEntry && !_pick.isPrivate)) return false;
-    if (_pick.markPreset != null) return true;
-    var nk = $('pl-quick-nick');
-    return _pick.ask === 'always' || (_pick.ask === 'nick' && !!(nk && bareName(nk.value)));
+    return _pick.markPreset != null || _pick.ask !== 'never';
+  }
+  // Clone is a choice for a name that points to one plant or a group of them; for a plain 原種 only with a 個体名
+  function cloneOk(ask, nick) { return ask === 'always' || !!bareName(nick || ''); }
+  function kabuChips(name) {
+    return '<div class="photo-sheet__chips pl-mark__chips">' + [['clone', 'Clone'], ['seed', L('実生', 'Seedling')], ['none', L('わからない', 'Not sure')]].map(function (o) {
+      return '<label class="photo-sheet__chip"><input type="radio" name="' + name + '" value="' + o[0] + '"> <span>' + o[1] + '</span></label>';
+    }).join('') + '</div>';
+  }
+  function kabuCloneChip(box, on) {
+    var i = box && box.querySelector('input[value="clone"]'), c = i && i.closest('.photo-sheet__chip');
+    if (c) c.classList.toggle('d-none', !on);
+    if (box) box.classList.toggle('is-two', !on);
   }
   // owner 12-20: a 図鑑 name but a plain 原種 (and 実生) that already carries ' ' takes no 個体名・番号
   function namedCloneOf(e, name) { return !!(e && e._type !== 'seedling' && (e._type !== 'species' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom) && /['‘’]/.test(shown(name))); }
   function askOf(e, pendingKind) { var r = window.aoPlantRegister; return r && r.kabuAsk ? r.kabuAsk(e, pendingKind) : 'never'; }
   function markWanted() { return !!(_pick && _pick.markShown && _pick.value === 'new'); }
-  // the mark as it is kept: width, quote marks and spaces put right, nothing that reads as markup, 20 letters at most;
+  // the mark as it is kept: width, quote marks and spaces put right, nothing that reads as markup, 40 letters at most;
   // S1 is self (owner 12-20 「Self でいい」). Empty = no mark (still a 実生)
   function cleanMark(v) {
     var s = String(v == null ? '' : v);
     try { s = s.normalize('NFKC'); } catch (e) { /* old browser */ }
-    s = s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[<>\[\]{}\\]|[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
+    s = s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[<>\[\]{}\\]|[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+    s = s.replace(/(\S) [xX](?= \S)/g, '$1 ×').slice(0, 40).trim();   // Tezula x RA10 → Tezula × RA10
     return /^(?:s1|self)$/i.test(s) ? 'self' : s;
   }
   function markText() {
-    if (!markWanted() || _pick.kabu !== 'seed') return '';
+    if (!markWanted() || (_pick.kabu !== 'seed' && _pick.kabu !== 'clone')) return '';
     var t = $('pl-mark-other');
     return cleanMark(t ? t.value : '');
   }
   // the name the plant will have: Anthurium papillilaminum 'Ralph Lynam' self
   function plantName(name, nick, mark) { var b = bareName(nick); return shown(name) + (b ? ' \'' + b + '\'' : '') + (mark ? ' ' + mark : ''); }
   // a plant's own mark after its name and 'nickname' wherever it is shown
-  function markSfx(p) { return p && p.seed_mark ? ' ' + esc(p.seed_mark) : ''; }
+  // owner 12-27: a 実生 of a name that points to one plant ('Ace of Spades') says so even with nothing written, or it reads
+  // as that plant; what is written with a Clone (SKG: where its line comes from) is said beside 「Clone」, never in the name
+  function onePlantName(name, nick) {
+    var e = entryOf(name);
+    return !!(bareName(nick || '') || (e && (e._type === 'clone' || (e._tags || []).indexOf('individual') !== -1 || e._selectedFrom)));
+  }
+  // owner 12-27: only a short mark (self, sib, S2, F2) goes after the name; anything longer (Tezula × RA10, Lot A) would read
+  // as part of it, so it is said with the 増え方 instead (wayText)
+  function shortMark(m) { return /^(?:self|sib|[SF]\d{1,2})(?: (?:self|sib|[SF]\d{1,2}))*$/i.test(m || ''); }
+  function nameMark(prop, mark, name, nick) {
+    if (prop === 'clone') return '';
+    return (shortMark(mark) ? mark : '') || (prop === 'seed' && onePlantName(name, nick) ? L('実生', 'seedling') : '');
+  }
+  function markOf(p) { return p ? nameMark(p.propagation, p.seed_mark || '', p.cultivar_name || '', p.nickname) : ''; }
+  function markSfx(p) { var m = markOf(p); return m ? ' ' + esc(m) : ''; }
+  function KABU_Q() { return L('この株は？', 'Is this plant a …?'); }
+  function KABU_LINE() { return L('ラベルに書いてあること（任意）', 'What the label says (optional)'); }
+  function KABU_EG() { return L('例: SKG、self、Tezula × RA10', 'e.g. SKG, self, Tezula × RA10'); }
   function ensureMark() {
     seedCol();   // whether the mark can be kept (asked once)
     if ($('pl-mark')) return;
     var sec = $('photo-sheet-sec'); if (!sec) return;
     var d = document.createElement('fieldset');
     d.id = 'pl-mark'; d.className = 'pl-mark d-none';
-    d.innerHTML = '<legend class="form-label">' + L('その株そのもの？ 種から？', 'That plant itself, or from its seed?') + '</legend>'
-      + '<div class="photo-sheet__chips pl-mark__chips">'
-      + [['clone', 'Clone'], ['seed', L('種から', 'From seed')]].map(function (o) {
-        return '<label class="photo-sheet__chip"><input type="radio" name="pl-mark" value="' + o[0] + '"> <span>' + o[1] + '</span></label>';
-      }).join('') + '</div>'
-      // SPEC 3-7 (owner 12-20 「self・S2・F2」): the field and three that fill it, nothing else
-      + '<div class="pl-mark__m d-none" id="pl-mark-m"><input type="text" class="form-input pl-mark__other" id="pl-mark-other" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + L('実生の印（self、S2 など）', 'Seedling mark (self, S2 …)') + '" placeholder="self">'
-      + ['self', 'S2', 'F2'].map(function (m) { return '<button type="button" class="pl-mark__q" data-pl-markset="' + m + '" aria-pressed="false">' + m + '</button>'; }).join('') + '</div>';
+    d.innerHTML = '<legend class="form-label">' + KABU_Q() + '</legend>' + kabuChips('pl-mark')
+      + '<div class="pl-mark__m d-none" id="pl-mark-m"><label class="form-label" for="pl-mark-other">' + KABU_LINE() + '</label><input type="text" class="form-input pl-mark__other" id="pl-mark-other" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + KABU_EG() + '"></div>';
     var hem = $('preg-tag-hem'), ind = $('pl-indiv');
     if (hem) hem.appendChild(d); else if (ind) ind.parentNode.insertBefore(d, ind.nextSibling); else sec.parentNode.insertBefore(d, sec);
-    d.addEventListener('click', function (ev) {
-      var q = ev.target.closest && ev.target.closest('[data-pl-markset]'), o = $('pl-mark-other');
-      if (!q || !o) return;
-      o.value = q.getAttribute('data-pl-markset');
-      o.dispatchEvent(new Event('input', { bubbles: true }));
-    });
     d.addEventListener('change', function (ev) {
       if (!ev.target || ev.target.name !== 'pl-mark' || !_pick) return;
-      _pick.kabu = ev.target.value; _pick.kabuTouched = true;
+      _pick.kabu = ev.target.value;
       // 実生: 個体名・番号 and 公開/自分だけ follow
       drawQuick();
-      var o = $('pl-mark-other');
-      if (ev.target.value === 'seed' && o) { try { o.focus({ preventScroll: true }); } catch (e) { o.focus(); } }
     });
     $('pl-mark-other').addEventListener('input', syncPreview);
     $('pl-mark-other').addEventListener('change', function () { var o = $('pl-mark-other'); o.value = cleanMark(o.value); syncPreview(); });
   }
-  // the 名札 (plant-register.js drawChip): 個体名・番号 as its row, 「その株そのもの？ 種から？」 as its hem. They live by the
+  // the 名札 (plant-register.js drawChip): 個体名・番号 as its row, 「この株は？」 as its hem. They live by the
   // photos' heading otherwise, so what was typed in them is kept while the 名札 is drawn again (parkTag)
   function mountTag() { mountTag0(); mountPick(); _tagShown = null; syncPreview(); }
   // the rows back in their fieldset (before the 名札 is drawn again, or when the sheet is not the one form)
@@ -345,7 +356,7 @@
     if (!p) return;
     p.hidden = !want;
     if (!want) { p.innerHTML = ''; return; }
-    var mark = markText();
+    var mark = nameMark(quickProp(), markText(), _pick.name, nick);
     // SPEC 3-10: the name only (Clone / 種から, the parents and 図鑑に載るか are said in the 名札 and the 実生 card)
     p.innerHTML = '<span class="pl-final__lab">' + L('こう登録します', 'Saved as') + '</span><b class="pl-final__name">' + sci(plantName(_pick.name, nick, mark)) + '</b>'
       + '<button type="button" class="preg-link pl-final__fix" data-pl-fix>' + L('直す', 'Fix') + '</button>'
@@ -362,8 +373,6 @@
         if (lit) requestAnimationFrame(function () { requestAnimationFrame(function () { var mk = tn.querySelector('.preg-tag__mk'); if (mk) mk.classList.remove('is-new'); }); });
       }
     }
-    var qs = document.querySelectorAll('#pl-mark [data-pl-markset]');
-    for (var i = 0; i < qs.length; i++) { var on = qs[i].getAttribute('data-pl-markset').toLowerCase() === mark.toLowerCase(); qs[i].classList.toggle('is-on', on); qs[i].setAttribute('aria-pressed', String(on)); }
   }
   var _tagShown = null;
   // ---------- 自分の実生's 母・父 (owner 12-20 「自分の実生のメリットは親を紐付け出来ること」): optional, chosen with the
@@ -376,7 +385,7 @@
   function sdlPar(n) { return /[×✕]/.test(n) ? '(' + n + ')' : n; }
   function sdlName(x) {
     var c = (x && x.card) || {};
-    return sdlPar(sdlBare(plantName(c.cultivar_name || '', c.nickname || '', c.seed_mark || '')));
+    return sdlPar(sdlBare(plantName(c.cultivar_name || '', c.nickname || '', markOf(c))));
   }
   function sdlSameName(m, fa) {
     var a = m.card || {}, b = fa.card || {};
@@ -385,7 +394,7 @@
   // a parent that is a cross with nothing after it (no 個体名, no mark): 「A × B」, for 「A × B F2」
   function sdlBareCross(x) {
     var c = (x && x.card) || {}, n = sdlBare(c.cultivar_name);
-    return !c.nickname && !c.seed_mark && /[×✕]/.test(n) ? n : '';
+    return !c.nickname && !markOf(c) && /[×✕]/.test(n) ? n : '';
   }
   // the ways the parents write the name, the first the one used unless another is chosen (owner 12-20 「F1表記の優先度は
   // 低めです。実際は〇〇×△△がいい。そのまたselfは (〇〇×△△)×self もしくは〇〇×△△ F2。sibだと(〇〇×△△)×sib」):
@@ -712,13 +721,14 @@
     if (mk) {
       mk.classList.toggle('d-none', !mw);
       if (mw) {
-        var k = _pick.kabu === 'seed' ? 'seed' : 'clone', ri = mk.querySelector('input[value="' + k + '"]');
-        if (ri && !ri.checked) ri.checked = true;
+        var nq = $('pl-quick-nick'), cOk = cloneOk(_pick.ask, nq && nq.value);
+        kabuCloneChip(mk, cOk);
+        if (_pick.kabu === 'clone' && !cOk) _pick.kabu = '';   // the 個体名 was taken away again
+        mk.querySelectorAll('input[name="pl-mark"]').forEach(function (r) { r.checked = r.value === _pick.kabu; });
         var o = $('pl-mark-other');
-        // 実生 starts with self (owner 12-20), or with the mark it was typed with
-        if (o && !_pick.markDrawn) o.value = _pick.markPreset != null ? _pick.markPreset : 'self';
+        if (o && !_pick.markDrawn) o.value = _pick.markPreset != null ? _pick.markPreset : '';
         _pick.markDrawn = true;
-        var om = $('pl-mark-m'); if (om) om.classList.toggle('d-none', k !== 'seed');
+        var om = $('pl-mark-m'); if (om) om.classList.toggle('d-none', _pick.kabu !== 'seed' && _pick.kabu !== 'clone');
       }
     }
     syncPreview();
@@ -785,6 +795,7 @@
     drawOrigin('pl-quick', $('photo-sheet-plant'), _pick.name, pickOriginWanted());
     var quiet = comp && seedOnly && !_pick.isPrivate;   // only public is possible: no 見せる相手 at all (owner 12-21)
     if (ql) ql.classList.toggle('d-none', quiet);
+    var pf = $('photo-sheet-plant'); if (pf) pf.classList.toggle('is-asked', !quiet);   // 見せる相手 is not folded away (forms.js is-brief)
     $('pl-quick-vis-note').classList.toggle('d-none', quiet);
     box.classList.remove('d-none');
     privateTicks();
@@ -868,7 +879,12 @@
   // a plant in a list: its 個体名 in ' ' (owner 12-19 夜 3: 図鑑 → その名前の株の一覧 → 個人の株)
   function nickQ(n) { var b = bareName(n); return b ? '\'' + esc(b) + '\'' : ''; }
   // 'nickname' and the mark (self / S2 …) together, as a list shows them under the name (owner 12-20)
-  function nickMark(p) { return [nickOwn(p) ? nickQ(p.nickname) : '', p.seed_mark ? esc(p.seed_mark) : ''].filter(Boolean).join(' '); }
+  function nickMark(p) { var m = wayText(p) || markOf(p); return [nickOwn(p) ? nickQ(p.nickname) : '', m ? esc(m) : ''].filter(Boolean).join(' '); }
+  // 「Clone・SKG」「実生・Tezula × RA10」: what is written on the label, when it is not after the name
+  function wayText(p) {
+    if (!p.seed_mark || markOf(p) === p.seed_mark) return '';
+    return (p.propagation === 'clone' ? 'Clone' + L('・', ' · ') : p.propagation === 'seed' ? L('実生・', 'Seedling · ') : '') + p.seed_mark;
+  }
   // the 個体名 unless the name already carries it in ' ' (a plant moved to its own 図鑑 name, 12-21)
   function nickOwn(p) {
     var b = bareName((p && p.nickname) || '');
@@ -1074,8 +1090,8 @@
     // Hybrid name, or a new それ以外 name): only then does it go on to the 図鑑 photos as 写っている株, as the radio did
     if (quick && markWanted()) {
       var e0 = entryOf(_pick.name);
-      quick.kabu = _pick.kabu || 'clone';
-      quick.kabuTouched = !!_pick.kabuTouched;
+      quick.kabu = _pick.kabu || 'none';
+      quick.answered = !!_pick.kabu;   // the plant page does not ask again
       quick.mark = markText();
       quick.radioKind = _pick.pending ? _pick.pending.kind === 'other' : !!(e0 && (e0._type === 'clone' || e0._type === 'hybrid'));
     }
@@ -1185,6 +1201,7 @@
           var toPage = !!(job.choice.intent && !isShown(plantId) && job.choice.startPath === location.pathname);
           var undated = made ? 0 : (job.dates || []).filter(function (x) { return !x; }).length;   // a page just made: no reminder yet
           // the page says it itself (the arrival panel, redrawn with its final words)
+          if (made) syncSpecimen(plantId, true);
           if (made && isShown(plantId)) { refreshIfShown(plantId); refreshEntry(); return; }
           toast(L('株のページに写真を ' + total + ' 枚追加しました', 'Added ' + total + (total === 1 ? ' photo' : ' photos') + ' to the plant page')
             + (undated ? L('。日付のない写真が ' + undated + ' 枚あります。編集で入れられます', '. ' + undated + (undated === 1 ? ' photo has' : ' photos have') + ' no date; you can add it in Edit.') : ''), false, (isShown(plantId) || toPage) ? null : { action: go });
@@ -1225,11 +1242,11 @@
   function takeSheet(job) {
     // back from the form and 次へ again: what was typed comes back (forms.js makes a new job each time)
     if (_pick && _pick.draft && _pick.cultivarId === job.choice.cultivarId) job.draft = _pick.draft;
-    // 「この株は」 in place of the old radio: the 図鑑 photos keep 写っている株 where the radio asked it (Clone only when it
-    // was chosen, not as the unchosen start)
+    // 「この株は」 in place of the old radio: the 図鑑 photos of a 実生 say so where the radio asked it (a Clone is
+    // not called オリジナル: it may be another plant's clone, owner 12-27)
     var qk = job.choice.quick;
     if (qk && qk.kabu) {
-      var sk = !qk.radioKind ? 'unknown' : qk.kabu !== 'clone' ? 'f_seedling' : qk.kabuTouched ? 'original' : 'unknown';
+      var sk = qk.radioKind && qk.kabu === 'seed' ? 'f_seedling' : 'unknown';
       job.extra = Object.assign({}, job.extra || {}, { specimen_kind: sk });
     }
     if (job.choice.value === 'new' && (job.choice.quick || job.choice.pending)) { quickCreate(job); return; }
@@ -1248,7 +1265,7 @@
     if (q.memo) v.memo = q.memo;   // あなたの株のルーツ (owner 12-19, 12-21), in the plant's memo
     if (q.acquired_ym) v.acquired_ym = q.acquired_ym;   // 入手日 or 播種日 (owner 12-21)
     if (q.link && _linkColOk) v.link_url = q.link;
-    if (q.mark && prop === 'seed' && _seedColOk) v.seed_mark = q.mark;   // 「この株は」 self / S2 … (SQL 20261220120000)
+    if (q.mark && prop && _seedColOk) v.seed_mark = q.mark;   // 「この株は」 self / S2 … (SQL 20261220120000)
     var making = toast(L('株を追加しています…', 'Adding the plant…'), false, { sticky: true });
     c.from('plants').insert(v).select('id').single().then(function (r) {
       if (making && making.remove) making.remove();
@@ -1259,6 +1276,7 @@
       if (q.origin) saveOriginFor(job.choice.name, q.origin, r.data.id);   // the 由来 block: a second write, the plant stays
       if (q.links) linkSeedParents(r.data.id, q.links);   // 親株・元の株 (owner 12-21)
       try { sessionStorage.setItem('ao-pl-ask-acq', String(r.data.id)); } catch (e) { /* ignore */ }
+      kabuStart(r.data.id, job);
       openPlant(r.data.id);
       sendToPlant(r.data.id, job, true);
       wishAfterRecord(job.choice.cultivarId);
@@ -1328,7 +1346,7 @@
       job.choice = Object.assign({}, job.choice, { cultivarId: d.cultivar_id, name: d.cultivar_name, pending: null });
       _sendingTo = d.plant_id;
       // この株のルーツ, the link and 「この株は」's mark: register_plant does not take them, so they are written to the new plant right after
-      var mk = q.mark && prop === 'seed' && _seedColOk ? q.mark : '';
+      var mk = q.mark && prop && _seedColOk ? q.mark : '';
       var after = {};
       if (q.memo) after.memo = q.memo;
       if (q.link && _linkColOk) after.link_url = q.link;
@@ -1339,6 +1357,7 @@
       // a new 交配種 name's 由来: published at once, while the name waits for the team (owner 12-21)
       if (q.origin) saveOriginFor(d.cultivar_name, q.origin, d.plant_id);
       try { sessionStorage.setItem('ao-pl-ask-acq', String(d.plant_id)); } catch (e) { /* ignore */ }
+      kabuStart(d.plant_id, job);
       openPlant(d.plant_id);
       sendToPlant(d.plant_id, job, true);
       wishAfterRecord(d.cultivar_id);
@@ -1448,34 +1467,27 @@
       +   '<label class="form-label" for="pl-edit-count">' + L('鉢の数', 'Pots') + '</label><input type="number" class="form-input pl-count-input" id="pl-edit-count" min="1" max="999" step="1" inputmode="numeric">'
       +   '<p class="form-hint">' + L('株分けして同じページで育てているときに', 'When you keep divisions under this one page') + '</p></div>'
       + '<p class="pl-danger"><button type="button" class="btn btn--sm text-danger-border" data-pl="delete">' + L('この株のページを消す', 'Delete this plant page') + '</button></p>'
-      // ① 個体名・番号 and 「その株そのもの？ 種から？」 wait here; mountEdit puts them in the 名札, as 株を追加 does
+      // ① 個体名・番号 and 「この株は？」 wait here; mountEdit puts them in the 名札, as 株を追加 does
       + '<div id="pl-edit-park" hidden>'
       +   '<div class="pl-indiv d-none" id="pl-edit-nick-g"><label class="form-label" for="pl-edit-nick">' + L('個体名・番号（任意）', 'Plant name or number (optional)') + '</label>'
       +     '<div class="pl-indiv__q"><span aria-hidden="true">\'</span><input type="text" class="form-input" id="pl-edit-nick" maxlength="40" autocomplete="off" placeholder="No.1"><span aria-hidden="true">\'</span></div></div>'
-      +   '<fieldset class="pl-mark d-none" id="pl-edit-kabu"><legend class="form-label">' + L('その株そのもの？ 種から？', 'That plant itself, or from its seed?') + '</legend>'
-      +     '<div class="photo-sheet__chips pl-mark__chips">' + [['clone', 'Clone'], ['seed', L('種から', 'From seed')]].map(function (o) {
-              return '<label class="photo-sheet__chip"><input type="radio" name="pl-edit-kabu" value="' + o[0] + '"> <span>' + o[1] + '</span></label>';
-            }).join('') + '</div>'
-      +     '<div class="pl-mark__m d-none" id="pl-edit-mark-m"><input type="text" class="form-input pl-mark__other" id="pl-edit-mark" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + L('実生の印（self、S2 など）', 'Seedling mark (self, S2 …)') + '" placeholder="self">'
-      +       ['self', 'S2', 'F2'].map(function (mk) { return '<button type="button" class="pl-mark__q" data-pl-sheetmark="' + mk + '" aria-pressed="false">' + mk + '</button>'; }).join('') + '</div></fieldset>'
+      +   '<fieldset class="pl-mark d-none" id="pl-edit-kabu"><legend class="form-label">' + KABU_Q() + '</legend>' + kabuChips('pl-edit-kabu')
+      +     '<div class="pl-mark__m d-none" id="pl-edit-mark-m"><label class="form-label" for="pl-edit-mark">' + KABU_LINE() + '</label><input type="text" class="form-input pl-mark__other" id="pl-edit-mark" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + KABU_EG() + '"></div></fieldset>'
       + '</div>';
     add.parentNode.insertBefore(b, add.nextSibling);
     wireLinkField('pl-edit');
     var mi = $('pl-edit-mark'), nk = $('pl-edit-nick'), kb = $('pl-edit-kabu');
     mi.addEventListener('input', syncSheetMark);
     mi.addEventListener('change', function () { mi.value = cleanMark(mi.value); syncSheetMark(); });
-    // a 原種 asks 「その株そのもの？ 種から？」 once its 個体名 is written (as 株を追加 does); the 名札 follows what is typed
+    // a 原種 asks 「この株は？」 once its 個体名 is written (as 株を追加 does); the 名札 follows what is typed
     nk.addEventListener('input', function () {
       if (/^\s*['‘’＇"“”]/.test(nk.value)) nk.value = nk.value.replace(/^\s*['‘’＇"“”]+/, '');
       if (_form) drawKabu();
     });
     nk.addEventListener('change', function () { nk.value = bareName(nk.value); syncEditTag(); });
-    // the chosen chip tapped again clears it (a plant can have neither, as before)
-    kb.addEventListener('click', function (ev) {
+    kb.addEventListener('change', function (ev) {
       var r = ev.target;
-      if (r && r.name === 'pl-edit-kabu') { if (_form) { if (_form.prop === r.value) { r.checked = false; setProp(null); } else setProp(r.value); } return; }
-      var sm = ev.target.closest && ev.target.closest('[data-pl-sheetmark]');
-      if (sm) { mi.value = sm.getAttribute('data-pl-sheetmark'); syncSheetMark(); }
+      if (r && r.name === 'pl-edit-kabu' && _form) setProp(r.value === 'none' ? null : r.value);
     });
     b.addEventListener('click', function (ev) {
       if (!_form) return;
@@ -1491,7 +1503,7 @@
     });
     return true;
   }
-  // ① 個体名・番号 as the 名札's row, 「その株そのもの？ 種から？」 as its hem (plant-register.js drawChip), as in 株を追加;
+  // ① 個体名・番号 as the 名札's row, 「この株は？」 as its hem (plant-register.js drawChip), as in 株を追加;
   // parked again before the 名札 is drawn anew (parkTag) or the sheet adds a plant (clearSheet)
   function mountEdit() {
     var rows = $('preg-tag-rows'), hem = $('preg-tag-hem'), a = $('pl-edit-nick-g'), k = $('pl-edit-kabu');
@@ -1508,7 +1520,7 @@
     var ng = $('pl-edit-nick-g'), ni = $('pl-edit-nick'), mi = $('pl-edit-mark'), kb = $('pl-edit-kabu');
     var nick = ng && !ng.classList.contains('d-none') && ni ? bareName(ni.value) : '';
     var asked = !!(kb && !kb.classList.contains('d-none'));
-    var mark = asked ? (_form.prop === 'seed' && _seedColOk && mi ? cleanMark(mi.value) : '') : ((_form.plant && _form.plant.seed_mark) || '');
+    var mark = asked ? nameMark(_form.prop, _form.prop && _seedColOk && mi ? cleanMark(mi.value) : '', _form.name, nick) : markOf(_form.plant);
     tn.innerHTML = sci(plantName(_form.name, nick, '')) + (mark ? ' <mark class="preg-tag__mk">' + esc(mark) + '</mark>' : '');
   }
   // 12-19 phase 3 (SQL prepared, not applied): 育てている/手放した and the pot count, only when the plant carries status
@@ -1519,27 +1531,25 @@
     if (!on3) return;
     w.querySelectorAll('[data-pl-st]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pl-st') === _form.st)); });
   }
-  // 「その株そのもの？ 種から？」 in 編集 (owner 12-21): for a name that is asked it (kabuAsk), or a plant that already has
+  // 「この株は？」 in 編集 (owner 12-21, 12-27): for a name that is asked it (kabuAsk), or a plant that already has
   // one; never for a plant with no 図鑑 name (自分の実生 stays 種から)
   function kabuShown() {
     if (!_form) return false;
     var p = _form.plant || {};
     if (!p.cultivar_id) return false;
     if (p.propagation) return true;
-    var a = askOf(entryOf(_form.name));
-    var nk = $('pl-edit-nick');
-    return a === 'always' || (a === 'nick' && !!(nk && bareName(nk.value)));
+    return askOf(entryOf(_form.name)) !== 'never';
   }
   function drawKabu() {
     var k = $('pl-edit-kabu'); if (!k || !_form) return;
     var on = kabuShown();
     k.classList.toggle('d-none', !on);
-    var mm = $('pl-edit-mark-m'); if (mm) mm.classList.toggle('d-none', !(on && _form.prop === 'seed' && _seedColOk));
+    var nk = $('pl-edit-nick');
+    kabuCloneChip(k, _form.prop === 'clone' || cloneOk(askOf(entryOf(_form.name)), nk && nk.value));
+    var mm = $('pl-edit-mark-m'); if (mm) mm.classList.toggle('d-none', !(on && _form.prop && _seedColOk));
     syncSheetMark();
   }
   function syncSheetMark() {
-    var mi = $('pl-edit-mark'), v = mi ? cleanMark(mi.value) : '';
-    document.querySelectorAll('#pl-edit-kabu [data-pl-sheetmark]').forEach(function (b) { var is = b.getAttribute('data-pl-sheetmark').toLowerCase() === v.toLowerCase(); b.classList.toggle('is-on', is); b.setAttribute('aria-pressed', String(is)); });
     syncEditTag();
   }
   // Back (the phone's) closed the sheet while it edits: 「続ける」 opens it again with what was typed (app-core.js)
@@ -1575,12 +1585,9 @@
   function setProp(v) {
     if (!_form) return;
     _form.prop = v;
-    document.querySelectorAll('#pl-edit-kabu input[name="pl-edit-kabu"]').forEach(function (r) { r.checked = r.value === v; });
+    document.querySelectorAll('#pl-edit-kabu input[name="pl-edit-kabu"]').forEach(function (r) { r.checked = r.value === (v || 'none'); });
     drawVis();
     drawKabu();
-    var mi = $('pl-edit-mark');
-    if (v === 'seed' && mi && !mi.value && !_form.markDrawn) mi.value = 'self';   // 種から starts on self, as 株を追加 does
-    if (v === 'seed') _form.markDrawn = true;
     syncSheetMark();
     if (_form.linOn) drawLinSlots();
   }
@@ -1620,7 +1627,6 @@
     setFieldsSeed('pl-edit', sown);
     fillPlantFields('pl-edit', p);
     var mi = $('pl-edit-mark'); mi.value = p.seed_mark || '';
-    _form.markDrawn = !!mi.value || p.propagation === 'seed';
     // no 個体名 for a name that already carries ' ', nor for 自分の実生 — unless the plant has one already
     var noNick = !_form.cultivarId || namedCloneOf(e, _form.name);
     $('pl-edit-nick-g').classList.toggle('d-none', noNick && !$('pl-edit-nick').value);
@@ -1661,6 +1667,7 @@
   // the form's values, checked; null (with a toast) when something is off
   function bad(el, msg) {
     toast(msg, true);
+    if (el && window.aoPhotoSheet && window.aoPhotoSheet.detail) window.aoPhotoSheet.detail(true);
     if (el) { try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); } }
     return null;
   }
@@ -1671,7 +1678,7 @@
     var f = o.fields || {};
     var out = { nickname: o.nick || null, memo: f.memo || null, acquired_ym: f.acquired_ym || null, propagation: o.prop || null, visibility: o.vis };
     if ('link_url' in f) out.link_url = f.link_url || null;
-    if (o.kabu && o.markOk) out.seed_mark = o.prop === 'seed' ? (cleanMark(o.mark) || null) : null;
+    if (o.kabu && o.markOk) out.seed_mark = o.prop === 'seed' || o.prop === 'clone' ? (cleanMark(o.mark) || null) : null;
     if (o.state) { out.status = o.state.st === 'gone' ? 'gone' : 'growing'; out.count = o.state.count; }
     return out;
   }
@@ -1728,9 +1735,10 @@
           toast(L('保存しました', 'Saved'));
           if (og.body) saveOriginFor(f.name, og, f.plant.id);
           if (!photos) { refreshIfShown(f.plant.id); return; }
-          // 写っている株 for the 図鑑 photos, from 「その株そのもの？ 種から？」 where the name has that question (Clone / Hybrid)
+          // 写っている株 for the 図鑑 photos, from 「この株は？」 where the name is a Clone / Hybrid
           var e = entryOf(f.name), radioKind = !!(e && (e._type === 'clone' || e._type === 'hybrid'));
-          var sk = !radioKind ? 'unknown' : v.propagation === 'clone' ? 'original' : v.propagation === 'seed' ? 'f_seedling' : 'unknown';
+          var sk = radioKind && v.propagation === 'seed' ? 'f_seedling' : 'unknown';
+          if ((f.plant.propagation || null) !== (v.propagation || null)) syncSpecimen(f.plant.id);
           photos().then(function (job) {
             if (!job || !job.files || !job.files.length) { refreshIfShown(f.plant.id); return; }
             job.extra = Object.assign({}, job.extra || {}, { specimen_kind: sk });
@@ -2328,7 +2336,13 @@
   function openPlant(id) { if (typeof navigateTo === 'function') navigateTo('plant', { plantId: id }); }
   // the plant page is the one on screen (a redraw never touches another page's title or address)
   function isShown(id) { var s = $('page-plant'); return _current === id && !!s && s.classList.contains('active'); }
-  function refreshIfShown(id) { if (isShown(id)) renderPlantPage(id); }
+  function refreshIfShown(id) {
+    if (!isShown(id)) return;
+    // the label's line is being written: the page is drawn again once it is left (the keyboard stays)
+    var k = $('pl-kabu-text');
+    if (k && document.activeElement === k) { k.addEventListener('blur', function () { setTimeout(function () { refreshIfShown(id); }, 0); }, { once: true }); return; }
+    renderPlantPage(id);
+  }
   // the species page on screen draws its 「みんなの株」 again
   function refreshEntry() { var cp = $('page-cultivar'); if (_entryName && cp && cp.classList.contains('active')) drawEntrySection(_entryName); }
   window.aoOpenPlant = openPlant;
@@ -2350,6 +2364,7 @@
       return getPlant(id).then(function (p) {
         if (_current !== id) return;
         if (!p) { delete _plantSeen[id]; notFound(); return; }
+        if (_kabuSent[id]) Object.assign(p, _kabuSent[id]);
         _plantSeen[id] = p;
         if (!seen || JSON.stringify(p) !== seenJson) drawPlant(s, p);
       }, function () {
@@ -2743,7 +2758,7 @@
   }
   // the photo whole, on black, with its date and note; any tap puts it away (the species page's zoom look)
   function zoomLabel(p, ph) {
-    var nm = plantName(p.cultivar_name, p.nickname, p.seed_mark), day = ph && ph.taken_on ? dayText(ph.taken_on) : '';
+    var nm = plantName(p.cultivar_name, p.nickname, markOf(p)), day = ph && ph.taken_on ? dayText(ph.taken_on) : '';
     return L(nm + ' の写真を大きく見る' + (day ? '（' + day + '）' : ''), 'View larger photo of ' + nm + (day ? ', ' + day : ''));
   }
   // one photo of one's own plant, asked once: a photo also in the 図鑑 goes from there too (its row; the plant's
@@ -2937,6 +2952,93 @@
       refreshIfShown(plantId);
     }, function () { row.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); toast(L('できませんでした。もう一度お試しください', 'That did not work. Please try again.'), true); });
   }
+  // ---------- 「この株は？」 on the page just made (owner 12-27): one question, Clone / 実生 / わからない, and one line for what
+  // the label says. Not answered = nothing is kept about it (not a Clone). 編集 has the same question afterwards ----------
+  var KABU_KEY = 'ao-pl-ask-kabu', _kabuText = {}, _kabuSent = {};
+  function kabuStart(id, job) {
+    var q = job.choice.quick || {};
+    try { if (q.answered || job.choice.loose || job.choice.seedEntry || job.choice.isPrivate) sessionStorage.removeItem(KABU_KEY); else sessionStorage.setItem(KABU_KEY, String(id)); } catch (e) { /* ignore */ }
+  }
+  function kabuOpen(p) {
+    try { if (sessionStorage.getItem(KABU_KEY) !== String(p.id)) return false; } catch (e) { return false; }
+    return !!(p.mine && p.cultivar_id && _seedColOk && askOf(entryOf(p.cultivar_name)) !== 'never');
+  }
+  function kabuAskHtml(p) {
+    if (!kabuOpen(p)) return '';
+    var ways = (cloneOk(askOf(entryOf(p.cultivar_name)), p.nickname) ? [['clone', 'Clone']] : []).concat([['seed', L('実生', 'Seedling')], ['none', L('わからない', 'Not sure')]]);
+    var line = p.propagation === 'clone' || p.propagation === 'seed', txt = p.id in _kabuText ? _kabuText[p.id] : p.seed_mark || '';
+    return '<div class="pl-kabu-ask" id="pl-kabu"><p class="pl-kabu-ask__q" id="pl-kabu-q"><b>' + KABU_Q() + '</b></p>'
+      + '<div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-q">' + ways.map(function (w) { return '<button type="button" class="ph-part__b" data-pl-go="kabu" data-kabu="' + w[0] + '" aria-pressed="' + (p.propagation === w[0]) + '">' + w[1] + '</button>'; }).join('') + '</div>'
+      + (line ? '<div class="pl-kabu-ask__line"><label class="form-label" for="pl-kabu-text">' + KABU_LINE() + '</label><input type="text" class="form-input" id="pl-kabu-text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + KABU_EG() + '" value="' + esc(txt) + '">'
+          + '<p class="form-hint" id="pl-kabu-hint">' + L('なければ、このまま閉じてください。', 'If there is nothing, just close this.') + '</p>'
+          + '<button type="button" class="btn btn--primary btn--sm" id="pl-kabu-save" data-pl-go="kabu-save">' + L('保存する', 'Save') + '</button></div>' : '') + '</div>';
+  }
+  // 保存する comes in place of the hint once something is written
+  function wireKabu(p) {
+    var i = $('pl-kabu-text'); if (!i) return;
+    var sync = function () { var on = !!cleanMark(i.value); $('pl-kabu-hint').hidden = on; $('pl-kabu-save').hidden = !on; };
+    i.addEventListener('input', function () { _kabuText[p.id] = i.value; sync(); });
+    i.addEventListener('change', function () { kabuLine(p); });
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); kabuLine(p); kabuDone(p); } });
+    sync();
+  }
+  function kabuSave(p, row) {
+    var c = sb(); if (!c) return;
+    var was = { propagation: p.propagation || null, seed_mark: p.seed_mark || null };
+    Object.assign(p, row);
+    var sent = _kabuSent[p.id] = Object.assign({}, _kabuSent[p.id], row);   // a read that left before this write does not bring the old answer back
+    var settle = function () { setTimeout(function () { if (_kabuSent[p.id] === sent) delete _kabuSent[p.id]; }, 4000); };
+    c.from('plants').update(row).eq('id', p.id).then(function (r) {
+      if (r && r.error) throw r.error;
+      settle();
+      if (_plantSeen[p.id]) Object.assign(_plantSeen[p.id], row);
+      if ('propagation' in row) syncSpecimen(p.id);
+    }).catch(function (err) {
+      console.warn('kabu not saved', err);
+      delete _kabuSent[p.id];
+      Object.assign(p, was);
+      toast(L('保存できませんでした。もう一度お試しください', 'Couldn\'t save. Please try again.'), true, { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { kabuSave(p, row); redrawKabu(p); } } });
+      redrawKabu(p);
+    });
+  }
+  function redrawKabu(p) { var s = $('page-plant'); if (s && isShown(p.id)) { _plantSeen[p.id] = p; drawPlant(s, p); } }
+  function kabuAnswer(p, v) {
+    var prop = v === 'none' ? null : v, i = $('pl-kabu-text');
+    if (i) _kabuText[p.id] = i.value;
+    if ((p.propagation || null) !== prop) kabuSave(p, { propagation: prop, seed_mark: prop ? cleanMark(_kabuText[p.id] || '') || null : null });
+    if (!prop) { kabuDone(p); return; }
+    redrawKabu(p);
+    var b = document.querySelector('#pl-kabu [data-kabu="' + v + '"]'); if (b) b.focus({ preventScroll: true });
+  }
+  // the line, when it is not the one already kept
+  function kabuLine(p) {
+    var i = $('pl-kabu-text'); if (!i || !p.propagation) return;
+    var m = cleanMark(i.value) || null;
+    if (m === (p.seed_mark || null)) return;
+    _kabuText[p.id] = m || '';
+    kabuSave(p, { seed_mark: m });
+  }
+  function kabuDone(p) {
+    try { sessionStorage.removeItem(KABU_KEY); } catch (e) { /* ignore */ }
+    delete _kabuText[p.id];
+    if (!partAskHtml(p, true) && _sendingTo !== p.id) askOff(p.id);   // nothing more to ask: the card goes too
+    redrawKabu(p);
+  }
+  // the plant's photos in the 図鑑 say 実生 when it is one (写っている株), on a Clone / Hybrid name only. A photo the team marked
+  // オリジナル由来 is left alone unless the owner says 実生. Waits for the photos still being sent (sendToPlant calls it)
+  function syncSpecimen(id, made) {
+    if (_sendingTo === id) return;
+    var c = sb(); if (!c) return;
+    getPlant(id).then(function (p) {
+      var e = p && entryOf(p.cultivar_name);
+      if (!p || !p.mine || !e || (e._type !== 'clone' && e._type !== 'hybrid')) return;
+      if (made && p.propagation !== 'seed') return;   // photos just sent carry no mark to take off
+      var ids = (p.photos || []).filter(function (x) { return x.on_archive && x.image_id; }).map(function (x) { return x.image_id; });
+      if (!ids.length) return;
+      var q = c.from('cultivar_images');
+      return p.propagation === 'seed' ? q.update({ specimen_kind: 'f_seedling' }).in('id', ids) : q.update({ specimen_kind: null }).in('id', ids).eq('specimen_kind', 'f_seedling');
+    }).then(function (r) { if (r && r.error) console.warn('specimen_kind not saved', r.error); }, function () { /* the plant itself is saved */ });
+  }
   // after photos were added (Yuta さん 12-26 「葉柄や花の写真の追加もいかがでしょうかみたいなのがあると面白い」): the parts this
   // plant has no photo labelled with, one button each; the photo picker opens with that part chosen. Only the owner of a
   // public plant with a 図鑑 name sees it, only in the visit in which photos were added; × puts it away (photo-parts.js)
@@ -2961,7 +3063,7 @@
     if (p.acquired_ym) facts.push([dateLabel(p), esc(ymText(p.acquired_ym))]);
     // 入手元 is no longer asked (owner 12-21); a value written before still shows, as it was
     if (p.source) facts.push([L('入手元', 'Source'), esc(p.source) + (p.mine && p.source_hidden ? ' <span class="pl-lock">' + L('自分だけに表示', 'Only you see this') + '</span>' : '')]);
-    if (p.propagation) facts.push([L('増え方', 'Propagation'), esc(propText(p.propagation))]);
+    if (p.propagation) facts.push([L('増え方', 'Propagation'), esc(wayText(p) || propText(p.propagation))]);
     if (p.status === 'gone') facts.push([L('いまの株', 'Now'), L('手放した', 'No longer kept') + (p.status_changed_on ? L('（', ' (') + esc(dayText(p.status_changed_on)) + L('）', ')') : '')]);
     if (Number(p.count) > 1) facts.push([L('鉢の数', 'Pots'), esc(String(p.count)) + L(' 鉢', '')]);
     var pLink = p.link_url ? webLink(p.link_url) : '';
@@ -2974,11 +3076,11 @@
             : p.visibility === 'private' ? L('あなただけに見えています。', 'Only you can see it.')
             : !p.cultivar_id ? L('図鑑には載らず、あなたの株として記録しました。', 'Recorded as your plant; it is not added to the archive.')
             : L('図鑑の ' + sci(p.cultivar_name) + ' の「みんなの株」にも並びました。', 'It is also listed under "Everyone\'s plants" on ' + sci(p.cultivar_name) + ' in the archive.')) + '</span>'
-        + '</p>' + partAskHtml(p, true)
+        + '</p>' + (kabuAskHtml(p) || partAskHtml(p, true))
         + '<button type="button" class="pl-ask__x" data-pl-go="ask-off" aria-label="' + L('閉じる', 'Close') + '">✕</button></div>';
     var kicker = '<span class="pl-kabu">' + (isSeedPlant(p) ? L('実生', 'Seedling') : L('株', 'Plant')) + '</span>' + (p.mine ? '' : '<span class="pl-kicker__who">' + (p.status === 'gone' ? L(esc(name) + ' さんが育てていた株', 'Once grown by ' + esc(name)) : L(esc(name) + ' さんが育てている株', 'Grown by ' + esc(name))) + '</span>');
     var crumb = '<nav class="pl-crumb" aria-label="' + L('いる場所', 'You are here') + '"><a href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + (p.mine ? L('自分の株', 'My plants') : L(esc(name) + ' さんの株', esc(name) + '\'s plants')) + '</a><span aria-hidden="true">›</span>'
-        + '<span aria-current="page">' + esc(shown(p.cultivar_name).replace(/^\S+\s/, '')) + (nickMark(p) ? ' ' + nickMark(p) : '') + '</span></nav>';
+        + '<span aria-current="page">' + esc(shown(p.cultivar_name).replace(/^\S+\s/, '')) + (nickOwn(p) ? ' ' + nickQ(p.nickname) : '') + markSfx(p) + '</span></nav>';
     var h = '<div class="container container--narrow pl-page">'
       + crumb
       + '<div class="pl-owner"><a class="pl-owner__who" href="' + esc(profileHref(o, p.user_id)) + '" data-pl-go="owner">' + avatarHtml(o.avatar_url, p.user_id)
@@ -3029,7 +3131,7 @@
     s.innerHTML = h;
     fillHome(p, 0);
     wireAvatars(s);
-    if (p.mine) { adminHiddenNote(p.id, s); offArchiveNote(p, s); }
+    if (p.mine) { adminHiddenNote(p.id, s); offArchiveNote(p, s); wireKabu(p); }
     promoteBox(p, s);
     if (p.mine) { var fa = null; try { fa = sessionStorage.getItem('ao-pl-fa'); } catch (e) { /* ignore */ } if (fa === String(p.id)) { try { sessionStorage.removeItem('ao-pl-fa'); } catch (e) { /* ignore */ } openFromArchive(p, true); } }
     if (!p.mine) { othersOf(p); growToo(p); if (me()) { fillFollowBtn(s.querySelector('.pl-owner [data-pl-follow]'), p.user_id, o.display_name || ''); fillWishBtn(s.querySelector('#pl-grow-too [data-pl-wish]')); } }
@@ -3058,6 +3160,10 @@
       if (a === 'owner') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('profile', o.username ? { username: o.username, userId: p.user_id } : { userId: p.user_id }); return; }   // the id too: no username lookup before the profile opens
       if (a === 'edit') { openEdit(p); return; }
       if (a === 'parts-off') { _partAsk = 0; if (window.aoPhotoParts) window.aoPhotoParts.off(p.id); var pk = $('pl-more-ph'); if (pk) pk.remove(); return; }
+      if (a === 'kabu') { kabuAnswer(p, t.getAttribute('data-kabu'), t); return; }
+      if (a === 'kabu-save') { kabuLine(p); kabuDone(p); return; }
+      // × with the question open: the question is put away (what was written is kept), then the photos' parts
+      if (a === 'ask-off' && $('pl-kabu')) { kabuLine(p); kabuDone(p); return; }
       if (a === 'ask-off') { _partAsk = 0; askOff(p.id); var ak = $('pl-ask-acq'); if (ak) ak.remove(); return; }
       if (a === 'share') {
         var url = location.origin + base() + 'plant/' + p.id + '/';
@@ -3081,7 +3187,7 @@
       var ent = entryOf(p.cultivar_name);
       if (files.length && window.openPhotoSheet) window.openPhotoSheet(p.cultivar_name, files, { plantId: p.id, cultivarId: p.cultivar_id, isPrivate: !!(ent && ent._isPrivate), part: inp._part || '' });
     };
-    if (typeof updateMeta === 'function' && isShown(p.id)) updateMeta({ title: plantName(p.cultivar_name, p.nickname, p.seed_mark) + ' – ' + name + L(' さんの株', '\'s plant') + ' | Aroid Origins', description: L(name + ' さんが育てている ' + shown(p.cultivar_name) + ' の記録。', name + '\'s ' + shown(p.cultivar_name) + '.'), path: 'plant/' + p.id + '/', noindex: true });
+    if (typeof updateMeta === 'function' && isShown(p.id)) updateMeta({ title: plantName(p.cultivar_name, p.nickname, markOf(p)) + ' – ' + name + L(' さんの株', '\'s plant') + ' | Aroid Origins', description: L(name + ' さんが育てている ' + shown(p.cultivar_name) + ' の記録。', name + '\'s ' + shown(p.cultivar_name) + '.'), path: 'plant/' + p.id + '/', noindex: true });
     var h1f = s.querySelector('.pl-title');
     if (h1f && document.activeElement === document.body) { h1f.tabIndex = -1; try { h1f.focus({ preventScroll: true }); } catch (e) {} }
   }
@@ -3461,7 +3567,7 @@
     var probe = null;
     try { probe = new File([new Blob(['x'], { type: 'image/jpeg' })], 'a.jpg', { type: 'image/jpeg' }); } catch (e) { /* old browser: save only */ }
     var canShare = !!(probe && navigator.share && navigator.canShare && navigator.canShare({ files: [probe] }));
-    var title = plantName(p.cultivar_name, p.nickname, p.seed_mark);
+    var title = plantName(p.cultivar_name, p.nickname, markOf(p));
     d.innerHTML = '<h3 class="dialog-title" id="pl-card-title" tabindex="-1">' + L('画像で共有', 'Share as an image') + '</h3>'
       + '<p class="dialog-subtitle">' + sci(title) + '</p>'
       + '<div class="pl-card__kinds" role="radiogroup" aria-label="' + L('画像の形', 'Image shape') + '">'
@@ -3563,7 +3669,7 @@
       d.setAttribute('aria-labelledby', 'pl-report-title'); d.setAttribute('aria-modal', 'true');
       document.body.appendChild(d);
     }
-    var target = plantName(p.cultivar_name, p.nickname, p.seed_mark) + (ownerName ? L(' · ' + ownerName + ' さんの株', ' · ' + ownerName + '\'s plant') : '');
+    var target = plantName(p.cultivar_name, p.nickname, markOf(p)) + (ownerName ? L(' · ' + ownerName + ' さんの株', ' · ' + ownerName + '\'s plant') : '');
     d.innerHTML = '<h3 class="dialog-title" id="pl-report-title" tabindex="-1">' + L('この株のページを報告', 'Report this plant page') + '</h3>'
       + '<p class="dialog-subtitle">' + sci(target) + '</p>'
       + '<div class="dialog-options pl-report__opts" role="radiogroup" aria-labelledby="pl-report-title">'
@@ -5316,7 +5422,7 @@
     _feedActText: feedActText,
     _ymText: ymText,
     _isMissing: isMissing,
-    _cleanMark: cleanMark,
+    _cleanMark: cleanMark, _markOf: markOf, _nickMark: nickMark, _cloneOk: cloneOk,
     // the one plant form (12-21)
     _ymOf: ymOf, _originWanted: originWanted, _dateLabel: dateLabel, _sinceText: sinceText, _editRow: editRow,
     _plantName: plantName,

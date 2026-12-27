@@ -3031,3 +3031,26 @@ html.ao-new .find__say b { font-weight: 700; overflow-wrap: anywhere; }
 html.ao-new .find__say + .find__rows { margin-top: 8px; }
 html.ao-new .find__more { display: inline-flex; align-items: center; min-height: var(--ao-tap); font-size: var(--fs-small); color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 html.ao-new .find__src { margin: 0; font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
+/* 12-27 (owner 「項目が増えて離脱が増える」): 株を追加 starts with the name and the photos; the optional fields are under 「くわしく書く」 */
+html.ao-new #photo-sheet.is-brief :is(#pl-indiv, #pl-mark, #pl-roots, #pl-lin, #pl-quick-origin, #photo-sheet-ig-row, #photo-sheet-note, .photo-sheet__meta, .photo-sheet__shut),
+html.ao-new #photo-sheet.is-brief .photo-sheet__plates figure.framer-fig > .photo-sheet__tune,
+html.ao-new #photo-sheet.is-brief .photo-sheet__photos .ph-part,
+html.ao-new #photo-sheet.is-brief .photo-sheet__photos > :not(.ph-pin, .photo-sheet__plates),
+html.ao-new #photo-sheet.is-brief .ph-pin.is-one,
+html.ao-new #photo-sheet.is-brief #photo-sheet-plant > legend,
+html.ao-new #photo-sheet.is-brief #photo-sheet-plant:not(.is-asked) { display: none; }
+html.ao-new .photo-sheet__detail { margin: var(--s2) 0 var(--s3); }
+html.ao-new .photo-sheet__detail[hidden], html.ao-new #photo-sheet:not(.is-named) .photo-sheet__detail { display: none; }
+html.ao-new .photo-sheet__detail .preg-link { margin-left: 0; padding-left: 0; min-height: var(--ao-tap); font-size: var(--fs-body); }
+/* 「この株は？」: Clone / 実生 / わからない, and the label's line */
+html.ao-new #preg-tag-hem .pl-mark__chips { grid-template-columns: repeat(3, 1fr); }
+html.ao-new #preg-tag-hem .pl-mark.is-two .pl-mark__chips { grid-template-columns: 1fr 1fr; }
+html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip.d-none { display: none; }
+html.ao-new #preg-tag-hem .pl-mark__m { display: grid; gap: 4px; padding: 0 16px 14px; }
+html.ao-new #preg-tag-hem .pl-mark__m .form-label { margin: 0; }
+html.ao-new .pl-kabu-ask { display: grid; gap: 12px; margin: 4px 0 0; padding: 12px 0 0; border-top: 1px solid var(--color-rule); }
+html.ao-new .pl-kabu-ask__row { display: flex; flex-wrap: wrap; gap: 8px; }
+html.ao-new .pl-kabu-ask__line { display: grid; gap: 6px; }
+html.ao-new .pl-kabu-ask__line .form-label, html.ao-new .pl-kabu-ask__line .form-hint { margin: 0; }
+html.ao-new .pl-kabu-ask__line .form-input { width: 100%; min-height: var(--ao-tap); background: #fff; }
+html.ao-new .pl-kabu-ask__line [hidden] { display: none; }
