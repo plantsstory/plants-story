@@ -86,7 +86,7 @@ test('出来事を追加: every way out asks first when something is written (12
     const d = Object.assign(el(), { open: false, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: () => el(), querySelectorAll: () => [],
       getBoundingClientRect: () => ({ left: 0, right: 100, top: 50, bottom: 200 }) });
     Object.defineProperty(d, 'innerHTML', { set(h) { d.html = h; const v = id => (h.match(new RegExp('id="' + id + '"[^>]*value="([^"]*)"')) || [])[1]; $('plant-ev-note').value = v('plant-ev-note'); $('plant-ev-date').value = v('plant-ev-date'); $('plant-ev-ask').hidden = true; } });
-    const ctx = { $, L: ja => ja, esc: s => String(s), sci: s => s, nickMark: () => '', EV_KINDS: [{ v: 'repot', ja: '植え替え', ph: ['', ''] }], evKindOf: () => null, evReady: () => true,
+    const ctx = { $, L: ja => ja, esc: s => String(s), sci: s => s, nickMark: () => '', nickOwn: () => '', EV_KINDS: [{ v: 'repot', ja: '植え替え', ph: ['', ''] }], evKindOf: () => null, evReady: () => true,
       evList: () => cur ? [cur] : [], evSheetEl: () => d, todayIso: () => '2026-12-25' };
     vm.runInNewContext(cut(P, 'openEventSheet') + '; this.f = openEventSheet;', ctx);
     ctx.f({ id: 1, mine: true, cultivar_name: 'x' }, cur ? cur.id : null);

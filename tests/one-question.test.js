@@ -10,22 +10,24 @@ function load(lang) {
   vm.runInContext(P, vm.createContext({ window: win, document, console, Promise, Date, String, Math, Object, Array, cultivarData, currentLang: lang || 'ja', CustomEvent: function () {}, setTimeout, clearTimeout }));
   return win.aoPlants;
 }
-test('the name: a 実生 of a one-plant name says so; a Clone\'s line is never part of the name', () => {
+test('what is written about a plant is a line under its name, never part of it (owner 12-27, B)', () => {
   const p = load(), ace = "Anthurium 'Ace of Spades'";
-  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'seed' }), '実生');
-  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'seed', seed_mark: 'self' }), 'self');
-  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'clone', seed_mark: 'SKG' }), '');
-  assert.strictEqual(p._nickMark({ cultivar_name: ace, propagation: 'clone', seed_mark: 'SKG' }), 'Clone・SKG');
-  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: null }), '', 'not answered: nothing is said');
-  // a Hybrid or a plain 原種 name does not point to one plant: the 実生 mark beside the name says it
-  assert.strictEqual(p._markOf({ cultivar_name: "Anthurium 'Red Crystallinum'", propagation: 'seed' }), '');
-  assert.strictEqual(p._markOf({ cultivar_name: 'Anthurium crystallinum', propagation: 'seed', seed_mark: 'Tezula × RA10' }), '', 'a long line would read as part of the name');
-  assert.strictEqual(p._nickMark({ cultivar_name: 'Anthurium crystallinum', propagation: 'seed', seed_mark: 'Tezula × RA10' }), '実生・Tezula × RA10');
-  assert.strictEqual(p._markOf({ cultivar_name: ace, propagation: 'seed', seed_mark: 'Tezula × RA10' }), '実生');
-  for (const m of ['self', 'sib', 'S2', 'F3', 'F2 self']) assert.strictEqual(p._markOf({ cultivar_name: 'Anthurium crystallinum', propagation: 'seed', seed_mark: m }), m);
-  assert.strictEqual(p._nickMark({ cultivar_name: ace, propagation: 'seed', seed_mark: 'self' }), 'self', 'not said twice');
-  assert.strictEqual(p._markOf({ cultivar_name: 'Anthurium crystallinum', nickname: 'RA10', propagation: 'seed' }), '実生');
-  assert.strictEqual(load('en')._markOf({ cultivar_name: ace, propagation: 'seed' }), 'seedling');
+  assert.strictEqual(p._wayText({ propagation: 'seed', seed_mark: 'self' }), '実生・self');
+  assert.strictEqual(p._wayText({ propagation: 'seed', seed_mark: 'self・Tezula × RA10' }), '実生・self・Tezula × RA10');
+  assert.strictEqual(p._wayText({ propagation: 'clone', seed_mark: 'SKG' }), 'Clone・SKG');
+  assert.strictEqual(p._wayText({ propagation: 'seed' }), '実生');
+  assert.strictEqual(p._wayText({ propagation: null }), '', 'not answered: nothing is said');
+  assert.strictEqual(load('en')._wayText({ propagation: 'seed', seed_mark: 'self・Lot A' }), 'Seedling · self · Lot A');
+  assert.strictEqual(p._fullName({ cultivar_name: ace, propagation: 'seed', seed_mark: 'self' }), ace + '（実生・self）');
+  assert.strictEqual(p._fullName({ cultivar_name: ace, propagation: 'clone' }), ace);
+  assert.strictEqual(p._nickMark({ cultivar_name: 'Anthurium crystallinum', nickname: 'RA10', propagation: 'seed' }), "'RA10'・実生".replace(/'/g, "'"));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._splitWay('SELF・x'))), { q: 'self', t: 'x' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p._splitWay('selfish'))), { q: '', t: 'selfish' });
+  // a parent written into a cross keeps its self / S2 / F3; the free words do not go in
+  assert.strictEqual(p._crossMark({ propagation: 'seed', seed_mark: 'self・Lot A' }), 'self');
+  assert.strictEqual(p._crossMark({ propagation: 'seed', seed_mark: 'F3' }), 'F3');
+  assert.strictEqual(p._crossMark({ propagation: 'clone', seed_mark: 'SKG' }), '');
+  assert.ok(P.includes('<p class="pl-way">') && P.includes('pl-card__way') && P.includes('way: p.seed_mark ? wayText(p)'), 'the page, the lists and the shared picture');
 });
 test('Clone is an answer for a name in quotes, and for a 原種 only with its 個体名', () => {
   const p = load();
@@ -38,6 +40,7 @@ test('a photo in the 図鑑 is called 実生, never オリジナル由来, from 
 test('the question comes before the photos\' parts, and × or わからない lets the parts come', () => {
   assert.ok(P.includes('(kabuAskHtml(p) || partAskHtml(p, true))'));
   assert.ok(P.includes("if (a === 'ask-off' && $('pl-kabu')) { kabuLine(p); kabuDone(p); return; }"));
+  assert.ok(P.includes('オリジナルの株でなくても選べます'), 'said once Clone is pressed');
 });
 test('the short form: optional fields are folded, 見せる相手 and the photo\'s 図鑑 tick are not; a wrong field opens the rest', () => {
   const css = C.slice(C.indexOf('/* 12-27 (owner 「項目が増えて離脱が増える」)'));

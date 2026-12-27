@@ -242,6 +242,6 @@ test('株／実生 shelves follow propagation when it is there; follow_feed card
   assert.strictEqual(p._isSeedPlant({ cultivar_id: null }), true, 'no field (an older reader): the stand-in');
   const h = p._feedCardsHtml([{ id: 9, cultivar_name: 'Anthurium papillilaminum', nickname: 'Ralph Lynam', seed_mark: 'S2', user_id: 'u', activity_at: '' },
     { id: 10, cultivar_name: "Anthurium 'Galaxy'", nickname: null, seed_mark: 'self', user_id: 'u', activity_at: '' }], '');
-  assert.ok(h.includes("Ralph Lynam' S2</span>"), h);
-  assert.ok(h.includes('Galaxy&#39; self</span>'), h);
+  assert.ok(h.includes('<span class="pl-card__way">S2</span>'), h);   // a line under the name (12-27)
+  assert.ok(h.includes('Galaxy&#39;</span>') && h.includes('<span class="pl-card__way">self</span>'), h);
 });

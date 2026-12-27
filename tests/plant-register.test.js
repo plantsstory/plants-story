@@ -325,9 +325,9 @@ test('「この株は？」: nothing chosen beforehand, Clone / 実生 / わか�
   assert.ok(P.includes("nickname: _pick.namedClone || _pick.loose ? '' :"), "a name with its own ' ' has no second one, also as 実生 (UX review 12-20)");
   // owner 12-20 「例や説明も一々多い」: the chips and the one line, no hint sentence
   assert.ok(!P.includes('pl-mark-hint'), 'no hint under the chips');
-  assert.ok(P.includes("L('ラベルに書いてあること（任意）'") && P.includes('Tezula × RA10'));
+  assert.ok(P.includes("L('その他（自由に書けます・任意）'") && P.includes("var WAY_Q = ['self', 'sib', 'S2', 'F2'];") && !P.includes('ラベルに書いてあること（任意）'));
   assert.ok(!/TC/.test(P.slice(P.indexOf('function ensureMark'), P.indexOf('function syncPreview'))), 'no TC (owner 12-20)');
-  assert.ok(P.includes("o.value = _pick.markPreset != null ? _pick.markPreset : '';"), 'nothing is written for the person: a 実生 is not always self');
+  assert.ok(P.includes("fillWay(om, 'seed', _pick.markPreset != null ? _pick.markPreset : '')"), 'nothing is written for the person: a 実生 is not always self');
 });
 
 // UX review 12-20: a named plant's seedling that is not in the 図鑑 as written is not kept as free text silently
@@ -491,7 +491,7 @@ test('株を追加 (Fable 5.2 design): the 名札, the footer, the 実生 card (
   assert.ok(P.includes("L('個体名・番号（任意）', 'Plant name or number (optional)')"));
   assert.ok(P.includes('mountTag: mountTag,') && P.includes('parkTag: parkTag,'));
   // こう登録します: the name and 直す only
-  const F = P.slice(P.indexOf('function syncPreview'), P.indexOf('var _tagShown'));
+  const F = P.slice(P.indexOf('function syncPreview'), P.indexOf("// ---------- 自分の実生's 母・父"));
   assert.ok(F.includes("L('こう登録します', 'Saved as')") && F.includes('data-pl-fix') && !F.includes('pl-final__how') && !F.includes('pl-zukan'));
   // 自分の実生: 母／種子親 and 父／花粉親 as rows, 「母と同じ株（self）」 in 父's row, the 母 hint between them, no ×
   const S = P.slice(P.indexOf('function sdlRowHtml'), P.indexOf('function mountSeedParents'));
