@@ -1532,7 +1532,7 @@
     var on = kabuShown();
     k.classList.toggle('d-none', !on);
     var nk = $('pl-edit-nick');
-    kabuCloneChip(k, _form.prop === 'clone' || cloneOk(askOf(entryOf(_form.name)), nk && nk.value));
+    kabuCloneChip(k, _form.prop === 'clone' || cloneOk(askOf(entryOf(_form.name)), nk && nk.value) || !!$('pl-edit-mark').value);
     var mm = $('pl-edit-mark-m'); if (mm) { mm.classList.toggle('d-none', !(on && _seedColOk)); showWay(mm, _form.prop); }
     syncEditTag();
   }
@@ -2948,7 +2948,7 @@
   }
   function kabuAskHtml(p) {
     if (!kabuOpen(p)) return '';
-    var c = cloneOk(askOf(entryOf(p.cultivar_name)), p.nickname), seed = p.propagation === 'seed';
+    var c = cloneOk(askOf(entryOf(p.cultivar_name)), p.nickname) || !!p.seed_mark, seed = p.propagation === 'seed';
     var ways = (c ? [['clone', 'Clone']] : []).concat([['seed', L('実生', 'Seedling')], ['none', L('わからない', 'Not sure')]]);
     return '<div class="pl-kabu-ask" id="pl-kabu"><p class="pl-kabu-ask__q" id="pl-kabu-q"><b>' + KABU_Q() + '</b></p>'
       + '<div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-q">' + ways.map(function (w) { return '<button type="button" class="ph-part__b" data-pl-go="kabu" data-kabu="' + w[0] + '" aria-pressed="' + (p.propagation === w[0]) + '">' + w[1] + '</button>'; }).join('') + '</div>'

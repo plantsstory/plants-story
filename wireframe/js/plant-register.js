@@ -228,7 +228,7 @@
   // capitals and digits (a word could be part of another name)
   function lettersUnder(raw, exact) {
     var m = /^([^'"“”×]*\S)\s+([A-Z][A-Z0-9]{1,7})$/.exec(stripGenus(raw || '').trim()), n = m ? exact(m[1]) : '';
-    return n && /'/.test(n) ? { name: n, nick: '', mark: m[2] } : null;
+    return n && (/'/.test(n) || (/"/.test(n) && SELLER.test(m[2]))) ? { name: n, nick: '', mark: m[2] } : null;
   }
   // a name and a seedling mark without the quotes: 「Angels dream self」
   var MARK_WORD = /^(.*?[A-Z].*?)\s+((?:self|s\d+|sib|f\d+)(?:\s*#?\d+)?)$/i;
@@ -304,6 +304,9 @@
   var NOT_NICK = /^(?:x|×|hybrids?|hyb|cross|seedlings?|clone|tc|sp|aff|cf|var|subsp|ssp|f|forma|nothosubsp)\.?$/i;
   // an unquoted 個体名 as the 図鑑 writes one: each word's first letter a capital, but not of / the / and … inside it
   function capWords(s) { return s.replace(/(^|[\s-])([a-z]+)/g, function (m, a, w, at) { return a + (at > 0 && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)); }); }
+  // capitals only, no number, no ' ' (crystallinum NSE): a seller's letters, not a 個体名 (owner 12-28). RA10, No.3 and
+  // anything in ' ' stay the 個体名
+  var SELLER = /^[A-Z]{2,5}$/;
   function splitTyped(raw, spOf) {
     var b = stripGenus(raw || '').replace(/[‘’]/g, "'").trim();
     var m = /^([A-Za-z][a-z-]+(?:\s+(?:var|subsp)\.\s+[a-z][a-z-]+)?)\s+(.+)$/.exec(b), r, nick = '', mark = '';
@@ -314,7 +317,7 @@
     else {
       if (/['"“”×✕✖<>\[\]{}\\]/.test(rest)) return null;
       var w = rest.split(/\s+/);
-      if (MARK_1.test(w[w.length - 1])) mark = w.pop();
+      if (MARK_1.test(w[w.length - 1]) || (SELLER.test(w[w.length - 1]) && !NOT_NICK.test(w[w.length - 1]))) mark = w.pop();
       if (w.length > 4 || w.some(function (x) { return NOT_NICK.test(x) || MARK_1.test(x) || (/^[a-z][a-z-]{3,}$/i.test(x) && spOf(x)); })) return null;
       nick = w.join(' ');
       if (nick && (!/^[A-Za-z0-9][A-Za-z0-9 .#-]*$/.test(nick) || nick.length > 40 || (!/\d/.test(nick) && nick.replace(/[^A-Za-z]/g, '').length < 2))) return null;

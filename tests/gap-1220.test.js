@@ -49,6 +49,11 @@ const sp = h => ({ crystallinum: 'crystallinum', papillilaminum: 'papillilaminum
 test('4: a 原種 and a plant name without quotes is that 原種\'s 個体名 (one row), never a 交配種 name', () => {
   assert.deepStrictEqual(plain(R._splitTyped('crystallinum dark form', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: 'Dark Form', mark: '' });
   assert.deepStrictEqual(plain(R._splitTyped('papillilaminum ralph lynam', sp)), { head: 'papillilaminum', ep: 'papillilaminum', nick: 'Ralph Lynam', mark: '' });
+  // owner 12-28: a seller's letters are not a 個体名; a number or ' ' makes it one
+  assert.deepStrictEqual(plain(R._splitTyped('crystallinum NSE', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: '', mark: 'NSE' });
+  assert.deepStrictEqual(plain(R._splitTyped('crystallinum RA10 NSE', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: 'RA10', mark: 'NSE' });
+  assert.strictEqual(R._splitTyped('crystallinum RA10', sp).nick, 'RA10');
+  assert.strictEqual(R._splitTyped("crystallinum 'NSE'", sp).nick, 'NSE');
   assert.deepStrictEqual(plain(R._splitTyped('crystallinum 2', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: '2', mark: '' }, 'a number stays as typed');
   assert.deepStrictEqual(plain(R._splitTyped('crystallinum lord of the rings S2', sp)), { head: 'crystallinum', ep: 'crystallinum', nick: 'Lord of the Rings', mark: 'S2' });
   assert.strictEqual(R._splitTyped('Crystallinum dark form', sp).nick, 'Dark Form', 'a capital on the 原種 too');

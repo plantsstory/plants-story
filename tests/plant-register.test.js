@@ -346,6 +346,8 @@ test('the 実生 field: a named seedling not in the 図鑑 is not free text (UX 
   assert.strictEqual(cu('sp. antolakii Tezula x RA10'), 'Anthurium sp. "antolakii"|Tezula × RA10');
   for (const q of ["crystallinum 'Big' × magnificum", "crystallinum 'Big' × 'Dark Mama'", 'crystallinum × magnificum', "'Tezula' × 'RA10'", "forgetii 'A' × 'B'", "crystallinum 'A' × 'B' × 'C'"]) assert.strictEqual(cu(q), null, q);
   assert.strictEqual(r._lettersUnder('Dark Mama NSE', ex).mark, 'NSE');
+  assert.strictEqual(r._lettersUnder('sp. antolakii NSE', spx).mark, 'NSE');
+  assert.strictEqual(r._lettersUnder('sp. antolakii RA10', spx), null, 'RA10 is a plant');
   for (const q of ['Dark Mama Silver', 'Dark Mama', 'crystallinum NSE']) assert.strictEqual(r._lettersUnder(q, t => t === 'Dark Mama' ? "Anthurium 'Dark Mama'" : ''), null, q);
   assert.strictEqual(r._seedRedirect('Angels dream self', exact, () => '').name, "Anthurium 'Angels dream'");
   assert.strictEqual(r._seedRedirect('Ralph Lynam self', exact, () => ''), null);
