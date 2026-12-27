@@ -46,9 +46,12 @@ test('the question comes before the photos\' parts, and × or わからない le
   assert.ok(P.includes("if (a === 'ask-off' && $('pl-kabu')) { kabuDone(p); return; }"));
   assert.ok(!P.includes('買ったお店'), 'the shop goes in ルーツ, not under the name (12-27)');
   assert.ok(P.includes('オリジナルの株でなくても選べます'));
-  // one place to type (owner 12-27 「入口が多くならない？」): the form asks nothing, the card has buttons only, 編集 has the field
+  // one place to type (owner 12-27 「入口が多くならない？」): the card has buttons only, 編集 has the field
   const ask = P.slice(P.indexOf('function kabuAskHtml'), P.indexOf('function kabuSave'));
   assert.ok(!/<input/.test(ask) && !ask.includes('wayFields') && ask.includes('kabu-way'));
+  // the form: one row, closed until tapped, buttons only (owner 12-27 「省略から展開できるようにしたら？」)
+  const row = P.slice(P.indexOf('function drawKabuRow'), P.indexOf('// the 名札 (plant-register.js drawChip)'));
+  assert.ok(row.includes("createElement('details')") && row.includes('box.open = !!_pick.kabuOpen') && !/<input/.test(row) && row.includes("L('選ぶ', 'Choose')"));
   assert.ok(!P.includes("'pl-mark'") && (P.match(/wayFields\(/g) || []).length === 2, 'its definition and 編集');
 });
 test('the short form: optional fields are folded, 見せる相手 and the photo\'s 図鑑 tick are not; a wrong field opens the rest', () => {

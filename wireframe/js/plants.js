@@ -224,9 +224,10 @@
       if (_pick && (markLive() !== !!_pick.markShown || (_pick.markShown && _pick.ask === 'nick'))) drawQuick(); else syncPreview();
     });
   }
-  // 「この株は？」 (owner 12-27, 「入口が多くならない？」): the form does not ask it. What is typed in the name box is read there
-  // (plant-register.js typedOf): self, S2 or a cross = 実生; other words (NSE, SKG) are kept as they are and nothing is
-  // decided by them. Without an answer the new plant's page asks once (kabuAskHtml); 編集 has the whole of it
+  // 「この株は？」 (owner 12-27, 「省略から展開できるようにしたら？」): one row under the name, a tap opens its buttons
+  // (drawKabuRow); nothing to type there. What is typed in the name box is read there (plant-register.js typedOf): self, S2
+  // or a cross = 実生; other words (NSE, SKG) are kept as they are and nothing is decided by them. Without an answer the new
+  // plant's page asks once (kabuAskHtml); 編集 has the whole of it
   function markLive() {
     if (!(_pick && composing() && _pick.value === 'new' && !_pick.seedEntry && !_pick.isPrivate)) return false;
     return _pick.markPreset != null || _pick.ask !== 'never';
@@ -323,6 +324,39 @@
     var i = box.querySelector('input');
     i.addEventListener('change', function () { i.value = cleanMark(i.value); });
   }
+  // the row 「この株は？（任意）　選ぶ ▾」 at the foot of the 名札. The answer is kept in _pick (kabu, and self・sib・S2・F2 at the
+  // head of markPreset), so the row can be made again whenever the 名札 is drawn
+  function kabuFormMark(q) { return cleanMark([q, splitWay(cleanMark(_pick.markPreset || '')).t].filter(Boolean).join('・')); }
+  function drawKabuRow() {
+    var hem = $('preg-tag-hem'), box = $('pl-kabu-row');
+    if (!markWanted() || !hem) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('details'); box.id = 'pl-kabu-row'; box.className = 'pl-kabu-row'; box.open = !!_pick.kabuOpen;
+      var b = function (v, t) { return '<button type="button" class="ph-part__b" data-kabu-f="' + v + '" aria-pressed="false">' + t + '</button>'; };
+      box.innerHTML = '<summary><span class="form-label" id="pl-kabu-row-l">' + KABU_Q() + L('（任意）', ' (optional)') + '</span><span class="pl-kabu-row__v"></span></summary>'
+        + '<div class="pl-kabu-row__in"><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-l">' + b('clone', 'Clone') + b('seed', L('実生', 'Seedling')) + b('none', L('わからない', 'Not sure')) + '</div>'
+        + '<p class="form-hint" data-kabu-note>' + cloneNote() + '</p>'
+        + '<div class="pl-kabu-ask__line" data-kabu-seed><span class="form-label" id="pl-kabu-row-s">' + L('self や sib など（任意）', 'self, sib and so on (optional)') + '</span><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-s">' + wayBtns() + '</div></div></div>';
+      box.addEventListener('toggle', function () { if (_pick) _pick.kabuOpen = box.open; });
+      // pressed again = taken back
+      box.addEventListener('click', function (ev) {
+        var k = ev.target.closest('[data-kabu-f]'), q = ev.target.closest('[data-way-q]');
+        if (!_pick || !(k || q)) return;
+        if (k) { _pick.kabu = _pick.kabu === k.getAttribute('data-kabu-f') ? '' : k.getAttribute('data-kabu-f'); if (_pick.kabu !== 'seed') _pick.markPreset = kabuFormMark(''); }
+        else { var w = q.getAttribute('data-way-q'); _pick.markPreset = kabuFormMark(splitWay(cleanMark(_pick.markPreset || '')).q === w ? '' : w); }
+        drawQuick();
+      });
+      hem.appendChild(box);
+    }
+    var nick = $('pl-quick-nick'), way = splitWay(cleanMark(_pick.markPreset || '')), c = cloneOk(_pick.ask, nick && nick.value) || !!way.t;
+    if (!c && _pick.kabu === 'clone') _pick.kabu = '';   // the 個体名 was taken out again
+    var seed = _pick.kabu === 'seed';
+    box.querySelectorAll('[data-kabu-f]').forEach(function (n) { var v = n.getAttribute('data-kabu-f'); n.setAttribute('aria-pressed', String(v === _pick.kabu)); n.classList.toggle('d-none', v === 'clone' && !c); });
+    box.querySelectorAll('[data-way-q]').forEach(function (n) { n.setAttribute('aria-pressed', String(seed && n.getAttribute('data-way-q') === way.q)); });
+    box.querySelector('[data-kabu-note]').hidden = !c || seed;
+    box.querySelector('[data-kabu-seed]').hidden = !seed;
+    box.querySelector('.pl-kabu-row__v').textContent = !_pick.kabu ? L('選ぶ', 'Choose') : _pick.kabu === 'none' ? L('わからない', 'Not sure') : wayOf(_pick.kabu, markText());
+  }
   // the 名札 (plant-register.js drawChip): 個体名・番号 as its row. It lives by the
   // photos' heading otherwise, so what was typed in them is kept while the 名札 is drawn again (parkTag)
   function mountTag() { mountTag0(); mountPick(); syncPreview(); }
@@ -369,6 +403,7 @@
     return p;
   }
   function syncPreview() {
+    drawKabuRow();
     var inp = $('pl-quick-nick'), a = $('pl-indiv');
     var nick = inp && a && a.contains(inp) && !a.classList.contains('d-none') ? bareName(inp.value) : '';
     var want = !!(_pick && composing() && _pick.value === 'new');
