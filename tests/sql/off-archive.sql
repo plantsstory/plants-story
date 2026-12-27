@@ -1,4 +1,4 @@
--- 「図鑑から外す」 (20261227200000): who sees a photo that is out, what the plant page says, who may write it
+-- 「図鑑から外す」 (20261227200000, 20261227210000: 「みんなの株」 keeps the plant): who sees a photo that is out, what the plant page says, who may write it
 grant insert, update, delete on public.cultivar_images to authenticated;
 create or replace function pg_temp.ok(p text, b boolean) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', p; end if; raise notice 'ok %', p; end $$;
 alter table public.cultivar_images enable row level security;
@@ -46,7 +46,7 @@ do $$ declare j jsonb; begin
   j := public.get_plant((select id from t_p));
   perform pg_temp.ok('the plant page keeps both photos', jsonb_array_length(j->'photos') = 2 and j->'photos'->1->>'storage_path' = 'b/4.jpg');
   perform pg_temp.ok('and says nothing to a visitor', not (j->'photos'->1->>'off_archive')::boolean and not (j->>'off_archive')::boolean);
-  perform pg_temp.ok('the name''s list: the plant is there with the photo that is in', jsonb_array_length(public.list_plants(1)) = 1 and public.list_plants(1)->0->>'cover_path' = 'b/3.jpg');
+  perform pg_temp.ok('the name''s list: the plant is there with its own cover', jsonb_array_length(public.list_plants(1)) = 1 and public.list_plants(1)->0->>'cover_path' = 'b/4.jpg');
   perform pg_temp.ok('the person''s own list keeps its cover', public.list_plants(null, '00000000-0000-0000-0000-00000000000b')->0->>'cover_path' = 'b/4.jpg');
 end $$;
 reset role;
@@ -82,8 +82,9 @@ reset role;
 update auth.ctx set uid = null, admin = false;
 set role anon;
 do $$ begin
-  perform pg_temp.ok('the plant is not in the name''s list', jsonb_array_length(public.list_plants(1)) = 0);
-  perform pg_temp.ok('nor in its count', coalesce((select plants from public.cultivar_plant_stats(1)), 0) = 0);
+  perform pg_temp.ok('the plant stays in the name''s list, with its cover', jsonb_array_length(public.list_plants(1)) = 1 and public.list_plants(1)->0->>'cover_path' is not null);
+  perform pg_temp.ok('and in its count', (select plants from public.cultivar_plant_stats(1)) = 1);
+  perform pg_temp.ok('none of its photos is in the 図鑑', not exists (select 1 from public.cultivar_images where id in ('10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000005')));
   perform pg_temp.ok('it is in its owner''s list', jsonb_array_length(public.list_plants(null, '00000000-0000-0000-0000-00000000000b')) = 1);
   perform pg_temp.ok('its page opens with every photo', jsonb_array_length(public.get_plant((select id from t_p))->'photos') = 3);
 end $$;
@@ -95,6 +96,6 @@ set role authenticated;
 do $$ begin
   perform pg_temp.ok('put back: every photo', public.admin_set_off_archive((select id from t_p), null, false)->>'photos' = '3');
   perform pg_temp.ok('nothing is left out', not exists (select 1 from public.cultivar_images where off_archive_at is not null) and not exists (select 1 from public.plants where off_archive_at is not null));
-  perform pg_temp.ok('and the plant is in the name''s list again', jsonb_array_length(public.list_plants(1)) = 1);
+  perform pg_temp.ok('and the plant is in the name''s list as before', jsonb_array_length(public.list_plants(1)) = 1);
 end $$;
 reset role;
