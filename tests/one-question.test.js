@@ -54,6 +54,7 @@ test('the question comes before the photos\' parts, and × or わからない le
 test('the short form: optional fields are folded, 見せる相手 and the photo\'s 図鑑 tick are not; a wrong field opens the rest', () => {
   const css = C.slice(C.indexOf('/* 12-27 (owner 「項目が増えて離脱が増える」)'));
   assert.ok(!/is-brief[^{]*photo-sheet__tune/.test(css), '位置と大きさ is not an optional field (owner 12-27)');
+  assert.ok(!/is-brief[^{]*\.ph-part[ ,{]/.test(css) && !/is-brief \.ph-pin\.is-one[,{ ]*\{ display: none/.test(css), '部位 is asked from the start (owner 12-27)');
   assert.ok(!/is-brief[^{]*#pl-indiv/.test(css), '個体名 of a 原種 is in sight from the start (owner 12-27)');
   for (const id of ['#pl-roots', '#pl-lin', '#pl-quick-origin', '#photo-sheet-ig-row', '.photo-sheet__meta']) assert.ok(css.includes(id), id);
   assert.ok(!/is-brief[^{]*\.pl-pub/.test(css) && !/is-brief[^{]*#pl-quick[ ,)]/.test(css) && !/is-brief[^{]*own-row/.test(css));

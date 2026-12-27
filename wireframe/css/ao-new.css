@@ -3039,11 +3039,12 @@ html.ao-new .find__src { margin: 0; font-size: var(--fs-label); line-height: 1.7
 /* 12-27 (owner 「項目が増えて離脱が増える」): 株を追加 starts with the name and the photos; the optional fields are under
    「くわしく書く」. 個体名 stays in sight: only a name without its own ' ' (a 原種) has it (owner 「原種も個体名あった方がよい」) */
 html.ao-new #photo-sheet.is-brief :is(#pl-roots, #pl-lin, #pl-quick-origin, #photo-sheet-ig-row, #photo-sheet-note, .photo-sheet__meta, .photo-sheet__shut),
-html.ao-new #photo-sheet.is-brief .photo-sheet__photos .ph-part,
-html.ao-new #photo-sheet.is-brief .photo-sheet__photos > :not(.ph-pin, .photo-sheet__plates),
-html.ao-new #photo-sheet.is-brief .ph-pin.is-one,
+html.ao-new #photo-sheet.is-brief .photo-sheet__photos > :not(.ph-pin, .ph-part__h, .photo-sheet__plates),
+html.ao-new #photo-sheet.is-brief .ph-pin.is-one .photo-sheet__strip,
 html.ao-new #photo-sheet.is-brief #photo-sheet-plant > legend,
 html.ao-new #photo-sheet.is-brief #photo-sheet-plant:not(.is-asked) { display: none; }
+/* the parts are asked from the start (owner 12-27); one photo has no row of small ones above them */
+html.ao-new #photo-sheet.is-brief .ph-pin.is-one { padding-top: 0; box-shadow: none; }
 html.ao-new .photo-sheet__detail { margin: var(--s2) 0 var(--s3); }
 html.ao-new .photo-sheet__detail[hidden], html.ao-new #photo-sheet:not(.is-named) .photo-sheet__detail { display: none; }
 html.ao-new .photo-sheet__detail .preg-link { margin-left: 0; padding-left: 0; min-height: var(--ao-tap); font-size: var(--fs-body); }

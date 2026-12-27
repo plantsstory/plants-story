@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261228e')
+var _translationsReady = fetch('i18n/translations.json?v=20261228f')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1341,7 +1341,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     }
   }
   // owner 12-27 「全てを的確にすると項目が増えて離脱が増える」: 株を追加 starts with the name and the photos; everything optional
-  // (the parts, 撮影日, 一言, ルーツ, links, 由来, Instagram) is under 「くわしく書く」, in its usual place
+  // (撮影日, 一言, ルーツ, links, 由来, Instagram) is under 「くわしく書く」, in its usual place
   function detailBtn(dlg, on) {
     var w = document.getElementById('photo-sheet-detail');
     if (!w && on) {
