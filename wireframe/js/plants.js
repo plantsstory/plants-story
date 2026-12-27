@@ -272,6 +272,8 @@
     var x = /^(self|sib|S2|F2)(?:・(.+))?$/i.exec(m || '');
     return x ? { q: WAY_Q.filter(function (w) { return w.toLowerCase() === x[1].toLowerCase(); })[0], t: x[2] || '' } : { q: '', t: m || '' };
   }
+  // only these words say 「from seed」; a seller's letters typed after the name (NSE, SKG) do not (owner 12-27)
+  function seedyMark(m) { return /^(?:self(?:ing|ed)?|sibs?|sibling|[sf]\d{1,2})(?=$|[^a-z0-9])/i.test(m || ''); }
   function wayOf(prop, mark) {
     var w = prop === 'clone' ? { q: '', t: mark || '' } : splitWay(mark);
     return [prop === 'clone' ? 'Clone' : prop === 'seed' ? L('実生', 'Seedling') : '', w.q, w.t].filter(Boolean).join(L('・', ' · '));
@@ -951,7 +953,7 @@
       namedClone: namedCloneOf(e, cultivarName), plants: [], pub: files.map(function () { return true; }),
               value: opts.plantId ? String(opts.plantId) : 'none', ready: false, specimen: '',
               // 「'Angels dream' self」 typed in 株を追加: the 図鑑 name, with 「この株は」 on self (plant-register.js)
-              kabu: opts.mark != null ? 'seed' : '', markPreset: opts.mark != null ? String(opts.mark) : null, nickPreset: opts.nick || '', ask: askOf(e) };
+              kabu: seedyMark(opts.mark) ? 'seed' : '', markPreset: opts.mark != null ? String(opts.mark) : null, nickPreset: opts.nick || '', ask: askOf(e) };
     _pick.intent = intent;
     _pick.startPath = location.pathname;
     var mine = _pick;
@@ -1057,7 +1059,7 @@
               // fix A: a new 原種 is asked once its 個体名 is typed, a new 交配種 not (the team decides its kind); a mark typed
               // with the name ('Ralph Lynam' self, plant-register.js fix B) comes as 種から + the mark
               // SPEC2 3-7: a 原種 only in the species list comes with its 個体名 too (rugulosum 'Big' S2)
-              ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: mark != null ? 'seed' : '', markPreset: mark != null ? String(mark) : null, nickPreset: nick || '' };
+              ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: seedyMark(mark) ? 'seed' : '', markPreset: mark != null ? String(mark) : null, nickPreset: nick || '' };
     pubBoxes(_pick);
     setLegend();
     // 「この株は」 (ensureMark) is asked for both kinds in the one form; the old radio stays out of it
@@ -1117,6 +1119,7 @@
       var e0 = entryOf(_pick.name);
       quick.kabu = _pick.kabu || 'none';
       quick.answered = !!_pick.kabu;   // the plant page does not ask again
+      quick.typed = _pick.kabu ? '' : cleanMark(_pick.markPreset || '');   // 「… NSE」: its question on the plant page has the word ready
       quick.mark = markText();
       quick.radioKind = _pick.pending ? _pick.pending.kind === 'other' : !!(e0 && (e0._type === 'clone' || e0._type === 'hybrid'));
     }
@@ -2975,6 +2978,7 @@
   var KABU_KEY = 'ao-pl-ask-kabu', _kabuText = {}, _kabuSent = {};
   function kabuStart(id, job) {
     var q = job.choice.quick || {};
+    if (q.typed && !q.answered) _kabuText[id] = q.typed;
     try { if (q.answered || job.choice.loose || job.choice.seedEntry || job.choice.isPrivate) sessionStorage.removeItem(KABU_KEY); else sessionStorage.setItem(KABU_KEY, String(id)); } catch (e) { /* ignore */ }
   }
   function kabuOpen(p) {
@@ -5450,7 +5454,7 @@
     _feedActText: feedActText,
     _ymText: ymText,
     _isMissing: isMissing,
-    _cleanMark: cleanMark, _wayText: wayText, _fullName: fullName, _splitWay: splitWay, _crossMark: crossMark, _nickMark: nickMark, _cloneOk: cloneOk,
+    _cleanMark: cleanMark, _seedyMark: seedyMark, _wayText: wayText, _fullName: fullName, _splitWay: splitWay, _crossMark: crossMark, _nickMark: nickMark, _cloneOk: cloneOk,
     // the one plant form (12-21)
     _ymOf: ymOf, _originWanted: originWanted, _dateLabel: dateLabel, _sinceText: sinceText, _editRow: editRow,
     _plantName: plantName,

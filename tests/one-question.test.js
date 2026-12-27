@@ -23,6 +23,9 @@ test('what is written about a plant is a line under its name, never part of it (
   assert.strictEqual(p._nickMark({ cultivar_name: 'Anthurium crystallinum', nickname: 'RA10', propagation: 'seed' }), "'RA10'・実生".replace(/'/g, "'"));
   assert.deepStrictEqual(JSON.parse(JSON.stringify(p._splitWay('SELF・x'))), { q: 'self', t: 'x' });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(p._splitWay('selfish'))), { q: '', t: 'selfish' });
+  // 「'Red Crystallinum' NSE」: a seller's letters are not 実生 (owner 12-27)
+  for (const m of ['self', 'S2', 'F2 #3', 'sib', 'self Lot A']) assert.ok(p._seedyMark(m), m);
+  for (const m of ['NSE', 'SKG', 'Lot A', 'Silver', 'selfish', '', null]) assert.ok(!p._seedyMark(m), String(m));
   // a parent written into a cross keeps its self / S2 / F3; the free words do not go in
   assert.strictEqual(p._crossMark({ propagation: 'seed', seed_mark: 'self・Lot A' }), 'self');
   assert.strictEqual(p._crossMark({ propagation: 'seed', seed_mark: 'F3' }), 'F3');

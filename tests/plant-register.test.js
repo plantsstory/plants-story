@@ -319,7 +319,7 @@ test('「この株は？」: nothing chosen beforehand, Clone / 実生 / わか�
   const P = fs.readFileSync(path.join(W, 'js', 'plants.js'), 'utf8');
   assert.ok(P.includes("return _pick.markPreset != null || _pick.ask !== 'never';"), "every name; 'Galaxy' self is 実生 + self");
   assert.ok(P.includes("return _pick.kabu === 'clone' || _pick.kabu === 'seed' ? _pick.kabu : null;"), 'not answered is not a Clone');
-  assert.ok(P.includes('nickPreset: opts.nick || \'\', ask: askOf(e) };') && P.includes("ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: mark != null ? 'seed' : '', markPreset: mark != null ? String(mark) : null, nickPreset: nick || '' };"));
+  assert.ok(P.includes('nickPreset: opts.nick || \'\', ask: askOf(e) };') && P.includes("ask: askOf(null, pending.kind === 'species' ? 'species' : 'other'), kabu: seedyMark(mark) ? 'seed' : '', markPreset: mark != null ? String(mark) : null, nickPreset: nick || '' };"));
   assert.ok(P.includes("[['clone', 'Clone'], ['seed', L('実生', 'Seedling')], ['none', L('わからない', 'Not sure')]]"), 'three chips');
   assert.ok(P.includes("L('この株は？', 'Is this plant a …?')") && !P.includes('その株そのもの'), 'the question');
   assert.ok(P.includes("nickname: _pick.namedClone || _pick.loose ? '' :"), "a name with its own ' ' has no second one, also as 実生 (UX review 12-20)");

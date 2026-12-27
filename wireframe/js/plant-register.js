@@ -573,7 +573,7 @@
   // 「'Ralph Lynam' self」 as the row shows it
   function tailOf(nick, mark) { return (nick ? " '" + esc(nick) + "'" : '') + (mark ? ' ' + esc(mark) : ''); }
   function tailSub(nick, mark) {
-    return [nick ? L('個体名 \'' + esc(nick) + '\'', 'plant name \'' + esc(nick) + '\'') : '', mark ? L('種から ' + esc(mark), 'from seed ' + esc(mark)) : ''].filter(Boolean).join(L('・', ' · '));
+    return [nick ? L('個体名 \'' + esc(nick) + '\'', 'plant name \'' + esc(nick) + '\'') : '', mark ? (/^(?:self|sib|[sf]\d)/i.test(mark) ? L('種から ' + esc(mark), 'from seed ' + esc(mark)) : esc(mark)) : ''].filter(Boolean).join(L('・', ' · '));
   }
   // SPEC2 3-1: the names of your plants, newest first, three at most (one tap: the second plant of a name)
   function recentHtml() {
