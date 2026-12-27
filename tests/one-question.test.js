@@ -24,8 +24,9 @@ test('what is written about a plant is a line under its name, never part of it (
   assert.deepStrictEqual(JSON.parse(JSON.stringify(p._splitWay('SELF・x'))), { q: 'self', t: 'x' });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(p._splitWay('selfish'))), { q: '', t: 'selfish' });
   // 「'Red Crystallinum' NSE」: a seller's letters are not 実生 (owner 12-27)
-  for (const m of ['self', 'S2', 'F2 #3', 'sib', 'self Lot A']) assert.ok(p._seedyMark(m), m);
+  for (const m of ['self', 'S2', 'F2 #3', 'sib', 'self Lot A', "'Tezula' × 'RA10'"]) assert.ok(p._seedyMark(m), m);
   for (const m of ['NSE', 'SKG', 'Lot A', 'Silver', 'selfish', '', null]) assert.ok(!p._seedyMark(m), String(m));
+  assert.strictEqual(p._wayText({ propagation: null, seed_mark: 'NSE' }), 'NSE', 'わからない keeps the word');
   // a parent written into a cross keeps its self / S2 / F3; the free words do not go in
   assert.strictEqual(p._crossMark({ propagation: 'seed', seed_mark: 'self・Lot A' }), 'self');
   assert.strictEqual(p._crossMark({ propagation: 'seed', seed_mark: 'F3' }), 'F3');
@@ -42,13 +43,17 @@ test('a photo in the 図鑑 is called 実生, never オリジナル由来, from 
 });
 test('the question comes before the photos\' parts, and × or わからない lets the parts come', () => {
   assert.ok(P.includes('(kabuAskHtml(p) || partAskHtml(p, true))'));
-  assert.ok(P.includes("if (a === 'ask-off' && $('pl-kabu')) { kabuLine(p); kabuDone(p); return; }"));
+  assert.ok(P.includes("if (a === 'ask-off' && $('pl-kabu')) { kabuDone(p); return; }"));
   assert.ok(!P.includes('買ったお店'), 'the shop goes in ルーツ, not under the name (12-27)');
-  assert.ok(P.includes('オリジナルの株でなくても選べます'), 'said once Clone is pressed');
+  assert.ok(P.includes('オリジナルの株でなくても選べます'));
+  // one place to type (owner 12-27 「入口が多くならない？」): the form asks nothing, the card has buttons only, 編集 has the field
+  const ask = P.slice(P.indexOf('function kabuAskHtml'), P.indexOf('function kabuSave'));
+  assert.ok(!/<input/.test(ask) && !ask.includes('wayFields') && ask.includes('kabu-way'));
+  assert.ok(!P.includes("'pl-mark'") && (P.match(/wayFields\(/g) || []).length === 2, 'its definition and 編集');
 });
 test('the short form: optional fields are folded, 見せる相手 and the photo\'s 図鑑 tick are not; a wrong field opens the rest', () => {
   const css = C.slice(C.indexOf('/* 12-27 (owner 「項目が増えて離脱が増える」)'));
-  for (const id of ['#pl-indiv', '#pl-mark', '#pl-roots', '#pl-lin', '#pl-quick-origin', '#photo-sheet-ig-row', '.photo-sheet__meta']) assert.ok(css.includes(id), id);
+  for (const id of ['#pl-indiv', '#pl-roots', '#pl-lin', '#pl-quick-origin', '#photo-sheet-ig-row', '.photo-sheet__meta']) assert.ok(css.includes(id), id);
   assert.ok(!/is-brief[^{]*\.pl-pub/.test(css) && !/is-brief[^{]*#pl-quick[ ,)]/.test(css) && !/is-brief[^{]*own-row/.test(css));
   assert.ok(F.includes('detailBtn(dlg, on && !_edit);') && F.includes('setDetail(false);'), 'closed each time it opens; 編集 has every field');
   assert.ok(P.includes('window.aoPhotoSheet.detail(true);'));

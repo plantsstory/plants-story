@@ -212,6 +212,24 @@
     var p = /^([a-z][a-z-]+)\s+'([^']+)'$/.exec(base), ep = p ? isSp(p[1]) : '';
     return ep ? { name: GENUS + ' ' + ep, nick: p[2].trim(), mark: mark } : null;
   }
+  // owner 12-27: a 図鑑 種 and a cross of two of its plants — 「sp. antolakii 'Tezula' × 'RA10'」 — is a 実生 of that 種, not
+  // a name of its own. Each side is one plant's name ('RA10' or RA10); a side that is another 図鑑 name ('Dark Mama')
+  // makes it a hybrid: null. spExact(text) → the 図鑑 種's name or ''
+  function crossUnder(raw, spExact, exact) {
+    var b = stripGenus(raw || '').replace(/[‘’]/g, "'").replace(/^(sp|aff|cf)\.\s*/i, '$1. ').trim(), s = b.split(/\s*[×✕✖]\s*|\s+[xX]\s+/);
+    if (s.length !== 2) return null;
+    var one = "('[^']+'|[A-Z0-9][A-Za-z0-9.#-]*)$", m = new RegExp('^(.*\\S)\\s+' + one).exec(s[0].trim()), r = new RegExp('^' + one).exec(s[1].trim());
+    if (!m || !r) return null;
+    var head = spExact(m[1].trim()), mark = m[2] + ' × ' + r[1];
+    if (!head || mark.length > 40 || exact(r[1]) || exact(m[2])) return null;
+    return { name: head, nick: '', mark: mark };
+  }
+  // the label typed without the quotes, a seller's letters last: 「Red crystallinum NSE」 → 'Red Crystallinum' + NSE. Only
+  // capitals and digits (a word could be part of another name)
+  function lettersUnder(raw, exact) {
+    var m = /^([^'"“”×]*\S)\s+([A-Z][A-Z0-9]{1,7})$/.exec(stripGenus(raw || '').trim()), n = m ? exact(m[1]) : '';
+    return n && /'/.test(n) ? { name: n, nick: '', mark: m[2] } : null;
+  }
   // a name and a seedling mark without the quotes: 「Angels dream self」
   var MARK_WORD = /^(.*?[A-Z].*?)\s+((?:self|s\d+|sib|f\d+)(?:\s*#?\d+)?)$/i;
   function seedRedirectAny(raw, exact, isSp) {
@@ -565,6 +583,8 @@
     var rd = redirectOf(q);
     if (!rd && shownAs(q, 'other').error === 'self') { var sp = selfParent(q), hn = sp ? exactName(GENUS + ' ' + sp) : ''; if (hn && /'/.test(hn)) rd = { name: hn, nick: '', mark: 'self' }; }
     if (rd) return { name: rd.name, nick: rd.nick, mark: rd.mark, e: data()[rd.name] || null };
+    var cu = crossUnder(q, function (h) { var n = exactName(h), e = n && data()[n]; return e && e._type === 'species' && !e._selectedFrom && (e._tags || []).indexOf('individual') === -1 ? n : ''; }, exactName) || lettersUnder(q, exactName);
+    if (cu) return { name: cu.name, nick: '', mark: cu.mark, e: data()[cu.name] || null, more: true };   // more: the ways to make a new name stay under it
     var t = splitTyped(q, spOfWord);
     if (!t) return null;
     if (speciesEp(t.head)) { var zn = GENUS + ' ' + t.ep; return { name: zn, nick: t.nick, mark: t.mark, e: data()[zn] || null }; }
@@ -573,7 +593,7 @@
   // 「'Ralph Lynam' self」 as the row shows it
   function tailOf(nick, mark) { return (nick ? " '" + esc(nick) + "'" : '') + (mark ? ' ' + esc(mark) : ''); }
   function tailSub(nick, mark) {
-    return [nick ? L('個体名 \'' + esc(nick) + '\'', 'plant name \'' + esc(nick) + '\'') : '', mark ? (/^(?:self|sib|[sf]\d)/i.test(mark) ? L('種から ' + esc(mark), 'from seed ' + esc(mark)) : esc(mark)) : ''].filter(Boolean).join(L('・', ' · '));
+    return [nick ? L('個体名 \'' + esc(nick) + '\'', 'plant name \'' + esc(nick) + '\'') : '', mark ? (/^(?:self|sib|[sf]\d)| × /i.test(mark) ? L('種から ' + esc(mark), 'from seed ' + esc(mark)) : esc(mark)) : ''].filter(Boolean).join(L('・', ' · '));
   }
   // SPEC2 3-1: the names of your plants, newest first, three at most (one tap: the second plant of a name)
   function recentHtml() {
@@ -708,17 +728,18 @@
       var ab = esc(stripGenus(q).replace(/^['"]+|['"]+$/g, '').trim());
       html += '<p class="preg-warn preg-abbr"><span>' + L('略さない名前で打ってください', 'Please type the full name, not "' + ab + '"') + '</span><button type="button" class="preg-link" id="preg-abbr-ok">' + L('略していません', 'It is the full name') + '</button></p>';
     }
-    var cands = !!(_st.rows.length || _st.drows.length || notice);
+    var cands = !!(_st.rows.length || _st.drows.length || notice || typed);
     // the names a new name can become (SPEC2 3-5・3-6・3-9; a cross or a seedling's mark goes to 自分の実生 as before)
     // SPEC2 3-4 (gap review 15): a name now in another genus (gloriosum) is that one line only, nothing to register
-    if (latin && fq.length >= 2 && !exact && !abbr && !typed && !notice && dr.exact !== 'species' && dr.exact !== 'hybrid') {
+    if (latin && fq.length >= 2 && !exact && !abbr && (!typed || typed.more) && !notice && dr.exact !== 'species' && dr.exact !== 'hybrid') {
       var typedQ = esc(stripGenus(q)), named = false;
       if (_st.unauto !== fq && crossText(q, exactName)) {
         if (namedSeedText(q)) { html += namedRowsHtml(q); named = true; }
-        else _st.nrows = boughtOptions(q);
+        // under a 図鑑 種 the row above takes its place: two rows, as before (owner 「入口が多くならない？」)
+        else _st.nrows = typed ? boughtOptions(q).filter(function (o) { return o.k === 'seedway'; }) : boughtOptions(q);
       } else _st.nrows = newOptions(q, look || (dictOn() ? { kind: 'unknown' } : null), shownAs, spOfWord);
       // a cross (owner 12-20): its two rows are always in view, never folded under 「…を新しい名前で登録」
-      var nr = _st.nrows, cross = !!nr.length && nr[0].k === 'bought', open = cross || !cands || nr.length < 2 || _st.newOpen === fq;
+      var nr = _st.nrows, cross = !!nr.length && (nr[0].k === 'bought' || (!!typed && nr[0].k === 'seedway')), open = cross || !cands || nr.length < 2 || _st.newOpen === fq;
       if (!named && nr.length) {
         if (!cands) lead = nr[0].k === 'seedway' || cross ? '' : nr.some(function (o) { return o.k === 'sp'; }) ? '<b>' + esc(stripGenus(q)) + '</b>' + L(' は図鑑にも原種名の一覧（Kew）にもない名前です', ' is not in the archive or the list of species names (Kew)')
           : dictOn() ? L('図鑑にも原種の一覧にもない名前です', 'Not in the archive or the species list') : L('図鑑にまだない名前です', 'Not in the archive yet');
@@ -1034,7 +1055,7 @@
     return '<span class="preg-plus" aria-hidden="true">＋</span><span class="photo-pick__txt"><span class="sheet-rows__t">' + t + '</span>' + (d ? '<span class="sheet-rows__d">' + d + '</span>' : '') + '</span>';
   }
   // the 名札 (SPEC 3-7): the name (it follows 個体名・番号 and 種から's mark as they are typed: plants.js syncPreview), one
-  // small line and 変える; 個体名・番号 under it and 「この株は？」 in its hem (plants.js mountTag moves them in)
+  // small line and 変える; 個体名・番号 under it (plants.js mountTag moves it in); 編集 has 「この株は？」 in its hem
   function drawChip(t) {
     var name = t.pending ? t.pending.name : t.seedling ? t.seedling.name : t.name, e = t.pending || t.seedling ? null : (data()[name] || data()[name + ' [Seedling]']);
     var sub = t.edit ? (t.loose ? L('実生', 'Seedling') : e ? L('図鑑の名前・', 'In the archive · ') + kindText(e) : '') : t.pending ? (t.pending.kind === 'species' && t.pending.dict === 'in' ? L('原種・図鑑にはまだページがありません', 'Species · no page in the archive yet') : L('新しい名前・運営が確かめます', 'A new name · the team checks it')) : t.bought ? L('交配の名前・図鑑には入れません', 'A cross · not added to the archive') : t.seedling ? L('実生', 'Seedling')
@@ -1076,7 +1097,9 @@
     return '<details class="preg-howto" id="preg-howto"><summary>' + L('書き方の例', 'Examples') + '</summary><div class="preg-howto__list">'
       + row(L('原種の場合', 'A species'), 'crystallinum', L('原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', 'Type the species and choose it.<br>A number or plant name goes in the box after.'))
       + row(L('交配種・Clone 名の場合', 'A hybrid or clone name'), 'Galaxy', L('名前だけ打ちます。<br>\' \' は自動で付きます。', 'Type the name only.<br>The \' \' are added for you.'))
-      + row(L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), "papillilaminum 'Ralph Lynam' self", L('ラベルのとおりに続けて打ちます。<br>self・S2 などは、選んだあとでも付けられます。', 'Type it as on the label, all in one go.<br>self, S2 and so on can be added after choosing too.'))
+      + row(L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), "papillilaminum 'Ralph Lynam' self", L('ラベルのとおりに続けて打ちます。<br>self・S2 などは、名前の下に出ます。', 'Type it as on the label, all in one go.<br>self, S2 and so on are shown under the name.'))
+      + row(L('NSE などの文字が付いている場合', 'With letters such as NSE'), "'Red Crystallinum' NSE", L('これもラベルのとおりに続けて打ちます。<br>NSE は、名前の下に出ます。', 'Type these as on the label too.<br>NSE is shown under the name.'))
+      + row(L('同じ原種の株どうしの交配', 'A cross within one species'), "sp. antolakii 'Tezula' × 'RA10'", L('原種名から続けて打ちます。<br>その原種の実生として登録できます。', 'Start with the species.<br>It can be added as a seedling of that species.'))
       + row(L('交配式・名前のない実生', 'A cross, a seedling with no name'), "forgetii × 'Titanium'", L('「自分の実生」から入ります。<br>母・父を選ぶと「母 × 父」の名前が入ります。', 'Use "My seedling".<br>Choosing the mother and father fills in "mother × father".'))
       + row(L('交配式の実生の self・sib', 'Self or sib of a cross'), '(forgetii × magnificum) × self', L('( ) でくくって × self・× sib と続けます。<br>F2 なら forgetii × magnificum F2 とも書けます。', 'Put the cross in ( ), then × self or × sib.<br>forgetii × magnificum F2 works too.'))
       + '</div></details>';
@@ -1357,7 +1380,7 @@
     // for the tests
     _stripGenus: stripGenus, _foldQ: foldQ, _rankKey: rankKey, _buildIndex: buildIndex, _search: searchIndex,
     _displayFor: displayFor, _selfParent: selfParent, _crossOf: crossOf, _epithetWord: epithetWord,
-    _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft, _contributeSeed: contributeSeed, _seedName: seedName, _seedRedirect: seedRedirectAny, _namedSeedText: namedSeedText, _crossText: crossText, _autoWhy: autoWhyOf, _namedSeedParts: namedSeedParts, _splitTyped: splitTyped, _newOptions: newOptions, _dictRows: dictRows, _seedSuggest: seedSuggest, _seedFix: seedFix, _seedWordAt: seedWordAt,
+    _isAbbr: isAbbr, _saveDraft: saveDraft, _readDraft: readDraft, _contributeSeed: contributeSeed, _seedName: seedName, _seedRedirect: seedRedirectAny, _crossUnder: crossUnder, _lettersUnder: lettersUnder, _namedSeedText: namedSeedText, _crossText: crossText, _autoWhy: autoWhyOf, _namedSeedParts: namedSeedParts, _splitTyped: splitTyped, _newOptions: newOptions, _dictRows: dictRows, _seedSuggest: seedSuggest, _seedFix: seedFix, _seedWordAt: seedWordAt,
     // tests/gap-1220.test.js: the list drawn for a typed name (a stub document there)
     _boughtOptions: boughtOptions,
     _pageNamePick: pageNamePick,

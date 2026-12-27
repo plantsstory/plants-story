@@ -31,7 +31,7 @@ test('the admin has the button on a photo card, on a photo report and on a plant
 });
 test('the owner is told on their own page only, and it does not call the plant wrong', () => {
   const p = rd('wireframe/js/plants.js'), fn = p.slice(p.indexOf('function offArchiveNote'), p.indexOf('function offArchiveNote') + 1500);
-  assert.ok(/if \(p\.mine\) \{ adminHiddenNote\(p\.id, s\); offArchiveNote\(p, s\); wireKabu\(p\); \}/.test(p));
+  assert.ok(/if \(p\.mine\) \{ adminHiddenNote\(p\.id, s\); offArchiveNote\(p, s\); \}/.test(p));
   assert.ok(!/違う|偽|間違|wrong|fake/.test(fn));
 });
 test('a plant that is out stays in 「みんなの株」 (owner 12-27), and the admin is told so before pressing', () => {

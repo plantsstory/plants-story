@@ -69,7 +69,7 @@ test('編集 never sends 入手元 (source, source_hidden); the mark only where 
   const clone = p._editRow({ fields: {}, prop: 'clone', vis: 'public', kabu: true, mark: 'SKG', markOk: true });
   assert.strictEqual(clone.seed_mark, 'SKG', 'a Clone keeps what its label says (owner 12-27)');
   const no = p._editRow({ fields: {}, prop: null, vis: 'public', kabu: true, mark: 'SKG', markOk: true });
-  assert.strictEqual(no.seed_mark, null, 'わからない keeps nothing');
+  assert.strictEqual(no.seed_mark, 'SKG', 'わからない keeps the words too (owner 12-27)');
   const none = p._editRow({ fields: {}, prop: null, vis: 'public', kabu: false, mark: 'self', markOk: true });
   assert.ok(!('seed_mark' in none), 'no chips: the mark is left as it is');
   assert.ok(!('link_url' in none), 'no link field: the link is left as it is');

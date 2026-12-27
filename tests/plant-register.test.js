@@ -143,7 +143,7 @@ test('short forms in capitals are told apart', () => {
   assert.strictEqual(r._search(idx, 'BVEP', 5)[0].name, 'Anthurium antolakii');
   // the sheet hides the new-name button for an unknown short form until 略していない、この名前です
   assert.ok(SRC.includes("var abbr = !exact && isAbbr(q) && _st.abbrOk !== fq, "));
-  assert.ok(SRC.includes("if (latin && fq.length >= 2 && !exact && !abbr && !typed && !notice && dr.exact !== 'species' && dr.exact !== 'hybrid') {"), 'no new name for it either');
+  assert.ok(SRC.includes("if (latin && fq.length >= 2 && !exact && !abbr && (!typed || typed.more) && !notice && dr.exact !== 'species' && dr.exact !== 'hybrid') {"), 'no new name for it either');
 });
 
 test('the last name typed comes back for a few minutes', () => {
@@ -289,7 +289,7 @@ test('「この株は」: the name with its mark (owner 12-20)', () => {
   assert.strictEqual(p._cleanMark('Tezula x RA10'), 'Tezula × RA10');
   assert.strictEqual(p._cleanMark('Lot X'), 'Lot X');
   // the mark waits for its column; the old radio stays for the old look
-  assert.ok(SRCP.includes('if (q.mark && prop && _seedColOk) v.seed_mark = q.mark;'));
+  assert.ok(SRCP.includes('if (q.mark && _seedColOk) v.seed_mark = q.mark;'));
   assert.ok(SRCP.includes("c.from('plants').select('seed_mark').limit(1)"));
   const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261220120000_plant_seed_mark.sql'), 'utf8');
   for (const fn of ['get_plant', 'list_plants', 'plant_card', 'plants_set_name']) assert.ok(sql.includes('FUNCTION public.' + fn + '('), fn);
@@ -326,8 +326,8 @@ test('「この株は？」: nothing chosen beforehand, Clone / 実生 / わか�
   // owner 12-20 「例や説明も一々多い」: the chips and the one line, no hint sentence
   assert.ok(!P.includes('pl-mark-hint'), 'no hint under the chips');
   assert.ok(P.includes("L('その他（短い言葉で自由に・任意）'") && P.includes("var WAY_Q = ['self', 'sib', 'S2', 'F2'];") && !P.includes('ラベルに書いてあること（任意）'));
-  assert.ok(!/TC/.test(P.slice(P.indexOf('function ensureMark'), P.indexOf('function syncPreview'))), 'no TC (owner 12-20)');
-  assert.ok(P.includes("fillWay(om, 'seed', _pick.markPreset != null ? _pick.markPreset : '')"), 'nothing is written for the person: a 実生 is not always self');
+  assert.ok(!/TC/.test(P.slice(P.indexOf('function wayFields'), P.indexOf('function syncPreview'))), 'no TC (owner 12-20)');
+  assert.ok(P.includes("return markWanted() ? cleanMark(_pick.markPreset || '') : '';"), 'nothing is written for the person: a 実生 is not always self');
 });
 
 // UX review 12-20: a named plant's seedling that is not in the 図鑑 as written is not kept as free text silently
@@ -339,6 +339,14 @@ test('the 実生 field: a named seedling not in the 図鑑 is not free text (UX 
     assert.strictEqual(r._namedSeedText(q), false, q);
   // without the quotes, a 図鑑 name still goes to that name
   const exact = t => (r._stripGenus(t).toLowerCase() === "'angels dream'" ? "Anthurium 'Angels dream'" : '');
+  // a 種 of the 図鑑 and a cross of two of its plants (owner 12-27)
+  const spx = t => ({ 'sp. antolakii': 'Anthurium sp. "antolakii"', crystallinum: 'Anthurium crystallinum' })[t] || '', ex = t => /Dark Mama/.test(t) ? "Anthurium 'Dark Mama'" : '';
+  const cu = q => { const x = r._crossUnder(q, spx, ex); return x && x.name + '|' + x.mark; };
+  assert.strictEqual(cu("Anthurium sp.antolakii 'Tezula'×'RA10'"), "Anthurium sp. \"antolakii\"|'Tezula' × 'RA10'");
+  assert.strictEqual(cu('sp. antolakii Tezula x RA10'), 'Anthurium sp. "antolakii"|Tezula × RA10');
+  for (const q of ["crystallinum 'Big' × magnificum", "crystallinum 'Big' × 'Dark Mama'", 'crystallinum × magnificum', "'Tezula' × 'RA10'", "forgetii 'A' × 'B'", "crystallinum 'A' × 'B' × 'C'"]) assert.strictEqual(cu(q), null, q);
+  assert.strictEqual(r._lettersUnder('Dark Mama NSE', ex).mark, 'NSE');
+  for (const q of ['Dark Mama Silver', 'Dark Mama', 'crystallinum NSE']) assert.strictEqual(r._lettersUnder(q, t => t === 'Dark Mama' ? "Anthurium 'Dark Mama'" : ''), null, q);
   assert.strictEqual(r._seedRedirect('Angels dream self', exact, () => '').name, "Anthurium 'Angels dream'");
   assert.strictEqual(r._seedRedirect('Ralph Lynam self', exact, () => ''), null);
   const R = fs.readFileSync(path.join(W, 'js', 'plant-register.js'), 'utf8');
@@ -374,10 +382,10 @@ test('plan B: 書き方の例, 「こう登録します」 with 直す, 自分�
   assert.ok(R.includes("L('ラベルのとおりに（例 crystallinum）', 'As on the label (e.g. crystallinum)')"));
   const H = R.slice(R.indexOf('function howtoHtml'), R.indexOf('function build()'));
   // SPEC 3-3: 「書き方の例」, four folded rows, each the example then two sentences (the second on its own line)
-  assert.ok(H.includes('<details class="preg-howto"') && (H.match(/class="preg-howto__case"/g) || []).length === 1 && (H.match(/row\(L\(/g) || []).length === 5, 'five folded rows');
+  assert.ok(H.includes('<details class="preg-howto"') && (H.match(/class="preg-howto__case"/g) || []).length === 1 && (H.match(/row\(L\(/g) || []).length === 7, 'seven folded rows');
   assert.ok(H.includes("<span class=\"preg-howto__ex\">' + esc(ex) + '</span><br>"), 'the example, then the sentences');
   for (const t of ["L('書き方の例', 'Examples')", "L('原種の場合', 'A species'), 'crystallinum'", "L('交配種・Clone 名の場合', 'A hybrid or clone name'), 'Galaxy'", "L('名前のある株の実生（self など）', 'A seedling of a named plant (self …)'), \"papillilaminum 'Ralph Lynam' self\"", "L('交配式・名前のない実生', 'A cross, a seedling with no name'), \"forgetii × 'Titanium'\"",
-    '原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', '名前だけ打ちます。<br>\\\' \\\' は自動で付きます。', 'ラベルのとおりに続けて打ちます。<br>self・S2 などは、選んだあとでも付けられます。', '「自分の実生」から入ります。<br>母・父を選ぶと「母 × 父」の名前が入ります。',
+    '原種名を打って選びます。<br>番号や個体名は、選んだあとの欄に。', '名前だけ打ちます。<br>\\\' \\\' は自動で付きます。', 'ラベルのとおりに続けて打ちます。<br>self・S2 などは、名前の下に出ます。', '「自分の実生」から入ります。<br>母・父を選ぶと「母 × 父」の名前が入ります。',
     // owner 12-20 「そのまたselfは (〇〇×△△)×self もしくは〇〇×△△ F2。sibだと(〇〇×△△)×sib」: one cross-self example; F1 is not shown as the way
     "L('交配式の実生の self・sib', 'Self or sib of a cross'), '(forgetii × magnificum) × self'", '( ) でくくって × self・× sib と続けます。<br>F2 なら forgetii × magnificum F2 とも書けます。']) assert.ok(H.includes(t), t);
   assert.ok(!/F1/.test(H), '書き方の例 does not offer F1');

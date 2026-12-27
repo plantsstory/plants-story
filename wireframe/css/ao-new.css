@@ -1926,7 +1926,6 @@ html.ao-new .pl-mark__chips { margin: 0 0 var(--s2); }
 html.ao-new .pl-mark__chips .photo-sheet__chip { min-height: var(--ao-tap, 44px); padding: 0 18px; font-size: var(--fs-body); }
 html.ao-new .pl-mark__other { width: 100%; min-height: var(--ao-tap, 44px); margin: 0 0 var(--s2); }
 html.ao-new .pl-mark .form-hint { margin: 0; }
-html.ao-new .pl-indiv:has(+ .pl-mark:not(.d-none)) { margin-bottom: var(--s2); padding-bottom: 0; border-bottom: 0; }
 html.ao-new .preg-seedf { margin: 0 0 4px; padding: 0 2px; }
 html.ao-new .preg-seedf__row { display: flex; align-items: center; gap: 8px; }
 html.ao-new .preg-seedf__g { flex: 0 0 auto; font-family: var(--font-name); font-size: var(--fs-body); color: var(--color-ink); }
@@ -2053,9 +2052,6 @@ html.ao-new #preg-tag-hem .pl-mark__chips .photo-sheet__chip:has(input:focus-vis
 html.ao-new #preg-tag-hem .pl-mark__m { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 16px; border-top: 1px solid var(--color-rule-strong); }
 html.ao-new #preg-tag-hem .pl-mark__other, html.ao-new #preg-tag-rows .pl-indiv__q .form-input { background: #fff; }
 html.ao-new #preg-tag-hem .pl-mark__other { flex: 1 1 120px; min-width: 0; min-height: var(--ao-tap, 44px); }
-html.ao-new .pl-mark__q { flex: 0 0 auto; min-width: 48px; min-height: var(--ao-tap, 44px); padding: 0 10px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: #fff; font-family: var(--font-name); font-size: var(--fs-small); color: var(--color-ink); cursor: pointer; }
-html.ao-new .pl-mark__q.is-on { border-color: var(--color-primary); background: var(--ao-tint); font-weight: 700; }
-html.ao-new .pl-mark__q:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 /* 自分の実生: one card — (the band), 親株（任意）, 母 and 父 as rows, the name, one line at its foot */
 html.ao-new .preg-sdl { border-bottom: 2px solid var(--color-ink); border-radius: var(--ao-r-md) var(--ao-r-md) 4px 4px; background: #fff; box-shadow: var(--ao-shadow-1); overflow: hidden; }
 html.ao-new .preg-sdl .preg-par { margin: 0; }
@@ -3029,7 +3025,7 @@ html.ao-new .find__say + .find__rows { margin-top: 8px; }
 html.ao-new .find__more { display: inline-flex; align-items: center; min-height: var(--ao-tap); font-size: var(--fs-small); color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 html.ao-new .find__src { margin: 0; font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
 /* 12-27 (owner 「項目が増えて離脱が増える」): 株を追加 starts with the name and the photos; the optional fields are under 「くわしく書く」 */
-html.ao-new #photo-sheet.is-brief :is(#pl-indiv, #pl-mark, #pl-roots, #pl-lin, #pl-quick-origin, #photo-sheet-ig-row, #photo-sheet-note, .photo-sheet__meta, .photo-sheet__shut),
+html.ao-new #photo-sheet.is-brief :is(#pl-indiv, #pl-roots, #pl-lin, #pl-quick-origin, #photo-sheet-ig-row, #photo-sheet-note, .photo-sheet__meta, .photo-sheet__shut),
 html.ao-new #photo-sheet.is-brief .photo-sheet__plates figure.framer-fig > .photo-sheet__tune,
 html.ao-new #photo-sheet.is-brief .photo-sheet__photos .ph-part,
 html.ao-new #photo-sheet.is-brief .photo-sheet__photos > :not(.ph-pin, .photo-sheet__plates),
@@ -3049,8 +3045,6 @@ html.ao-new .pl-kabu-ask { display: grid; gap: 12px; margin: 4px 0 0; padding: 1
 html.ao-new .pl-kabu-ask__row { display: flex; flex-wrap: wrap; gap: 8px; }
 html.ao-new .pl-kabu-ask__line { display: grid; gap: 6px; }
 html.ao-new .pl-kabu-ask__line .form-label, html.ao-new .pl-kabu-ask__line .form-hint { margin: 0; }
-html.ao-new .pl-kabu-ask__line .form-input { width: 100%; min-height: var(--ao-tap); background: #fff; }
-html.ao-new .pl-kabu-ask__line [hidden] { display: none; }
 /* 12-27 (owner: B, not pale): 実生・self / Clone・SKG on a line of its own under the name */
 html.ao-new #page-plant .pl-way { margin: 6px 0 10px; font-size: var(--fs-body); line-height: 1.5; color: var(--color-ink); overflow-wrap: anywhere; }
 html.ao-new .pl-card__way { display: block; font-size: var(--fs-label); line-height: 1.5; color: var(--color-ink); overflow-wrap: anywhere; }
