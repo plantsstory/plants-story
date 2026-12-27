@@ -3024,8 +3024,9 @@ html.ao-new .find__say b { font-weight: 700; overflow-wrap: anywhere; }
 html.ao-new .find__say + .find__rows { margin-top: 8px; }
 html.ao-new .find__more { display: inline-flex; align-items: center; min-height: var(--ao-tap); font-size: var(--fs-small); color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 html.ao-new .find__src { margin: 0; font-size: var(--fs-label); line-height: 1.7; color: var(--color-mid); }
-/* 12-27 (owner 「項目が増えて離脱が増える」): 株を追加 starts with the name and the photos; the optional fields are under 「くわしく書く」 */
-html.ao-new #photo-sheet.is-brief :is(#pl-indiv, #pl-roots, #pl-lin, #pl-quick-origin, #photo-sheet-ig-row, #photo-sheet-note, .photo-sheet__meta, .photo-sheet__shut),
+/* 12-27 (owner 「項目が増えて離脱が増える」): 株を追加 starts with the name and the photos; the optional fields are under
+   「くわしく書く」. 個体名 stays in sight: only a name without its own ' ' (a 原種) has it (owner 「原種も個体名あった方がよい」) */
+html.ao-new #photo-sheet.is-brief :is(#pl-roots, #pl-lin, #pl-quick-origin, #photo-sheet-ig-row, #photo-sheet-note, .photo-sheet__meta, .photo-sheet__shut),
 html.ao-new #photo-sheet.is-brief .photo-sheet__plates figure.framer-fig > .photo-sheet__tune,
 html.ao-new #photo-sheet.is-brief .photo-sheet__photos .ph-part,
 html.ao-new #photo-sheet.is-brief .photo-sheet__photos > :not(.ph-pin, .photo-sheet__plates),
