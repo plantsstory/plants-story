@@ -1055,19 +1055,14 @@ function aoEntryHref(name) {
     if (storyBody && window.MutationObserver) new MutationObserver(function () { labelOnStory(); aoHomeLook(); }).observe(storyBody, { childList: true });
 
     /* 12-20 Home (便1, SPEC §1, design Fable 5.2): the new look only (html.ao-new; css/ao-new.css 「12-20 Home」).
-       The intro line comes out from under the photo as a card with the green 「＋ 株を追加」 (it does what it did);
-       the search field and the heading take the new words; yesterday's leaf and 共有 share one foot line; the band
+       The line under the title says what the place is; the card that said it again is gone (owner 12-27). The search field and the heading take the new words; yesterday's leaf and 共有 share one foot line; the band
        of recent names stands still (cards you move with a finger, no copies). The card about you: mineLine.
        Drawn again whenever the Home, the leaf, the band or the language is drawn, and once the look is known. */
     function aoHomeLook() {
       var top = document.getElementById('page-top');
       if (!top) return;
-      var mast = top.querySelector('.masthead'), hi = top.querySelector('.hero-intro'), hb = document.getElementById('hero-intro-post');
-      var span = hi && hi.querySelector('span'), inp = top.querySelector('.masthead .search-bar__input');
+      var inp = top.querySelector('.masthead .search-bar__input');
       var h = document.querySelector('#front-new > .section-title'), sb = document.getElementById('story-body');
-      if (mast && hi && hi.parentNode === mast) mast.insertAdjacentElement('afterend', hi);
-      aoWord(span, 'data-i18n', L('みんなで作る図鑑です。手元の株の写真や、知っている由来を足せます。', 'A field guide made together. Add photos of your plants and the origins you know.'));
-      if (hb) { hb.className = 'ao-cta'; aoWord(hb, 'data-i18n', L('＋ 株を追加', '+ Add a plant')); }
       aoWord(inp, 'data-i18n-placeholder', L('名前・人・産地でさがす', 'Search names, people, places'));
       aoWord(h, 'data-i18n', L('最近更新された名前', 'Recently updated names'));
       if (sb && !sb.querySelector('.ao-story-foot')) {
@@ -4270,12 +4265,6 @@ function aoEntryHref(name) {
     if (typeof gtag === 'function') gtag('event', 'appbar_click', { item: 'post' });
     openPostSheet();
   });
-  // the home's short intro ends in the same way in (owner, 12-04)
-  var ipost = $('hero-intro-post');
-  if (ipost) ipost.addEventListener('click', function () {
-    if (typeof gtag === 'function') gtag('event', 'appbar_click', { item: 'post_intro' });
-    openPostSheet();
-  });
   // wide screens have no bottom bar: the header's ＋投稿 opens the same sheet (owner, 11-24)
   var hpost = $('header-post');
   if (hpost) hpost.addEventListener('click', function () {
@@ -5308,7 +5297,7 @@ function aoEntryHref(name) {
   function mineLine() {
     var page = document.getElementById('page-top');
     var old = document.getElementById('mine-line');
-    if (!window._currentUser || !window._supabaseClient || !page) { if (old) old.remove(); if (page) page.classList.remove('ao-home--in'); markMineDot(0); return; }
+    if (!window._currentUser || !window._supabaseClient || !page) { if (old) old.remove(); markMineDot(0); return; }
     var sbc = window._supabaseClient, me = window._currentUser.id;
     // on any other page only the bar's dot is wanted, once the page itself is done
     if (!page.classList.contains('active')) {
@@ -5346,7 +5335,6 @@ function aoEntryHref(name) {
         var mast = page.querySelector('.masthead');
         el.classList.add('ao-home-me');
         if (mast && el.previousElementSibling !== mast) mast.insertAdjacentElement('afterend', el);
-        page.classList.add('ao-home--in');
       });
     });
   }
