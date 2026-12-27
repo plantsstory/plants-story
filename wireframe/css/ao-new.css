@@ -788,7 +788,6 @@ html.ao-new .pl-follow-stat {
   font: inherit; font-size: var(--fs-small); color: var(--color-ink); cursor: pointer;
 }
 html.ao-new .pl-follow-stat strong { color: var(--color-primary); }
-html.ao-new .pl-follow-stat:disabled, html.ao-new .pl-follow-stat--quiet { cursor: default; }
 html.ao-new .pl-follow-note { flex-basis: 100%; font-size: var(--fs-label); color: var(--color-mid); line-height: 1.5; }
 html.ao-new #page-plant .pl-owner__acts .pl-follow { min-width: 0; padding: 0 16px; }
 /* 「フォロー中の人の株」 on 自分の株 */
@@ -1050,8 +1049,7 @@ html.ao-new .preg-way__b small { font-size: var(--fs-small); font-weight: 400; c
 html.ao-new .preg-way__b.is-on { border-color: var(--color-primary); background: var(--ao-tint); color: var(--color-primary-dark); }
 html.ao-new #photo-sheet.is-named .preg-way { display: none; }
 
-/* 12-20 自分の株 tab: the people you follow (a list, not their plants) */
-html.ao-new .pl-follows .pl-follows__n { font-weight: 400; color: var(--color-mid); }
+/* 12-20 自分の株 tab: フォロー中 ／ フォロワー (a list of people, not their plants) */
 html.ao-new .pl-follows .pl-fl-list { display: flex; flex-direction: column; max-height: none; overflow: visible; }
 
 /* ==== 12-20 実生の投稿ページを「株を追加」（自分の株のシート）の見た目に（新しい見た目だけ）====

@@ -540,7 +540,7 @@ async function main() {
     { dir: 'privacy', title: 'プライバシーポリシー | Aroid Origins', description: 'Aroid Originsの個人情報・Cookie・アクセス解析（GA4）・外部サービスへの送信（Supabase、AI 調査、アフィリエイト、楽天ウェブサービスなど）の取り扱いについて説明します。' },
     { dir: 'contact', title: 'お問い合わせ | Aroid Origins', description: 'Aroid Originsへのお問い合わせ・不具合報告・コンテンツ削除要請の窓口です。' },
     { dir: 'tokushoho', title: '特定商取引法に基づく表記 | Aroid Origins', description: 'Aroid Origins（運営者: 久恒 佑太）の特定商取引法に基づく表記。一般の利用者向けの有料サービスはなく、事業者向けの取扱店の掲載について記載しています。' },
-    { dir: 'pricing', title: '料金とサービス内容 | Aroid Origins', description: 'Aroid Origins の料金とサービス内容。閲覧も投稿も実生ノートもすべて無料で、有料の会員はありません。運営費の出どころと、事業者向けの取扱店の掲載について。' },
+    { dir: 'pricing', title: '料金とサービス内容 | Aroid Origins', description: 'Aroid Origins の料金とサービス内容。閲覧も投稿も、自分の株と実生の記録もすべて無料で、有料の会員はありません。運営費の出どころと、事業者向けの取扱店の掲載について。' },
     { dir: 'glossary', title: '由来の用語集 — sp. / aff. / cf.、記載者、タイプ産地、交配式、クローン | Aroid Origins', description: 'アロイド品種の由来を読むための用語集。学名と記載、sp./aff./cf.、タイプ産地、交配式、F1、オリジナル個体、クローン、TC、流通名、信頼度 Tier の意味と、葉脈・葉柄・仏炎苞などアンスリウムの部位の名前を解説します。' },
   ];
   // /ig/ in plain HTML (T157): the same plates as the app draws — recorded entries, photos first, newest first,

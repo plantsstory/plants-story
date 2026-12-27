@@ -1530,7 +1530,7 @@ function navigateTo(page, options, pushHistory) {
       'species-names': 'アンスリウムの学名を入れると、今も使われている名前か、古い名前（異名）なら今は何と呼ぶのかがわかります。Kew の WCVP と IPNI の一覧から引きます。',
       climate: 'アンスリウムの標本が採れた中南米の場所の、1月から12月までの雨・気温・湿度・風。国ごとの地図で、場所ごとの1年と採れた原種が分かります。',
       glossary: 'sp. / aff. / cf.、記載者、タイプ産地、交配式、F1、クローン、TC など由来を読むための用語集。葉脈・葉柄・仏炎苞などアンスリウムの部位の名前も写真で解説',
-      pricing: 'Aroid Origins の料金とサービス内容。閲覧も投稿も実生ノートもすべて無料で、有料の会員はありません。事業者向けの取扱店の掲載について'
+      pricing: 'Aroid Origins の料金とサービス内容。閲覧も投稿も、自分の株と実生の記録もすべて無料で、有料の会員はありません。事業者向けの取扱店の掲載について'
     };
     // 12-19: the English pages' titles (/en/…); the static English pages carry the same words
     var pageTitlesEn = AO_PAGE_TITLES_EN, pageDescriptionsEn = AO_PAGE_DESCRIPTIONS_EN;

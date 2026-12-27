@@ -53,7 +53,7 @@ test('the follow parts: no inline handlers, a hidden button stays hidden, taps o
   const block = SRC.slice(SRC.indexOf('フォロー と 「フォロー中の人の株」'), SRC.indexOf('5. 図鑑に載せた写真から選ぶ'));
   assert.ok(block.length > 2000);
   assert.ok(!/\son[a-z]+=["']/.test(block), 'no onclick= in markup');
-  assert.ok(block.includes("c.rpc('get_follow'") && block.includes("c.rpc('follow_feed'") && block.includes("c.rpc('list_following'"));
+  assert.ok(block.includes("c.rpc('get_follow'") && block.includes("c.rpc('follow_feed'") && block.includes("c.rpc('list_following'") && block.includes("c.rpc('list_followers'"));
   assert.ok((block.match(/noteMissing\(r\.error\)/g) || []).length >= 4, 'a missing function or table is noted, not shown');
   assert.ok(CSS.includes('.pl-follow[hidden] { display: none; }'));
   for (const sel of ['.pl-follow {', '.pl-follow-stat {', '.pl-fl-who {']) {
@@ -80,4 +80,14 @@ test('SQL: who sees whom stays private', () => {
   // limits, 利用停止, safe to run twice
   assert.ok(SQL.includes("hint = 'follow_rate'") && SQL.includes("hint = 'follow_limit'") && SQL.includes('block_suspended_writer'));
   assert.ok(SQL.includes('create table if not exists public.follows') && SQL.includes('drop policy if exists') && SQL.includes('drop trigger if exists'));
+});
+
+test('フォロワー: the list is for oneself only, and the page says the name is shown (owner 12-27)', () => {
+  const q = fs.readFileSync(path.join(ROOT, 'supabase', 'migrations', '20261227220000_list_followers.sql'), 'utf8');
+  assert.ok(/list_followers\(p_limit int default 200\)/.test(q), 'it takes no person: always auth.uid()');
+  assert.ok(q.includes('where f.followee_id = v_me and f.created_at >= v_from') && q.includes("'unnamed'"));
+  assert.match(q, /revoke all on function public\.list_followers\(int\) from public, anon;/);
+  assert.ok(!/create policy|grant select/i.test(q), 'the table keeps its own rule');
+  assert.ok(!SRC.includes('相手に知らせは届きません'), 'the old promise is gone');
+  assert.ok(SRC.includes('相手のフォロワーの一覧に、あなたの名前が出ます'));
 });
