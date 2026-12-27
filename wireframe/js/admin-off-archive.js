@@ -1,6 +1,6 @@
 /* Admin: 「図鑑から外す」 (12-27, owner: 「決めつけることはできないが…自分の株はそのままだが、図鑑には外すadminを作りたい」).
    A photo that is on someone's plant page, or the whole plant, leaves the 図鑑; the plant page keeps everything, nothing
-   is deleted, and 「図鑑に戻す」 brings it back. Written by admin_set_off_archive (20261227200000_off_archive.sql).
+   is deleted, and 「図鑑に戻す」 brings it back. The plant stays in 「みんなの株」 (20261227210000). Written by admin_set_off_archive (20261227200000_off_archive.sql).
    The buttons go into every [data-off-slot="<photo id>"] (photo cards, photo reports, a plant's photos): a photo that is
    on no plant page has none, since it would be nowhere. Until the SQL is in, no button is shown.
    Uses from admin-main.js: sb, toast, escapeHtml. */
@@ -57,8 +57,9 @@
     var what = o.image ? 'この写真' : '「' + o.name + '」の株';
     var msg = o.off
       ? what + 'を図鑑から外しますか？\n\n'
-        + '・図鑑には出なくなります' + (o.image ? '' : '（この株の写真すべてと、「みんなの株」の一覧。あとから足した写真も出ません）') + '\n'
-        + '・持ち主の株のページは、写真も文字もそのまま残ります\n'
+        + '・図鑑には出なくなります' + (o.image ? '' : '（この株の写真すべて。あとから足した写真も出ません）') + '\n'
+        + '・持ち主の株のページと「みんなの株」の一覧は、そのまま残ります\n'
+        + (o.image ? '' : '・「みんなの株」からも消したいときは「非表示にする」を使ってください\n')
         + '・いつでも「図鑑に戻す」で戻せます\n'
         + '・持ち主の株のページには、本人にだけ「図鑑には出していません」と出ます\n\n'
         + '理由のメモ（運営の操作記録に残るだけで、持ち主には見えません。空でもかまいません）'

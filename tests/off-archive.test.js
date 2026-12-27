@@ -34,6 +34,10 @@ test('the owner is told on their own page only, and it does not call the plant w
   assert.ok(/if \(p\.mine\) \{ adminHiddenNote\(p\.id, s\); offArchiveNote\(p, s\); \}/.test(p));
   assert.ok(!/違う|偽|間違|wrong|fake/.test(fn));
 });
+test('a plant that is out stays in 「みんなの株」 (owner 12-27), and the admin is told so before pressing', () => {
+  assert.ok(/「みんなの株」の一覧は、そのまま残ります/.test(rd('wireframe/js/admin-off-archive.js')));
+  assert.ok(/is left, nothing was changed/.test(rd('supabase/migrations/20261227210000_off_archive_keep_in_list.sql')));
+});
 test('the SQL: only the admin, nobody straight to the column, nothing deleted', () => {
   const s = rd('supabase/migrations/20261227200000_off_archive.sql');
   assert.ok(/if not public\.is_admin\(\) then/.test(s) && /as restrictive for select/.test(s));
