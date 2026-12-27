@@ -17,5 +17,7 @@ for f in 20261219100000_plants 20261219200000_plants_phase2 20261219300000_plant
 done
 psql -q -v ON_ERROR_STOP=1 -d $DB -f supabase/migrations/20261219900000_plant_follows.sql > /dev/null
 psql -q -v ON_ERROR_STOP=1 -d $DB -f supabase/migrations/20261219900000_plant_follows.sql > /dev/null
+psql -q -v ON_ERROR_STOP=1 -d $DB -f supabase/migrations/20261227220000_list_followers.sql > /dev/null
+psql -q -v ON_ERROR_STOP=1 -d $DB -f supabase/migrations/20261227220000_list_followers.sql > /dev/null
 PGOPTIONS= psql -q -t -A -v ON_ERROR_STOP=1 -d $DB -f tests/sql/plant-follows.sql 2>&1 | grep -v "^$" | sed "s/^psql:[^ ]* //"
 psql -q -c "drop database $DB"

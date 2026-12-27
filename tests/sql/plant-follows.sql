@@ -21,6 +21,8 @@ create function pg_temp.follow(u text) returns void language sql as $$
 create function pg_temp.unfollow(u text) returns int language plpgsql as $$
 declare n int;
 begin delete from public.follows where followee_id = ('00000000-0000-0000-0000-0000000000' || u)::uuid; get diagnostics n = row_count; return n; end $$;
+create function pg_temp.age(followee text, follower text, at timestamptz) returns void language sql security definer as $$
+  update public.follows set created_at = at where followee_id = ('00000000-0000-0000-0000-0000000000' || followee)::uuid and follower_id = ('00000000-0000-0000-0000-0000000000' || follower)::uuid $$;
 create function pg_temp.gf(u text) returns jsonb language sql as $$ select public.get_follow(('00000000-0000-0000-0000-0000000000' || u)::uuid) $$;
 create function pg_temp.feed_names(j jsonb) returns text[] language sql as $$
   select coalesce(array_agg(e ->> 'nickname' order by o), '{}') from jsonb_array_elements(j) with ordinality x(e, o) $$;
@@ -105,6 +107,21 @@ select pg_temp.fails('anon-feed', $s$ select public.follow_feed() $s$, 'permissi
 select pg_temp.ok('list-following', (select array_agg(e ->> 'username' order by e ->> 'username') from jsonb_array_elements(public.list_following()) e) = array['c', 'd']);
 select pg_temp.ok('list-following-fields', (select array_agg(k order by k) from jsonb_object_keys(public.list_following() -> 0) k)
                                          = array['avatar_url', 'display_name', 'followed_at', 'user_id', 'username']);
+
+-- the people who follow me (20261227220000): for me only, named from the day the page says so
+:asB
+select pg_temp.ok('followers-self-only', public.list_followers() ->> 'unnamed' is not null and jsonb_array_length(public.list_followers() -> 'people') + (public.list_followers() ->> 'unnamed')::int = 2);
+select pg_temp.age('0b', '0c', '2026-12-20 00:00+00');
+select pg_temp.age('0b', '0a', '2026-12-28 00:00+00');
+select pg_temp.ok('followers-named-from', jsonb_array_length(public.list_followers() -> 'people') = 1 and (public.list_followers() ->> 'unnamed')::int = 1);
+select pg_temp.ok('followers-fields', (select array_agg(k order by k) from jsonb_object_keys(public.list_followers() -> 'people' -> 0) k)
+                                    = array['avatar_url', 'display_name', 'followed_at', 'following', 'user_id', 'username']);
+select pg_temp.ok('followers-not-followed-back', not (public.list_followers() -> 'people' -> 0 ->> 'following')::boolean);
+:asC
+select pg_temp.age('0c', '0b', '2026-12-28 00:00+00');
+select pg_temp.ok('followers-followed-back', (select (e ->> 'following')::boolean from jsonb_array_elements(public.list_followers() -> 'people') e where e ->> 'username' = 'b'));
+:asAnon
+select pg_temp.fails('anon-followers', $s$ select public.list_followers() $s$, 'permission denied');
 
 -- ---------- 3 the feed ----------
 :asC
