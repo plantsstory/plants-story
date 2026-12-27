@@ -186,5 +186,5 @@ test('7・8・11・12: the team-only forms, the origin button on a 原種, Engli
   const F = read('wireframe/js/forms.js');
   assert.ok(F.includes("'+ Add photos'") && F.includes("'2. Photos<small>1–'") && F.includes("'Still needed: a name and one photo'"));
   const V = read('wireframe/js/admin-verify.js');
-  assert.ok(V.includes("'Kew の一覧にある原種名'") && V.includes("'Kew の一覧にない'") && V.includes("src.replace('admin-verify.js', 'species-dict.js')"));
+  assert.ok(V.includes("'Kew の一覧にある原種名'") && V.includes("'Kew の一覧にない'") && V.includes("new URL('species-dict.js', src)"));
 });

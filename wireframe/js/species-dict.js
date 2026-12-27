@@ -176,10 +176,10 @@
   var api = { GENUS: GENUS, makeIndex: makeIndex, norm: norm, lookup: lookup, search: search, kana: kana, kanaKey: kanaKey, latinKey: latinKey, ask: ask, current: current, olds: olds, full: full, _dist: dist };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
-  // ---------- in the page: read the list once, with the build's ?v= (the service worker does not keep it ahead) ----------
+  // ---------- in the page: read the list once, with the version of its contents (the service worker does not keep it ahead) ----------
   var me = document.currentScript && document.currentScript.src;
-  var ver = me && me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : '';
-  var url = me ? new URL('../data/anthurium-species.json' + ver, me).href : 'data/anthurium-species.json' + ver;
+  var url = window.aoAsset ? window.aoAsset('data/anthurium-species.json') : 'data/anthurium-species.json';
+  if (me) url = new URL('../' + url, me).href;
   var index = null, meta = null;
   api.ready = fetch(url).then(function (r) { if (!r.ok) throw new Error('species list ' + r.status); return r.json(); })
     .then(function (d) {

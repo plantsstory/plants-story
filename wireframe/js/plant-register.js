@@ -444,10 +444,10 @@
   function dictLoad() {
     if (_dict) return _dict;
     _dictState = 'loading';
-    var me = document.querySelector('script[src*="plant-register.js"]'), src = (me && me.src) || '';
+    var me = document.querySelector('script[src*="plant-register.js"]'), src = (me && me.src) || '', file = window.aoAsset('js/species-dict.js');
     _dict = window.aoSpeciesDictLoad ? window.aoSpeciesDictLoad() : new Promise(function (resolve) {   // archive.js: one copy with the search screen
       var s = document.createElement('script');
-      s.src = src ? src.replace('plant-register.js', 'species-dict.js') : 'js/species-dict.js';
+      s.src = src ? new URL('../' + file, src).href : file;
       s.onload = function () { resolve(window.aoSpeciesDict ? window.aoSpeciesDict.ready : false); };
       s.onerror = function () { resolve(false); };
       document.body.appendChild(s);

@@ -76,7 +76,8 @@ test('every script of the page is asked for in the head, so none waits for the o
   assert.deepStrictEqual(own.filter((s) => !asked.includes(s)), [], 'missing from the head');
   assert.deepStrictEqual(asked.filter((s) => !own.includes(s)), [], 'asked for and never run');
   assert.strictEqual(new Set(asked).size, asked.length);
-  assert.ok(head.includes((read('wireframe/js/forms.js').match(/fetch\('(i18n\/translations\.json[^']+)'\)/) || [])[1]), 'the words, at the same address');
+  // 12-27: the address comes from aoAsset(), the same version as the page's (tests/hash-assets.test.js reads the built page)
+  assert.ok(read('wireframe/js/forms.js').includes("fetch(window.aoAsset('i18n/translations.json'))") && /href="i18n\/translations\.json\?v=/.test(head), 'the words, at the same address');
   const B = require('../scripts/build-photos.js');
   const st = B.stampIndex(html, 'abcdef0123');
   assert.strictEqual(st.split('data/photos.js?v=abcdef0123"').length, 3, 'the photo list: one address for both');

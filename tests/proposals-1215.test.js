@@ -42,9 +42,9 @@ test('the names other scripts call do nothing while paused and load membership.j
   assert.ok(a > 0 && b > a);
   const added = [];
   const ctx = {
-    window: { _MEMBER_PAUSED: true, PlantStory: {} }, URL,
+    window: { _MEMBER_PAUSED: true, PlantStory: {}, aoAsset: p => p + '?v=X' }, URL,
     document: { createElement: () => ({}), body: { appendChild: s => { added.push(s); ctx.window.aoMember = { showPaywallModal: x => { ctx.called = x; } }; s.onload(); } } },
-    showToast: () => {}, _coreScriptSrc: 'https://aroidorigins.com/js/app-core.js?v=X', _coreScriptVer: '?v=X'
+    showToast: () => {}, _coreScriptSrc: 'https://aroidorigins.com/js/app-core.js?v=X'
   };
   ctx.psExport = (n, v) => { ctx.window[n] = v; };
   vm.createContext(ctx);

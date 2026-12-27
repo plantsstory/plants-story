@@ -110,7 +110,7 @@
       if (window.aoSpeciesDict) { resolve(window.aoSpeciesDict.ready); return; }
       var me = document.querySelector('script[src*="admin-verify.js"]'), src = (me && me.src) || '';
       var el = document.createElement('script');
-      el.src = src ? src.replace('admin-verify.js', 'species-dict.js') : 'js/species-dict.js';
+      el.src = src ? new URL('species-dict.js', src).href : 'js/species-dict.js';   // without admin-verify.js's own version
       el.onload = function () { resolve(window.aoSpeciesDict ? window.aoSpeciesDict.ready : false); };
       el.onerror = function () { resolve(false); };
       document.body.appendChild(el);

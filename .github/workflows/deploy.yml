@@ -105,6 +105,11 @@ jobs:
         run: |
           npx --yes esbuild@0.24.0 wireframe/js/*.js --minify-whitespace --minify-identifiers --log-level=warning --outdir=wireframe/js --allow-overwrite
           npx --yes esbuild@0.24.0 wireframe/css/*.css --minify --log-level=warning --outdir=wireframe/css --allow-overwrite
+      # 12-27: each file gets a version made from its own contents, so a release makes a phone fetch only what changed.
+      # After esbuild: the version is of the file as it is uploaded. Nothing that writes wireframe/ may run after this
+      - name: Give each file its own version
+        if: steps.changed.outputs.run == 'true'
+        run: node scripts/hash-assets.js
       - uses: actions/configure-pages@v5
         if: steps.changed.outputs.run == 'true'
       - uses: actions/upload-pages-artifact@v3

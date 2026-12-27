@@ -9,7 +9,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var me = document.currentScript && document.currentScript.src, ver = me && me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : '';
+  var me = document.currentScript && document.currentScript.src;
   var root = me ? new URL('../', me).href : '/', cache = {}, C = null, seq = 0, last = null;
   function en() { return window.currentLang === 'en'; }
   function L(ja, e) { return en() ? e : ja; }
@@ -36,10 +36,11 @@
   function cls(S, x) { var i = 0; while (i < S[0].length && x >= S[0][i]) i++; return S[1][i]; }
   function dark(hex) { var n = parseInt(hex.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) < 140; }
   function get(slug) {
-    if (!cache[slug]) cache[slug] = fetch(root + 'data/climate/' + slug + '.json' + ver).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete cache[slug]; throw e; });
+    if (!cache[slug]) cache[slug] = fetch(root + window.aoAsset('data/climate/' + slug + '.json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete cache[slug]; throw e; });
     return cache[slug];
   }
-  function pic(slug, name) { return root + 'images/climate/' + slug + '/' + name + ver; }
+  // the pictures are made together with the country's numbers, so they carry the version of that file
+  function pic(slug, name) { return root + 'images/climate/' + slug + '/' + name + window.aoAsset('data/climate/' + slug + '.json').replace(/^[^?]*/, ''); }
   var I = {
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 4.5v15l12-7.5z"/></svg>', stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',

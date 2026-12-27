@@ -1702,8 +1702,7 @@ function aoEntryHref(name) {
   function loadOldNames() {
     if (_olds) return Promise.resolve(_olds);
     if (_oldsWait) return _oldsWait;
-    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    _oldsWait = fetch(root + 'data/old-names.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    _oldsWait = fetch(root + window.aoAsset('data/old-names.json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { _olds = j; return j; }, function () { _oldsWait = null; return null; });
     return _oldsWait;
   }
@@ -1725,8 +1724,7 @@ function aoEntryHref(name) {
   function loadTypeSpecimens() {
     if (_typesp) return Promise.resolve(_typesp);
     if (_typespWait) return _typespWait;
-    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    _typespWait = fetch(root + 'data/type-specimens.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    _typespWait = fetch(root + window.aoAsset('data/type-specimens.json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { _typesp = j; return j; }, function () { _typespWait = null; return null; });
     return _typespWait;
   }
@@ -1757,8 +1755,7 @@ function aoEntryHref(name) {
   function loadMeanings() {
     if (_means) return Promise.resolve(_means);
     if (_meansWait) return _meansWait;
-    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    _meansWait = fetch(root + 'data/name-meanings.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    _meansWait = fetch(root + window.aoAsset('data/name-meanings.json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { _means = j; return j; }, function () { _meansWait = null; return null; });
     return _meansWait;
   }
@@ -1954,8 +1951,7 @@ function aoEntryHref(name) {
   var _names = null;
   function loadNames(cb) {
     if (_names) { cb(_names); return; }
-    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    window.aoShare('names', function () { return fetch(root + 'data/names.json?v=' + av).then(function (r) { return r.ok ? r.json() : { pages: [] }; }); })
+    window.aoShare('names', function () { return fetch(root + window.aoAsset('data/names.json')).then(function (r) { return r.ok ? r.json() : { pages: [] }; }); })
       .then(function (j) { _names = j || { pages: [] }; cb(_names); }, function () { _names = { pages: [] }; cb(_names); });
   }
   function nameItemHtml(it, store) {
@@ -2392,8 +2388,7 @@ function aoEntryHref(name) {
   function loadSpMaps() {
     if (_spMaps) return Promise.resolve(_spMaps);
     if (_spMapsWait) return _spMapsWait;
-    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    _spMapsWait = fetch(root + 'data/species-maps.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    _spMapsWait = fetch(root + window.aoAsset('data/species-maps.json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { _spMaps = j; return j; }, function () { _spMapsWait = null; return null; });
     return _spMapsWait;
   }
@@ -2685,9 +2680,7 @@ function aoEntryHref(name) {
   var _authority = null;
   function loadAuthority(cb) {
     if (_authority) { cb(_authority); return; }
-    // same version as the scripts (the ?v= of archive.js), so an updated table is never hidden by a cache
-    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
-    window.aoShare('authority', function () { return fetch(root + 'data/people-authority.json?v=' + av).then(function (r) { return r.ok ? r.json() : {}; }); })
+    window.aoShare('authority', function () { return fetch(root + window.aoAsset('data/people-authority.json')).then(function (r) { return r.ok ? r.json() : {}; }); })
       .then(function (j) { _authority = j || {}; cb(_authority); })
       .catch(function () { _authority = {}; cb(_authority); });
   }
@@ -2832,14 +2825,15 @@ function aoEntryHref(name) {
   }
   /* ---------- 学名をしらべる (12-27, Yuta さん「A」): /species-names/. js/species-names.js draws it; the list of names
      (js/species-dict.js, 130 KB) is read when the page or the search screen first needs it, once for both ---------- */
-  function besideMe(p) { var me = document.querySelector('script[src*="archive.js"]').src; return new URL(p + (me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : ''), me).href; }
+  // p from the site's top: 'js/species-dict.js'
+  function besideMe(p) { return new URL('../' + window.aoAsset(p), document.querySelector('script[src*="archive.js"]').src).href; }
   function addFile(tag, set) { return new Promise(function (ok, no) { var e = document.createElement(tag); Object.keys(set).forEach(function (k) { e[k] = set[k]; }); e.onload = ok; e.onerror = no; document.head.appendChild(e); }); }
   var _dictWait = null, _spnWait = null, _spnQ = '';
   // → true when the list is in, false when it could not be read (asked again the next time)
   window.aoSpeciesDictLoad = function () {
     if (_dictWait) return _dictWait;
     _dictWait = Promise.resolve(window.aoSpeciesDict && window.aoSpeciesDict.ready).then(function (ok) {   // 株を追加 may have read it already
-      return ok || addFile('script', { src: besideMe('species-dict.js') }).then(function () { return window.aoSpeciesDict.ready; });
+      return ok || addFile('script', { src: besideMe('js/species-dict.js') }).then(function () { return window.aoSpeciesDict.ready; });
     }).catch(function () { return false; }).then(function (ok) { if (!ok) _dictWait = null; return !!ok; });
     return _dictWait;
   };
@@ -2855,7 +2849,7 @@ function aoEntryHref(name) {
     if (!body) return;
     if (inp) inp.value = _spnQ;
     if (!_spnWait) {
-      _spnWait = Promise.all([addFile('link', { rel: 'stylesheet', href: besideMe('../css/species-names.css') }), addFile('script', { src: besideMe('species-names.js') }), window.aoSpeciesDictLoad().then(function (ok) { if (!ok) throw new Error('species list'); })]);
+      _spnWait = Promise.all([addFile('link', { rel: 'stylesheet', href: besideMe('css/species-names.css') }), addFile('script', { src: besideMe('js/species-names.js') }), window.aoSpeciesDictLoad().then(function (ok) { if (!ok) throw new Error('species list'); })]);
       // the 図鑑's own names come later than the list: the link to a page is added then
       _spnWait.then(function () { waitForData(function () { if (window._aoRedrawSpeciesNames) window._aoRedrawSpeciesNames(); }); }, function () {});
     }
@@ -2868,9 +2862,8 @@ function aoEntryHref(name) {
   window.renderClimatePage = function (slug, sp, back) {
     _climateSlug = slug || '';
     if (!_climateWait) {
-      var me = document.querySelector('script[src*="archive.js"]').src, at = function (p) { return new URL(p + (me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : ''), me).href; };
       var add = function (tag, set) { return new Promise(function (ok, no) { var e = document.createElement(tag); Object.keys(set).forEach(function (k) { e[k] = set[k]; }); e.onload = ok; e.onerror = no; document.head.appendChild(e); }); };
-      _climateWait = Promise.all([add('link', { rel: 'stylesheet', href: at('../css/climate.css') }), add('script', { src: at('climate.js') })]);
+      _climateWait = Promise.all([add('link', { rel: 'stylesheet', href: besideMe('css/climate.css') }), add('script', { src: besideMe('js/climate.js') })]);
     }
     _climateWait.then(function () { window._aoRenderClimate(_climateSlug, sp, back); }, function () {
       _climateWait = null; var b = document.getElementById('climate-body');

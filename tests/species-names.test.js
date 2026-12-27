@@ -62,7 +62,7 @@ test('it is wired: address, menu, search engines, search screen, and read only w
   assert.ok(C.includes("'explore', 'species-names'];") && C.includes("if (first === 'species-names') return") && C.includes("_basePath + 'species-names/'"));
   assert.ok(H.includes('id="page-species-names"') && H.includes('<a href="/species-names/" data-nav="species-names">'));
   assert.ok(!/<script[^>]*species-(?:names|dict)\.js/.test(H), 'not loaded for every visitor');
-  assert.ok(A.includes("besideMe('species-names.js')") && A.includes("=== name && (d.genus || 'Anthurium') === 'Anthurium'"), 'a page is joined by the exact name');
+  assert.ok(A.includes("besideMe('js/species-names.js')") && A.includes("=== name && (d.genus || 'Anthurium') === 'Anthurium'"), 'a page is joined by the exact name');
   assert.ok(F.includes('q.length >= 3 && window.aoSpeciesDictLoad') && !/fetch\(/.test(F + read('wireframe/js/species-names.js')), 'nothing typed is sent');
   assert.ok(read('scripts/generate-sitemap.js').includes("'/species-names/'") && read('scripts/generate-static-pages.js').includes("dir: 'species-names'"));
   const ui = JSON.parse(read('wireframe/i18n/ui-en.json')).text, sec = H.slice(H.indexOf('id="page-species-names"'), H.indexOf('id="spn-body"'));

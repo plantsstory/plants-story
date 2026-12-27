@@ -194,8 +194,8 @@ test('the sheet: one list, no second step, no GBIF, no Kew box (SPEC2 2)', () =>
   assert.ok(R.includes("var spTarget = function (n) { return { pending: { name: GENUS + ' ' + n, kind: 'species', dict: 'in' } }; };"));
   assert.ok(R.includes("return dRow({ pending: { name: GENUS + ' × ' + e.n, kind: 'other', dict: 'in' } }"));
   // read when the sheet opens, with the build's ?v=, never kept ahead by the service worker
-  assert.ok(R.includes("    dictLoad();\n") && R.includes("src.replace('plant-register.js', 'species-dict.js')"));
-  assert.ok(read('wireframe/js/species-dict.js').includes("new URL('../data/anthurium-species.json' + ver, me)"));
+  assert.ok(R.includes("    dictLoad();\n") && R.includes("window.aoAsset('js/species-dict.js')"));
+  assert.ok(read('wireframe/js/species-dict.js').includes("window.aoAsset('data/anthurium-species.json')"));
   assert.ok(!read('wireframe/sw.js').includes('anthurium-species') && !read('wireframe/sw.js').includes('species-dict'));
   assert.ok(!read('wireframe/index.html').includes('species-dict.js'), 'not loaded for every visitor');
   // plants.js: 父 as 母, a 個体名 for a 原種 only in the list

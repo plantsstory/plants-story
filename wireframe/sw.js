@@ -1,8 +1,9 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v486';
-// Must match the ?v= cache buster in index.html — otherwise the precache
-// URLs never match real requests and every asset downloads twice.
-var ASSET_VERSION = '20261228g';
+var CACHE_VERSION = 'aroid-origins-v487';
+// The same ?v= as index.html in the source. On the live site each file has a version of its own instead, made from its
+// contents (12-27: scripts/hash-assets.js writes './js/app-core.js?v=h…' over './js/app-core.js?v=' + ASSET_VERSION).
+// Both lines still change at every release: a changed sw.js is what tells a phone that there is a new version.
+var ASSET_VERSION = '20261228h';
 var OFFLINE_PAGE = './offline.html';
 // 12-14: pages seen are kept for offline use in a cache of their own, the newest PAGE_LIMIT only (each is ~190KB;
 // with no cap, a reader who opened many pages between two updates kept them all on the phone)
@@ -62,11 +63,65 @@ var STATIC_ASSETS = [
   './icons/default-avatar-5.png'
 ];
 
-// Install: cache static assets
+// ---- a file and its version (12-27, 改善提案 4) ----
+// ?v=h + 12 hex digits = the start of the SHA-256 of the file. An address with such a version always means the same
+// contents, so a kept copy never has to be read again, and a file that does not match its version is never kept.
+var HASHED = /^h([0-9a-f]{12})$/;
+function hashOf(address) {
+  var m = HASHED.exec(new URL(address, self.location).searchParams.get('v') || '');
+  return m ? m[1] : '';
+}
+// → the response when its contents are the ones the version names, otherwise null
+function checked(response, hash) {
+  if (!response || !response.ok) return Promise.resolve(null);
+  return response.clone().arrayBuffer().then(function(bytes) { return crypto.subtle.digest('SHA-256', bytes); }).then(function(d) {
+    var hex = Array.prototype.map.call(new Uint8Array(d).subarray(0, 6), function(b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+    return hex === hash ? response : null;
+  });
+}
+function needed(response, address) { if (!response || !response.ok) throw new Error('not the file of this version: ' + address); return response; }
+// one file of a new version: the copy this phone already has when nothing in it changed, otherwise from the network
+// (once more past the browser's cache when an old file comes back just after a release)
+function takeAsset(address) {
+  var hash = hashOf(address);
+  if (!hash) {
+    // the version is in the name of the library's file
+    var kept = address.indexOf('/js/vendor/') !== -1 ? caches.match(address) : Promise.resolve(null);
+    return kept.then(function(r) { return r || fetch(address, { cache: 'no-cache' }); }).then(function(r) { return needed(r, address); });
+  }
+  return caches.match(address).then(function(r) { return checked(r, hash); })
+    .then(function(r) { return r || fetch(address).then(function(n) { return checked(n, hash); }); })
+    .then(function(r) { return r || fetch(address, { cache: 'reload' }).then(function(n) { return checked(n, hash); }); })
+    .then(function(r) { return needed(r, address); });
+}
+// the files this phone read later on (the posting form, a data list …) that are the same in the new version
+function carryOver(top) {
+  var found = {}, m, list = /<script type="application\/json" id="asset-v">([^<]*)<\/script>/.exec(top);
+  try { var later = list ? JSON.parse(list[1]) : {}; Object.keys(later).forEach(function(f) { found['./' + f + '?v=' + later[f]] = 1; }); } catch (e) {}
+  var ref = /(?:src|href)="\/?([^"?:]+\?v=h[0-9a-f]{12})"/g;
+  while ((m = ref.exec(top))) found['./' + m[1]] = 1;
+  return Promise.all(Object.keys(found).filter(function(a) { return STATIC_ASSETS.indexOf(a) === -1; }).map(function(a) {
+    return caches.match(a).then(function(r) { return checked(r, hashOf(a)); }).then(function(r) { return r ? [a, r] : null; });
+  })).then(function(rows) { return rows.filter(Boolean); });
+}
+
+// Install: the whole set of the new version, or nothing (the version in use stays, and the browser tries again later)
 self.addEventListener('install', function(event) {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then(function(cache) {
-      return cache.addAll(STATIC_ASSETS);
+    fetch('./', { cache: 'no-cache' }).then(function(r) { return needed(r, './'); }).then(function(page) {
+      return page.clone().text().then(function(top) {
+        // the top page of another release: its files are not the ones listed here
+        STATIC_ASSETS.forEach(function(a) {
+          if (hashOf(a) && top.indexOf('"' + a.slice(2) + '"') === -1) throw new Error('index.html is of another version: ' + a);
+        });
+        var rest = STATIC_ASSETS.filter(function(a) { return a !== './' && a !== './index.html'; });
+        return Promise.all([Promise.all(rest.map(function(a) { return takeAsset(a).then(function(r) { return [a, r]; }); })), carryOver(top)]);
+      }).then(function(sets) {
+        var all = sets[0].concat(sets[1], [['./', page.clone()], ['./index.html', page]]);
+        return caches.open(CACHE_VERSION).then(function(cache) {
+          return Promise.all(all.map(function(x) { return cache.put(x[0], x[1]); }));
+        });
+      });
     }).then(function() {
       return self.skipWaiting();
     })
@@ -193,7 +248,32 @@ self.addEventListener('fetch', function(event) {
     return;
   }
 
-  // Static assets: stale-while-revalidate (instant from cache, update in background)
+  // A file whose address carries the version of its contents (12-27): the kept copy as it is, with no second look at the
+  // network. One from the network is looked at before it is handed on: an old file that still comes back just after a
+  // release is asked for once more past the browser's cache, and is never kept under the new version.
+  var hash = hashOf(event.request.url);
+  if (hash) {
+    event.respondWith(
+      caches.match(event.request).then(function(cached) {
+        if (cached) return cached;
+        return fetch(event.request).then(function(first) {
+          return checked(first, hash).then(function(same) {
+            if (same || !first.ok) return same;
+            return fetch(event.request.url, { cache: 'reload' }).then(function(again) { return checked(again, hash); }).catch(function() { return null; });
+          }).then(function(same) {
+            if (!same) return first;
+            var copy = same.clone();
+            var kept = caches.open(CACHE_VERSION).then(function(cache) { return cache.put(event.request, copy); }).catch(function() {});
+            try { event.waitUntil(kept); } catch (e) {}
+            return same;
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  // Other files: stale-while-revalidate (instant from cache, update in background)
   event.respondWith(
     caches.match(event.request).then(function(cached) {
       var fetchPromise = fetch(event.request).then(function(response) {

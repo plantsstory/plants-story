@@ -13,8 +13,7 @@
 (function () {
   'use strict';
   var me = document.currentScript && document.currentScript.src;
-  var ver = me && me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : '';
-  function url(file) { return me ? new URL(file + ver, me).href : 'js/' + file + ver; }
+  function url(file) { var p = window.aoAsset('js/' + file); return me ? new URL('../' + p, me).href : p; }
   var FILES = ['forms-post.js', 'named.js', 'photo-pick.js', 'official-post.js'];
   var real = {};
   var promise = null, ready = false;

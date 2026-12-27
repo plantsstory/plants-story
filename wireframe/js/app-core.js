@@ -2,6 +2,21 @@
 window.PlantStory = window.PlantStory || {};
 function psExport(name, val) { window.PlantStory[name] = val; window[name] = val; }
 
+// --- The address of a file that is read later (12-27, 改善提案 4) ---
+// Each file of the live site carries a version made from its own contents, so a release makes a phone fetch only the
+// files that changed (scripts/hash-assets.js, at deploy). A file that the page's HTML does not name itself (the posting
+// form, a data list …) has its version in the list <script id="asset-v"> of the page: aoAsset('data/names.json') →
+// 'data/names.json?v=h…'. Without that list (the source, opened locally) the version of this script stands in.
+(function() {
+  var me = (document.currentScript && document.currentScript.src) || '', list = null;
+  var own = me.indexOf('?') !== -1 ? me.slice(me.indexOf('?')) : '';
+  if (/^\?v=h/.test(own)) own = '';   // made from this script's contents: says nothing about another file
+  window.aoAsset = function(path) {
+    if (!list) { try { list = JSON.parse(document.getElementById('asset-v').textContent); } catch (e) { list = {}; } }
+    return path + (list[path] ? '?v=' + list[path] : own);
+  };
+})();
+
 // --- Global Error Monitoring ---
 (function() {
   var errorQueue = [];
@@ -2270,9 +2285,8 @@ if (false) {
 // ---- Supabase + localStorage persistence for user-added cultivars ----
 (function() {
   var STORAGE_KEY = 'plants-story-user-cultivars';
-  // where this file was loaded from (js/app-core.js?v=…), so js/membership.js is asked for with the same version
+  // where this file was loaded from (js/app-core.js?v=…): js/membership.js stands beside it
   var _coreScriptSrc = (document.currentScript && document.currentScript.src) || '';
-  var _coreScriptVer = _coreScriptSrc.indexOf('?') !== -1 ? _coreScriptSrc.slice(_coreScriptSrc.indexOf('?')) : '';
   var SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
   // PAY.JP public key (pk_test_... / pk_live_...): set after creating the PAY.JP account.
   // Empty = payment UI shows "under preparation".
@@ -2975,7 +2989,7 @@ if (false) {
     if (!_memberLoading) {
       _memberLoading = new Promise(function(resolve, reject) {
         var s = document.createElement('script');
-        s.src = _coreScriptSrc ? new URL('membership.js' + _coreScriptVer, _coreScriptSrc).href : 'js/membership.js' + _coreScriptVer;
+        s.src = _coreScriptSrc ? new URL('../' + window.aoAsset('js/membership.js'), _coreScriptSrc).href : window.aoAsset('js/membership.js');
         s.onload = function() { if (window.aoMember) resolve(window.aoMember); else { _memberLoading = null; reject(new Error('membership.js')); } };
         s.onerror = function() { _memberLoading = null; reject(new Error('load failed: membership.js')); };
         document.body.appendChild(s);
