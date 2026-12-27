@@ -43,6 +43,9 @@ function typeSpecimenHtml(c, en) {
     + '<span class="typesp__kind">' + t('typesp_' + m.k) + '</span><a class="typesp__link" href="' + escAttr(m.u) + '" target="_blank" rel="noopener">' + t(m.l ? 'typesp_open_' + m.l : m.k === 'figure' ? 'typesp_open_figure' : m.p ? 'typesp_open_photo' : 'typesp_open') + '</a>'
     + '<details class="trait-src"><summary>' + (en ? 'Sources' : '出典') + '</summary>' + m.src.map(s => '<q lang="la-x-en" class="trait-src__q">' + escAttr(s.q) + '</q><span class="trait-src__cite"><a href="' + escAttr(s.u) + '" target="_blank" rel="noopener">' + escAttr(s.t) + '</a></span>').join('') + '</details></span></div>';
 }
+// 古い名前（異名） (12-27): under the year of publication, the app's own words (entry-meta.js oldNamesHtml)
+const OLDS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'old-names.json'), 'utf8')); } catch (e) { return { sp: {} }; } })();
+const oldNamesCell = (c, en) => EntryMeta.oldNamesHtml(c.cultivar_name, OLDS.sp[c.cultivar_name], OLDS.made, en, en ? '/en/' : '/');
 // 生え方・葉柄の断面 (12-25): the app fills these in after the page opens (archive.js traitCell); the plain HTML has them too,
 // the same words and the same rule for what may be shown (traits.js showable)
 let TRAITS = {};
@@ -194,6 +197,7 @@ function staticEntryHtml(c, ctx) {
     cells += meaningHtml(c, false);
     cells += cell('記載者', escAttr(s.author_name || '') || none);
     cells += cell('発表年', yearOf(s.publication_year || o.discovery_year) ? '<span class="year">' + yearOf(s.publication_year || o.discovery_year) + '</span>' : none);
+    cells += oldNamesCell(c, false);
     const tl = s.type_locality, kh = s.known_habitats || o.native_region;
     if (tl && kh && tl === kh) cells += cell('タイプ産地・分布', places(tl));
     else {
@@ -272,6 +276,7 @@ function staticEntryHtmlEn(c, ctx) {
     cells += cell('Author', ok(s.author_name) ? escAttr(s.author_name) : none);
     const y = yearOf(s.publication_year || o.discovery_year);
     cells += cell('Published', y ? '<span class="year">' + y + '</span>' : none);
+    cells += oldNamesCell(c, true);
     const tl = s.type_locality, kh = s.known_habitats || o.native_region;
     if (tl && kh && tl === kh && ok(tl)) cells += cell('Type locality and range', escAttr(tl));
     else {

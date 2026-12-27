@@ -1696,6 +1696,28 @@ function aoEntryHref(name) {
     var age = seedlingAge(sowing);
     return age ? '<span class="specimen__since">' + esc(T('seedling_since_sowing').replace('{n}', age)) + '</span>' : '';
   }
+  // 古い名前（異名） (12-27): under the year of publication. data/old-names.json, by name, made at each deploy from the list
+  // 学名をしらべる uses (scripts/build-old-names.js); the words are entry-meta.js's. A 原種 with none shows no line
+  var _olds = null, _oldsWait = null;
+  function loadOldNames() {
+    if (_olds) return Promise.resolve(_olds);
+    if (_oldsWait) return _oldsWait;
+    var av = ((document.querySelector('script[src*="archive.js"]') || {}).src || '').split('v=')[1] || '1';
+    _oldsWait = fetch(root + 'data/old-names.json?v=' + av).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { _olds = j; return j; }, function () { _oldsWait = null; return null; });
+    return _oldsWait;
+  }
+  if (/\/anthurium\/[^/]/.test(location.pathname)) loadOldNames();
+  function fillOldNames(el, d) {
+    var put = function (all) {
+      var list = all && all.sp && all.sp[d.displayName], box = el.querySelector('.specimen');
+      if (!list || !box || box.querySelector('.specimen__cell--olds') || !window._aoSpecD || window._aoSpecD.id !== d.id) return;
+      var html = window.EntryMeta.oldNamesHtml(d.displayName, list, all.made, window.currentLang === 'en', base);
+      var pub = box.querySelector('.specimen__cell--pub');
+      if (pub) pub.insertAdjacentHTML('afterend', html); else box.insertAdjacentHTML('beforeend', html);
+    };
+    if (_olds) put(_olds); else loadOldNames().then(put);
+  }
   // 名前のもとになった標本 (12-25, Yuta さん「1を進めて」): where the type specimen is kept and its own page. data/type-specimens.json,
   // by the entry's id, written by hand after the record was checked against IPNI or the paper; the photo stays on the keeper's
   // page. k: holotype / type (the catalogue says only "type") / plant (taken from the type plant) / figure (a plate, no specimen).
@@ -1848,7 +1870,7 @@ function aoEntryHref(name) {
       cells += cell('spec_working_name', esc(d.workingNameOrigin));
     } else if (d.type === 'species') {
       cells += cell('spec_author', linkPeople(d.author) || absentHtml(d, 'author_name'));
-      cells += cell('spec_pub_year', yearSpan(d.pubYear) || absentHtml(d, 'publication_year'));
+      cells += cell('spec_pub_year', yearSpan(d.pubYear) || absentHtml(d, 'publication_year')).replace('specimen__cell"', 'specimen__cell specimen__cell--pub"');   // 古い名前 go under it
       cells += cell('spec_collector', linkPeople(d.collector));
       cells += cell('spec_col_year', yearSpan(d.colYear));
       // type locality and distribution with the same value take one cell
@@ -1906,7 +1928,7 @@ function aoEntryHref(name) {
     aoNoteToChip();
     // 個人の株ページ (12-19, admin-only new look): plants.js writes a one-line 由来 under the name from these label fields
     window._aoSpecD = d;
-    try { if (d.type === 'species' && !undescribed && d.id) { fillMeaning(el, d); fillTypeSpecimen(el, d); fillTraits(el, d.id); } } catch (e) { /* the label stands without them */ }
+    try { if (d.type === 'species' && !undescribed && d.id) { fillMeaning(el, d); fillTypeSpecimen(el, d); fillTraits(el, d.id); if ((d.genus || 'Anthurium') === 'Anthurium') fillOldNames(el, d); } } catch (e) { /* the label stands without them */ }
     try { document.dispatchEvent(new CustomEvent('ao:specimen')); } catch (e) { /* ignore */ }
   }
   // a species' own page: the tables its first draw needs are asked for now, not after it (12-25)
@@ -5891,7 +5913,7 @@ function aoEntryHref(name) {
     species: ['原種', '自然の中に生えている野生の種そのものです。学名（例: Anthurium crystallinum）がついています。人が交配して作ったものではありません。'],
     hybrid: ['Hybrid', '人が 2 つ以上の種や品種を交配して作った植物です。作った人やナーセリー（作出者）が説明していることが多いです。'],
     unknown: ['不明', '野生の種なのか、交配で作られたのか、はっきり書いた情報が見つからない名前です。迷ったらこれで大丈夫です。不明の名前はいつも 1 株だけの名前（Clone）として登録します。'],
-    clone: ['Clone', '1 株と、その株から株分けや茎からの組織培養で増やした株だけが名乗る名前です。種から育てた兄弟の株は、同じ名前を名乗れません。'],
+    clone: ['Clone', '1 株と、その株から株分けや茎からの組織培養で増やした株だけが名乗る名前です。種から育てた兄弟の株は、同じ名前を名乗れません。株分けなどで増えた株は、オリジナルの株でなくても Clone です。'],
     qualifier: ['分類', 'ほとんどの場合は「記載種」のままで大丈夫です。sp. などは、学名がまだ決まっていない株や、亜種・変種のときに使います。'],
     author: ['記載者', 'その種の学名を、論文などで初めて発表した人です。Engl.（エングラー）のように略して書かれます。わからなければ空欄で大丈夫です。「AI自動記入」でも調べられます。'],
     year: ['発表年', 'その学名が発表された年です。わからなければ空欄で大丈夫です。'],

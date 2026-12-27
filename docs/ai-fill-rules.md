@@ -163,6 +163,15 @@ DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で�
 - 食い違いがある種・確かめられない種は、行そのものを出さない。12-25 に見送った 10 種と理由は docs/handoff/README.md。
 - 新しい原種を足しても、この行は自動では出ない。確かめてから JSON に 1 件足す（鍵は図鑑の id、`n` は名前。名前が違えば出さない）。
 
+### 3-1d. 原種（記載種）の古い名前（異名）（12-27〜）
+
+原種の名札の「発表年」の下の行。Kew の WCVP が、その名前の異名としているものだけを出す。**AI も人も書かない**（`data/anthurium-species.json` から、デプロイのたびに `scripts/build-old-names.js` が `data/old-names.json` を作る）。
+
+- 名前・記載者・年は WCVP の書き方のまま。WCVP が Anon. としているものは「記載者の記録なし」。
+- 異名の記録がない種では、行そのものを出さない。「古い名前はない」とは書かない。
+- 「別名・旧綴り」（aliases、名前の下）とは別のもの。aliases は人が足す綴りやカタカナで、この行とは混ぜない。
+- Anthurium の記載種だけ。sp.・aff.・cf.・Clone・Hybrid・ほかの属には出さない。
+
 ### 3-2. 原種（未記載・暫定名・DB に無い名前）
 
 sp. / aff. / cf. の名前、または DB で見つからない原種。調査 AI（`buildUndescribedSpeciesPrompt`）。

@@ -2292,8 +2292,7 @@ html.pv-label .story__figure img { height: auto; aspect-ratio: 4 / 5; max-height
 .nb-parts:not(:empty) + .name-builder__result { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
 #species-subcategory .chips { display: none !important; }
 /* ---- the poster's word on a photo (owner, 11-28): over the photo's foot from the start, two lines at most and a tap
-   for the rest; × puts every photo's word away (remembered), 「メモ」 brings them back. The plant kind is a small mark ---- */
-.gallery__img > .photo-badge { position: absolute; left: 8px; top: 8px; z-index: 2; padding: 2px 8px; background: rgba(0, 0, 0, .62); color: #fff; font-family: var(--font-primary); font-size: var(--fs-label); line-height: 1.6; border-radius: 999px; pointer-events: none; }
+   for the rest; × puts every photo's word away (remembered), 「メモ」 brings them back. A 実生 is said under the photo (.gallery__kind, ao-new.css) ---- */
 .gallery__overlay.photo-note { opacity: 1; visibility: visible; pointer-events: auto; z-index: 2; padding-right: 48px !important; cursor: pointer; text-align: left; }
 .photo-note .gallery__overlay-caption { margin: 0; font-family: var(--font-primary); font-size: var(--fs-small); line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .photo-note.is-open .gallery__overlay-caption { display: block; -webkit-line-clamp: unset; line-clamp: none; }

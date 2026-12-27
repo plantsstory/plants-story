@@ -73,6 +73,10 @@ jobs:
       - name: Write the list file the app starts from
         if: steps.changed.outputs.run == 'true'
         run: node scripts/build-cultivars-json.js
+      # 12-27: the old names (synonyms) of the 原種 that have a page, from the list of scientific names
+      - name: Write the old names of each species
+        if: steps.changed.outputs.run == 'true'
+        run: node scripts/build-old-names.js
       # 12-13: 今日の一葉 for the coming days, so the top page starts its photo at once (never stops a deploy)
       - name: Decide the leaf of each day
         if: steps.changed.outputs.run == 'true'

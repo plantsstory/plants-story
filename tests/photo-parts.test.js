@@ -54,8 +54,8 @@ test('the part goes with the photo: to the 図鑑 photo, or to a photo of the pl
 
 test('the part is written under the photos, never on them, and a name\'s page has no filter by part (owner 12-26)', () => {
   const f = read('wireframe/js/forms.js'), p = read('wireframe/js/plants.js'), a = read('wireframe/js/archive.js'), css = read('wireframe/css/ao-new.css');
-  assert.ok(f.includes("overlayHtml + '</div>' + partLabel + creditHtml +"), 'after the photo frame, before the credit');
-  assert.ok(f.includes("var badgeHtml = kindLabel ? '<span class=\"photo-badge\">' + kindLabel + '</span>' : '';"), 'the mark on the photo is the kind alone');
+  assert.ok(f.includes("overlayHtml + '</div>' + partLabel + kindHtml + creditHtml +"), 'after the photo frame, before the credit');
+  assert.ok(!/photo-badge/.test(f + css + read('wireframe/css/archive.css')), 'no mark on the photo (12-27)');
   assert.ok(f.includes("'</span></span>' + (part ? window.aoPhotoParts.label(part, 'photo-sheet__tile-part')"));
   assert.ok(/<\/span><\/span>'\n\s+\+ '<span class="photo-sheet__tile-part" data-pl-part>/.test(p));
   assert.ok(!/position: absolute/.test((css.match(/\.photo-sheet__tile-part \{[^}]*\}/) || [''])[0]));

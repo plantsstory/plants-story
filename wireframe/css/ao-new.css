@@ -3018,6 +3018,18 @@ html.ao-new .pl-ask .pl-more-ph--in { margin: 4px 0 0; padding: 12px 0 0; border
 /* on a name's page: the part under the photo, at the head of the credit line, in the serif of the page titles (owner 12-26) */
 html.ao-new .gallery__part { flex: 0 0 auto; align-self: baseline; margin: 8px 4px 0 0; color: var(--color-ink); font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 600; line-height: 1.5; letter-spacing: 0; }
 html.ao-new #page-cultivar #gallery-carousel .gallery .gallery__item > .gallery__part ~ .gallery__credit { align-self: baseline; }
+/* 「実生」 when the plant in the photo is one, in the same place (12-27; it was a mark on the photo) */
+html.ao-new .gallery__kind { flex: 0 0 auto; align-self: baseline; margin: 8px 4px 0; color: var(--color-ink); font-family: var(--font-primary); font-size: var(--fs-small); line-height: 1.5; }
+html.ao-new #page-cultivar #gallery-carousel .gallery .gallery__item > .gallery__kind ~ .gallery__credit { align-self: baseline; }
+/* 古い名前（異名） in a 原種's label (12-27, entry-meta.js oldNamesHtml) */
+html.ao-new .specimen__cell--olds { display: block !important; }
+html.ao-new .specimen__cell--olds .specimen__k { margin-bottom: var(--s1); }
+html.ao-new .specimen__cell--olds .specimen__v { display: block; line-height: 1.7; }
+html.ao-new .olds { margin: 0; padding: 0; list-style: none; }
+html.ao-new .olds li { margin: 0; padding: 2px 0; overflow-wrap: anywhere; }
+html.ao-new .olds small { margin-left: 8px; font-size: var(--fs-small); color: var(--color-mid); }
+html.ao-new .olds + .trait-src summary { padding: 6px 0; }
+html.ao-new .olds__link { display: flex; align-items: center; width: fit-content; min-height: var(--ao-tap, 44px); font-size: var(--fs-small); line-height: 1.5; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 /* the search screen says what the list of scientific names says (js/find.js, 12-27) */
 html.ao-new .find__say { margin: 8px 0 0; font-size: var(--fs-body); line-height: 1.7; color: var(--color-ink); }
 html.ao-new .find__say b { font-weight: 700; overflow-wrap: anywhere; }

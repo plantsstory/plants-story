@@ -1443,7 +1443,7 @@ async function fillPrivateImages(root) {
 window.fillPrivateImages = fillPrivateImages;
 // 写真の部位 (12-26, js/photo-parts.js on the site): the buttons and the 部位なしの写真 page are in admin-photo-parts.js
 var PART_LABEL = { leaf: '葉', petiole: '葉柄', new_leaf: '新葉', leaf_back: '葉の裏', flower: '花', whole: '株全体' };
-var SPECIMEN_LABEL = { original: 'オリジナル由来', f_seedling: '実生（F 個体）', unknown: '不明' };
+var SPECIMEN_LABEL = { original: 'Clone', f_seedling: '実生', unknown: '不明' };
 function imgTag(path, cls) {
   var pv = /^pv:/.test(path || '');
   return '<img ' + (pv ? 'data-pv-path="' + escapeHtml(path) + '" src=""' : 'src="' + escapeHtml(getImageUrl(path)) + '" loading="lazy"') + ' class="' + (cls || 'adm-img-cover') + '" alt="">';

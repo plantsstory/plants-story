@@ -393,7 +393,7 @@ var _isCrawler = /bot|crawl|spider|slurp|Google-InspectionTool|Lighthouse/i.test
 var currentLang = window._aoLang || (function() { try { return localStorage.getItem('plants-story-lang'); } catch (e) { return null; } })() || (_isCrawler || String(navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'jp' : 'en');
 
 // Load translations asynchronously (non-blocking)
-var _translationsReady = fetch('i18n/translations.json?v=20261228d')
+var _translationsReady = fetch('i18n/translations.json?v=20261228e')
   .then(function(res) { return res.json(); })
   .then(function(data) {
     translations = data;
@@ -1915,9 +1915,9 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       overlayHtml += '<button type="button" class="photo-note__close" aria-label="メモを隠す">×</button></div>'
         + '<button type="button" class="photo-note__open">メモ</button>';
     }
-    // which plant the photo shows, when the poster said (board 9): a small mark on the photo, always in sight
-    var kindLabel = opts.specimenKind === 'original' ? 'オリジナル由来' : opts.specimenKind === 'f_seedling' ? '実生' : '';
-    var badgeHtml = kindLabel ? '<span class="photo-badge">' + kindLabel + '</span>' : '';
+    // a photo of a 実生 under a name says so in words below it, never on it (owner 12-26 「写真の中に埋め込む方法はやめて」).
+    // A Clone's photo says nothing: a Clone is not always 「the original」, and it is what the name stands for (12-27)
+    var kindHtml = opts.specimenKind === 'f_seedling' ? '<span class="gallery__kind">実生</span>' : '';
     // 部位 (12-26): only what was chosen for it, in words under the photo, before its credit (owner: 写真の中に重ねない)
     var partLabel = opts.part && window.aoPhotoParts ? window.aoPhotoParts.label(opts.part, 'gallery__part') : '';
     // who put the photo here and when (board 16 G2): a photo without a name gets no line. The name opens their
@@ -1937,7 +1937,7 @@ updateCultivarDetail = function(cultivarName, rowEl) {
     var _gu = document.getElementById('gallery-upload');
     var altText = opts.alt || (_gu && _gu.parentNode && _gu.parentNode.getAttribute('data-for')) || '';
     item.innerHTML =
-      '<div class="gallery__img"><img' + (opts.reuseImg ? ' data-reuse-slot' : ' src="' + src + '"') + ' class="gallery__img-full" alt="' + escHtml(altText) + '"' + (opts.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" sizes="(max-width: 768px) 100vw, 600px">' + badgeHtml + overlayHtml + '</div>' + partLabel + creditHtml +
+      '<div class="gallery__img"><img' + (opts.reuseImg ? ' data-reuse-slot' : ' src="' + src + '"') + ' class="gallery__img-full" alt="' + escHtml(altText) + '"' + (opts.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" sizes="(max-width: 768px) 100vw, 600px">' + overlayHtml + '</div>' + partLabel + kindHtml + creditHtml +
       '<div class="gallery__actions">' +
         imageReportLink(opts) +
       '</div>';

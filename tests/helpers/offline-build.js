@@ -1,4 +1,4 @@
-// The deploy's list-making steps (.github/workflows/deploy.yml: generate-sitemap → build-cultivars-json → build-band →
+// The deploy's list-making steps (.github/workflows/deploy.yml: generate-sitemap → build-cultivars-json → build-old-names → build-band →
 // generate-static-pages) run offline on made-up rows, in a throwaway copy of the repo, so a test can read what they
 // write. The database answers come from offline-net.js (no network is touched) and the clock is fixed.
 //   build({ root, rows, images, genera, hideUnconfirmed }) → { dir, files: { <path under wireframe/>: sha256 }, read(rel) }
@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
 const REPO = path.join(__dirname, '..', '..');
-const STEPS = ['generate-sitemap.js', 'build-cultivars-json.js', 'build-band.js', 'generate-static-pages.js'];
+const STEPS = ['generate-sitemap.js', 'build-cultivars-json.js', 'build-old-names.js', 'build-band.js', 'generate-static-pages.js'];
 
 function walk(dir, base, out) {
   for (const n of fs.readdirSync(dir)) {
