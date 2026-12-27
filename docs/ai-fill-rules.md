@@ -165,7 +165,7 @@ DB 照会（GBIF の accepted で、聞いた名前と同じ名前だけ）で�
 
 ### 3-1d. 原種（記載種）の古い名前（異名）（12-27〜）
 
-原種の名札の「発表年」の下の行。Kew の WCVP が、その名前の異名としているものだけを出す。**AI も人も書かない**（`data/anthurium-species.json` から、デプロイのたびに `scripts/build-old-names.js` が `data/old-names.json` を作る）。
+原種の名札の「発表年」の下の行（件数だけ見せ、押すと開く）。Kew の WCVP が、その名前の異名としているものだけを出す。**AI も人も書かない**（`data/anthurium-species.json` から、デプロイのたびに `scripts/build-old-names.js` が `data/old-names.json` を作る）。
 
 - 名前・記載者・年は WCVP の書き方のまま。WCVP が Anon. としているものは「記載者の記録なし」。
 - 異名の記録がない種では、行そのものを出さない。「古い名前はない」とは書かない。

@@ -31,14 +31,16 @@ test('old names: only names Kew lists as synonyms of that very name, species fir
   assert.ok(B.hasList({ cultivar_name: 'Anthurium regale', type: 'species' }));
   for (const r of [{ cultivar_name: 'Anthurium sp. "Peru"', type: 'species', species_qualifier: 'sp' }, { cultivar_name: "Anthurium 'BVIT'", type: 'hybrid' }, { cultivar_name: 'Monstera dubia', type: 'species' }]) assert.ok(!B.hasList(r), r.cultivar_name);
 });
-test('the line: three names in sight, the rest folded, its source and its lookup; none at all when nothing is recorded', () => {
+test('the line: the number in one row, a tap opens the names, their source and the lookup; none at all when nothing is recorded', () => {
   const h = (n, en) => EntryMeta.oldNamesHtml(n, OLD.sp[n], OLD.made, en, en ? '/en/' : '/');
   const s = h('Anthurium sagittatum');
-  assert.strictEqual(s.split('<ul class="olds">')[1].split('<li>').length - 1, 3); assert.ok(s.includes('残りの 6 件も見る'));
+  // owner 12-27 「古い名前は1行にして押すと開く形にして」
+  assert.ok(s.startsWith('<details ') && !s.includes('<details open') && s.slice(0, s.indexOf('</summary>')).endsWith('9 件</span>')); assert.strictEqual(s.split('<details').length, 2);
+  assert.strictEqual(s.split('</summary>')[1].split('<li>').length - 1, 9);
   assert.ok(s.includes('WCVP') && s.includes('2026 年 6 月 4 日版') && s.includes('href="/species-names/?q=sagittatum"'));
   assert.ok(h('Anthurium hookeri').includes('<i lang="la">Anthurium hookeri</i> f. <i lang="la">longicuneatum</i>'), 'the rank is not in italics');
   const c = h('Anthurium crystallinum', true);
-  assert.doesNotMatch(c, /[ぁ-んァ-ヶ一-龠]/); assert.ok(c.includes('L.Uribe, 1948') && !c.includes('Show the other') && c.includes('4 June 2026'));
+  assert.doesNotMatch(c, /[ぁ-んァ-ヶ一-龠]/); assert.ok(c.includes('L.Uribe, 1948') && c.includes('>2 names</span></summary>') && h('Anthurium magnificum', true).includes('>1 name<') && c.includes('4 June 2026'));
   assert.ok(!h('Anthurium veitchii').includes('Anon.'));
   assert.strictEqual(EntryMeta.oldNamesHtml('Anthurium regale', undefined, OLD.made, false, '/'), '');
   assert.ok(EntryMeta.oldNamesHtml('Anthurium x', [['<b>', 'a"b', 0]], '', false, '/').includes('&lt;b&gt;'));
@@ -50,7 +52,7 @@ test('the app puts it once, under the year, on the page of that 原種 only; the
   const box = { querySelector: q => (q.includes('--olds') ? (h.includes('--olds') ? {} : null) : q.includes('--pub') ? { insertAdjacentHTML: (w, x) => { assert.strictEqual(w, 'afterend'); h = h.replace('|pub|', '|pub|' + x); } } : null) };
   const d = { id: 3, displayName: 'Anthurium crystallinum' }; win._aoSpecD = d;
   fill({ querySelector: () => box }, d); fill({ querySelector: () => box }, d);
-  assert.match(h, /^\|pub\|<div class="specimen__cell[\s\S]+<\/div>\|rest\|$/); assert.strictEqual(h.split('specimen__cell--olds').length, 2);
+  assert.match(h, /^\|pub\|<details class="specimen__cell[\s\S]+<\/details>\|rest\|$/); assert.strictEqual(h.split('specimen__cell--olds').length, 2);
   h = '|pub|'; win._aoSpecD = { id: 9 }; fill({ querySelector: () => box }, d); assert.strictEqual(h, '|pub|', 'the page has moved on');
   const g = rd('scripts/generate-static-pages.js'); assert.ok(g.includes('cells += oldNamesCell(c, false);') && g.includes('cells += oldNamesCell(c, true);'));
 });

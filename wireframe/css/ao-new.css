@@ -3021,14 +3021,18 @@ html.ao-new #page-cultivar #gallery-carousel .gallery .gallery__item > .gallery_
 /* 「実生」 when the plant in the photo is one, in the same place (12-27; it was a mark on the photo) */
 html.ao-new .gallery__kind { flex: 0 0 auto; align-self: baseline; margin: 8px 4px 0; color: var(--color-ink); font-family: var(--font-primary); font-size: var(--fs-small); line-height: 1.5; }
 html.ao-new #page-cultivar #gallery-carousel .gallery .gallery__item > .gallery__kind ~ .gallery__credit { align-self: baseline; }
-/* 古い名前（異名） in a 原種's label (12-27, entry-meta.js oldNamesHtml) */
-html.ao-new .specimen__cell--olds { display: block !important; }
-html.ao-new .specimen__cell--olds .specimen__k { margin-bottom: var(--s1); }
-html.ao-new .specimen__cell--olds .specimen__v { display: block; line-height: 1.7; }
+/* 古い名前（異名） in a 原種's label (12-27, entry-meta.js oldNamesHtml): a row like the others with the number, a tap opens it */
+html.ao-new .specimen__cell--olds { display: block !important; padding: 0 !important; }
+html.ao-new .specimen__cell--olds > summary { display: grid; grid-template-columns: 7em 1fr; gap: var(--s3); padding: 12px 0; list-style: none; cursor: pointer; }
+html.ao-new .specimen__cell--olds > summary::-webkit-details-marker { display: none; }
+html.ao-new .specimen__cell--olds > summary .specimen__k:lang(ja) { white-space: nowrap; }
+html.ao-new .specimen__cell--olds > summary .specimen__v::after { content: ' ▾'; color: var(--color-mid); }
+html.ao-new .specimen__cell--olds[open] > summary .specimen__v::after { content: ' ▴'; }
+html.ao-new .specimen__cell--olds > summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+html.ao-new .olds__src { margin: 8px 0 0; font-size: var(--fs-small); line-height: 1.7; color: var(--color-mid); }
 html.ao-new .olds { margin: 0; padding: 0; list-style: none; }
 html.ao-new .olds li { margin: 0; padding: 2px 0; overflow-wrap: anywhere; }
 html.ao-new .olds small { margin-left: 8px; font-size: var(--fs-small); color: var(--color-mid); }
-html.ao-new .olds + .trait-src summary { padding: 6px 0; }
 html.ao-new .olds__link { display: flex; align-items: center; width: fit-content; min-height: var(--ao-tap, 44px); font-size: var(--fs-small); line-height: 1.5; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 /* the search screen says what the list of scientific names says (js/find.js, 12-27) */
 html.ao-new .find__say { margin: 8px 0 0; font-size: var(--fs-body); line-height: 1.7; color: var(--color-ink); }

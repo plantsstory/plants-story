@@ -284,7 +284,7 @@
   }
 
   // 古い名前（異名） in a 原種's label (12-27), the same words in the app and in the static pages. list = [[name, author, year], …]
-  // from data/old-names.json; three are in sight, the rest behind 「残りの N 件」. Every name is from Kew's WCVP, said under 出典
+  // from data/old-names.json. One row with the number; the names, 出典 and the link open under it (owner 12-27 「1行にして押すと開く形」)
   function oldNamesHtml(name, list, made, en, base) {
     if (!list || !list.length) return '';
     var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
@@ -294,16 +294,15 @@
       var by = [x[1] === 'Anon.' ? (en ? 'author not recorded' : '記載者の記録なし') : x[1], x[2] ? (en ? String(x[2]) : x[2] + ' 年') : ''].filter(Boolean).join(en ? ', ' : '、');
       return '<li>' + n.map(function (w, i) { return i % 2 ? w : '<i lang="la">' + esc(w) + '</i>'; }).join(' ') + (by ? ' <small>' + esc(by) + '</small>' : '') + '</li>';
     };
-    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(made || ''), rest = list.slice(3);
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(made || '');
     var day = !m ? '' : en ? +m[3] + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m[2] - 1] + ' ' + m[1] : m[1] + ' 年 ' + +m[2] + ' 月 ' + +m[3] + ' 日';
     var q = String(name).replace(/^Anthurium /, '');
-    return '<div class="specimen__cell specimen__cell--wide specimen__cell--olds"><span class="specimen__k">' + (en ? 'Old names (synonyms)' : '古い名前（異名）') + '</span><span class="specimen__v">'
-      + '<ul class="olds">' + list.slice(0, 3).map(li).join('') + '</ul>'
-      + (rest.length ? '<details class="trait-src"><summary>' + (en ? 'Show the other ' + rest.length : '残りの ' + rest.length + ' 件も見る') + '</summary><ul class="olds">' + rest.map(li).join('') + '</ul></details>' : '')
-      + '<details class="trait-src"><summary>' + (en ? 'Sources' : '出典') + '</summary><span class="trait-src__cite">'
-      + (en ? 'WCVP, Kew’s World Checklist of Vascular Plants' + (day ? ', release of ' + day : '') + '. Names no longer used for this plant; older books and labels may carry them.'
-        : 'Kew の WCVP（世界の植物名の一覧）' + (day ? 'の ' + day + '版' : '') + '。今は使われない、同じ植物の別の名前です。昔の本や古い札には、こちらで書かれていることがあります。') + '</span>'
-      + '<a class="olds__link" href="' + esc((base || '/') + 'species-names/?q=' + encodeURIComponent(q)) + '" data-nav="species-names" data-name-q="' + esc(q) + '">' + (en ? 'See it in “Look up a scientific name”' : '「学名をしらべる」で見る') + '</a></details></span></div>';
+    return '<details class="specimen__cell specimen__cell--wide specimen__cell--olds"><summary><span class="specimen__k">' + (en ? 'Old names (synonyms)' : '古い名前（異名）') + '</span><span class="specimen__v">'
+      + (en ? list.length + (list.length > 1 ? ' names' : ' name') : list.length + ' 件') + '</span></summary>'
+      + '<ul class="olds">' + list.map(li).join('') + '</ul><p class="olds__src">'
+      + (en ? 'Source: WCVP, Kew’s World Checklist of Vascular Plants' + (day ? ', release of ' + day : '') + '. Names no longer used for this plant; older books and labels may carry them.'
+        : '出典: Kew の WCVP（世界の植物名の一覧）' + (day ? 'の ' + day + '版' : '') + '。今は使われない、同じ植物の別の名前です。昔の本や古い札には、こちらで書かれていることがあります。') + '</p>'
+      + '<a class="olds__link" href="' + esc((base || '/') + 'species-names/?q=' + encodeURIComponent(q)) + '" data-nav="species-names" data-name-q="' + esc(q) + '">' + (en ? 'See it in “Look up a scientific name”' : '「学名をしらべる」で見る') + '</a></details>';
   }
 
   return { oldNamesHtml: oldNamesHtml, shownAliases: shownAliases, oneLine: oneLine, title: title, description: description, photoAlt: photoAlt, lead: lead, kana: kana, name: displayName, parentage: parentage, isClone: isClone, kind: kind,
