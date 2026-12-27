@@ -400,25 +400,14 @@ html.ao-new #page-plant .pl-title, html.ao-new #page-plant .pl-title i { font-fa
 /* ==== 成長記録 (株ページ 第2段階, 12-19; the plant page is admin only during the trial) ==== */
 .pl-cover__btn { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: zoom-in; }
 .pl-tl { margin-top: var(--s5); }
-.pl-tl__span { margin: 0 0 var(--s2); font-size: var(--fs-small); }
 .pl-tl__year { margin: var(--s3) 0 0; padding-bottom: 4px; font-size: var(--fs-label); font-weight: 600; color: var(--color-mid); border-bottom: 1px solid var(--color-rule-strong); }
-.pl-tl__row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: var(--s2); padding: 12px 0; border-bottom: 1px solid var(--color-rule); }
+.pl-tl__row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: var(--s2); align-items: center; padding: 4px 0; border-bottom: 1px solid var(--color-rule); }
 .pl-tl__row:last-child { border-bottom: 0; }
-.pl-tl__row--nodate { grid-template-columns: minmax(0, 1fr); }
-.pl-tl__row--nodate .pl-tl__when { display: none; }
 .pl-tl__when { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-tl__when b { font-weight: 600; }
 .pl-tl__when small { font-size: var(--fs-label); color: var(--color-mid); line-height: 1.4; }
-.pl-tl__body { min-width: 0; }
-.pl-tl__photos { display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.pl-tl__photos::-webkit-scrollbar { display: none; }
-.pl-tl__ph { position: relative; flex: 0 0 88px; min-height: var(--tap, 44px); padding: 0; border: 0; background: var(--color-lighter); cursor: zoom-in; border-radius: 8px; overflow: hidden; }
-.pl-tl__ph img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-.pl-tl__ph .pl-tag { position: absolute; left: 4px; bottom: 4px; top: auto; right: auto; width: auto; height: auto; padding: 1px 6px; border-radius: 999px; background: rgba(30, 38, 34, 0.74); color: #fff; font-size: var(--fs-label); font-weight: 600; line-height: 1.5; }
-.pl-tl__note { margin: 6px 0 0; font-size: var(--fs-small); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 600px) {
   .pl-tl__row { grid-template-columns: 7em minmax(0, 1fr); }
-  .pl-tl__ph { flex-basis: 112px; }
 }
 .pl-zoom__cap { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); color: #fff; font-size: var(--fs-small); text-align: center; overflow-wrap: anywhere; }
 .pl-zoom__cap:empty { display: none; }
@@ -445,10 +434,6 @@ html.ao-new #page-plant .pl-tl > .section-title { margin-top: 12px; }
 html.ao-new .pl-jump.is-loading { visibility: hidden; }
 html.ao-new .pl-jump__plus { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 1.125rem; line-height: 1; }
 html.ao-new .pl-jump__first { color: var(--color-primary-dark); font-weight: 700; }
-.pl-tl__fig { flex: 0 0 88px; width: 88px; margin: 0; min-width: 0; }
-.pl-tl__fig .pl-tl__ph { width: 100%; }
-.pl-tl__cap { margin-top: 4px; font-size: var(--fs-label); line-height: 1.45; color: var(--color-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-@media (min-width: 600px) { .pl-tl__fig { flex-basis: 112px; width: 112px; } }
 .pl-load-err { padding: var(--s5) 0; }
 /* ==== 見直し 3 周目 END ==== */
 
@@ -531,8 +516,6 @@ html.ao-new #page-plant .pl-page { padding-top: 4px; }
 /* ==== 見直し 5 周目 (利用者役 12-19) ==== */
 .pl-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pl-share { min-height: var(--tap, 44px); padding: 0 4px; border: 0; background: none; color: var(--color-ink); font: inherit; font-size: var(--fs-small); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.pl-tl__photos:has(> .pl-tl__fig:only-child) > .pl-tl__fig { flex-basis: 200px; width: 200px; }
-.pl-tl__photos:has(> .pl-tl__fig + .pl-tl__fig) > .pl-tl__fig { flex-basis: 140px; width: 140px; }
 #pl-edit-body .pl-danger { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--color-rule); }
 html.ao-new .pl-card--app .pl-card__name, html.ao-new .pl-card--app .pl-card__nick { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pl-kin__kids .pl-mini { flex: 0 0 104px; width: 104px; }
@@ -595,7 +578,6 @@ html.ao-new #photo-sheet-plant > legend { float: left; width: 100%; margin: 0 0 
 html.ao-new #photo-sheet-plant > legend + * { clear: both; }
 /* the 図鑑's empty rows (記録なし) hidden; a timeline photo also in the 図鑑 says so; the plant facts are the owner's record */
 html.ao-new #page-cultivar .pl-empty-row { display: none !important; }
-html.ao-new .pl-tl__ph .pl-tag--zukan { left: auto; right: 4px; background: var(--color-ink); }
 .pl-facts__who { margin-left: 6px; font-family: var(--font-primary); font-size: var(--fs-label); font-weight: 400; color: var(--color-mid); }
 /* ==== 話し合い END ==== */
 
@@ -688,16 +670,38 @@ html.ao-new .pl-report__btn:hover, html.ao-new .pl-report__btn:focus-visible { c
 .pl-report-dlg .pl-report__opt input { flex: none; width: 18px; height: 18px; margin: 0; }
 .pl-report-dlg .dialog-detail-note { margin: -8px 0 16px; }
 
-/* ==== 成長記録の出来事 (12-19, plant_events): dated lines between the photos, lighter than a photo row ==== */
+/* ==== 株ページの写真を横に送る (12-27, Yuta さん「複数枚あるときスライドに戻して欲しい」) ====
+   The plant's photos side by side, as on a 図鑑 page: a sideways finger turns the large one (app-core.js aoRowSwipe), the
+   small ones under it carry their day. They no longer stand under each other in the 成長記録 (plants.js slidesHtml). */
+html.ao-new .pl-slides { position: relative; }
+html.ao-new .pl-slides__row { touch-action: pan-y; display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+html.ao-new .pl-slides__row::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: no-preference) { html.ao-new .pl-slides__row { transition: height .2s ease; } }
+html.ao-new .pl-slides__row > .pl-cover { flex: 0 0 100%; width: 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+html.ao-new #page-plant .pl-cover figcaption { overflow-wrap: anywhere; }
+html.ao-new #page-plant .pl-cover figcaption:empty { display: none; }
+/* as large as the photo itself (.pl-cover img above), so that the count and ‹ › lie on it */
+html.ao-new .pl-slides__nav { left: 50%; right: auto; width: 100%; max-width: calc(62svh * 3 / 4); aspect-ratio: 3 / 4; transform: translateX(-50%); }
+html.ao-new .pl-slides__nav .gallery-nav__count { right: 10px; top: 10px; }
+html.ao-new .pl-slides .pl-cover__btn:focus-visible { outline-offset: -3px; }
+html.ao-new .pl-thumbs { gap: 6px; margin-top: 10px; }
+html.ao-new .pl-thumbs button { display: flex; flex-direction: column; gap: 4px; aspect-ratio: auto; background: none; }
+html.ao-new .pl-thumbs__ph { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--ao-r-sm); overflow: hidden; background: var(--color-lighter); }
+html.ao-new .pl-thumbs__d { font-family: var(--font-primary); font-variant-numeric: tabular-nums; min-height: 1.4em; font-size: var(--fs-label); line-height: 1.4; color: var(--color-mid); text-align: center; white-space: nowrap; }
+html.ao-new .pl-thumbs button[aria-pressed="true"] { outline: 0; }
+html.ao-new .pl-thumbs button[aria-pressed="true"] .pl-thumbs__ph { padding: 3.5px; background: none; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+html.ao-new .pl-thumbs button[aria-pressed="true"] img { border-radius: 7px; }
+html.ao-new .pl-thumbs button[aria-pressed="true"] .pl-thumbs__d { color: var(--color-ink); }
+html.ao-new .pl-thumbs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+html.ao-new .photo-zoom .pl-zoom__n { left: 50%; top: calc(20px + env(safe-area-inset-top)); transform: translateX(-50%); }
+
+/* ==== 成長記録の出来事 (12-19, plant_events): one line to an event, by day ==== */
 .pl-tl__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .pl-tl__head > .section-title { margin-bottom: 0; }
 html.ao-new #page-plant .pl-tl__head { margin: 12px 0 8px; }
 .pl-ev-add { display: inline-flex; align-items: center; gap: 4px; min-height: var(--ao-tap, 44px); padding: 0 14px; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: transparent; color: var(--color-primary-dark, var(--color-ink)); font: inherit; font-size: var(--fs-small, 0.82rem); font-weight: 700; cursor: pointer; }
 .pl-ev-add:hover, .pl-ev-add:focus-visible { border-color: var(--color-primary, var(--color-ink)); }
 .pl-tl__evs { display: flex; flex-direction: column; }
-.pl-tl__evs + .pl-tl__photos { margin-top: 6px; }
-.pl-tl__row--ev { padding: 4px 0; }
-.pl-tl__row--ev .pl-tl__when b { font-weight: 500; color: var(--color-mid); }
 .pl-ev { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 6px 0; border: 0; background: none; text-align: left; font: inherit; font-size: var(--fs-small, 0.82rem); line-height: 1.5; color: var(--color-ink); }
 button.pl-ev { min-height: var(--ao-tap, 44px); cursor: pointer; border-radius: 8px; }
 button.pl-ev:hover .pl-ev__edit, button.pl-ev:focus-visible .pl-ev__edit { color: var(--color-ink); text-decoration: underline; }
@@ -1003,7 +1007,7 @@ html.ao-new .photo-sheet--reg.is-full .photo-sheet__addhint { display: block; }
 
 /* 株のページ */
 html.ao-new #page-plant .pl-title, html.ao-new #page-plant .pl-facts dd, html.ao-new #page-plant .pl-memo,
-html.ao-new #page-plant .pl-tl__note, html.ao-new #page-plant .pl-kicker__who { overflow-wrap: anywhere; }    /* 長い英数字で横にはみ出していた */
+html.ao-new #page-plant .pl-kicker__who { overflow-wrap: anywhere; }    /* 長い英数字で横にはみ出していた */
 html.ao-new #page-plant .pl-page > .pl-ask--made { order: 1; margin: 0; }                         /* 作った直後の案内を最初の画面に */
 @media (min-width: 960px) {
   html.ao-new #page-plant .container--narrow.pl-page:has(> .pl-ask--made) { grid-template-areas: "owner owner" "media ask" "media head" "media info"; grid-template-rows: auto auto auto 1fr; }

@@ -164,6 +164,103 @@ window.aoCapRoom = function (box, img, cap) {
   var under = (h - Math.min(h, w * ratio)) / 2;                                  // the black under it, in the middle
   box.style.setProperty('--cap-h', (c > under ? c : 0) + 'px');
 };
+// ---- a row of photos side by side under a finger: the large photos of a 図鑑 page (12-25) and of a plant page (12-27).
+// row: the element that scrolls (scroll-snap, one photo to its width); on(): false while there is nothing to turn;
+// count(): how many photos
+window.aoRowSwipe = function (row, on, count) {
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Which way a finger goes over the photo is decided here (12-25, Yuta さん on his iPhone: scrolling the page with a
+  // slightly slanted finger moved the photo sideways). The page takes everything but a clearly sideways move
+  // (touch-action: pan-y in the CSS); then the row follows the finger and stops at a photo when it is let go.
+  function swipeWay(dx, dy) {
+    var x = Math.abs(dx), y = Math.abs(dy);
+    if (x < 6 && y < 6) return '';
+    if (x > y * 1.5) return 'side';        // within about 34 degrees of level
+    if (y >= x) return 'page';
+    if (x + y < 28) return '';             // between the two: wait a little, unless the page has begun to move
+    return x > y * 1.2 ? 'side' : 'page';
+  }
+  var dr = null, glideAt = 0, dragged = 0;
+  function rowFree(free) { row.style.scrollSnapType = free ? 'none' : ''; }
+  function glide(to) {
+    var from = row.scrollLeft, id = ++glideAt, t0 = 0;
+    var end = function () { row.scrollLeft = to; rowFree(false); };
+    if (still || Math.abs(to - from) < 1) { end(); return; }
+    requestAnimationFrame(function step(t) {
+      if (id !== glideAt) return;
+      t0 = t0 || t;
+      var k = Math.min(1, (t - t0) / 260);
+      row.scrollLeft = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      if (k < 1) requestAnimationFrame(step); else end();
+    });
+  }
+  // Chrome gives neither way a finger at about 40 to 45 degrees; the page is then moved from here, and runs on a little
+  var coast = 0;
+  function pageMoved() { return Math.abs(window.pageYOffset - dr.top) > 1; }
+  function pageByHand(e, t) {
+    if (!dr.hand && pageMoved()) { dr = null; return; }   // the browser has it
+    if (!dr.hand) {
+      if (Math.abs(t.clientX - dr.lx) + Math.abs(t.clientY - dr.ly) < 28) return;
+      dr.hand = true; dr.v = 0; dr.ly = t.clientY; dr.lt = e.timeStamp;
+    }
+    if (e.cancelable) e.preventDefault();
+    var dt = e.timeStamp - dr.lt, dy = dr.ly - t.clientY;
+    if (dt > 0) dr.v = 0.7 * dy / dt + 0.3 * dr.v;
+    dr.ly = t.clientY; dr.lt = e.timeStamp;
+    window.scrollBy(0, dy);
+  }
+  function runOn(v) {
+    var id = ++coast, last = 0;
+    if (still || Math.abs(v) < 0.1) return;
+    requestAnimationFrame(function step(t) {
+      if (id !== coast) return;
+      var dt = last ? Math.min(40, t - last) : 16; last = t;
+      window.scrollBy(0, v * dt); v *= Math.exp(-dt / 325);
+      if (Math.abs(v) > 0.03) requestAnimationFrame(step);
+    });
+  }
+  ['touchstart', 'wheel', 'keydown'].forEach(function (n) { window.addEventListener(n, function () { coast++; }, { passive: true, capture: true }); });
+  function letRowGo(e) {
+    var x = dr; dr = null;
+    if (x && x.hand) { dragged = Date.now(); if (e.type === 'touchend' && e.timeStamp - x.lt < 80) runOn(x.v); return; }
+    if (!x || x.way !== 'side') return;
+    var w = row.clientWidth, n = count(), dx = x.lx - x.x;
+    var speed = e.type === 'touchend' && e.timeStamp - x.lt < 80 ? x.v : 0;
+    var step = Math.abs(speed) > 0.3 ? (speed < 0 ? 1 : -1) : Math.abs(dx) > w * 0.25 ? (dx < 0 ? 1 : -1) : 0;
+    if (step && step * dx > 0) step = 0;   // flicked back again
+    dragged = Date.now();
+    glide(Math.max(0, Math.min(n - 1, x.i + step)) * w);
+  }
+  row.addEventListener('touchstart', function (e) {
+    if (dr && dr.way === 'side') { letRowGo(e); return; }   // a second finger
+    dr = null;
+    if (e.touches.length !== 1 || !on() || !row.clientWidth) return;
+    var t = e.touches[0];
+    dr = { x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, lt: e.timeStamp, v: 0, way: '', top: window.pageYOffset, i: Math.round(row.scrollLeft / row.clientWidth) };
+  }, { passive: true });
+  row.addEventListener('touchmove', function (e) {
+    if (!dr) return;
+    var t = e.touches[0];
+    if (dr.way === 'page') { pageByHand(e, t); return; }
+    if (!dr.way) {
+      var way = swipeWay(t.clientX - dr.x, t.clientY - dr.y);
+      if (pageMoved()) { dr = null; return; }
+      if (!way) return;
+      if (way === 'page') { dr.way = way; dr.lx = t.clientX; dr.ly = t.clientY; return; }
+      dr.way = way; dr.from = row.scrollLeft + (t.clientX - dr.x);   // starts where it is, without a jump
+      glideAt++; rowFree(true);
+    }
+    if (e.cancelable) e.preventDefault();
+    var dt = e.timeStamp - dr.lt;
+    if (dt > 0) dr.v = 0.7 * (t.clientX - dr.lx) / dt + 0.3 * dr.v;
+    dr.lx = t.clientX; dr.lt = e.timeStamp;
+    row.scrollLeft = dr.from - (t.clientX - dr.x);
+  }, { passive: false });
+  row.addEventListener('touchend', letRowGo);
+  row.addEventListener('touchcancel', letRowGo);
+  // the finger that moved the row does not also open the photo
+  row.addEventListener('click', function (e) { if (Date.now() - dragged < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
+};
 // frame: the box the photo fills (its size is the photo's room); getImg(): the <img> to scale. Returns reset().
 window.aoPinch = function (frame, getImg) {
   var ZM = zoomMath(), zs = { s: 1, tx: 0, ty: 0 }, g = null, lastTap = null, touchAt = 0, drag = null;

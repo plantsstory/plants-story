@@ -2546,12 +2546,10 @@
     if (!d.open) d.showModal();
     d.querySelector('.dialog-title').focus();
   }
-  // the 成長記録 part of the page (or its stand-in), redrawn on its own when the events come in or change
-  function tlPartHtml(p, photos, cover) {
+  // the 成長記録 part of the page (the events; its stand-in when there are none), redrawn on its own when the events come in or change
+  function tlPartHtml(p) {
     var evs = evList(p.id);
-    if (photos.length > 1 || evs.length || (p.mine && evReady(p.id))) return timelineHtml(p, photos, cover, evs);
-    if (p.mine && photos.length === 1) return '<p class="text-muted pl-empty-note pl-tl-hint" id="pl-tl">' + L('写真を追加していくと、日付の順に並んで成長記録になります', 'Add more photos and they line up by date as a growth record.') + '</p>';
-    return '<span class="d-none" id="pl-tl"></span>';
+    return evs.length || (p.mine && evReady(p.id)) ? timelineHtml(p, evs) : '<span class="d-none" id="pl-tl"></span>';
   }
   // この名前の説を足す (12-24, Yuta さん「説を足すボタンがあればいい」): the 図鑑's own form for one more 説, opened on the name's page
   // (signed out, that button asks for the login and comes back to the form)
@@ -2576,118 +2574,156 @@
     });
     if (!done && n < 60) setTimeout(function () { if ($('pl-home-slot') === slot) fillHome(p, n + 1); }, 500);
   }
-  function withTlOf(p, photos) { return photos.length > 1 || evList(p.id).length > 0; }
-  function coverCap(p, ph, photos) {
-    // with the 成長記録 below, the cover says only its date (the note is in the record)
-    return [partText(ph.part), ph.taken_on ? L('撮影 ', 'Taken ') + dayText(ph.taken_on) : '', withTlOf(p, photos) ? '' : noteOf(ph)].filter(Boolean).join(' · ');
+  // ---------- the photos on the plant page: side by side (Yuta さん 12-27 「複数枚あるときスライドに戻して欲しい」) ----------
+  // They used to stand under each other in the 成長記録, one day to a row. Now, as on a 図鑑 page: one large photo that a
+  // sideways finger turns, and the small ones in a row under it, each with its day.
+  // The order: the cover, then from the newest to the oldest, then the ones without a date
+  function slideOrder(cover, photos) {
+    var day = function (x) { var m = String(x.taken_on || '').match(/^\d{4}-\d{2}-\d{2}/); return m ? m[0] : ''; };
+    return photos.slice().sort(function (a, b) {
+      if (cover && (a.id === cover.id) !== (b.id === cover.id)) return a.id === cover.id ? -1 : 1;
+      var x = day(a), y = day(b);
+      if (x !== y) return !x ? 1 : !y ? -1 : x < y ? 1 : -1;
+      return (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id;
+    });
+  } // end slideOrder
+  function photoCap(p, ph) {
+    var since = ph.taken_on ? sinceText(p.acquired_ym, ph.taken_on, isSown(p)) : '';
+    if (since === L('入手', 'Acquired') || since === L('播種', 'Sown')) since = '';
+    return [partText(ph.part), ph.taken_on ? L('撮影 ', 'Taken ') + dayText(ph.taken_on) : '', since, noteOf(ph)].filter(Boolean).join(' · ');
+  }
+  function slidesHtml(p, list) {
+    var n = list.length;
+    var one = function (ph) {
+      return '<figure class="pl-cover pl-ph" data-pl-slide="' + ph.id + '"><button type="button" class="pl-cover__btn" data-pl-zoom="' + ph.id + '" aria-label="' + esc(zoomLabel(p, ph)) + '"><img alt="" data-path="' + esc(ph.storage_path) + '"></button>'
+        + '<figcaption>' + esc(photoCap(p, ph)) + '</figcaption></figure>';
+    };
+    if (n < 2) return one(list[0]);
+    var dated = list.some(function (ph) { return ph.taken_on; });
+    return '<div class="pl-slides" role="group" aria-label="' + L('写真', 'Photos') + '"><div class="pl-slides__row">' + list.map(one).join('') + '</div>'
+      + '<div class="gallery-nav pl-slides__nav"><button type="button" class="gallery-nav__btn gallery-nav__btn--prev" data-pl-step="-1" aria-label="' + L('前の写真', 'Previous photo') + '" hidden>‹</button>'
+      +   '<button type="button" class="gallery-nav__btn gallery-nav__btn--next" data-pl-step="1" aria-label="' + L('次の写真', 'Next photo') + '">›</button>'
+      +   '<span class="gallery-nav__count num" aria-live="polite">1 / ' + n + '</span></div></div>'
+      + '<div class="gallery-thumbs pl-thumbs' + (n > 5 ? ' is-many' : '') + '">' + list.map(function (ph, i) {
+          var d = ph.taken_on ? dayText(ph.taken_on) : '';
+          return '<button type="button" data-pl-thumb="' + i + '" aria-pressed="' + (i === 0) + '" aria-label="' + esc(L('写真 ', 'Photo ') + (i + 1) + (d ? ' ' + d : '')) + '"><span class="pl-thumbs__ph pl-ph"><img alt="" data-path="' + esc(ph.storage_path) + '"></span>'
+            + (dated ? '<span class="pl-thumbs__d num">' + esc(d ? (en() ? d : d.slice(2)) : '') + '</span>' : '') + '</button>';
+        }).join('') + '</div>';
+  }
+  // s: the page; returns { at(id, quiet), img(id) }: the enlarged photo turns the row behind it with these
+  function wireSlides(s, list) {
+    var row = s.querySelector('.pl-slides__row'), figs = [].slice.call(s.querySelectorAll('[data-pl-slide]')), at = 0, timer = null;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // the large picture of the one in view and its neighbours, not all of them at once
+    function load(from, to) {
+      figs.slice(Math.max(0, from), to + 1).forEach(function (f) { var im = f.querySelector('img[data-path]'); if (im) { fillImg(im, im.getAttribute('data-path'), 960); im.removeAttribute('data-path'); } });
+    }
+    // the row is as high as the photo in view with its words: one long 一言 leaves no gap under the others
+    function fit() { var h = figs[at].offsetHeight; if (h) row.style.height = h + 'px'; }
+    function mark(i) {
+      load(Math.min(at, i) - 1, Math.max(at, i) + 1);
+      at = i; fit();
+      s.querySelector('.gallery-nav__count').textContent = (i + 1) + ' / ' + figs.length;
+      s.querySelector('[data-pl-step="-1"]').hidden = i <= 0; s.querySelector('[data-pl-step="1"]').hidden = i >= figs.length - 1;
+      var strip = s.querySelector('.pl-thumbs');
+      strip.querySelectorAll('[data-pl-thumb]').forEach(function (b, k) {
+        b.setAttribute('aria-pressed', String(k === i));
+        if (k !== i) return;
+        var x = b.offsetLeft - strip.offsetLeft;
+        if (x < strip.scrollLeft || x + b.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = x - (strip.clientWidth - b.offsetWidth) / 2;
+      });
+    }
+    function go(i, quiet) {
+      if (!row || i < 0 || i >= figs.length) return;
+      mark(i);
+      if (!quiet && !still && row.scrollTo) row.scrollTo({ left: i * row.clientWidth, behavior: 'smooth' }); else row.scrollLeft = i * row.clientWidth;
+    }
+    load(0, 1);
+    var out = {
+      at: function (id, quiet) { figs.forEach(function (f, i) { if (+f.getAttribute('data-pl-slide') === id && i !== at) go(i, quiet); }); },
+      img: function (id) { var f = figs.filter(function (x) { return +x.getAttribute('data-pl-slide') === id; })[0]; return f ? f.querySelector('img') : null; }
+    };
+    if (!row) return out;
+    s.querySelectorAll('.pl-thumbs img[data-path]').forEach(function (im) { fillImg(im, im.getAttribute('data-path'), 240); im.removeAttribute('data-path'); });
+    row.addEventListener('scroll', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var w = row.clientWidth, i = w ? Math.max(0, Math.min(figs.length - 1, Math.round(row.scrollLeft / w))) : at;
+        if (i !== at) mark(i);
+      }, 60);
+    }, { passive: true });
+    if (window.aoRowSwipe) window.aoRowSwipe(row, function () { return true; }, function () { return figs.length; });
+    s.querySelector('.pl-thumbs').addEventListener('click', function (e) { var b = e.target.closest('[data-pl-thumb]'); if (b) go(+b.getAttribute('data-pl-thumb')); });
+    s.querySelector('.pl-slides__nav').addEventListener('click', function (e) { var b = e.target.closest('[data-pl-step]'); if (b) go(at + +b.getAttribute('data-pl-step')); });
+    s.querySelector('.pl-slides').addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); go(at + (e.key === 'ArrowLeft' ? -1 : 1));
+    });
+    // a phone turned, a window resized: stay on the same photo
+    if (window.ResizeObserver) new ResizeObserver(function () { fit(); if (row.clientWidth && Math.abs(row.scrollLeft - at * row.clientWidth) > row.clientWidth / 2) row.scrollLeft = at * row.clientWidth; }).observe(s.querySelector('.pl-slides'));
+    fit();
+    return out;
   }
   function redrawTl(s, p) {
     var old = s.querySelector('#pl-tl');
     if (!old) return;
-    var photos = p.photos || [], cover = coverOf(p, photos);
-    old.insertAdjacentHTML('afterend', tlPartHtml(p, photos, cover));
+    s._tl = tlPartHtml(p);
+    old.insertAdjacentHTML('afterend', s._tl);
     old.remove();
-    var part = s.querySelector('#pl-tl');
-    if (part && part.querySelectorAll) part.querySelectorAll('img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
-    wireTimeline(s, p, photos);
-    var cap = $('pl-cover-cap');
-    if (cap && cover) cap.textContent = coverCap(p, cover, photos);
+    wireTimeline(s, p);
   }
   // after the page is drawn: read the events; draw again only when they differ from what is shown
   function syncEvents(s, p) {
     loadEvents(p.id).then(function (list) {
-      var photos = p.photos || [], cover = coverOf(p, photos), before = tlPartHtml(p, photos, cover);
       _ev[p.id] = list === null ? { ok: false, list: [] } : { ok: true, list: evSort(list) };
       if (!isShown(p.id) || pageEl() !== s || s._plant !== p) return;   // the page was drawn again since: that draw reads them itself
-      if (tlPartHtml(p, photos, cover) !== before) redrawTl(s, p);   // nothing new: the photos are not drawn again
+      // what is on the page, not what the list said before: with the page drawn twice, the first answer had already filled
+      // the list, and the events were left out (12-27)
+      if (tlPartHtml(p) !== s._tl) redrawTl(s, p);
     });
   }
+  // 成長記録: the days of 植え替え, 開花 … (the photos are in the row at the top since 12-27), oldest first
   var TL_FIRST = 20;
-  function tlRowHtml(p, row, cover) {
-    // one photo: its note under it; several: each note under its own tile (so it is clear which is which),
-    // and a note that every photo of the day shares (one upload's note) once under the row
-    var notes = [], many = row.photos.length > 1, all = row.photos.map(noteOf);
-    var shared = many && all[0] && all.every(function (x) { return x === all[0]; });
-    if (!many || shared) { if (all[0]) notes.push(all[0]); }
-    var m = String(row.day || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-    var since = m ? sinceText(p.acquired_ym, row.day, isSown(p)) : '';
-    if (since === L('入手前', 'Before you got it') || since === L('播種前', 'Before sowing')) { if (row.beforeShown) since = ''; }
-    var evs = row.events || [], noPh = !row.photos.length;
-    return '<div class="pl-tl__row' + (m ? '' : ' pl-tl__row--nodate') + (noPh ? ' pl-tl__row--ev' : '') + '">'
-      + '<div class="pl-tl__when">' + (m ? '<b>' + L((+m[2]) + '月' + (+m[3]) + '日', MON_EN[+m[2]] + ' ' + (+m[3])) + '</b>' : '')
-      +   (since ? '<small>' + esc(since).replace(/^(入手から|播種から)(.+)$/, '<span>$1</span><span>$2</span>') + '</small>' : '') + '</div>'
-      + '<div class="pl-tl__body">' + (evs.length ? '<div class="pl-tl__evs">' + evs.map(function (e) { return evLineHtml(e, p.mine); }).join('') + '</div>' : '')
-      + (noPh ? '' : '<div class="pl-tl__photos">' + row.photos.map(function (ph) {
-          var own = many && !shared ? noteOf(ph) : '';
-          return '<figure class="pl-tl__fig"><button type="button" class="pl-ph pl-tl__ph" data-pl-zoom="' + ph.id + '" aria-label="' + esc(zoomLabel(p, ph)) + '"><img alt="" loading="lazy" data-src-path="' + esc(ph.storage_path) + '">'
-            + (cover && ph.id === cover.id ? '<span class="pl-tag">' + L('表紙', 'Cover') + '</span>' : '')
-            + (ph.on_archive ? '<span class="pl-tag pl-tag--zukan" title="' + L('図鑑の写真にも使われています', 'Also used in the archive') + '">' + L('図鑑', 'Archive') + '</span>' : '') + '</button>'
-            + (own ? '<figcaption class="pl-tl__cap">' + esc(own) + '</figcaption>' : '') + '</figure>';
-        }).join('') + '</div>')
-      + notes.map(function (n) { return '<p class="pl-tl__note">' + esc(n) + '</p>'; }).join('')
-      + '</div></div>';
-  }
-  function tlRows(photos, events) {
-    var dated = {}, days = [], undated = [], evOf = {};
-    photos.forEach(function (ph, i) {
-      var m = String(ph.taken_on || '').match(/^(\d{4}-\d{2}-\d{2})/);
-      if (!m) { undated.push(ph); return; }
-      if (!dated[m[1]]) { dated[m[1]] = []; days.push(m[1]); }
-      dated[m[1]].push(ph);
-    });
-    // 出来事 (12-19): on the day's own row, above that day's photos; a day with only events is a row of its own
+  function tlRows(events) {
+    var of = {}, days = [];
     (events || []).forEach(function (e) {
       var m = String(e.on_date || '').match(/^(\d{4}-\d{2}-\d{2})/);
       if (!m) return;
-      if (!dated[m[1]]) { dated[m[1]] = []; days.push(m[1]); }
-      (evOf[m[1]] = evOf[m[1]] || []).push(e);
+      if (!of[m[1]]) { of[m[1]] = []; days.push(m[1]); }
+      of[m[1]].push(e);
     });
-    days.sort();   // oldest → newest: the record reads forward (the cover above is the plant now)
-    var bySort = function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id; };
-    var rows = days.map(function (d) { return { day: d, year: d.slice(0, 4), photos: dated[d].sort(bySort), events: (evOf[d] || []).sort(function (a, b) { return a.id - b.id; }) }; });
-    rows.forEach(function (r, i) { if (i) r.beforeShown = true; });   // 「入手前」 says itself once, on the first row
-    return { rows: rows, undated: undated.sort(bySort) };
+    return days.sort().map(function (d, i) { return { day: d, first: !i, events: of[d].sort(function (a, b) { return a.id - b.id; }) }; });
   }
-  function tlRowsHtml(p, rows, cover, lastYear) {
+  function tlRowsHtml(p, rows, lastYear) {
     var h = '', y = lastYear || '';
     rows.forEach(function (r) {
-      if (r.year !== y) { y = r.year; h += '<h3 class="pl-tl__year mono">' + esc(y) + '</h3>'; }
-      h += tlRowHtml(p, r, cover);
+      var m = r.day.split('-'), since = sinceText(p.acquired_ym, r.day, isSown(p));
+      // 「入手前」 says itself once, on the first row
+      if (!r.first && (since === L('入手前', 'Before you got it') || since === L('播種前', 'Before sowing'))) since = '';
+      if (m[0] !== y) { y = m[0]; h += '<h3 class="pl-tl__year mono">' + esc(y) + '</h3>'; }
+      h += '<div class="pl-tl__row"><div class="pl-tl__when"><b>' + L((+m[1]) + '月' + (+m[2]) + '日', MON_EN[+m[1]] + ' ' + (+m[2])) + '</b>'
+        + (since ? '<small>' + esc(since).replace(/^(入手から|播種から)(.+)$/, '<span>$1</span><span>$2</span>') + '</small>' : '') + '</div>'
+        + '<div class="pl-tl__evs">' + r.events.map(function (e) { return evLineHtml(e, p.mine); }).join('') + '</div></div>';
     });
     return h;
   }
-  function timelineHtml(p, photos, cover, events) {
-    var t = tlRows(photos, events), rows = t.rows, nEv = (events || []).length, canAdd = p.mine && evReady(p.id);
-    var span = '';
-    if (rows.length > 1) {
-      var a = rows[0].day, b = rows[rows.length - 1].day;
-      span = '<p class="pl-tl__span text-muted">' + esc(ymText(a.slice(0, 7))) + L(' 〜 ', ' – ') + esc(ymText(b.slice(0, 7))) + '</p>';
-    }
-    // one photo and no events (a page just made): the cover above is that photo, so it is not drawn twice (Fable 12-19)
-    if (photos.length === 1 && !nEv) { rows = []; t = { rows: [], undated: [] }; span = ''; }
-    var first = rows.slice(0, TL_FIRST), rest = rows.length - first.length;
-    var count = [photos.length ? photos.length + L('枚', (photos.length === 1 ? ' photo' : ' photos')) : '', nEv ? L('出来事 ' + nEv, nEv + (nEv === 1 ? ' event' : ' events')) : ''].filter(Boolean).join(L('・', ' · '));
-    var title = '<h2 class="section-title" id="pl-tl-h">' + L('成長記録', 'Growth record') + (count ? ' <span class="mono pl-count">' + esc(count) + '</span>' : '') + '</h2>';
+  function timelineHtml(p, events) {
+    var rows = tlRows(events), n = events.length, canAdd = p.mine && evReady(p.id), rest = rows.length - TL_FIRST;
+    var title = '<h2 class="section-title" id="pl-tl-h">' + L('成長記録', 'Growth record') + (n ? ' <span class="mono pl-count">' + L('出来事 ' + n, n + (n === 1 ? ' event' : ' events')) + '</span>' : '') + '</h2>';
     return '<section class="pl-tl" id="pl-tl" aria-labelledby="pl-tl-h">'
       + (canAdd ? '<div class="pl-tl__head">' + title + evAddBtn() + '</div>' : title)
-      + span
-      + (canAdd && !photos.length && !nEv ? '<p class="text-muted pl-empty-note">' + L('植え替えや開花などの日を記録できます。写真を追加すると、日付の順に一緒に並びます', 'Note days like repotting or flowering. Photos you add line up with them by date.') + '</p>'
-          : canAdd && photos.length === 1 && !nEv ? '<p class="text-muted pl-empty-note">' + L('植え替えや開花などの日を記録できます。写真を追加していくと、日付の順に並んで成長記録になります', 'Note days like repotting or flowering. Add more photos and they line up by date.') + '</p>' : '')
-      + (p.mine && !rows.length && (photos.length > 1 || nEv) ? '<p class="text-muted pl-empty-note">' + L('写真を追加するときに撮影日を入れると、日付の順に並びます', 'Add the date when you add photos and they line up by date.') + '</p>' : '')
-      + '<div class="pl-tl__list">' + tlRowsHtml(p, first, cover) + '</div>'
-      + (rest ? '<p class="pl-more"><button type="button" class="btn btn--secondary btn--sm" data-pl-tl-more="1">' + L('続きを見る（あと' + rest + '日分）', 'Show more (' + rest + (rest === 1 ? ' day' : ' days') + ')') + '</button></p>' : '')
-      + (t.undated.length ? (rows.length ? '<h3 class="pl-tl__year mono">' + L('日付なし', 'No date') + '</h3>' : '') + '<div class="pl-tl__list">' + tlRowHtml(p, { day: '', photos: t.undated }, cover) + '</div>' : '')
+      + (canAdd && !n ? '<p class="text-muted pl-empty-note">' + L('植え替えや開花などの日を記録できます。', 'Note days like repotting or flowering.') + '</p>' : '')
+      + '<div class="pl-tl__list">' + tlRowsHtml(p, rows.slice(0, TL_FIRST)) + '</div>'
+      + (rest > 0 ? '<p class="pl-more"><button type="button" class="btn btn--secondary btn--sm" data-pl-tl-more="1">' + L('続きを見る（あと' + rest + '日分）', 'Show more (' + rest + (rest === 1 ? ' day' : ' days') + ')') + '</button></p>' : '')
       + '</section>';
   }
-  function wireTimeline(s, p, photos) {
+  function wireTimeline(s, p) {
     var more = s.querySelector('[data-pl-tl-more]');
     if (!more) return;
     more.addEventListener('click', function (ev) {
       ev.stopPropagation();
-      var t = tlRows(photos, evList(p.id)), cover = coverOf(p, photos), list = s.querySelector('.pl-tl__list');
-      var rest = t.rows.slice(TL_FIRST);
-      list.insertAdjacentHTML('beforeend', tlRowsHtml(p, rest, cover, t.rows[TL_FIRST - 1] ? t.rows[TL_FIRST - 1].year : ''));
-      list.querySelectorAll('img[data-src-path]:not([src])').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
+      var rows = tlRows(evList(p.id));
+      s.querySelector('.pl-tl__list').insertAdjacentHTML('beforeend', tlRowsHtml(p, rows.slice(TL_FIRST), rows[TL_FIRST - 1] ? rows[TL_FIRST - 1].day.slice(0, 4) : ''));
       more.parentNode.remove();
     });
   }
@@ -2714,20 +2750,25 @@
     });
   }
   var _zoom = null, _zoomFor = null, _zoomPinch = null, _zoomMove = null;
-  // from: the small photo that was tapped (the large one opens out of it and goes back into it, js/moves.js)
-  function zoomPhoto(ph, p, from) {
+  // list: the plant's photos in the order of the page's row; row: that row (wireSlides). The large photo opens out of its
+  // place in the row and goes back into it (js/moves.js); a sideways finger, ‹ › or ← → turns to the next one (12-27)
+  function zoomPhoto(ph, p, list, row) {
     if (!_zoom) {
       _zoom = document.createElement('dialog'); _zoom.className = 'photo-zoom pl-zoom'; _zoom.setAttribute('aria-modal', 'true');
-      _zoom.innerHTML = '<img alt=""><p class="pl-zoom__cap"></p><button type="button" class="pl-zoom__close"></button><button type="button" class="pl-zoom__del"></button>';
+      _zoom.innerHTML = '<img alt=""><p class="pl-zoom__cap"></p><button type="button" class="photo-zoom__nav photo-zoom__nav--prev" data-step="-1">‹</button><button type="button" class="photo-zoom__nav photo-zoom__nav--next" data-step="1">›</button>'
+        + '<span class="photo-zoom__count num pl-zoom__n" aria-live="polite"></span><button type="button" class="pl-zoom__close"></button><button type="button" class="pl-zoom__del"></button>';
       document.body.appendChild(_zoom);
       // 12-22 (Yuta: the page does not zoom, the photo does): two fingers or a double tap zoom the photo, so a tap no
       // longer closes it; 閉じる, Esc and Back do (the same as the 図鑑 photos)
       if (window.aoPinch) _zoomPinch = window.aoPinch(_zoom, function () { return _zoom.querySelector('img'); });
-      if (window.aoPhotoMove) _zoomMove = window.aoPhotoMove(_zoom, function () { return _zoom.querySelector('img'); }, function () { var im = _zoomFor && _zoomFor.from; return im && im.isConnected && im.naturalWidth ? im : null; }, function () { return !_zoom.classList.contains('is-pz-zoomed'); });
+      if (window.aoPhotoMove) _zoomMove = window.aoPhotoMove(_zoom, function () { return _zoom.querySelector('img'); }, function () { var im = zoomSmall(); return im && im.isConnected && im.naturalWidth ? im : null; }, function () { return !_zoom.classList.contains('is-pz-zoomed'); });
       _zoom.addEventListener('close', function () { if (_zoomPinch) _zoomPinch.reset(); });
       _zoom.querySelector('img').addEventListener('load', zoomRoom);
       window.addEventListener('resize', zoomRoom);
+      zoomTurn(_zoom);
       _zoom.addEventListener('click', function (ev) {
+        var st = ev.target.closest && ev.target.closest('[data-step]');
+        if (st) { zoomStep(+st.getAttribute('data-step')); return; }
         if (ev.target.closest && ev.target.closest('.pl-zoom__close')) { if (_zoomMove) _zoomMove.close(); else _zoom.close(); return; }
         if (!(ev.target.closest && ev.target.closest('.pl-zoom__del'))) return;
         ev.stopPropagation();
@@ -2741,26 +2782,82 @@
         }, function () { toast(L('消せませんでした。もう一度お試しください', 'Could not delete it. Please try again.'), true); });
       });
     }
-    _zoomFor = { ph: ph, p: p, from: from || null };
+    _zoomFor = { ph: ph, p: p, list: list || [ph], row: row || null };
+    if (typeof _zoom.showModal !== 'function') return;
     var del = _zoom.querySelector('.pl-zoom__del');
     del.hidden = !p.mine; del.textContent = L('この写真を消す', 'Delete this photo');
-    if (typeof _zoom.showModal !== 'function') return;
     var btn = _zoom.querySelector('.pl-zoom__close'); btn.textContent = L('閉じる', 'Close'); btn.setAttribute('aria-label', btn.textContent);
+    _zoom.querySelector('[data-step="-1"]').setAttribute('aria-label', L('前の写真', 'Previous photo'));
+    _zoom.querySelector('[data-step="1"]').setAttribute('aria-label', L('次の写真', 'Next photo'));
     _zoom.setAttribute('aria-label', L('写真（拡大）', 'Photo, full size'));
-    var img = _zoom.querySelector('img');
-    var near = from && from.naturalWidth ? (from.currentSrc || from.getAttribute('src')) : '';
-    if (near) img.src = near; else img.removeAttribute('src');   // the small one at once, the large one when it has come
-    img.setAttribute('alt', L(shown(p.cultivar_name) + ' の写真（拡大）', 'Photo of ' + shown(p.cultivar_name) + ', full size'));
-    if (near) {
-      var full = new Image(), mine = _zoomFor;
-      full.onload = function () { if (_zoomFor === mine) img.src = full.src; };
-      fillImg(full, ph.storage_path, 1600);
-    } else fillImg(img, ph.storage_path, 1600);
-    if (_zoomPinch) _zoomPinch.reset();
-    _zoom.querySelector('.pl-zoom__cap').textContent = [partText(ph.part), ph.taken_on ? L('撮影 ', 'Taken ') + dayText(ph.taken_on) : '', noteOf(ph)].filter(Boolean).join(' · ');
+    zoomFill();
     _zoom.showModal();
     zoomRoom();
     if (_zoomMove) _zoomMove.opened();
+  }
+  // the same photo in the page's row, or null
+  function zoomSmall() { return _zoomFor && _zoomFor.row ? _zoomFor.row.img(_zoomFor.ph.id) : null; }
+  function zoomFill() {
+    var z = _zoomFor, ph = z.ph, p = z.p, i = z.list.indexOf(ph), n = z.list.length, img = _zoom.querySelector('img'), from = zoomSmall();
+    var near = from && from.naturalWidth ? (from.currentSrc || from.getAttribute('src')) : '';
+    if (near) img.src = near; else img.removeAttribute('src');   // the one on the page at once, the large one when it has come
+    img.setAttribute('alt', L(shown(p.cultivar_name) + ' の写真（拡大）', 'Photo of ' + shown(p.cultivar_name) + ', full size'));
+    var full = new Image();
+    full.onload = function () { if (_zoomFor === z && z.ph === ph) img.src = full.src; };
+    fillImg(full, ph.storage_path, 1600);
+    if (_zoomPinch) _zoomPinch.reset();
+    _zoom.querySelector('.pl-zoom__cap').textContent = photoCap(p, ph);
+    var c = _zoom.querySelector('.pl-zoom__n'); c.hidden = n < 2; c.textContent = (i + 1) + ' / ' + n;
+    _zoom.querySelector('[data-step="-1"]').hidden = i <= 0; _zoom.querySelector('[data-step="1"]').hidden = i >= n - 1;
+  }
+  function zoomNext(dir) { var z = _zoomFor; return z ? z.list[z.list.indexOf(z.ph) + dir] || null : null; }
+  // the next photo (dir 1) or the one before (-1). x: how far a finger has already moved it
+  function zoomStep(dir, x) {
+    var z = _zoomFor, to = zoomNext(dir), img = _zoom.querySelector('img');
+    if (!to) return false;
+    var turn = function () { z.ph = to; if (z.row) z.row.at(to.id, true); zoomFill(); zoomRoom(); };
+    var w = _zoom.clientWidth, still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    img.style.transition = ''; img.style.transform = '';
+    if (still || !img.animate) { turn(); return true; }
+    var done = false, go = function () {
+      if (done) return; done = true;
+      turn();
+      img.animate([{ transform: 'translateX(' + (dir * w * 0.5) + 'px)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 170, easing: 'ease-out' });
+    };
+    img.animate([{ transform: 'translateX(' + (x || 0) + 'px)', opacity: 1 }, { transform: 'translateX(' + (-dir * w * 0.6) + 'px)', opacity: 0.2 }], { duration: 110, easing: 'ease-in' }).onfinish = go;
+    setTimeout(go, 200);
+    return true;
+  }
+  function zoomTurn(d) {
+    var g = null, img = function () { return d.querySelector('img'); };
+    function back() { var im = img(); im.style.transition = 'transform .2s ease'; im.style.transform = 'translate(0px, 0px)'; setTimeout(function () { if (!g && !d.classList.contains('is-pz-zoomed')) { im.style.transition = ''; im.style.transform = ''; } }, 220); }
+    d.addEventListener('touchstart', function (e) {
+      if (g && g.on) back();
+      g = e.touches.length === 1 && _zoomFor && _zoomFor.list.length > 1 && !d.classList.contains('is-pz-zoomed') && !(e.target.closest && e.target.closest('button')) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now(), dx: 0, on: false } : null;
+    }, { passive: true });
+    d.addEventListener('touchmove', function (e) {
+      if (!g) return;
+      if (e.touches.length !== 1) { if (g.on) back(); g = null; return; }
+      var dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+      if (!g.on) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) <= Math.abs(dy) * 0.8) { g = null; return; }   // down or up closes it (moves.js)
+        g.on = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      g.dx = dx;
+      var im = img(); im.style.transition = '';
+      im.style.transform = 'translateX(' + (zoomNext(dx < 0 ? 1 : -1) ? dx : dx * 0.25).toFixed(1) + 'px)';   // no more that way: it holds back
+    }, { passive: false });
+    d.addEventListener('touchend', function () {
+      var was = g; g = null;
+      if (!was || !was.on) return;
+      var far = Math.abs(was.dx), quick = far > 24 && far / Math.max(1, Date.now() - was.at) > 0.3;
+      if ((far > d.clientWidth * 0.22 || quick) && zoomStep(was.dx < 0 ? 1 : -1, was.dx)) return;
+      back();
+    });
+    d.addEventListener('touchcancel', function () { if (g && g.on) back(); g = null; });
+    d.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); zoomStep(e.key === 'ArrowLeft' ? -1 : 1); } });
   }
   function zoomRoom() { if (_zoom && _zoom.open && window.aoCapRoom) window.aoCapRoom(_zoom, _zoom.querySelector('img'), _zoom.querySelector('.pl-zoom__cap')); }
   // ---------- 系統 on the plant page (phase 2): one generation up and one down ----------
@@ -2844,7 +2941,7 @@
   function drawPlant(s, p) {
     var o = p.owner || {}, name = o.display_name || L('名前のない人', 'Someone');
     var photos = p.photos || [];
-    var cover = coverOf(p, photos);
+    var cover = coverOf(p, photos), slides = slideOrder(cover, photos);
     var facts = [];
     var entryHref = typeof entryPathOf === 'function' ? base() + entryPathOf(p.cultivar_name) + '/' : '#';
     if (p.acquired_ym) facts.push([dateLabel(p), esc(ymText(p.acquired_ym))]);
@@ -2889,7 +2986,7 @@
             + (waiting ? '<span class="pl-wait">' + L('区分の確認待ち', 'Kind not checked yet') + '</span>' : ''))
       + '</div>'
       + '<div class="pl-media">'
-      + (cover ? '<figure class="pl-cover pl-ph"><button type="button" class="pl-cover__btn" data-pl-zoom="' + cover.id + '" aria-label="' + esc(zoomLabel(p, cover)) + '"><img alt="" id="pl-cover-img"></button><figcaption id="pl-cover-cap"></figcaption></figure>'
+      + (cover ? slidesHtml(p, slides)
                : '<div class="pl-cover pl-cover--empty"><p>' + (_sendingTo === p.id ? L('写真を送っています…', 'Sending photos…') : L('写真はまだありません', 'No photos yet')) + '</p></div>')
       + '</div><div class="pl-info">'
       + (facts.length ? '<h2 class="section-title pl-facts__h">' + L('この株について', 'About this plant') + (p.mine ? '' : ' <small class="pl-facts__who">' + L('持ち主が書いた内容です', 'Written by the owner') + '</small>') + '</h2>'
@@ -2900,7 +2997,7 @@
       + (memo ? ('<section class="pl-memo-wrap"><h2 class="section-title">' + L('ルーツ', 'Roots') + '</h2><div class="seedling-memo pl-memo">' + memo + '</div></section>')
           : '')
       + (p.cultivar_id ? '<div class="pl-home-slot" id="pl-home-slot"></div>' : '')
-      + tlPartHtml(p, photos, cover)
+      + tlPartHtml(p)
       + nudgeHtml(p, photos)
       // a plant with no 図鑑 name (the 実生 entrance, 12-20) takes photos for its page only (prepareLoose)
       + (p.mine ? '<p class="pl-acts"><button type="button" class="btn btn--primary btn--sm" data-pl-go="add">' + L('写真を追加', 'Add photos') + '</button>'
@@ -2924,21 +3021,12 @@
     if (!p.mine) { othersOf(p); growToo(p); if (me()) { fillFollowBtn(s.querySelector('.pl-owner [data-pl-follow]'), p.user_id, o.display_name || ''); fillWishBtn(s.querySelector('#pl-grow-too [data-pl-wish]')); } }
     var byId = {};
     photos.forEach(function (ph) { byId[ph.id] = ph; });
-    function show(ph) {
-      var img = $('pl-cover-img');
-      if (!img || !ph) return;
-      img.removeAttribute('src');
-      fillImg(img, ph.storage_path, 960);
-      var cap = $('pl-cover-cap');
-      if (cap) cap.textContent = coverCap(p, ph, photos);
-    }
-    show(cover);
+    var row = cover ? wireSlides(s, slides) : null;
     if (p.mine) markTab('mypost'); else markTab('');
-    s.querySelectorAll('.pl-tl img[data-src-path]').forEach(function (img) { fillImg(img, img.getAttribute('data-src-path'), 320); });
     s.querySelectorAll('.pl-kin-wrap img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 240); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
     wireAvatars(s);
-    wireTimeline(s, p, photos);
-    s._plant = p;
+    wireTimeline(s, p);
+    s._plant = p; s._tl = tlPartHtml(p);
     syncEvents(s, p);
     s.onclick = function (ev) {
       var evb = ev.target.closest('[data-pl-ev]');
@@ -2949,7 +3037,7 @@
       if (kc && kc.closest('.pl-kin-wrap')) { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); openPlant(+kc.getAttribute('data-pl-card')); return; }
       var t = ev.target.closest('[data-pl-zoom],[data-pl-go]');
       if (!t) return;
-      if (t.hasAttribute('data-pl-zoom')) { var zp = byId[+t.getAttribute('data-pl-zoom')]; if (zp) zoomPhoto(zp, p, t.querySelector('img')); return; }
+      if (t.hasAttribute('data-pl-zoom')) { var zp = byId[+t.getAttribute('data-pl-zoom')]; if (zp) zoomPhoto(zp, p, slides, row); return; }
       var a = t.getAttribute('data-pl-go');
       if (a === 'entry') { ev.preventDefault(); if (typeof navigateTo === 'function') navigateTo('cultivar', { genus: p.cultivar_name.split(' ')[0].toLowerCase(), cultivar: p.cultivar_name }); return; }
       if (a === 'add-record') { addRecordTo(p); return; }
