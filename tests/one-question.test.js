@@ -40,6 +40,7 @@ test('a photo in the 図鑑 is called 実生, never オリジナル由来, from 
 test('the question comes before the photos\' parts, and × or わからない lets the parts come', () => {
   assert.ok(P.includes('(kabuAskHtml(p) || partAskHtml(p, true))'));
   assert.ok(P.includes("if (a === 'ask-off' && $('pl-kabu')) { kabuLine(p); kabuDone(p); return; }"));
+  assert.ok(!P.includes('買ったお店'), 'the shop goes in ルーツ, not under the name (12-27)');
   assert.ok(P.includes('オリジナルの株でなくても選べます'), 'said once Clone is pressed');
 });
 test('the short form: optional fields are folded, 見せる相手 and the photo\'s 図鑑 tick are not; a wrong field opens the rest', () => {

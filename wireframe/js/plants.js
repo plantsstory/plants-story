@@ -290,14 +290,14 @@
     return '<p class="form-hint pl-way__clone" data-way-clone hidden>' + L('株分けや組織培養で増えた株です。オリジナルの株でなくても選べます。', 'A plant multiplied by division or tissue culture. It does not have to be the original.') + '</p>'
       + '<div class="pl-way__seed" data-way-seed hidden><span class="form-label" id="' + id + '-l">' + L('self や sib など（任意）', 'self, sib and so on (optional)') + '</span>'
       +   '<div class="pl-way__row" role="group" aria-labelledby="' + id + '-l">' + WAY_Q.map(function (w) { return '<button type="button" class="ph-part__b" data-way-q="' + w + '" aria-pressed="false">' + w + '</button>'; }).join('') + '</div></div>'
-      + '<label class="form-label" for="' + id + '">' + L('その他（自由に書けます・任意）', 'Other (free text, optional)') + '</label>'
+      + '<label class="form-label" for="' + id + '">' + L('その他（短い言葉で自由に・任意）', 'Other (a few words, optional)') + '</label>'
       + '<input type="text" class="form-input pl-mark__other" id="' + id + '" maxlength="35" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">';
   }
   function showWay(box, prop) {
     if (!box) return;
     box.querySelector('[data-way-clone]').hidden = prop !== 'clone';
     box.querySelector('[data-way-seed]').hidden = prop !== 'seed';
-    box.querySelector('input').placeholder = prop === 'clone' ? L('例: 買ったお店、ラベルの文字', 'e.g. where you bought it, what the label says') : L('例: 親の名前、買ったお店', 'e.g. its parents, where you bought it');
+    box.querySelector('input').placeholder = prop === 'clone' ? L('例: SKG', 'e.g. SKG') : L('例: 親の名前', 'e.g. its parents');
   }
   function fillWay(box, prop, mark) {
     if (!box) return;

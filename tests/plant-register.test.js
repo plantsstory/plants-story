@@ -325,7 +325,7 @@ test('「この株は？」: nothing chosen beforehand, Clone / 実生 / わか�
   assert.ok(P.includes("nickname: _pick.namedClone || _pick.loose ? '' :"), "a name with its own ' ' has no second one, also as 実生 (UX review 12-20)");
   // owner 12-20 「例や説明も一々多い」: the chips and the one line, no hint sentence
   assert.ok(!P.includes('pl-mark-hint'), 'no hint under the chips');
-  assert.ok(P.includes("L('その他（自由に書けます・任意）'") && P.includes("var WAY_Q = ['self', 'sib', 'S2', 'F2'];") && !P.includes('ラベルに書いてあること（任意）'));
+  assert.ok(P.includes("L('その他（短い言葉で自由に・任意）'") && P.includes("var WAY_Q = ['self', 'sib', 'S2', 'F2'];") && !P.includes('ラベルに書いてあること（任意）'));
   assert.ok(!/TC/.test(P.slice(P.indexOf('function ensureMark'), P.indexOf('function syncPreview'))), 'no TC (owner 12-20)');
   assert.ok(P.includes("fillWay(om, 'seed', _pick.markPreset != null ? _pick.markPreset : '')"), 'nothing is written for the person: a 実生 is not always self');
 });
