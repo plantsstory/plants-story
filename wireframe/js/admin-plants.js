@@ -19,7 +19,7 @@
     return c === '42P01' || c === 'PGRST202' || c === 'PGRST205' || c === '42703' || /does not exist|Could not find the (function|table)/i.test(m);
   }
   var NO_SQL = '<p class="desc-text pl-adm-note">株の表を入れる前は出ません。</p>';
-  var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null, relinkOk = null, filt = '';
+  var rows = [], byId = {}, q = '', timer = null, reportsN = {}, focusId = null, relinkOk = null, fixOk = null, filt = '';
   // the filter (12-21): from what admin_list_plants answers, and the open reports read here
   var FILTERS = [['', 'すべて'], ['reported', '報告あり'], ['hidden', '運営が非表示'], ['off', '図鑑から外した'], ['private', '自分だけ'], ['seed', '自分の実生（図鑑なし）']];
   // 「図鑑から外す」 (12-27, admin-off-archive.js): the whole plant, or some of its photos
@@ -249,6 +249,8 @@
     if (window.offArchiveState) off = await window.offArchiveState(true);
     // 名前を付け替える (20261219800000_plants_register.sql): shown once the function is there
     if (relinkOk === null) { var pr = await sb.rpc('admin_relink_plant', { p_plant_id: 0, p_cultivar_id: 0 }); relinkOk = !pr.error; }
+    // 個体名を直す (20261228120000_admin_fix_plant_name.sql): the same
+    if (fixOk === null) { var fr0 = await sb.rpc('admin_fix_plant_name', { p_plant_id: 0 }); fixOk = !fr0.error; }
     // each choice says how many it holds
     Array.prototype.forEach.call($('pl-adm-filter').options, function (o, i) {
       var f = FILTERS[i];
@@ -293,8 +295,10 @@
             ? '<button type="button" class="adm-btn" data-pl-act="unhide" data-pl-id="' + id + '">非表示を解く</button>'
             : '<button type="button" class="adm-btn" data-pl-act="hide" data-pl-id="' + id + '">非表示にする</button>')
           + (relinkOk ? '<button type="button" class="adm-btn" data-pl-act="relink" data-pl-id="' + id + '">名前を付け替える</button>' : '')
+          + (fixOk ? '<button type="button" class="adm-btn" data-pl-act="fix" data-pl-id="' + id + '">' + (p.cultivar_id ? '個体名を直す' : '名前を直す') + '</button>' : '')
           + '<button type="button" class="adm-btn adm-btn--danger" data-pl-act="delete" data-pl-id="' + id + '">この株のページを消す</button>'
           + '</div></div></details></span></div>'
+          + '<div class="d-none adm-plant__fix" data-pl-fix="' + id + '"></div>'
           + '<div class="d-none adm-plant__photos" data-pl-photos="' + id + '"><div></div></div>'
           + '</article>';
       }).join('') + '</div>'
@@ -412,9 +416,42 @@
     else if (act === 'unhide') hide(p, false, b);
     else if (act === 'delete') remove(p, b);
     else if (act === 'relink') relink(p, b);
+    else if (act === 'fix') openFix(p);
+    else if (act === 'fix-save') saveFix(p, b);
+    else if (act === 'fix-close') closeFix(p);
     else if (act === 'archive-off' || act === 'archive-on') window.setOffArchive({ plant: p.id, image: null, off: act === 'archive-off', name: label(p) }, b).then(function (ok) { if (ok) refreshList(); });
     else if (act === 'roots') toggleRoots(id, b);
   });
+
+  // 個体名を直す (Yuta さん 12-27 「''の忘れとかがあれば運営が手直ししていい？」): the 個体名 and the short words under the name, and
+  // the name itself for a plant with no 図鑑 name (自分の実生). Nothing else of the person's plant is touched; the log keeps
+  // what was there before
+  function fixBox(p) { return document.querySelector('[data-pl-fix="' + p.id + '"]'); }
+  function openFix(p) {
+    var box = fixBox(p); if (!box) return;
+    var id = 'pl-fix-' + esc(p.id), fld = function (k, lab, v, max, hint) {
+      return '<label class="form-label" for="' + id + '-' + k + '">' + lab + '</label><input type="text" class="form-input" id="' + id + '-' + k + '" data-fix="' + k + '" maxlength="' + max + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(v || '') + '">' + (hint ? '<p class="desc-text">' + hint + '</p>' : '');
+    };
+    box.innerHTML = (p.cultivar_id ? '' : fld('name', '名前', p.cultivar_name, 200, '個体の名前は \' \' で囲みます（例: Anthurium \'Tezula\' × \'RA10\'）'))
+      + fld('nick', '個体名', p.nickname, 40, '\' \' はページが付けるので、書かなくて大丈夫です。')
+      + fld('mark', '名前の下に出る言葉', p.seed_mark, 40, 'self・S2・NSE など。2 つあるときは「・」でつなぎます。')
+      + '<div class="adm-acts"><button type="button" class="adm-btn adm-btn--solid" data-pl-act="fix-save" data-pl-id="' + esc(p.id) + '">この内容に直す</button>'
+      + '<button type="button" class="adm-btn" data-pl-act="fix-close" data-pl-id="' + esc(p.id) + '">やめる</button></div>'
+      + '<p class="desc-text">書き方だけを直します。前の言葉は操作記録に残ります。持ち主には知らせが届きません。</p>';
+    box.classList.remove('d-none');
+    box.querySelector('input').focus();
+  }
+  function closeFix(p) { var box = fixBox(p); if (box) { box.classList.add('d-none'); box.innerHTML = ''; } }
+  async function saveFix(p, btn) {
+    var box = fixBox(p), val = function (k) { var i = box.querySelector('[data-fix="' + k + '"]'); return i ? i.value.trim() : ''; };
+    if (!p.cultivar_id && !val('name')) { toast('名前を書いてください'); return; }
+    btn.disabled = true;
+    var r = await sb.rpc('admin_fix_plant_name', { p_plant_id: Number(p.id), p_nickname: val('nick') || null, p_mark: val('mark') || null, p_name: p.cultivar_id ? null : val('name') });
+    var d = r.data || {};
+    if (r.error || d.success === false) { btn.disabled = false; toast('直せませんでした: ' + ((r.error && r.error.message) || d.error || '')); return; }
+    toast(d.same ? '変わったところはありません' : '直しました');
+    if (d.same) closeFix(p); else refreshList();
+  }
 
   // a plant registered under the wrong name goes to another 図鑑 name (the name exactly as the 図鑑 shows it)
   async function relink(p, btn) {

@@ -1025,6 +1025,10 @@ a.adm-btn { text-decoration: none; }
 .adm-plant__by { margin: 2px 0 0; font-size: var(--fs-small); color: var(--color-mid); }
 .adm-plant .adm-note a { color: inherit; font-weight: 700; }
 .adm-plant__photos { margin-top: 10px; }
+.adm-plant__fix { display: grid; gap: 6px; margin-top: 10px; padding: 12px; border: 1px solid var(--color-rule); border-radius: 8px; background: #fff; }
+.adm-plant__fix.d-none { display: none; }
+.adm-plant__fix .form-label { margin: 6px 0 0; }
+.adm-plant__fix .desc-text { margin: 0; }
 @media (min-width: 900px) { .adm-plants { grid-template-columns: 1fr 1fr; } }
 
 /* ---- 設定 (redesign step 6, 12-22, admin-shell.js) ---- */

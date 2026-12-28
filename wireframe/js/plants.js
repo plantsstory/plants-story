@@ -328,7 +328,7 @@
   // head of markPreset), so the row can be made again whenever the 名札 is drawn
   function kabuFormMark(q) { return cleanMark([q, splitWay(cleanMark(_pick.markPreset || '')).t].filter(Boolean).join('・')); }
   function drawKabuRow() {
-    var hem = $('preg-tag-hem'), box = $('pl-kabu-row');
+    var hem = newSlot() || $('preg-tag-hem'), box = $('pl-kabu-row');
     if (_pick && _pick.kabuTyped == null) _pick.kabuTyped = !!_pick.kabu;   // the name typed said 実生
     if (!markWanted() || !hem || _pick.kabuTyped) { if (box) box.remove(); return; }
     if (!box) {
@@ -345,8 +345,8 @@
         else { var w = q.getAttribute('data-way-q'); _pick.markPreset = kabuFormMark(splitWay(cleanMark(_pick.markPreset || '')).q === w ? '' : w); }
         drawQuick();
       });
-      hem.appendChild(box);
     }
+    if (box.parentNode !== hem) hem.appendChild(box);
     var nick = $('pl-quick-nick'), way = splitWay(cleanMark(_pick.markPreset || '')), c = cloneOk(_pick.ask, nick && nick.value) || !!way.t;
     if (!c && _pick.kabu === 'clone') _pick.kabu = '';   // the 個体名 was taken out again
     var seed = _pick.kabu === 'seed';
@@ -358,8 +358,17 @@
   // the 名札 (plant-register.js drawChip): 個体名・番号 as its row. It lives by the
   // photos' heading otherwise, so what was typed in them is kept while the 名札 is drawn again (parkTag)
   function mountTag() { mountTag0(); mountPick(); syncPreview(); }
+  // the place right under 「株を追加」 in 「どの株に入れますか」, for what belongs to the new plant: its 個体名 and 「この株は？」
+  // (owner 12-28 「株を追加の下に個体名を入れる項目も引っつけて」); null when there is no list to choose from
+  function newSlot() { var n = $('pl-new-slot'), r = $('photo-sheet-plant-rows'); return n && r && composing() && !r.classList.contains('d-none') ? n : null; }
+  // 個体名 out of the list before the list is written again (what was typed stays in it)
+  function nickHome() {
+    var a = $('pl-indiv'), n = $('pl-new-slot'), sec = $('photo-sheet-sec');
+    if (a && n && sec && n.contains(a)) sec.parentNode.insertBefore(a, sec);
+  }
   // the rows back in their fieldset (before the 名札 is drawn again, or when the sheet is not the one form)
   function parkPick() {
+    nickHome();
     var r = $('photo-sheet-plant-rows'), a = $('pl-pick-anchor'), n = $('pl-pick-note');
     if (r && a && r.nextSibling !== a) a.parentNode.insertBefore(r, a);
     if (n && n.parentNode) n.parentNode.removeChild(n);
@@ -763,8 +772,11 @@
   }
   // (also as the form is drawn: 個体名 is made after the 名札)
   function mountTag0() {
-    var rows = $('preg-tag-rows'), a = $('pl-indiv');
-    if (rows && a && a.parentNode !== rows) rows.appendChild(a);
+    var rows = newSlot() || $('preg-tag-rows'), a = $('pl-indiv');
+    if (!rows || !a || a.parentNode === rows) return;
+    var inp = $('pl-quick-nick'), typing = !!inp && document.activeElement === inp;
+    rows.insertBefore(a, rows.firstChild);
+    if (typing) inp.focus({ preventScroll: true });
   }
   // 12-21 (owner: one form): a sheet opened with photos (写真を追加 elsewhere) where 株を追加 is chosen goes on in the
   // form, with this name and these photos, so a new plant always gets the same fields
@@ -976,12 +988,12 @@
       sendBtn(false);
       if (plants === null) { b.classList.add('d-none'); mine.value = 'none'; return; }   // the table is not there yet
       mine.plants = plants;
-      var rows = [];
+      // 「株を追加」 first, with its 個体名 under it, then their plants of this name (owner 12-28)
+      var rows = [row('new', '', L('株を追加', 'Add a plant'), L('この写真で、新しく株を追加します', 'Adds a new plant with these photos')), '<div class="pl-new-slot" id="pl-new-slot"></div>'];
       plants.forEach(function (p) {
         var desc = [p.acquired_ym ? L('入手 ', 'Acquired ') + ymText(p.acquired_ym) : '', p.created_at ? L('作成 ', 'Made ') + dateShort(p.created_at) : ''].filter(Boolean).join(L('・', ' · '));
         rows.push(row(String(p.id), '<span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + p.id + '"></span>', plantRowTitle(p), esc(desc)));
       });
-      rows.push(row('new', '', L('株を追加', 'Add a plant'), L('この写真で、新しく株を追加します', 'Adds a new plant with these photos')));
       // Yuta 12-19 「全て自分の株として登録」: every photo goes to one of the person's plants
       // the one form: 「どの株に入れますか」 only when there is a choice (one of their plants of this name)
       var comp = composing();

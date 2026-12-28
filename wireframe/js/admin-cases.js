@@ -17,7 +17,7 @@
     report_approved: '報告から削除した', report_rejected: '報告を却下した', report_pending: '報告を未対応に戻した',
     comment_hide: 'コメントを隠した', comment_show: 'コメントを戻した', contact_done: 'お問い合わせを対応済みにした', contact_new: 'お問い合わせを未対応に戻した', lookup: '投稿者を調べた',
     plant_hide: '株ページを非表示にした', plant_unhide: '株ページの非表示を解いた', plant_delete: '株ページを削除した',
-    archive_off: '図鑑から外した', archive_on: '図鑑に戻した'
+    archive_off: '図鑑から外した', archive_on: '図鑑に戻した', plant_relink: '株の名前を付け替えた', plant_name_fix: '株の個体名を直した'
   };
   var FIELD = { kind: '種類', status: '状態', received_at: '受け付けた日', due_at: '期限', requester: '申出た人', requester_contact: '連絡先',
     summary: '申出の内容', decision: '判断と理由', item_type: '対象', item_id: '対象', item_label: '対象', poster_id: '投稿者', source_type: 'もと', source_id: 'もと' };
@@ -462,6 +462,7 @@
 
   // ================= 操作記録 =================
   var actFilter = '', actRows = [], actTotal = 0;
+  function fixWords(x, d) { return [d.from.name !== d.to.name ? x.name : '', x.nickname ? "'" + x.nickname + "'" : '', x.mark || ''].filter(Boolean).join('・') || '（なし）'; }
   function targetText(a) {
     var d = a.detail || {};
     if (a.target_type === 'case') return '受付 #' + a.target_id;
@@ -473,7 +474,9 @@
     if (a.target_type === 'image') return '写真 · ' + (d.label || a.target_id);
     if (a.target_type === 'profile') return 'プロフィール · ' + ((window.personName ? personName(a.target_id) : '') || a.target_id);
     if (a.target_type === 'comment') return 'コメント · #' + a.target_id;
-    if (a.target_type === 'plant') return '株ページ · ' + (d.name || '#' + a.target_id) + (d.nickname ? '（' + d.nickname + '）' : '');
+    if (a.target_type === 'plant') return '株ページ · ' + (d.name || '#' + a.target_id) + (d.nickname ? '（' + d.nickname + '）' : '')
+      // 個体名を直した: what was there before, and what it is now
+      + (a.action === 'plant_name_fix' && d.from && d.to ? ' · ' + fixWords(d.from, d) + ' → ' + fixWords(d.to, d) : '');
     if (a.target_type === 'report') return '報告 · ' + (d.label || '#' + a.target_id);
     if (a.target_type === 'contact') return 'お問い合わせ';
     if (a.target_type === 'search') return '検索「' + a.target_id + '」';

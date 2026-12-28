@@ -51,6 +51,10 @@ test('the question comes before the photos\' parts, and × or わからない le
   assert.ok(!/<input/.test(ask) && !ask.includes('wayFields') && ask.includes('kabu-way'));
   // where one of your plants is chosen, its line is there with or without a 個体名 (owner 12-28)
   assert.ok(P.includes("function plantRowTitle(p) { return nickMark(p) || L('個体名なし', 'No plant name'); }"));
+  // 「株を追加」 comes first in 「どの株に入れますか」, with the place for its 個体名 and 「この株は？」 right under it (owner 12-28)
+  assert.ok(/var rows = \[row\('new'[^\n]+id="pl-new-slot"[^\n]+\];\s+plants\.forEach/.test(P));
+  assert.ok(/var rows = newSlot\(\) \|\| \$\('preg-tag-rows'\)/.test(P) && /var hem = newSlot\(\) \|\| \$\('preg-tag-hem'\)/.test(P));
+  assert.ok(/function parkPick\(\) \{\s+nickHome\(\);/.test(P), 'what was typed is taken out before the list is written again');
   assert.equal(P.split("select('id,nickname,propagation,seed_mark,").length - 1, 2);
   // the form: buttons only, in sight, and not there when the name typed says 実生 (owner 12-27 「selfなどなら表示しない。分からない時は表示する」)
   const row = P.slice(P.indexOf('function drawKabuRow'), P.indexOf('// the 名札 (plant-register.js drawChip)'));
