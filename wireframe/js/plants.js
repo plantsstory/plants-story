@@ -117,7 +117,7 @@
   function myPlantsOf(cultivarId) {
     var c = sb(), u = me();
     if (!c || !u || !cultivarId) return Promise.resolve([]);
-    return c.from('plants').select('id,nickname,acquired_ym,cover_photo_id,created_at').eq('user_id', u.id).eq('cultivar_id', cultivarId)
+    return c.from('plants').select('id,nickname,propagation,seed_mark,acquired_ym,cover_photo_id,created_at').eq('user_id', u.id).eq('cultivar_id', cultivarId)
       .order('created_at', { ascending: false }).limit(50).then(function (r) {
         if (r.error) { noteMissing(r.error); return null; }
         return r.data || [];
@@ -916,7 +916,9 @@
     var m = /'(.+)'/.exec(String((p && p.cultivar_name) || '').replace(/[‘’]/g, "'"));
     return m && nickLoose(m[1]) && nickLoose(m[1]) === nickLoose(b) ? '' : b;
   }
-  function plantRowTitle(p) { return p.nickname ? nickQ(p.nickname) : L('個体名なし', 'No plant name'); }
+  // where one of your own plants is chosen: 'RA10'・実生・self, and 実生・self alone without a 個体名, so two plants of one
+  // name can be told apart (owner 12-28)
+  function plantRowTitle(p) { return nickMark(p) || L('個体名なし', 'No plant name'); }
   // forms.js calls this as the sheet opens (files already placed in #photo-sheet-plates).
   // opts.plantId: from a plant page's 写真を追加 (opts.cultivarId / opts.isPrivate come with it)
   function prepareSheet(cultivarName, files, opts) {
@@ -1948,7 +1950,7 @@
   var _ownPlants = null;
   function ownPlants() {
     var c = sb(), u = me();
-    return c.from('plants').select('id,nickname,cultivar_id,cultivar_name,acquired_ym,user_id,visibility,cover_photo_id').eq('user_id', u.id).order('created_at', { ascending: false }).limit(200)
+    return c.from('plants').select('id,nickname,propagation,seed_mark,cultivar_id,cultivar_name,acquired_ym,user_id,visibility,cover_photo_id').eq('user_id', u.id).order('created_at', { ascending: false }).limit(200)
       .then(function (r) { return r.error ? [] : (r.data || []).filter(function (p) { return genusShown(p.cultivar_name); }); }, function () { return []; });
   }
   // ctx (自分の実生, plan B): { lin, name, done } for a plant that is not made yet
@@ -2015,7 +2017,7 @@
         d._own = own;
         var self = role === 'father' && f.lin.mother && f.lin.mother.id && !f.lin.mother.hidden ? '<button type="button" class="pl-pick__row pl-lk__self" data-lk="self"><span class="pl-pick__t"><b>' + L('母と同じ株（自家受粉）', 'Same plant as the mother (selfed)') + '</b><small>' + L('例: 同じ株の花粉をつけた（× self）', 'e.g. pollinated with its own pollen (× self)') + '</small></span></button>' : '';
         $('plant-lk-own').innerHTML = self + (own.length ? own.map(function (q) {
-          return '<button type="button" class="pl-pick__row" data-lk-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-src-path="' + esc(q.cover_path || '') + '"></span><span class="pl-pick__t"><b>' + sci(q.cultivar_name) + '</b><small>' + [q.nickname ? esc(q.nickname) : '', q.acquired_ym ? L('入手 ', 'Acquired ') + esc(ymText(q.acquired_ym)) : ''].filter(Boolean).join(L('・', ' · ')) + '</small></span></button>';
+          return '<button type="button" class="pl-pick__row" data-lk-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-src-path="' + esc(q.cover_path || '') + '"></span><span class="pl-pick__t"><b>' + sci(q.cultivar_name) + '</b><small>' + [nickMark(q), q.acquired_ym ? L('入手 ', 'Acquired ') + esc(ymText(q.acquired_ym)) : ''].filter(Boolean).join(L('・', ' · ')) + '</small></span></button>';
         }).join('') : '<p class="text-muted">' + (role === 'from' ? L('同じ名前のあなたの株がありません', 'You have no other plants of this name') : L('選べる株がありません', 'No plants to choose')) + '</p>');
         $('plant-lk-own').querySelectorAll('img[data-src-path]').forEach(function (img) { var pth = img.getAttribute('data-src-path'); if (pth) fillImg(img, pth, 160); else img.closest('.pl-ph').classList.add('pl-ph--none'); });
       });
@@ -4977,7 +4979,7 @@
       var box = $('pl-seed-own'); if (!box) return;
       if (!own.length) { box.innerHTML = '<p class="text-muted">' + L('まだ自分の株がありません。先に親株を追加すると、ここから選べます', 'You have no plants yet. Add the parent first, then choose it here.') + '</p>'; return; }
       box.innerHTML = own.map(function (q) {
-        return '<button type="button" class="pl-pick__row" data-sp-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + q.id + '"></span><span class="pl-pick__text"><b>' + sci(q.cultivar_name) + '</b>' + (q.nickname ? '<small>' + esc(q.nickname) + '</small>' : '') + '</span></button>';
+        return '<button type="button" class="pl-pick__row" data-sp-own="' + q.id + '"><span class="pl-pick__thumb pl-ph"><img alt="" data-plant-cover="' + q.id + '"></span><span class="pl-pick__text"><b>' + sci(q.cultivar_name) + '</b>' + (nickMark(q) ? '<small>' + nickMark(q) + '</small>' : '') + '</span></button>';
       }).join('');
       coversOf(own.map(function (q) { return q.id; })).then(function (cv) {
         own.forEach(function (q) { var l = cv[q.id] || [], pk = l.filter(function (z) { return z.id === q.cover_photo_id; })[0] || l[l.length - 1]; q._cover = pk ? pk.path : ''; var img = box.querySelector('img[data-plant-cover="' + q.id + '"]'); if (img && pk) fillImg(img, pk.path, 160); });

@@ -49,6 +49,9 @@ test('the question comes before the photos\' parts, and × or わからない le
   // one place to type (owner 12-27 「入口が多くならない？」): the card has buttons only, 編集 has the field
   const ask = P.slice(P.indexOf('function kabuAskHtml'), P.indexOf('function kabuSave'));
   assert.ok(!/<input/.test(ask) && !ask.includes('wayFields') && ask.includes('kabu-way'));
+  // where one of your plants is chosen, its line is there with or without a 個体名 (owner 12-28)
+  assert.ok(P.includes("function plantRowTitle(p) { return nickMark(p) || L('個体名なし', 'No plant name'); }"));
+  assert.equal(P.split("select('id,nickname,propagation,seed_mark,").length - 1, 2);
   // the form: buttons only, in sight, and not there when the name typed says 実生 (owner 12-27 「selfなどなら表示しない。分からない時は表示する」)
   const row = P.slice(P.indexOf('function drawKabuRow'), P.indexOf('// the 名札 (plant-register.js drawChip)'));
   assert.ok(row.includes('|| _pick.kabuTyped) { if (box) box.remove(); return; }') && !/<input|details/.test(row) && row.includes('KABU_Q()'));
