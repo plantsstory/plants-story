@@ -2018,11 +2018,6 @@ body.cstep-on footer, body.cstep-on .site-footer { display: none !important; }
 /* T219 */
 .share-band__next { margin: var(--s1) 0 0; font-size: var(--fs-small); }
 /* T220: the home's own line, the dot on 自分の株 */
-.mine-line { margin: 0 0 var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--color-rule); }
-.mine-line__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s3); margin: 0; font-size: var(--fs-small); }
-.mine-line__row a { color: var(--color-ink); font-weight: 700; }
-.mine-line__seg { color: var(--color-mid); }
-.mine-line__news { margin: var(--s2) 0 0; padding-left: 1.1em; font-size: var(--fs-small); }
 .appbar__item { position: relative; }
 .appbar__item.has-dot::after { content: ""; position: absolute; top: 8px; left: calc(50% + 10px); width: 7px; height: 7px; border-radius: 50%; background: var(--color-ink); }
 /* T221 */

@@ -1234,7 +1234,7 @@ html.ao-new #page-profile .mt-xl:has(> #profile-posts-grid),
 html.ao-new #page-profile .profile-stats > span { display: none !important; }
 
 /* ==== 12-20 Home (便1) ==== Design: Fable 5.2 (SPEC §1). All under html.ao-new; archive.css is untouched.
-   DOM changes in js/archive.js (aoHomeLook, mineLine): .ao-home-me, .ao-cta, .ao-story-foot. */
+   DOM changes in js/archive.js (aoHomeLook): .ao-cta, .ao-story-foot. */
 /* ---- H0 ground: the 図鑑 sits on paper; personal pages keep their pale green ---- */
 html.ao-new #page-top { padding-top: 12px; }
 html.ao-new #page-top > .container { display: flex; flex-direction: column; gap: var(--s4); }
@@ -1263,19 +1263,7 @@ html.ao-new.pv-label #page-top .masthead > .search-bar .search-bar__btn { flex: 
 /* 最近見た名前: chips under the search field */
 html.ao-new #page-top #recent-views:not([hidden]) { margin: var(--s3) 0 0; }
 
-/* ---- H2 the one line about you (logged in): one card, one button ---- */
-html.ao-new #page-top .ao-home-me {
-  display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 10px 10px var(--ao-pad);
-  background: var(--ao-surface); border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-1);
-  font-size: var(--fs-small); line-height: 1.5; color: var(--color-ink);
-}
-html.ao-new #page-top .ao-home-me { order: 0; flex-wrap: wrap; }
-html.ao-new #page-top .ao-home-me .mine-line__row { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; font-size: var(--fs-small); }
-html.ao-new #page-top .ao-home-me .mine-line__row > a { display: inline-flex; align-items: center; min-height: 28px; font-size: var(--fs-body); gap: 6px; font-weight: 700; color: var(--color-ink); text-decoration: none; }
-html.ao-new #page-top .ao-home-me .mine-line__row > a::after { content: "›"; content: "›" / ""; margin-left: 6px; color: var(--color-mid); font-weight: 400; }
-html.ao-new #page-top .ao-home-me .mine-line__seg { font-size: var(--fs-label); color: var(--color-mid); }
-html.ao-new #page-top .ao-home-me .num { font-family: var(--font-primary); font-variant-numeric: tabular-nums; }
-html.ao-new #page-top .ao-home-me .mine-line__news { flex-basis: 100%; }
+/* ---- the green button ---- */
 html.ao-new .ao-cta {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--ao-tap); margin: 0; padding: 0 16px;
   background: var(--color-primary); border: 0; border-radius: var(--radius-full); color: #fff; font: inherit; font-size: var(--fs-small); font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer;
@@ -1373,8 +1361,6 @@ html.ao-new #page-top .front-new__foot a { display: inline-flex; align-items: ce
   html.ao-new #page-top .front > .front-new, html.ao-new #page-top .front-new { grid-area: new; grid-column: 1 / -1 !important; grid-row: auto !important; }
   html.ao-new #page-top .nstrip { margin: 0; padding: 4px 2px 10px; }
   html.ao-new #page-top .nstrip__card { flex-basis: 150px; width: 150px; }
-  /* the card about you rides on the photo band's lower edge, right side (the search field has the left) */
-  html.ao-new #page-top .ao-home-me { position: relative; z-index: 2; align-self: flex-end; width: 420px; max-width: 40%; margin: -82px var(--s4) 0 0; box-shadow: var(--ao-shadow-2); }
 }
 @media (prefers-reduced-motion: reduce) { html.ao-new #page-top .label-ways .way { transition: none; transform: none !important; } }
 /* ==== Home END ==== */
@@ -1777,6 +1763,13 @@ html.ao-new .mobile-nav.mnav--new > #nav-auth:not(.mnav__signin) { align-self: f
 @media (min-width: 641px) {
   html.ao-new .mobile-nav.mnav--new { top: 68px; right: 12px; bottom: 12px; left: auto; width: 360px; min-width: 0; padding-bottom: var(--s4) !important; border: 0; border-radius: var(--ao-r-lg); box-shadow: var(--ao-shadow-2); }
   html.ao-new .mobile-nav.mnav--new > .mobile-nav__head { border-radius: var(--ao-r-lg) var(--ao-r-lg) 0 0; }
+  /* 自分の株, under the card about you: a wide screen has no bottom bar and the home has no card about it (12-29) */
+  html.ao-new .mobile-nav.mnav--new > #nav-mypost:not(.d-none) {
+    display: flex !important; align-items: center; justify-content: space-between; min-height: 52px; margin: 8px 0 0; padding: 0 16px !important;
+    background: var(--ao-surface); border: 0; border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); font-size: var(--fs-body); font-weight: 600; color: var(--color-ink); text-decoration: none;
+  }
+  html.ao-new .mobile-nav.mnav--new > #nav-mypost::after { content: "›"; content: "›" / ""; color: var(--color-mid); }
+  html.ao-new .mobile-nav.mnav--new > #nav-mypost:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 }
 @media (prefers-reduced-motion: reduce) { html.ao-new .mobile-nav.mnav--new.open { animation: none; } }
 

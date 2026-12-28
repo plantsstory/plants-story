@@ -1056,7 +1056,7 @@ function aoEntryHref(name) {
 
     /* 12-20 Home (便1, SPEC §1, design Fable 5.2): the new look only (html.ao-new; css/ao-new.css 「12-20 Home」).
        The line under the title says what the place is; the card that said it again is gone (owner 12-27). The search field and the heading take the new words; yesterday's leaf and 共有 share one foot line; the band
-       of recent names stands still (cards you move with a finger, no copies). The card about you: mineLine.
+       of recent names stands still (cards you move with a finger, no copies).
        Drawn again whenever the Home, the leaf, the band or the language is drawn, and once the look is known. */
     function aoHomeLook() {
       var top = document.getElementById('page-top');
@@ -5292,80 +5292,35 @@ function aoEntryHref(name) {
     })();
   }
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(sinceLine, 0); });
-  // the updates are read without marking them seen (自分の株 marks them), so the home and the bar can point to them
+  // how many updates there are, read without marking them seen (自分の株 marks them)
   function peekUpdates(cb) {
     if (!window._currentUser || !window._supabaseClient) return;
     var since = null;
     try { since = localStorage.getItem('ao-last-mypost:' + window._currentUser.id); } catch (e) {}
     window._supabaseClient.rpc('my_updates', { p_since: since || new Date(Date.now() - 14 * 864e5).toISOString() }).then(function (r) {
-      var d = r && r.data; if (!d || d.success === false) { cb([]); return; }
-      var shown = function (n) { return esc(String(n || '').replace(' [Seedling]', '')); };
-      var lines = [];
-      (d.photos || []).forEach(function (x) { lines.push('<i>' + shown(x.name) + '</i> に写真が足されました'); });
-      (d.records || []).forEach(function (x) { lines.push('<i>' + shown(x.name) + '</i> に記録が足されました'); });
-      (d.verified || []).forEach(function (x) { lines.push('<i>' + shown(x.name) + '</i> が検証済になりました'); });
-      cb(lines);
-    }, function () { cb([]); });
+      var d = r && r.data;
+      cb(!d || d.success === false ? 0 : (d.photos || []).length + (d.records || []).length + (d.verified || []).length);
+    }, function () { cb(0); });
   }
   // its own name: a second "markBar" here replaced the bottom bar's one in this whole block (tabs never marked, and the bar stayed hidden after leaving the post form, 11-27)
   function markMineDot(n) {
     var a = document.querySelector('.appbar [data-appbar="mypost"]');
     if (a) a.classList.toggle('has-dot', n > 0);
   }
-  function mineL(ja, e) { return window.currentLang === 'en' ? e : ja; }
-  var _mineLineFor = '', _dotTimer = null;   // the person whose line is being read now (12-26: it was read three times as the home opened)
-  function mineLine() {
-    var page = document.getElementById('page-top');
-    var old = document.getElementById('mine-line');
-    if (!window._currentUser || !window._supabaseClient || !page) { if (old) old.remove(); markMineDot(0); return; }
-    var sbc = window._supabaseClient, me = window._currentUser.id;
-    // on any other page only the bar's dot is wanted, once the page itself is done
-    if (!page.classList.contains('active')) {
-      clearTimeout(_dotTimer);
-      _dotTimer = setTimeout(function () { if (window._currentUser && currentPage() !== 'mypost' && !page.classList.contains('active')) peekUpdates(function (l) { markMineDot(l.length); }); }, 4000);
-      return;
-    }
-    if (_mineLineFor === me) return;
-    _mineLineFor = me;
-    setTimeout(function () { if (_mineLineFor === me) _mineLineFor = ''; }, 8000);
-    var sent = function () { if (_mineLineFor === me) _mineLineFor = ''; };
-    Promise.all([
-      sbc.from('cultivars').select('id', { count: 'exact', head: true }).eq('user_id', me),
-      sbc.from('cultivar_images').select('created_at, taken_on').eq('user_id', me).order('created_at', { ascending: false }).limit(1),
-      sbc.from('plants').select('id', { count: 'exact', head: true }).eq('user_id', me).then(function (x) { return x; }, function () { return null; })
-    ]).then(function (r) {
-      sent();
-      if (!window._currentUser || window._currentUser.id !== me) return;
-      var n = (r[0] && r[0].count) || 0, last = r[1] && r[1].data && r[1].data[0];
-      // the new look: 「記録した株」 counts plant pages; before the plant table exists, the names say what they are
-      var lab = '自分の株';
-      // 12-20 Home (便1, SPEC §1.4): 「自分の株 N」 in the new look as well
-      if (r[2] && !r[2].error) { n = r[2].count || 0; lab = mineL('自分の株', 'My plants'); } else lab = '載せた名前';
-      peekUpdates(function (lines) {
-        markMineDot(lines.length);
-        var el = document.getElementById('mine-line');
-        if (!el) { el = document.createElement('div'); el.id = 'mine-line'; el.className = 'mine-line'; var c = page.querySelector('.container'); if (!c) return; var sl = document.getElementById('since-line'); if (sl && sl.parentNode === c) sl.insertAdjacentElement('afterend', el); else c.insertBefore(el, c.firstChild); }
-        var day = function (t) { return t ? String(t).slice(0, 10).replace(/-/g, '.') : ''; };
-        // 12-20 Home (便1, SPEC §1.3 H-a): in the new look the line is a card under the search field, and its button
-        // is the green 「＋ 株を追加」, the same way in as ＋投稿 (the sheet 何を追加しますか)
-        el.innerHTML = '<p class="mine-line__row"><a href="' + esc((typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost') + '" data-nav="mypost">' + lab + ' <span class="num">' + n + '</span></a>'
-          + (last ? '<span class="mine-line__seg">最後の写真 <span class="num">' + esc(day(last.taken_on || last.created_at)) + '</span></span>' : '')
-          + '</p><button type="button" class="ao-cta" data-mine-post>' + esc(mineL('＋ 株を追加', '+ Add a plant')) + '</button>'
-          + (lines.length ? '<ul class="mine-line__news">' + lines.slice(0, 3).map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' : '');
-        var mast = page.querySelector('.masthead');
-        el.classList.add('ao-home-me');
-        if (mast && el.previousElementSibling !== mast) mast.insertAdjacentElement('afterend', el);
-      });
-    });
+  // 12-29 (Yuta): the home has no card about you any more — 自分の株 and ＋投稿 are always in the bar (the header on a
+  // wide screen). News about your names stays: a dot on the bar's 自分の株, and the lines at the top of that page.
+  var _dotTimer = null;
+  function readMineDot() {
+    clearTimeout(_dotTimer);
+    if (!window._currentUser || !window._supabaseClient) { markMineDot(0); return; }
+    // once the page itself is done
+    _dotTimer = setTimeout(function () {
+      if (window._currentUser && currentPage() !== 'mypost') peekUpdates(function (n) { markMineDot(currentPage() === 'mypost' ? 0 : n); });
+    }, 2500);
   }
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest || !e.target.closest('[data-mine-post]')) return;
-    if (typeof gtag === 'function') gtag('event', 'appbar_click', { item: 'post_mine' });
-    openPostSheet();
-  });
-  document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(mineLine, 200); if (e.detail === 'mypost') markMineDot(0); });
-  document.addEventListener('ao:auth', function () { setTimeout(mineLine, 200); });
-  setTimeout(function () { if (window._currentUser && !document.getElementById('mine-line')) { mineLine(); } }, 2500);
+  document.addEventListener('ao:page', function (e) { if (e.detail === 'top') readMineDot(); if (e.detail === 'mypost') markMineDot(0); });
+  document.addEventListener('ao:auth', readMineDot);
+  readMineDot();
   // 記録: what happened to my entries since I last looked (my_updates), at most five lines (T124)
   window.drawMyUpdates = function (holder) {
     if (!holder || !window._currentUser || !window._supabaseClient) return;
@@ -6214,6 +6169,8 @@ function aoEntryHref(name) {
     if (src && im.getAttribute('src') !== src) im.src = src;
     a.querySelector('.mnav__name').textContent = who.name || L('プロフィール', 'Profile');
     a.querySelector('.mnav__sub').textContent = L('プロフィールを見る', 'View profile');
+    var mine = document.getElementById('nav-mypost');
+    if (mine) mine.textContent = L('自分の株', 'My plants');
   }
   // ログイン: under the line about signing in, at the top; ログアウト: a plain link at the very foot
   function placeAuth() {
@@ -6237,7 +6194,8 @@ function aoEntryHref(name) {
       if (R.login) box.appendChild(R.login);
       if (R.divider) R.divider.classList.add('mnav__group', 'mnav__set');
       // the order on screen and for the keyboard: you, 図鑑を読む, このサイト, 設定, OFUSE, the small print, ログアウト
-      var seq = [head, R.profile, box, R.hRead, g1, R.hSite, g2, R.hSet, R.divider, R.donate, R.legal].filter(Boolean);
+      var mine = document.getElementById('nav-mypost');   // wide screens only, where there is no bottom bar (12-29)
+      var seq = [head, R.profile, mine, box, R.hRead, g1, R.hSite, g2, R.hSet, R.divider, R.donate, R.legal].filter(Boolean);
       var at = head ? head.nextSibling : nav.firstChild;
       seq.slice(head ? 1 : 0).forEach(function (n) { nav.insertBefore(n, at); at = n.nextSibling; });
       nav.classList.add('mnav--new');

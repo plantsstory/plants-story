@@ -1,6 +1,6 @@
 /* ============================================================
    写真を追加 (owner, 12-01: 「写真追加もわかりやすい動線」, 案A 名前が先).
-   ＋投稿 → 写真を追加 and the home 「自分の株」 strip open this sheet: your own plants first, a search for any name
+   ＋投稿 → 写真を追加 opens this sheet: your own plants first, a search for any name
    in the archive. A tap on a name opens the photo chooser from that same tap (iPhone needs the tap), then the usual
    photo sheet (openPhotoSheet). It replaced the jump to 調べる with a band and a notice on the plant page.
    ============================================================ */
