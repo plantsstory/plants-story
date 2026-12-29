@@ -1443,12 +1443,13 @@ html.ao-new #page-cultivar .related__group > h3 { display: flex; align-items: ce
 html.ao-new #page-cultivar .related__group > h3 a { color: var(--color-primary-dark); text-decoration: none; }
 html.ao-new .ao-namecards { display: flex; gap: 10px; list-style: none; margin: 0 -16px; padding: 4px 16px 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding-left: 16px; scrollbar-width: none; border: 0; }
 html.ao-new .ao-namecards::-webkit-scrollbar { display: none; }
-html.ao-new .ao-namecards > li { flex: 0 0 112px; width: 112px; display: block; margin: 0; padding: 0; border: 0; scroll-snap-align: start; }
-html.ao-new .ao-namecard { display: flex; flex-direction: column; height: 100%; text-align: left; background: var(--ao-surface); border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); overflow: hidden; color: var(--color-ink); text-decoration: none; }
+/* 12-29: about 2.6 cards show, so the cut card says there is more (at 112px three fitted exactly and the 4th was out of sight on a 375px phone). 128px is the least that holds "dolichostachyum" */
+html.ao-new .ao-namecards > li { flex: 0 0 auto; width: clamp(128px, calc((100vw - 36px) / 2.6), 156px); display: block; margin: 0; padding: 0; border: 0; scroll-snap-align: start; }
+html.ao-new .ao-namecard { display: flex; flex-direction: column; align-items: stretch; height: 100%; text-align: left; background: var(--ao-surface); border-radius: var(--ao-r-md); box-shadow: var(--ao-shadow-1); overflow: hidden; color: var(--color-ink); text-decoration: none; }
 html.ao-new .ao-namecards .ao-namecard .ao-namecard__img { display: block; width: 100%; aspect-ratio: 3 / 4; background: var(--color-lighter) center / 28px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9B1A0' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M5 19C5 10 10 5 19 5c0 9-5 14-14 14z'/%3E%3Cpath d='M5 19L15 9'/%3E%3C/svg%3E"); }
 html.ao-new .ao-namecard__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-html.ao-new .ao-namecards .ao-namecard .ao-namecard__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding: 8px 10px 0; text-align: left !important; font-family: var(--font-name); font-size: var(--fs-small); font-weight: 600; line-height: 1.35; }
-html.ao-new .ao-namecards .ao-namecard .ao-namecard__sub { display: block; margin-top: auto; padding: 2px 10px 10px; text-align: left !important; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-accent-warm); font-variant-numeric: tabular-nums; }
+html.ao-new .ao-namecards .ao-namecard .ao-namecard__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding: 8px 8px 0; text-align: left !important; font-family: var(--font-name); font-size: var(--fs-small); font-weight: 600; line-height: 1.35; }
+html.ao-new .ao-namecards .ao-namecard .ao-namecard__sub { display: block; margin-top: auto; padding: 2px 8px 10px; text-align: left !important; font-family: var(--font-primary); font-size: var(--fs-label); color: var(--color-accent-warm); font-variant-numeric: tabular-nums; }
 @media (hover: hover) { html.ao-new .ao-namecard:hover { box-shadow: var(--ao-shadow-2); } }
 html.ao-new .ao-namecard:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
@@ -1473,7 +1474,7 @@ html.ao-new #page-cultivar .detail-colophon { margin: var(--s3) 4px 0; padding: 
 /* ---- E10 wide screens: the right column keeps its 2-column feel only where it helps ---- */
 @media (min-width: 900px) {
   html.ao-new .ao-namecards { margin: 0; padding: 4px 2px 10px; }
-  html.ao-new .ao-namecards > li { flex-basis: 124px; width: 124px; }
+  html.ao-new .ao-namecards > li { flex: 0 1 132px; width: auto; min-width: 124px; }
   html.ao-new.pv-label #page-cultivar #label-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   html.ao-new.pv-label #page-cultivar #label-extras > h2 { grid-column: 1 / -1; }
 }
@@ -3078,3 +3079,10 @@ html.ao-new .pl-way__seed[hidden], html.ao-new .pl-way__clone[hidden] { display:
 html.ao-new .pl-way__clone { margin: 0 0 6px; }
 /* a long owner's name broke the 実生 badge into two lines */
 html.ao-new .pl-kabu { flex: none; white-space: nowrap; }
+
+/* 12-29 (owner 「全部ok」, from the review of the public design guides) */
+/* a name never leaves one short word on its last line ("Anthurium 'Mystique / A88'") */
+html.ao-new .detail-title { text-wrap: balance; }
+/* @Instagram under a photo: the line looks the same, the place to press is 44px high */
+html.ao-new .gallery__credit .gallery__ig { position: relative; }
+html.ao-new .gallery__credit .gallery__ig::after { content: ""; position: absolute; inset: -18px -4px -6px; }
