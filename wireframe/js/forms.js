@@ -2345,11 +2345,11 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       reader.readAsDataURL(file);
     }
 
-    // Unified move buttons: works across both DB images and new images
-    // Exposed on window so renderEditImagePreviews (defined earlier) can also call it
-    window.attachUnifiedMoveButtons = attachUnifiedMoveButtons;
+    // ◀ ▶ on the photos about to be sent. The ones already on the page have none: their part and their date decide the
+    // order (photo-parts.js, 12-29)
+    var NEW_ITEM = '.upload-preview__item:not([data-image-id])';
     function attachUnifiedMoveButtons(container) {
-      var allItems = Array.from(container.querySelectorAll('.upload-preview__item'));
+      var allItems = Array.from(container.querySelectorAll(NEW_ITEM));
       if (allItems.length < 2) return;
       allItems.forEach(function(item, pos) {
         // Remove any existing move div
@@ -2389,12 +2389,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           var pos = parseInt(this.getAttribute('data-pos'), 10);
           var dir = this.getAttribute('data-dir');
           var targetPos = dir === 'left' ? pos - 1 : pos + 1;
-          var items = Array.from(container.querySelectorAll('.upload-preview__item'));
+          var items = Array.from(container.querySelectorAll(NEW_ITEM));
           if (targetPos < 0 || targetPos >= items.length) return;
           var itemA = items[pos];
           var itemB = items[targetPos];
-          var isDbA = itemA.hasAttribute('data-image-id');
-          var isDbB = itemB.hasAttribute('data-image-id');
 
           // Swap DOM positions
           if (dir === 'left') {
@@ -2403,32 +2401,10 @@ updateCultivarDetail = function(cultivarName, rowEl) {
             container.insertBefore(itemB, itemA);
           }
 
-          // Sync underlying data
-          var sb = window._supabaseClient;
-
-          // Update display_order for ALL DB images to match current DOM order
-          if (sb) {
-            var allAfterSwap = Array.from(container.querySelectorAll('.upload-preview__item'));
-            allAfterSwap.forEach(function(el, i) {
-              if (el.hasAttribute('data-image-id')) {
-                sb.from('cultivar_images').update({ display_order: i }).eq('id', el.getAttribute('data-image-id'))
-                  .then(function(res) { if (res.error) console.warn('display_order update failed:', res.error); });
-              }
-            });
-          }
-
-          // For new images: swap in contribute arrays
-          if (!isDbA && !isDbB) {
-            var dbCount = container.querySelectorAll('.upload-preview__item[data-image-id]').length;
-            var idxA = pos - dbCount;
-            var idxB = targetPos - dbCount;
-            if (idxA >= 0 && idxB >= 0 && idxA < contributeImages.length && idxB < contributeImages.length) {
-              [contributeImages[idxA], contributeImages[idxB]] = [contributeImages[idxB], contributeImages[idxA]];
-              [contributeFiles[idxA], contributeFiles[idxB]] = [contributeFiles[idxB], contributeFiles[idxA]];
-              [contributeCaptions[idxA], contributeCaptions[idxB]] = [contributeCaptions[idxB], contributeCaptions[idxA]];
-              [contributeLinkUrls[idxA], contributeLinkUrls[idxB]] = [contributeLinkUrls[idxB], contributeLinkUrls[idxA]];
-              photosChanged();
-            }
+          // the same swap in what will be sent
+          if (pos < contributeImages.length && targetPos < contributeImages.length) {
+            [contributeImages, contributeFiles, contributeCaptions, contributeLinkUrls].forEach(function(l) { var x = l[pos]; l[pos] = l[targetPos]; l[targetPos] = x; });
+            photosChanged();
           }
           // Re-attach move buttons with updated positions
           attachUnifiedMoveButtons(container);

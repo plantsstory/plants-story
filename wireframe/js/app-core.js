@@ -3962,7 +3962,7 @@ if (false) {
     var thumbPromise;
     if (supabase && baseUrl) {
       // each plant's first photo in its page's order (photo-parts.js sort)
-      thumbPromise = supabase.from('cultivar_images').select('cultivar_name, storage_path, part').in('cultivar_name', names).is('off_archive_at', null)
+      thumbPromise = supabase.from('cultivar_images').select('cultivar_name, storage_path, part, created_at').in('cultivar_name', names).is('off_archive_at', null)
         .order('display_order', { ascending: true }).order('created_at', { ascending: false }).then(function(res) {
         var map = {};
         if (res.data) window.aoPhotoParts.sort(res.data).forEach(function(img) { if (!map[img.cultivar_name]) map[img.cultivar_name] = img.storage_path; });
@@ -4035,7 +4035,7 @@ if (false) {
 
         // Fetch thumbnails
         var thumbPromise = supabase.from('cultivar_images')
-          .select('cultivar_name, storage_path, part')
+          .select('cultivar_name, storage_path, part, created_at')
           .in('cultivar_name', names).is('off_archive_at', null)
           .order('display_order', { ascending: true }).order('created_at', { ascending: false })
           .then(function(imgRes) {

@@ -88,15 +88,21 @@
   // a plant page's cover is the leaf or the whole plant: a close-up of another part is not, unless the owner chose it
   function closeUp(v) { return !!row(v) && v !== 'leaf' && v !== 'whole'; }
   // 図鑑 (owner 12-29 「部位ごとに写真の優先順位を」): which photos of a name come first, on its page and as its face in the
-  // lists. The part decides; among photos of one part the page's own order stays (display_order, then the newer one).
-  // A photo nobody labelled comes after the leaves and whole plants, before the close-ups. The part is read each time,
-  // so labelling a photo later moves it at once. The deploy scripts read this file too (one order everywhere).
-  var FIRST = ['leaf', 'whole', '', 'new_leaf', 'petiole', 'leaf_back', 'flower'];
+  // lists. The part decides, a photo nobody labelled last; among photos of one part the newer one first (owner: 「最下位は
+  // 部位設定無し。部位が同じ場合は新着順」). The part is read each time, so labelling a photo later moves it at once. The deploy
+  // scripts read this file too (one order everywhere).
+  var FIRST = ['leaf', 'whole', 'new_leaf', 'petiole', 'leaf_back', 'flower', ''];
   function rank(v) { return FIRST.indexOf(row(v) ? v : ''); }
-  // rows ({ part }) already in the page's own order → a new list, by part
+  // photos of one name sent within this time of each other were sent together: they keep the order they were picked in
+  var TOGETHER = 10 * 60 * 1000;
+  // rows ({ part, created_at, cultivar_name }) in the order of display_order → a new list: by part, newest first
   function sort(rows) {
-    return (rows || []).map(function (r, i) { return [rank(r && r.part), i, r]; })
-      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
+    var l = (rows || []).map(function (r, i) { return { r: r, i: i, k: rank(r && r.part), t: new Date((r && r.created_at) || 0).getTime() || 0, g: 0 }; }), of = {};
+    l.forEach(function (x) { var n = '$' + ((x.r && x.r.cultivar_name) || ''); (of[n] = of[n] || []).push(x); });
+    Object.keys(of).forEach(function (n) {
+      of[n].sort(function (a, b) { return b.t - a.t || a.i - b.i; }).forEach(function (x, j, a) { if (j) x.g = a[j - 1].g + (a[j - 1].t - x.t > TOGETHER ? 1 : 0); });
+    });
+    return l.sort(function (a, b) { return a.k - b.k || a.g - b.g || a.i - b.i; }).map(function (x) { return x.r; });
   }
   // may a photo just sent become the name's face, over the one there now (its part: cur)? Of photos sent together the
   // first stays (again: the face there now is one of them)

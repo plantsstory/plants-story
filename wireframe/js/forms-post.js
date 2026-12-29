@@ -250,7 +250,7 @@
     var _sbForGallery = window._supabaseClient;
     if (_sbForGallery) {
       _sbForGallery.from('cultivar_images')
-        .select('id, storage_path, caption, link_url, display_order, part')
+        .select('id, storage_path, caption, link_url, display_order, part, created_at')
         .eq('cultivar_name', editDisplayName)
         .is('off_archive_at', null)
         .order('display_order', { ascending: true })
@@ -326,10 +326,6 @@
                 });
               });
             });
-            // Attach unified move buttons (function defined in gallery IIFE, exposed on window)
-            if (typeof window.attachUnifiedMoveButtons === 'function') {
-              window.attachUnifiedMoveButtons(previewEl);
-            }
           }
 
           renderEditImagePreviews();

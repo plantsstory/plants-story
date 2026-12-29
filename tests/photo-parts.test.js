@@ -31,19 +31,24 @@ test('図鑑: the part decides which photo comes first, then the page\'s own ord
   const P = load(), ph = (id, part) => ({ id, part });
   // a petiole and a flower sent last, one of them labelled later: neither is the face
   assert.deepStrictEqual(P.sort([ph(1, 'petiole'), ph(2, 'flower'), ph(3, null), ph(4, 'leaf'), ph(5, 'whole'), ph(6, 'leaf'), ph(7, 'new_leaf'), ph(8, 'leaf_back'), ph(9)]).map((x) => x.id),
-    [4, 6, 5, 3, 9, 7, 1, 8, 2]);
+    [4, 6, 5, 7, 1, 8, 2, 3, 9], '葉 株全体 新葉 葉柄 葉の裏 花, then the ones nobody labelled');
   const same = [ph(1), ph(2), ph(3)];
   assert.deepStrictEqual(P.sort(same), same, 'photos of one part stay as they were');
   assert.notStrictEqual(P.sort(same), same, 'a new list: the answer is shared between readers');
   assert.deepStrictEqual(P.sort(null), []);
   assert.deepStrictEqual(P.sort([ph(1, 'petiole')]).map((x) => x.id), [1], 'the only photo is shown');
+  // one part: the newer one first, whatever number it was given; photos sent together keep the order they were picked in
+  const at = (id, t, n) => ({ id, cultivar_name: n || 'a', created_at: t });
+  assert.deepStrictEqual(P.sort([at(1, '2026-03-14T01:27:00Z'), at(2, '2026-03-14T14:20:00Z'), at(3, '2026-03-16T16:00:00Z')]).map((x) => x.id), [3, 2, 1]);
+  assert.deepStrictEqual(P.sort([at(1, '2026-12-27T04:00:00Z'), at(2, '2026-12-27T04:00:40Z'), at(3, '2026-12-01T00:00:00Z'), at(4, '2026-12-28T00:00:00Z')]).map((x) => x.id), [4, 1, 2, 3]);
+  assert.deepStrictEqual(P.sort([at(1, '2026-01-01T00:00:00Z', 'a'), at(2, '2026-05-01T00:00:00Z', 'b'), at(3, '2026-02-01T00:00:00Z', 'a')]).filter((x) => x.cultivar_name === 'a').map((x) => x.id), [3, 1], 'each name by itself');
   assert.ok(P.list.every((v) => P.rank(v) >= 0) && new Set(P.list.map(P.rank)).size === P.list.length, 'every part has its own place');
 });
 
 test('a photo just sent becomes the face only when its part comes first; photos sent together keep their order', () => {
   const P = load();
   assert.ok(P.takesFace('leaf', 'leaf', false) && !P.takesFace('leaf', 'leaf', true) && P.takesFace('leaf', 'petiole', true));
-  assert.ok(!P.takesFace('petiole', 'leaf', false) && !P.takesFace('petiole', '', false) && !P.takesFace('', 'leaf', false));
+  assert.ok(!P.takesFace('petiole', 'leaf', false) && P.takesFace('petiole', '', false) && !P.takesFace('', 'leaf', false));
   assert.deepStrictEqual(P.orders(2, -3), [-5, -4]);
   assert.deepStrictEqual(P.orders(2, null), [-2, -1], 'the first photos of a name');
 });
@@ -56,6 +61,7 @@ test('every reader of a name\'s first photo uses the one order: the page, the li
     const s = read('scripts/' + f + '.js');
     assert.ok(s.includes('PhotoParts.sort('), f);
     assert.match(s, /cultivar_images\?select=[^&']*\bpart\b/, f + ' asks for the part');
+    assert.match(s, /cultivar_images\?select=[^&']*\bcreated_at\b/, f + ' asks for the day');
   }
   const h = read('wireframe/index.html');
   assert.ok(h.indexOf('<script src="js/photo-parts.js') < h.indexOf('<script src="js/app-core.js'), 'there before the first answer');

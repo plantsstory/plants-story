@@ -178,7 +178,7 @@ async function main() {
   const key = { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY };
   let genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug&is_visible=eq.true&order=display_order', key).catch(() => null);
   if (!Array.isArray(genera)) genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug&order=display_order', key).catch(() => null);
-  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,part&order=display_order,created_at.desc,id.desc');
+  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,part,created_at&order=display_order,created_at.desc,id.desc');
   const live = await fetchJSON(LIVE + '/data/story-plan.json').catch(() => null);
   const plan = buildPlan(list.rows || [], {
     now: Date.now(), thumbs: thumbMapOf(images), manifest: P.loadManifest(), live,

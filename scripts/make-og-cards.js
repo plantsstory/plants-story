@@ -182,7 +182,7 @@ async function main() {
   if (!Array.isArray(genera)) genera = await getJSON('/rest/v1/genera?select=slug,name&order=display_order');
   const visible = new Set(genera.map(g => g.name));
   const rows = await getAll('/rest/v1/cultivars?select=id,cultivar_name,genus,type,origins,updated_at,parent_a_text,parent_b_text,formula_status,species_qualifier,selected_from_id,tags,locality,ai_status&is_private=eq.false&order=genus,cultivar_name,id');
-  const images = PhotoParts.sort(await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,display_order,part&order=display_order,created_at.desc,id.desc'));
+  const images = PhotoParts.sort(await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,display_order,part,created_at&order=display_order,created_at.desc,id.desc'));
   const firstImage = {};
   for (const im of images) if (!firstImage[im.cultivar_name]) firstImage[im.cultivar_name] = im.storage_path;
 
