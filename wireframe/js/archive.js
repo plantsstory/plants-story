@@ -5306,6 +5306,34 @@ function aoEntryHref(name) {
     })();
   }
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') setTimeout(sinceLine, 0); });
+  // what lights the dot. parent_asks (認める／載せない) stay until they are answered; photos, records, verified and comments are
+  // those since the last visit (SQL 20261229200000; before it the two new lists are not there)
+  function updatesCount(d) {
+    if (!d || d.success === false) return 0;
+    return ['parent_asks', 'photos', 'records', 'verified', 'comments'].reduce(function (n, k) { return n + (d[k] || []).length; }, 0);
+  }
+  // the lines at the top of 自分の株: what waits for an answer first, then the news (at most five) under `head`
+  function updatesHtml(d, head) {
+    var base = typeof _basePath === 'string' ? _basePath : '/';
+    var it = function (n) { return '<i>' + esc(String(n || '').replace(' [Seedling]', '')) + '</i>'; };
+    var list = function (h, lines) { return lines.length ? '<p class="mypost-updates__head">' + h + '</p><ul class="mypost-updates">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' : ''; };
+    var ROLE = { from: ['元の株', 'the source'], mother: ['母株', 'the mother'], father: ['父株', 'the father'] };
+    var asks = (d.parent_asks || []).slice(0, 5).map(function (x) {
+      var r = ROLE[x.role] || ROLE.from;
+      return L(it(x.name) + ' の' + r[0] + 'に、あなたの ' + it(x.parent) + ' が選ばれています。', 'Your ' + it(x.parent) + ' was chosen as ' + r[1] + ' of ' + it(x.name) + '. ')
+        + '<a href="' + base + 'plant/' + (+x.plant_id) + '/" data-ao-plant="' + (+x.plant_id) + '">' + L('認めるか選ぶ', 'Confirm or decline') + '</a>';
+    });
+    var lines = [];
+    (d.comments || []).forEach(function (x) {
+      lines.push('<a href="' + (window.entryPathOf ? base + window.entryPathOf(x.name) + '/' : '#') + '" data-nav="cultivar" data-key="' + esc(x.name) + '">' + it(x.name) + '</a>'
+        + L(' にコメントが ' + (+x.n) + ' 件あります', +x.n === 1 ? ' has a new comment' : ' has ' + (+x.n) + ' new comments'));
+    });
+    (d.photos || []).forEach(function (x) { lines.push(L(it(x.name) + ' に写真が足されました', 'A photo was added to ' + it(x.name))); });
+    (d.records || []).forEach(function (x) { lines.push(L(it(x.name) + ' に記録が足されました', 'A record was added to ' + it(x.name))); });
+    (d.verified || []).forEach(function (x) { lines.push(L(it(x.name) + ' が検証済になりました', it(x.name) + ' was verified')); });
+    (d.as_parent || []).forEach(function (x) { lines.push(L(it(x.parent) + ' が ' + it(x.name) + ' の親として登録されました', it(x.parent) + ' was entered as a parent of ' + it(x.name))); });
+    return list(L('つながりの確認', 'Links to confirm'), asks) + list(head, lines.slice(0, 5));
+  }
   // how many updates there are, read without marking them seen (自分の株 marks them)
   function peekUpdates(cb) {
     if (!window._currentUser || !window._supabaseClient) return;
@@ -5313,7 +5341,7 @@ function aoEntryHref(name) {
     try { since = localStorage.getItem('ao-last-mypost:' + window._currentUser.id); } catch (e) {}
     window._supabaseClient.rpc('my_updates', { p_since: since || new Date(Date.now() - 14 * 864e5).toISOString() }).then(function (r) {
       var d = r && r.data;
-      cb(!d || d.success === false ? 0 : (d.photos || []).length + (d.records || []).length + (d.verified || []).length);
+      cb(updatesCount(d));
     }, function () { cb(0); });
   }
   // its own name: a second "markBar" here replaced the bottom bar's one in this whole block (tabs never marked, and the bar stayed hidden after leaving the post form, 11-27)
@@ -5345,15 +5373,14 @@ function aoEntryHref(name) {
       try { localStorage.setItem(key, new Date().toISOString()); } catch (e) {}
       var d = r && r.data;
       if (!d || d.success === false) return;
-      var shown = function (n) { return esc(String(n || '').replace(' [Seedling]', '')); };
-      var lines = [];
-      (d.photos || []).forEach(function (x) { lines.push(L('<i>' + shown(x.name) + '</i> に写真が足されました', 'A photo was added to <i>' + shown(x.name) + '</i>')); });
-      (d.records || []).forEach(function (x) { lines.push(L('<i>' + shown(x.name) + '</i> に記録が足されました', 'A record was added to <i>' + shown(x.name) + '</i>')); });
-      (d.verified || []).forEach(function (x) { lines.push(L('<i>' + shown(x.name) + '</i> が検証済になりました', '<i>' + shown(x.name) + '</i> was verified')); });
-      (d.as_parent || []).forEach(function (x) { lines.push(L('<i>' + shown(x.parent) + '</i> が <i>' + shown(x.name) + '</i> の親として登録されました', '<i>' + shown(x.parent) + '</i> was entered as a parent of <i>' + shown(x.name) + '</i>')); });
-      if (!lines.length) return;
-      holder.innerHTML = '<p class="mypost-updates__head">' + (since ? L('前回（<span class="num">' + fmtDay(since) + '</span>）から', 'Since your last visit (<span class="num">' + fmtDay(since) + '</span>)') : L('この 2 週間', 'The last two weeks')) + '</p><ul class="mypost-updates">'
-        + lines.slice(0, 5).map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+      var html = updatesHtml(d, since ? L('前回（<span class="num">' + fmtDay(since) + '</span>）から', 'Since your last visit (<span class="num">' + fmtDay(since) + '</span>)') : L('この 2 週間', 'The last two weeks'));
+      if (!html) return;
+      holder.innerHTML = html;
+      holder.onclick = function (ev) {
+        var a = ev.target.closest('[data-ao-plant]');
+        if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || !window.aoOpenPlant) return;
+        ev.preventDefault(); window.aoOpenPlant(+a.getAttribute('data-ao-plant'));
+      };
     });
   };
   // back after 30+ minutes away: read the archive again (a reload served from the cache), unless the person is in

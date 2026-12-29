@@ -1306,7 +1306,7 @@
     var making = toast(L('株を追加しています…', 'Adding the plant…'), false, { sticky: true });
     c.from('plants').insert(v).select('id').single().then(function (r) {
       if (making && making.remove) making.remove();
-      if (r.error) { noteMissing(r.error); console.warn(r.error); return failQuick(job); }
+      if (r.error) { noteMissing(r.error); console.warn(r.error); return failQuick(job, r.error); }
       _sendingTo = r.data.id;
       clearRegDraft();
       if (job.choice.parents) { linkSeedParents(r.data.id, job.choice.parents); seedParentsReset(); }
@@ -1399,11 +1399,11 @@
       sendToPlant(d.plant_id, job, true);
       wishAfterRecord(d.cultivar_id);
     }
-    function refused(code) {
+    function refused(code, err) {
       if (making && making.remove) making.remove();
       var t = regErrorText(code);
       if (t) { toast(t, true, { sticky: true }); return; }
-      failQuick(job);
+      failQuick(job, err);
     }
     function legacy() {
       if (making && making.remove) making.remove();
@@ -1430,14 +1430,20 @@
     c.rpc('register_plant', { p_name: pd.name, p_kind: pd.kind, p_nickname: q.nickname || null, p_visibility: vis, p_propagation: prop, p_genus: 'Anthurium', p_request_key: pd.key }).then(function (r) {
       if (r.error) {
         if (isMissing(r.error)) { _regMissing = true; return legacy(); }
-        console.warn(r.error); return refused('');
+        console.warn(r.error); return refused('', r.error);
       }
       if (!r.data || !r.data.success) return refused(r.data && r.data.error);
       done(r.data);
     }, function () { refused(''); });
   }
+  // 50 plants a day a person (SQL 20261229210000): the reason instead of もう一度, which cannot work today. '' = another error
+  function dayLimitText(err) {
+    return err && err.hint === 'plants_day' ? L('株の追加は 1 日 50 株までです。明日またお試しください', 'You can add up to 50 plants a day. Please try again tomorrow.') : '';
+  }
   // the sheet closed when 株のページを作る was pressed: nothing typed or chosen is lost, and one tap tries again
-  function failQuick(job) {
+  function failQuick(job, err) {
+    var t = dayLimitText(err);
+    if (t) { toast(t, true, { sticky: true }); return; }
     toast(L('株を追加できませんでした', 'Couldn\'t add the plant'), true, { sticky: true, action: { label: L('もう一度', 'Retry'), fn: function () { quickCreate(job); } } });
   }
 
@@ -2243,7 +2249,7 @@
       // only a 実生 may be 自分だけ (12-19 Yuta): a private record's plant is one
       return c.from('plants').insert({ cultivar_id: cid, cultivar_name: shown(key), visibility: priv && seed ? 'private' : 'public', source_hidden: true, propagation: seed ? 'seed' : null }).select('id').single().then(function (r2) {
         b.disabled = false;
-        if (r2.error) { noteMissing(r2.error); toast(L('株を追加できませんでした', 'Couldn\'t add the plant'), true); return; }
+        if (r2.error) { noteMissing(r2.error); toast(dayLimitText(r2.error) || L('株を追加できませんでした', 'Couldn\'t add the plant'), true); return; }
         try { sessionStorage.setItem('ao-pl-fa', String(r2.data.id)); sessionStorage.setItem('ao-pl-ask-acq', String(r2.data.id)); } catch (er) { /* ignore */ }
         toast(L('株を追加しました', 'Plant added'));
         openPlant(r2.data.id);
@@ -5014,7 +5020,7 @@
     ppDraw();
     if (!entryId || !c || !on() || (!m && !fa)) return Promise.resolve(null);
     return c.from('plants').insert({ cultivar_id: entryId, cultivar_name: shown(name), visibility: isPrivate ? 'private' : 'public', propagation: 'seed', source_hidden: true }).select('id').single().then(function (r) {
-      if (r.error) { noteMissing(r.error); return null; }
+      if (r.error) { noteMissing(r.error); var lim = dayLimitText(r.error); if (lim) toast(lim, true); return null; }
       var id = r.data.id;
       return c.rpc('set_plant_links', { p_plant_id: id, p_from: null, p_mother: m ? m.id : null, p_father: fa ? fa.id : null }).then(function (lr) {
         var ok = !lr.error && !(lr.data && lr.data.success === false);

@@ -212,15 +212,27 @@
           var into = rows.filter(function (x) { return x.id === +b.getAttribute('data-vmerge'); })[0];
           if (!into) return;
           var n = needsInfo.plants[id] || 0;
-          if (!confirm('「' + c.cultivar_name + '」を「' + into.cultivar_name + '」にまとめます。\n株 ' + n + ' 件と写真が「' + into.cultivar_name + '」に移り、「' + c.cultivar_name + '」は別名として残ります。取り消せません。')) return;
+          if (!confirm('「' + c.cultivar_name + '」を「' + into.cultivar_name + '」にまとめます。\n株 ' + n + ' 件と写真、「育ててみたい」が「' + into.cultivar_name + '」に移り、「' + c.cultivar_name + '」は別名として残ります。取り消せません。')) return;
           b.disabled = true;
           var r = await sb.rpc('admin_merge_cultivar', { p_from: id, p_into: into.id });
+          var stop = !r.error && mergeStopText(c.cultivar_name, r.data);
+          if (stop) { b.disabled = false; alert(stop); return; }
           if (r.error || !r.data || r.data.success === false) { toast('まとめられませんでした: ' + ((r.error && r.error.message) || (r.data && r.data.error) || '')); b.disabled = false; return; }
           toast('「' + into.cultivar_name + '」にまとめました（株 ' + (r.data.plants || 0) + ' 件・写真 ' + (r.data.photos || 0) + ' 枚）');
           window.loadVerify();
         });
       });
     });
+  }
+
+  // 12-29: the database stops a merge that would delete what people wrote (SQL 20261229220000_merge_guard); '' = another answer
+  function mergeStopText(name, d) {
+    if (!d || d.error !== 'has_records') return '';
+    var on = [];
+    if (d.origins) on.push('人が書いた由来 ' + d.origins + ' 件');
+    if (d.comments) on.push('コメント ' + d.comments + ' 件');
+    if (d.linked) on.push('ほかの品種とのつながり ' + d.linked + ' 件');
+    return 'まとめていません。「' + name + '」には ' + on.join('、') + ' があり、まとめると消えます。\n品種のページで残すものを移すか消してから、もう一度まとめてください。';
   }
 
   function render() {

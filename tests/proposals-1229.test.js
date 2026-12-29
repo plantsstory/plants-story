@@ -56,7 +56,8 @@ test('7: every short notice written straight into showToast has its English', ()
 });
 test('7: the lines at the top of 自分の株 follow the language', () => {
   const s = rd('wireframe/js/archive.js'), f = s.slice(s.indexOf('window.drawMyUpdates = function'), s.indexOf('  // back after 30+ minutes away'));
-  for (const w of f.match(/lines\.push\([^\n]*/g)) assert.ok(/L\('/.test(w), w);
+  const h = upd('en').updatesHtml({ photos: [{ name: 'A' }], records: [{ name: 'B' }], verified: [{ name: 'C' }], as_parent: [{ name: 'D', parent: 'E' }], comments: [{ name: 'F', n: 1 }], parent_asks: [{ plant_id: 1, parent: 'G', name: 'H', role: 'from' }] }, 'Since');
+  assert.strictEqual(h.match(/<li>/g).length, 6); assert.ok(!/[ぁ-んァ-ヶ一-龥]/.test(h), h);
   assert.ok(f.includes("L('この 2 週間', 'The last two weeks')"));
 });
 test('8: the notes about a hidden plant or one left out of the 図鑑 open the contact form', () => {
@@ -64,4 +65,54 @@ test('8: the notes about a hidden plant or one left out of the 図鑑 open the c
   assert.strictEqual(link('contact form'), '<a href="/en/contact/" data-nav="contact">contact form</a>');
   assert.strictEqual(P.split("contactLink('お問い合わせ')").length, 3);
   assert.ok(!/お問い合わせから聞けます/.test(P));
+});
+
+// ---- 3 ----
+const AR = rd('wireframe/js/archive.js');
+const acut = (from, to) => { const a = AR.indexOf(from), b = AR.indexOf(to, a); assert.ok(a > 0 && b > a, from); return AR.slice(a, b); };
+const upd = (lang) => new Function('L', 'esc', 'window', acut('  function updatesCount(', '  // how many updates there are') + '\nreturn { updatesCount, updatesHtml };')(
+  (ja, en) => lang === 'en' ? en : ja, s => String(s).replace(/</g, '&lt;').replace(/"/g, '&quot;'), { entryPathOf: n => n.toLowerCase().replace(/ /g, '-') });
+const ask = { plant_id: 5, parent: 'Anthurium crystallinum', name: "Anthurium 'Dark Mama'", role: 'mother' };
+const none = { success: true, photos: [], records: [], verified: [], as_parent: [], parent_asks: [], comments: [] };
+
+test('3: a request waiting for an answer and comments light the dot, with the photos and records', () => {
+  const u = upd('ja');
+  assert.strictEqual(u.updatesCount(none), 0); assert.strictEqual(u.updatesCount(null), 0);
+  assert.strictEqual(u.updatesCount({ ...none, parent_asks: [ask] }), 1);
+  assert.strictEqual(u.updatesCount({ ...none, comments: [{ name: 'x', n: 3 }] }), 1);
+  assert.strictEqual(u.updatesCount({ success: true, photos: [1], records: [1], verified: [1] }), 3, 'before the SQL: as it was');
+});
+test('3: the request stands first, under its own heading, and its link opens the plant with the two buttons', () => {
+  const h = upd('ja').updatesHtml({ ...none, parent_asks: [ask], photos: [{ name: 'A' }] }, '前回から');
+  assert.match(h, /^<p class="mypost-updates__head">つながりの確認<\/p>/);
+  assert.match(h, /href="\/plant\/5\/" data-ao-plant="5"/);
+  assert.match(h, /<i>Anthurium 'Dark Mama'<\/i> の母株に、あなたの <i>Anthurium crystallinum<\/i>/);
+  assert.ok(h.indexOf('前回から') > h.indexOf('data-ao-plant'));
+  assert.match(upd('en').updatesHtml({ ...none, parent_asks: [ask] }, ''), /as the mother of <i>Anthurium 'Dark Mama'<\/i>/);
+});
+test('3: a comment line says how many and opens the name; no news, no heading', () => {
+  const h = upd('ja').updatesHtml({ ...none, comments: [{ name: 'Anthurium sp. #12', n: 2 }] }, '前回から');
+  assert.match(h, /data-nav="cultivar" data-key="Anthurium sp. #12"/); assert.match(h, /コメントが 2 件/); assert.ok(!h.includes('つながりの確認'));
+  assert.strictEqual(upd('ja').updatesHtml(none, '前回から'), '');
+  assert.ok(!upd('ja').updatesHtml({ ...none, parent_asks: [ask] }, '前回から').includes('前回から'));
+});
+
+// ---- 4 ----
+test('4: past the day\'s 50 plants the reason is said, and no もう一度 that cannot work', () => {
+  const said = [];
+  const src = cut('  function dayLimitText(', '  // the sheet closed when 株のページを作る') + cut('  function failQuick(', '  // ======');
+  const f = new Function('L', 'toast', 'quickCreate', src + '\nreturn failQuick;')(ja => ja, (t, e, o) => said.push([t, !!(o && o.action)]), () => {});
+  f({}, { hint: 'plants_day', message: 'x' }); f({}, { message: 'boom' }); f({});
+  assert.match(said[0][0], /1 日 50 株まで/); assert.strictEqual(said[0][1], false);
+  assert.deepStrictEqual(said[1], ['株を追加できませんでした', true]); assert.deepStrictEqual(said[2], said[1]);
+  assert.strictEqual((P.match(/failQuick\(job, r\.error\)|refused\('', r\.error\)|dayLimitText\(r2?\.error\)/g) || []).length, 4, 'every place that adds a plant');
+});
+
+// ---- 5 ----
+test('5: a merge the database stopped says what is on the name', () => {
+  const A = rd('wireframe/js/admin-verify.js'), a = A.indexOf('  function mergeStopText('), b = A.indexOf('\n  }\n', a); assert.ok(a > 0);
+  const f = new Function(A.slice(a, b + 5) + 'return mergeStopText;')();
+  const t = f("Anthurium 'X'", { error: 'has_records', origins: 1, comments: 2, linked: 0 });
+  assert.match(t, /由来 1 件/); assert.match(t, /コメント 2 件/); assert.ok(!t.includes('つながり')); assert.match(t, /まとめていません/);
+  assert.strictEqual(f('x', { error: 'same' }), '');
 });
