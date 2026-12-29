@@ -1,0 +1,70 @@
+-- 2026-12-29 図鑑の写真 60 枚に部位の印を付ける (owner 「OK」, after seeing every photo with the part proposed for it):
+-- 57 leaf, 2 whole plant (forgetii, papillilaminum 'Ree garden's'), 1 new leaf (carlablackiae, a petiole and an unopened leaf).
+-- They were the Anthurium photos sent before the parts existed. Only the column part, only these photos, and only where nobody
+-- has said a part since. Undo: update public.cultivar_images set part = null where id in (the ids below);
+update public.cultivar_images set part = 'leaf' where part is null and id in (
+  '40a0531f-c5cb-4bda-b198-e8e951a90751',
+  'a6e64f78-229c-440b-b564-5fbe936f795a',
+  '67f02b94-cfb3-418e-82c6-95db7b45682b',
+  '23f11235-a33e-40a0-abff-b77057622d57',
+  'ca3af68c-5e88-48fc-b83e-6b07200699c1',
+  'b25ac0ac-352e-4baa-9b6f-a0b2d0d95f6a',
+  'bed64f3a-21aa-4da3-b33b-53569d07273a',
+  'c492bd7d-6a0b-48ec-bc3c-a9d3a42fa7d5',
+  'eff98e85-8c8c-4b7e-a254-bbce29955053',
+  '07869990-f009-44d3-a1b9-b7193648d729',
+  '8e00973a-eb0b-4b40-8cfa-b5e3ba24f40b',
+  'b67f0b91-2997-498e-9f5c-56f5f0516a91',
+  '80dc840c-0626-440c-8a50-2af8d13120e3',
+  '8754caee-6ac6-4241-b3f4-1e40cb7b6df5',
+  'ea5b7a1b-3748-4c69-bb58-ecbb4e2aa812',
+  '651ed57c-e8af-4df9-8a02-fce50fe231d9',
+  '56dd8086-38c8-4150-97eb-4bd379b05f15',
+  'c22da3ed-1907-4e32-9bd8-d098bb7bb01f',
+  '73fb9a7d-1716-43f2-be43-c5e263d246b1',
+  'ab885b88-3d2b-49c2-be9c-ab859209e03c',
+  '9e9c7a7f-5588-43b5-a333-c7b518d73d59',
+  '3dca2a9e-66c0-4ba1-bb71-c44f6742c71f',
+  '5326a85a-0643-447c-b88a-31090e2e5325',
+  'b682ff1b-bd01-4e24-9be5-3901d439e3cd',
+  '44c93c30-43f8-4442-8486-d7a824d7bf2b',
+  '5627152f-95e7-43aa-bd5c-de6db7ab373f',
+  '3a927ffb-c16f-47f0-bbe9-9766a4967408',
+  '4e9d84ff-b21c-4c9e-8d6a-d06a149623ed',
+  'f73eaba8-9cfe-44be-8152-ce74b16a333f',
+  '8b248c5c-d13f-46eb-a3bf-f5f0e27c38ab',
+  '3105bf62-fb2b-40d8-b50f-0c24fe8c2fca',
+  '5a4ecf80-3f26-41c2-bf0f-77e7983138ea',
+  '7bce53b5-5fae-488e-ba76-b75b6b64abe7',
+  '1fa456d9-8ca9-45a7-ac0d-10dc638fd080',
+  'a578ddf8-9ecb-49af-8876-2c13ea9dfaab',
+  '2375d8db-87f0-4e97-b427-dbd52f04355c',
+  'df7e9563-fa41-45ce-a6f8-495d04839f5d',
+  '72e492b9-7b13-4e59-a348-b16bf8e1d029',
+  'f8138d06-3db0-49b0-aa2c-a46f69707792',
+  '8725d88d-f682-483e-9786-19ebb4a576ea',
+  'b4c28305-ac10-408a-879e-671af5284b39',
+  '0d26121e-2fda-4ae7-a068-849a89c1c2b8',
+  '14768884-1f08-49be-8df9-c2e9491efe63',
+  'ccf4c062-f783-4587-9a4d-3952a08b99eb',
+  '31e3b8b2-45ee-4ba5-8827-d0b27ad4558e',
+  '56866feb-3f4c-444d-a8cd-c96e15214e80',
+  '8a30af7d-f168-48fe-9ea2-b4b89e56a37c',
+  'eaf962fb-aa20-4a73-a671-d8e7c1a30315',
+  '6aba6002-6454-4784-86f6-183a93198d4e',
+  'd1f30c00-cfd4-45d2-8d78-fcded7d5cbf6',
+  'df83d29d-c1eb-4466-abfb-4a071ccfdf0f',
+  '806749a8-f176-4255-a0c5-bf38d58efb23',
+  '85260f38-8eb0-4557-b9c1-4930c0a43695',
+  'c3baee25-716e-413d-9265-7a30f89a2d8e',
+  '305ceb6e-80ab-4f71-aa32-1c338622dd77',
+  '200e49b7-7561-4850-a9bb-b9932abe0e82',
+  'b14a1668-77bc-4d94-bf78-f24b0fe866e9'
+);
+update public.cultivar_images set part = 'whole' where part is null and id in (
+  '9eb014d9-f58c-495f-b178-bade7d57bab3',
+  'd39453d0-57ad-4cb7-8e9c-e37efd83ccc6'
+);
+update public.cultivar_images set part = 'new_leaf' where part is null and id in (
+  '791a2e68-1692-4aed-9f5a-ca2e8be7fafa'
+);
