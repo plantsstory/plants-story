@@ -27,7 +27,7 @@ test('putting back: generated columns are left to the database, a row already th
   const q = S.putBack('t', [{ id: 1, 'Odd "n"': "it's $ao$", g: 'x' }], shape.t);
   assert.match(q, /insert into public\."t" \("id", "Odd ""n"""\) overriding system value/); assert.match(q, /on conflict do nothing/); assert.ok(q.includes("it''s $ao$"));
 });
-test('photos: only new ones are fetched, one that left the site stays 60 days, a private one is counted and left', async () => {
+test('photos: only new ones are fetched, one that left the site stays 50 days, a private one is counted and left', async () => {
   const files = {}, gone = [], asked = [];
   const day = d => new Date(Date.UTC(2026, 11, 29) - d * 864e5).toISOString().slice(0, 10);
   const index = { 'g/old.jpg': {}, 'g/left.jpg': {}, 'g/long.jpg': { gone: day(61) }, 'g/back.jpg': { gone: day(3) } };

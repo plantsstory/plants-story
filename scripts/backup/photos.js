@@ -1,11 +1,11 @@
 // 12-29: the monthly copy of the photos (docs/backup.md): BACKUP_KEY=… node scripts/backup/photos.js <folder>
-// <folder>/files/<bucket>/<path> and <folder>/index.json. Only a photo not there yet is fetched. One that left the site stays 60 days,
+// <folder>/files/<bucket>/<path> and <folder>/index.json. Only a photo not there yet is fetched. One that left the site stays 50 days,
 // so a mistake can be put right, and a deleted one does not stay for good. 自分だけ plants' photos cannot be read with this key: counted.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { SUPABASE_URL, SUPABASE_ANON_KEY } = require('../lib/rest');
-const KEEP_DAYS = 60;
+const KEEP_DAYS = 50;   // looked at once a month: gone from here within about three months of leaving the site
 
 function paths(rows) {
   const s = new Set();
