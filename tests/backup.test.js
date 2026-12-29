@@ -52,3 +52,11 @@ test('the private job keeps a copy only after it was put back, for 60 days, and 
   const y = rd('scripts/backup/private-repo/backup.yml'), at = s => { const i = y.indexOf(s); assert.ok(i > 0, s); return i; };
   assert.ok(at('run.js "$') < at('--test') && at('--test') < at('upload-artifact') && at('upload-artifact') < at('--done')); assert.match(y, /retention-days: 60/); assert.ok(!/echo.*BACKUP_KEY/.test(y));
 });
+test('12-29: the live database refuses an update with no where (safeupdate), also inside a function', () => {
+  const q = fs.readdirSync(path.join(R, 'supabase/migrations')).filter(f => rd('supabase/migrations/' + f).includes('function public.backup_done')).sort().map(f => rd('supabase/migrations/' + f)).pop();
+  assert.match(q, /update public\.backup_key set last_at = now\(\), last = p_note where one;/);
+});
+test('a refusal is told with its code: only P0001 is about the key', async () => {
+  const no = code => B.caller('SECRET', async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ code, message: 'SECRET' }) }))('backup_done', {});
+  await assert.rejects(no('21000'), e => /21000/.test(e.message) && !/key|SECRET/.test(e.message)); await assert.rejects(no('P0001'), e => /key may be old/.test(e.message) && !/SECRET/.test(e.message));
+});

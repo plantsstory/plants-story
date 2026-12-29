@@ -1,0 +1,70 @@
+-- 12-29, after the first copy: backup_done was refused on the live database, which lets no API call run an update without a
+-- where (safeupdate). The rest of the copy went well. Also decided: stripe_webhook_errors (a log) and
+-- cultivars_origins_backup_20261130 (a one-off copy) are not in the weekly copy. Otherwise as 20261229250000_backup_read.sql.
+create or replace function public.backup_read(p_key text, p_table text default null, p_offset int default 0, p_limit int default 500)
+returns jsonb
+language plpgsql stable
+security definer
+set search_path to 'public'
+set statement_timeout to '30s'
+as $$
+declare
+  -- copied
+  v_yes text[] := array['cultivars', 'cultivar_images', 'origin_history', 'origin_votes', 'image_votes', 'profiles', 'plants', 'plant_photos', 'plant_links',
+    'plant_events', 'favorites', 'follows', 'user_blocks', 'grow_wishes', 'ask_comments', 'articles', 'genera', 'name_meanings', 'nurseries', 'shops',
+    'species_traits', 'origin_translations', 'photo_permissions', 'affiliates', 'tool_genres', 'tool_reviews', 'visit_daily'];
+  -- decided not to: personal contacts, logs, money, or made again by themselves
+  v_no text[] := array['backup_key', 'contact_messages', 'deletion_requests', 'error_logs', 'post_log', 'post_log_holds', 'admin_actions', 'admin_cases',
+    'admin_push_subscriptions', 'account_suspensions', 'subscriptions', 'member_interest', 'plant_register_requests', 'origin_append_log',
+    'research_origin_requests', 'visit_seen', 'ledger_channels', 'ledger_entries', 'ledger_settings', 'plant_stock', 'ai_suggestions', 'ai_usage_log',
+    'post_checks', 'research_requests', 'genus_requests', 'tool_research_queries', 'stripe_webhook_errors', 'cultivars_origins_backup_20261130'];
+  v_out_cols text := '(^|_)(ip|email|mail|user_agent|hash|token|secret|contact|evidence)(_|$)|stripe|payjp';
+  v_pk text[];
+  v_drop text[];
+  v jsonb;
+begin
+  if not public.backup_key_ok(p_key) then raise exception 'not allowed'; end if;
+  if p_table is null then
+    return jsonb_build_object(
+      'tables', (select coalesce(jsonb_agg(t.tablename order by t.tablename), '[]'::jsonb) from pg_tables t where t.schemaname = 'public' and t.tablename = any(v_yes)),
+      'undecided', (select coalesce(jsonb_agg(t.tablename order by t.tablename), '[]'::jsonb) from pg_tables t
+                     where t.schemaname = 'public' and not t.tablename = any(v_yes || v_no)),
+      'shape', (select jsonb_object_agg(c.relname, jsonb_build_object(
+          'columns', (select jsonb_agg(jsonb_build_object('name', a.attname, 'type', format_type(a.atttypid, a.atttypmod), 'not_null', a.attnotnull, 'generated', a.attgenerated <> '',
+                                                          'default', pg_get_expr(d.adbin, d.adrelid)) order by a.attnum)
+                        from pg_attribute a left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+                       where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attname !~ v_out_cols),
+          'key', (select jsonb_agg(a.attname order by array_position(i.indkey::int2[], a.attnum))
+                    from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey::int2[]) where i.indrelid = c.oid and i.indisprimary),
+          'rules', (select coalesce(jsonb_agg(pg_get_constraintdef(k.oid) order by k.conname), '[]'::jsonb) from pg_constraint k where k.conrelid = c.oid)))
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname = any(v_yes)));
+  end if;
+  if not p_table = any(v_yes) or not exists (select 1 from pg_tables t where t.schemaname = 'public' and t.tablename = p_table) then
+    raise exception 'not on the list';
+  end if;
+  select array_agg(quote_ident(a.attname) order by array_position(i.indkey::int2[], a.attnum)) into v_pk
+    from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey::int2[])
+   where i.indrelid = ('public.' || quote_ident(p_table))::regclass and i.indisprimary;
+  select coalesce(array_agg(a.attname::text), '{}'::text[]) into v_drop from pg_attribute a
+   where a.attrelid = ('public.' || quote_ident(p_table))::regclass and a.attnum > 0 and not a.attisdropped and a.attname ~ v_out_cols;
+  execute format('select coalesce(jsonb_agg(to_jsonb(t) - $1), ''[]''::jsonb) from (select * from public.%I order by %s limit $2 offset $3) t',
+                 p_table, coalesce(array_to_string(v_pk, ', '), '1'))
+    into v using v_drop, greatest(1, least(coalesce(p_limit, 500), 1000)), greatest(0, coalesce(p_offset, 0));
+  return v;
+end $$;
+revoke all on function public.backup_read(text, text, int, int) from public;
+grant execute on function public.backup_read(text, text, int, int) to anon;
+
+create or replace function public.backup_done(p_key text, p_note jsonb)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  if not public.backup_key_ok(p_key) then raise exception 'not allowed'; end if;
+  if length(p_note::text) > 4000 then raise exception 'too long'; end if;
+  update public.backup_key set last_at = now(), last = p_note where one;
+end $$;
+revoke all on function public.backup_done(text, jsonb) from public;
+grant execute on function public.backup_done(text, jsonb) to anon;

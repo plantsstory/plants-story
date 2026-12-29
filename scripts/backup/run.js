@@ -12,7 +12,10 @@ const PERSONAL = /^(ip|ip_address|e?mail|email_address|user_agent|phone)$/i;
 const caller = (key, doFetch) => async (fn, args) => {
   const r = await doFetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_key: key, ...args }) });
-  if (!r.ok) throw new Error(fn + (args && args.p_table ? ' ' + args.p_table : '') + ' → ' + r.status + (r.status === 400 ? ' (the key may be old: make a new one in the admin)' : ''));
+  if (!r.ok) {
+    let code = ''; try { code = String(JSON.parse(await r.text()).code || '').replace(/[^A-Z0-9]/g, '').slice(0, 9); } catch (e) { /* no answer to read */ }
+    throw new Error(fn + (args && args.p_table ? ' ' + args.p_table : '') + ' → ' + r.status + (code ? ' ' + code : '') + (code === 'P0001' ? ' (the key may be old: make a new one in the admin)' : ''));
+  }
   return fn === 'backup_read' ? r.json() : null;
 };
 // the columns are left out by the database; this takes the same things out of the records inside a column (origins …)
