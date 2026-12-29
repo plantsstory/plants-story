@@ -1,0 +1,54 @@
+name: 控え（毎週）
+
+# aroidorigins.com のデータの控え。中身の説明は README.md。
+# 鍵は Settings → Secrets and variables → Actions の BACKUP_KEY だけ。読み取りしかできない鍵。
+# 毎回、控えを空のデータベースに戻して 1 行ずつ照らし合わせ、全部同じだった時だけ残す。60 日たった控えは自動で消える。
+on:
+  schedule:
+    - cron: '23 18 * * 6'   # 日曜 03:23（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: plantsstory/plants-story
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 読み取る
+        run: node scripts/backup/run.js "$RUNNER_TEMP/copy"
+      - name: 戻せるか試す
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGDATABASE: postgres
+        run: node scripts/backup/restore.js --test "$RUNNER_TEMP/copy"
+      - name: 残す（60 日）
+        uses: actions/upload-artifact@v4
+        with:
+          name: aroid-origins-data
+          path: ${{ runner.temp }}/copy
+          retention-days: 60
+          if-no-files-found: error
+      - name: 管理画面に知らせる
+        run: node scripts/backup/run.js --done "$RUNNER_TEMP/copy"

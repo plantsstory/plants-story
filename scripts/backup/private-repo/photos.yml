@@ -1,0 +1,47 @@
+name: 写真の控え（毎月）
+
+# 新しい写真だけを取り、photos の枝に置く。サイトから消えた写真は 60 日後にここからも消える（枝の履歴は残さない）。
+on:
+  schedule:
+    - cron: '53 18 1 * *'   # 毎月 2 日 03:53（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: photos
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: plantsstory/plants-story
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: here
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 前の写真を出す
+        working-directory: here
+        run: |
+          if git fetch --depth 1 origin photos; then git checkout -B photos FETCH_HEAD; else git checkout --orphan photos; git rm -rfq --ignore-unmatch .; fi
+      - name: 新しい写真を取る
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: node site/scripts/backup/photos.js here
+      - name: 置く
+        working-directory: here
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan next
+          git add files index.json
+          git commit -qm "写真の控え $(date -u +%F)"
+          git push -f origin next:photos

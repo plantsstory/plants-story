@@ -29,7 +29,7 @@
   <script src="js/tool-gate.js?v=20261213a"></script>
   <script src="js/admin-tools-research.js?v=20261213a"></script>
   <script src="js/admin-tool-candidates.js?v=20261213a"></script>
-  <script src="js/admin-verify.js?v=20261222s"></script>
+  <script src="js/admin-verify.js?v=20261229j"></script>
   <script src="js/admin-contact.js?v=20261225m"></script>
   <script src="js/admin-checks.js?v=20261229i"></script>
   <script src="js/admin-suggest.js?v=20261213a"></script>
@@ -763,6 +763,17 @@
         <h2 class="section-title">書き出し</h2>
 
         <div class="d-grid gap-lg">
+          <div class="stat-card">
+            <h3 class="mb-md">自動の控え</h3>
+            <p class="desc-text mb-md">週 1 回、記録・株・コメントなどの写しを、GitHub の非公開の置き場所に残します。メールアドレス、IP アドレス、お問い合わせは入りません。</p>
+            <p class="desc-text mb-md" id="backup-status">状態を読み込み中…</p>
+            <button class="btn btn-primary" id="btn-backup-key">控えの鍵を作る</button>
+            <div id="backup-key-box" class="hidden mt-md">
+              <p class="desc-text">この鍵は今だけ出ます。コピーして、GitHub の置き場所の BACKUP_KEY に貼り付けてください。ほかの人やチャットには送らないでください。</p>
+              <input type="password" id="backup-key" class="form-input" readonly autocomplete="off" aria-label="控えの鍵" style="font-size:16px;">
+              <button class="btn btn-outline mt-md" id="btn-backup-copy">コピー</button>
+            </div>
+          </div>
           <!-- Data Export -->
           <div class="stat-card">
             <h3 class="mb-md">データエクスポート</h3>
@@ -934,6 +945,7 @@
 <script src="js/admin-plants.js?v=20261228l"></script>
 <script src="js/admin-push.js?v=20261222s"></script>
 <script src="js/admin-person.js?v=20261227h"></script>
+<script src="js/admin-backup.js?v=20261229j"></script>
 <script src="js/admin-shell.js?v=20261226i"></script>
 </body>
 </html>
