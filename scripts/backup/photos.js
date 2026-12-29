@@ -21,7 +21,7 @@ function place(p) {
   return { bucket: priv ? 'private-images' : 'gallery-images', at };
 }
 async function run(list, index, deps) {
-  const next = {}, n = { added: 0, unread: 0 }, now = new Set(list);
+  const next = {}, n = { added: 0, unread: 0, why: {} }, now = new Set(list);
   list.forEach(place);
   for (const p of Object.keys(index)) {
     if (now.has(p)) { next[p] = {}; continue; }
@@ -31,13 +31,14 @@ async function run(list, index, deps) {
   for (const p of list) {
     if (next[p]) continue;
     const w = place(p), url = SUPABASE_URL + '/storage/v1/object/' + (w.bucket === 'private-images' ? 'authenticated' : 'public') + '/' + w.bucket + '/' + w.at.split('/').map(encodeURIComponent).join('/');
-    let b = null;
+    let b = null, st = 'no answer';
     try {
       const r = await deps.fetch(url, w.bucket === 'private-images' ? { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } } : undefined);
+      st = r.status;
       if (r.ok && /^image\//.test(r.headers.get('content-type') || '')) b = Buffer.from(await r.arrayBuffer());
     } catch (e) { /* counted, tried again next month */ }
     await deps.wait(200);
-    if (!b) { n.unread++; continue; }
+    if (!b) { n.unread++; const k = w.bucket + ' ' + st; n.why[k] = (n.why[k] || 0) + 1; continue; }   // never the path: it holds a member's id
     deps.write(w.bucket + '/' + w.at, b); next[p] = {}; n.added++;
   }
   return { index: next, ...n };
@@ -55,7 +56,7 @@ async function main() {
     write: (f, b) => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), b); }, remove: f => fs.rmSync(at(f), { force: true }) });
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(r.index, null, 1));
-  console.log('photos: ' + Object.keys(r.index).length + ' kept, ' + r.added + ' new, ' + r.unread + ' could not be read (自分だけ, or gone)');
+  console.log('photos: ' + Object.keys(r.index).length + ' kept, ' + r.added + ' new, ' + r.unread + ' could not be read' + (r.unread ? ' (' + Object.keys(r.why).map(k => k + ': ' + r.why[k]).join(', ') + ')' : ''));
 }
 module.exports = { paths, run };
 if (require.main === module) main().catch(e => { console.error('::error::' + e.message); process.exit(1); });

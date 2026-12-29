@@ -32,9 +32,9 @@ test('photos: only new ones are fetched, one that left the site stays 50 days, a
   const day = d => new Date(Date.UTC(2026, 11, 29) - d * 864e5).toISOString().slice(0, 10);
   const index = { 'g/old.jpg': {}, 'g/left.jpg': {}, 'g/long.jpg': { gone: day(61) }, 'g/back.jpg': { gone: day(3) } };
   const r = await F.run(['g/old.jpg', 'g/new.jpg', 'pv:u/x.jpg', 'g/back.jpg'], index, { today: day(0), wait: async () => {}, write: (f, b) => { files[f] = String(b); }, remove: f => gone.push(f),
-    fetch: async u => { asked.push(u); return u.includes('new') ? { ok: true, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => Buffer.from('n') } : { ok: false, headers: { get: () => '' } }; } });
+    fetch: async u => { asked.push(u); return u.includes('new') ? { ok: true, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => Buffer.from('n') } : { ok: false, status: 400, headers: { get: () => '' } }; } });
   assert.strictEqual(asked.length, 2); assert.deepStrictEqual(Object.keys(files), ['gallery-images/g/new.jpg']); assert.deepStrictEqual(gone, ['gallery-images/g/long.jpg']);
-  assert.deepStrictEqual(r.index, { 'g/old.jpg': {}, 'g/left.jpg': { gone: day(0) }, 'g/back.jpg': {}, 'g/new.jpg': {} }); assert.deepStrictEqual([r.added, r.unread], [1, 1]);
+  assert.deepStrictEqual(r.index, { 'g/old.jpg': {}, 'g/left.jpg': { gone: day(0) }, 'g/back.jpg': {}, 'g/new.jpg': {} }); assert.deepStrictEqual([r.added, r.unread, r.why], [1, 1, { 'private-images 400': 1 }]);
   await assert.rejects(F.run(['../x.jpg'], {}, {}), /path/);
 });
 test('the photo addresses come from the photos, the plants and the parents of a cross', () => {
