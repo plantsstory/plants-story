@@ -28,6 +28,10 @@ jobs:
     env:
       BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
     steps:
+      - name: 非公開か確かめる（公開なら何も読まずに止める）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY" -q .private)" = true
       - uses: actions/checkout@v4
         with:
           repository: plantsstory/plants-story
