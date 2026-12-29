@@ -2805,7 +2805,7 @@ function aoEntryHref(name) {
   var CLIMATE = [['ecuador', 'エクアドル', 'Ecuador'], ['colombia', 'コロンビア', 'Colombia'], ['peru', 'ペルー', 'Peru'], ['bolivia', 'ボリビア', 'Bolivia'], ['brazil', 'ブラジル', 'Brazil'], ['venezuela', 'ベネズエラ', 'Venezuela'], ['guyana', 'ガイアナ', 'Guyana'], ['suriname', 'スリナム', 'Suriname'], ['french-guiana', 'フランス領ギアナ', 'French Guiana'], ['paraguay', 'パラグアイ', 'Paraguay'], ['panama', 'パナマ', 'Panama'], ['costa-rica', 'コスタリカ', 'Costa Rica'], ['nicaragua', 'ニカラグア', 'Nicaragua'], ['honduras', 'ホンジュラス', 'Honduras'], ['el-salvador', 'エルサルバドル', 'El Salvador'], ['guatemala', 'グアテマラ', 'Guatemala'], ['belize', 'ベリーズ', 'Belize'], ['mexico', 'メキシコ', 'Mexico'], ['caribbean-islands', 'カリブ海の島々', 'Caribbean islands']];
   var _climateWait = null, _climateSlug = null;
   window._aoClimate = {
-    countries: CLIMATE, base: function () { return base; },
+    countries: CLIMATE, base: function () { return base; }, got: {}, pics: {},
     // the species of the 図鑑 among these names: name → its link
     guide: function (names) {
       var has = {}, o = {}; names.forEach(function (n) { has[n] = 1; });
@@ -2859,12 +2859,26 @@ function aoEntryHref(name) {
     });
   };
   document.addEventListener('ao:lang', function () { if (window._aoRedrawSpeciesNames) window._aoRedrawSpeciesNames(); });
-  window.renderClimatePage = function (slug, sp, back) {
-    _climateSlug = slug || '';
+  // 12-29: everything the page needs starts together, and on /climate/ as soon as this file runs. One after another
+  // (script, numbers, pictures) and only after the app had started, the map came seconds later on a phone
+  function climateAhead(slug) {
+    var C = window._aoClimate, json = 'data/climate/' + (slug || 'all') + '.json';
+    if (slug && !CLIMATE.some(function (x) { return x[0] === slug; })) return;
     if (!_climateWait) {
       var add = function (tag, set) { return new Promise(function (ok, no) { var e = document.createElement(tag); Object.keys(set).forEach(function (k) { e[k] = set[k]; }); e.onload = ok; e.onerror = no; document.head.appendChild(e); }); };
       _climateWait = Promise.all([add('link', { rel: 'stylesheet', href: besideMe('css/climate.css') }), add('script', { src: besideMe('js/climate.js') })]);
+      _climateWait.catch(function () {});
     }
+    [slug || 'all', 'all'].forEach(function (k) { if (!C.got[k]) { C.got[k] = fetch(besideMe('data/climate/' + k + '.json')); C.got[k].catch(function () {}); } });
+    if (C.pics[slug || 'all']) return;
+    var v = window.aoAsset(json).replace(/^[^?]*/, ''), m = new Date().getMonth() + 1;
+    C.pics[slug || 'all'] = ['pr-' + (m < 10 ? '0' : '') + m, 'relief', 'lines'].map(function (n) { var i = new Image(); i.src = new URL('../images/climate/' + (slug || 'all') + '/' + n + '.webp' + v, document.querySelector('script[src*="archive.js"]').src).href; return i; });
+  }
+  (function () { var m = /^\/(?:en\/)?climate(?:\/([a-z-]+))?\/?$/.exec(location.pathname); if (m) climateAhead(m[1] || ''); })();
+  window.renderClimatePage = function (slug, sp, back) {
+    _climateSlug = slug || '';
+    climateAhead(_climateSlug);
+    if (!_climateWait) climateAhead('');
     _climateWait.then(function () { window._aoRenderClimate(_climateSlug, sp, back); }, function () {
       _climateWait = null; var b = document.getElementById('climate-body');
       if (b) b.innerHTML = '<p class="empty-state">' + esc(L('ページを読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The page could not be loaded. Check the connection and open it again.')) + '</p>';

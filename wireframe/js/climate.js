@@ -36,7 +36,7 @@
   function cls(S, x) { var i = 0; while (i < S[0].length && x >= S[0][i]) i++; return S[1][i]; }
   function dark(hex) { var n = parseInt(hex.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) < 140; }
   function get(slug) {
-    if (!cache[slug]) cache[slug] = fetch(root + window.aoAsset('data/climate/' + slug + '.json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete cache[slug]; throw e; });
+    if (!cache[slug]) cache[slug] = (window._aoClimate.got[slug] || fetch(root + window.aoAsset('data/climate/' + slug + '.json'))).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function (e) { delete cache[slug]; delete window._aoClimate.got[slug]; throw e; });
     return cache[slug];
   }
   // the pictures are made together with the country's numbers, so they carry the version of that file
@@ -406,6 +406,6 @@
     title.textContent = slug ? L(known[1] + 'の気候', 'Climate of ' + known[2]) : L('現地の気候', 'Climate in the wild');
     cr.innerHTML = slug ? '<a href="' + esc(base() + 'climate/') + '" data-nav="climate">' + esc(L('現地の気候', 'Climate in the wild')) + '</a><span class="breadcrumb__sep">/</span><span>' + esc(L(known[1], known[2])) + '</span>' : '<span>' + esc(L('現地の気候', 'Climate in the wild')) + '</span>';
     body.innerHTML = '<div class="loading-text p-xl">' + esc(L('読み込み中…', 'Loading…')) + '</div>';
-    Promise.all([get(slug || 'all'), get('all')]).then(function (r) { if (my !== seq) return; window._aoClimate.ready(function () { if (my !== seq) return; if (slug) pageOne(r[0], r[1], want, back); else pageAll(r[0]); }); }, function () { if (my === seq) body.innerHTML = '<p class="empty-state">' + esc(L('気候のデータを読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The climate data could not be loaded. Check the connection and open the page again.')) + '</p>'; });
+    Promise.all([get(slug || 'all'), get('all')]).then(function (r) { if (my !== seq) return; if (!slug) { pageAll(r[0]); return; } /* nothing in it comes from the records */ window._aoClimate.ready(function () { if (my !== seq) return; pageOne(r[0], r[1], want, back); }); }, function () { if (my === seq) body.innerHTML = '<p class="empty-state">' + esc(L('気候のデータを読み込めませんでした。通信を確かめて、もう一度開いてください。', 'The climate data could not be loaded. Check the connection and open the page again.')) + '</p>'; });
   };
 })();

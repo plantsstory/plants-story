@@ -287,6 +287,8 @@
   }
   function KABU_Q() { return L('この株は？', 'Is this plant a …?'); }
   function cloneNote() { return L('Clone は、株分けや組織培養で増えた株です。オリジナルの株でなくても選べます。', 'A clone is a plant multiplied by division or tissue culture. It does not have to be the original.'); }
+  // under the buttons of 「この株は？」; c: Clone is one of them
+  function kabuNote(c) { return (c ? cloneNote() + L('', ' ') : '') + L('実生は、種から育てた株です。', 'A seedling is a plant raised from seed.'); }
   function wayBtns() { return WAY_Q.map(function (w) { return '<button type="button" class="ph-part__b" data-way-q="' + w + '" aria-pressed="false">' + w + '</button>'; }).join(''); }
   // the four and the free words, in 編集 only: one box, id = the free field
   function wayFields(id) {
@@ -335,7 +337,7 @@
       box = document.createElement('div'); box.id = 'pl-kabu-row'; box.className = 'pl-kabu-row';
       var b = function (v, t) { return '<button type="button" class="ph-part__b" data-kabu-f="' + v + '" aria-pressed="false">' + t + '</button>'; };
       box.innerHTML = '<div class="pl-kabu-ask__line"><span class="form-label" id="pl-kabu-row-l">' + KABU_Q() + L('（任意）', ' (optional)') + '</span><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-l">' + b('clone', 'Clone') + b('seed', L('実生', 'Seedling')) + b('none', L('わからない', 'Not sure')) + '</div></div>'
-        + '<p class="form-hint" data-kabu-note>' + cloneNote() + '</p>'
+        + '<p class="form-hint" data-kabu-note></p>'
         + '<div class="pl-kabu-ask__line" data-kabu-seed><span class="form-label" id="pl-kabu-row-s">' + L('self や sib など（任意）', 'self, sib and so on (optional)') + '</span><div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-row-s">' + wayBtns() + '</div></div>';
       // pressed again = taken back
       box.addEventListener('click', function (ev) {
@@ -352,7 +354,7 @@
     var seed = _pick.kabu === 'seed';
     box.querySelectorAll('[data-kabu-f]').forEach(function (n) { var v = n.getAttribute('data-kabu-f'); n.setAttribute('aria-pressed', String(v === _pick.kabu)); n.classList.toggle('d-none', v === 'clone' && !c); });
     box.querySelectorAll('[data-way-q]').forEach(function (n) { n.setAttribute('aria-pressed', String(seed && n.getAttribute('data-way-q') === way.q)); });
-    box.querySelector('[data-kabu-note]').hidden = !c || seed;
+    var note = box.querySelector('[data-kabu-note]'); note.hidden = seed; note.textContent = kabuNote(c);
     box.querySelector('[data-kabu-seed]').hidden = !seed;
   }
   // the 名札 (plant-register.js drawChip): 個体名・番号 as its row. It lives by the
@@ -3002,7 +3004,7 @@
       + (seed ? '<div class="pl-kabu-ask__line"><span class="form-label" id="pl-kabu-l">' + L('self や sib など', 'self, sib and so on') + '</span>'
           + '<div class="pl-kabu-ask__row" role="group" aria-labelledby="pl-kabu-l">' + wayBtns().replace(/data-way-q/g, 'data-pl-go="kabu-way" data-way-q') + '</div>'
           + '<p class="form-hint">' + L('わからなければ、このまま閉じてください。', 'If you are not sure, just close this.') + '</p></div>'
-        : c ? '<p class="form-hint">' + cloneNote() + '</p>' : '') + '</div>';
+        : '<p class="form-hint">' + kabuNote(c) + '</p>') + '</div>';
   }
   function kabuSave(p, row) {
     var c = sb(); if (!c) return;

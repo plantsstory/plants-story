@@ -1,9 +1,9 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v493';
+var CACHE_VERSION = 'aroid-origins-v494';
 // The same ?v= as index.html in the source. On the live site each file has a version of its own instead, made from its
 // contents (12-27: scripts/hash-assets.js writes './js/app-core.js?v=h…' over './js/app-core.js?v=' + ASSET_VERSION).
 // Both lines still change at every release: a changed sw.js is what tells a phone that there is a new version.
-var ASSET_VERSION = '20261229b';
+var ASSET_VERSION = '20261229c';
 var OFFLINE_PAGE = './offline.html';
 // 12-14: pages seen are kept for offline use in a cache of their own, the newest PAGE_LIMIT only (each is ~190KB;
 // with no cap, a reader who opened many pages between two updates kept them all on the phone)

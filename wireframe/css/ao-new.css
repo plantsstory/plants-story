@@ -3086,3 +3086,5 @@ html.ao-new .detail-title { text-wrap: balance; }
 /* @Instagram under a photo: the line looks the same, the place to press is 44px high */
 html.ao-new .gallery__credit .gallery__ig { position: relative; }
 html.ao-new .gallery__credit .gallery__ig::after { content: ""; position: absolute; inset: -18px -4px -6px; }
+/* 12-29 (Lighthouse): the contributor's name at the foot of a name page is a link, and looks like one */
+html.ao-new .detail-colophon a { text-decoration: underline; text-underline-offset: 3px; }
