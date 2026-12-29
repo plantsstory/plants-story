@@ -1,0 +1,24 @@
+{
+ "checked": "2026-12-29",
+ "total": 211,
+ "ok": 121,
+ "unsure": 88,
+ "refused": 1,
+ "gone": [
+  {
+   "url": "https://www.aroid.org/gallery/croat/0330004.pdf",
+   "status": 404,
+   "where": [
+    {
+     "id": 31,
+     "name": "Anthurium dressleri"
+    },
+    {
+     "id": 38,
+     "name": "Anthurium kunayalense"
+    }
+   ],
+   "since": "2026-12-29"
+  }
+ ]
+}
