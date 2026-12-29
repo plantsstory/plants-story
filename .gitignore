@@ -50,6 +50,9 @@ wireframe/explore/
 wireframe/data/build-stamp.txt
 wireframe/data/cultivars.json
 
+# plant pages for sharing (scripts/build-share-plants.js)
+wireframe/plant/
+
 # photo copies served from Pages (scripts/build-photos.js)
 wireframe/p/
 wireframe/data/photos.json

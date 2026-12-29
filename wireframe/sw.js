@@ -1,9 +1,9 @@
 // Service Worker for Aroid Origins PWA
-var CACHE_VERSION = 'aroid-origins-v498';
+var CACHE_VERSION = 'aroid-origins-v499';
 // The same ?v= as index.html in the source. On the live site each file has a version of its own instead, made from its
 // contents (12-27: scripts/hash-assets.js writes './js/app-core.js?v=h…' over './js/app-core.js?v=' + ASSET_VERSION).
 // Both lines still change at every release: a changed sw.js is what tells a phone that there is a new version.
-var ASSET_VERSION = '20261229g';
+var ASSET_VERSION = '20261229h';
 var OFFLINE_PAGE = './offline.html';
 // 12-14: pages seen are kept for offline use in a cache of their own, the newest PAGE_LIMIT only (each is ~190KB;
 // with no cap, a reader who opened many pages between two updates kept them all on the phone)
@@ -218,6 +218,12 @@ self.addEventListener('fetch', function(event) {
 
   // SPA navigation requests: serve index.html for client-side routing
   if (event.request.mode === 'navigate') {
+    // 12-29: /plant/<id>/ has a light page of its own only for the card on LINE or X, which hands the reader on to the app.
+    // A phone that keeps the app opens the plant from it at once, without that hop
+    if (/^\/plant\/\d+\/?$/.test(url.pathname)) {
+      event.respondWith(caches.match('./index.html').then(function(app) { return app || fetch(event.request); }));
+      return;
+    }
     event.respondWith(
       fetch(event.request).then(function(response) {
         // Only the top page itself is kept as the app shell (index.html). Every page used to be kept under that

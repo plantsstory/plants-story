@@ -61,6 +61,10 @@ jobs:
       - name: Make the photo copies served from Pages
         if: steps.changed.outputs.run == 'true'
         run: node scripts/build-photos.js
+      # 12-29: /plant/<id>/ with its name and photo for LINE, X …; after the photo copies, which it uses (never stops a deploy)
+      - name: Make the plant pages for sharing
+        if: steps.changed.outputs.run == 'true'
+        run: node scripts/build-share-plants.js
       - name: Render share cards
         if: steps.changed.outputs.run == 'true'
         run: node scripts/make-og-cards.js

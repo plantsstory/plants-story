@@ -24,4 +24,4 @@ async function getAll(path, opts) {
   }
 }
 
-module.exports = { getAll, PAGE };
+module.exports = { getAll, PAGE, SUPABASE_URL, SUPABASE_ANON_KEY };

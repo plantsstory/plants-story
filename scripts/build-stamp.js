@@ -29,7 +29,10 @@ async function latest(table, col) {
     Promise.all([latest('name_meanings', 'updated_at'), fetch(SUPABASE_URL + '/rest/v1/name_meanings?select=cultivar_id', { method: 'HEAD', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, Prefer: 'count=exact' } })
       .then(r => (r.headers.get('content-range') || '').split('/')[1] || '')]).then(x => x.join('/')).catch(() => ''),
   ]);
-  const stamp = [c, i, n, m, w].join('|');
+  // 12-29: the public plants (name, 個体名, owner, cover), whose pages for sharing are made at the deploy
+  const s = await fetch(SUPABASE_URL + '/rest/v1/rpc/share_plants', { method: 'POST', body: '{}', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' } })
+    .then(async r => (r.ok ? require('crypto').createHash('sha1').update(await r.text()).digest('hex').slice(0, 12) : '')).catch(() => '');
+  const stamp = [c, i, n, m, w, s].join('|');
   if (process.argv.includes('--write')) fs.writeFileSync(path.join(__dirname, '..', 'wireframe', 'data', 'build-stamp.txt'), stamp + '\n');
   process.stdout.write(stamp);
 })().catch(e => { console.error(e.message); process.exit(1); });

@@ -143,3 +143,15 @@ select pg_temp.ok('merge: 育ててみたい and favourites go along, once each'
   (select array_agg(user_id order by user_id) from public.grow_wishes where cultivar_id = 51) = array[:a, :b]::uuid[] and (select count(*) from public.grow_wishes) = 2
   and (select array_agg(user_id order by user_id) from public.favorites where cultivar_name = 'Anthurium ''Night Sky''') = array[:a, :b]::uuid[] and (select count(*) from public.favorites) = 2);
 select pg_temp.ok('merge: the old name is an alias, its row is gone', (select aliases from public.cultivars where id = 51) = array['''N Sky'''] and not exists (select 1 from public.cultivars where id = 52));
+
+-- ---------- 2 share_plants ----------
+delete from public.plants;
+insert into public.plants (user_id, cultivar_id, cultivar_name, nickname, propagation) values (:b, 10, 'x', 'Big', 'clone');
+insert into public.plants (user_id, cultivar_id, cultivar_name, propagation, visibility) values (:b, 11, 'x', 'seed', 'private');
+insert into public.plants (user_id, cultivar_id, cultivar_name, propagation, hidden_by_admin) values (:b, 11, 'x', 'clone', true);
+insert into public.plant_photos (plant_id, user_id, storage_path, sort_order) select id, :b, 'pv:00000000-0000-0000-0000-00000000000b/plants/' || id || '/' || n || 'abcdefgh.jpg', n from public.plants, generate_series(1, 2) n;
+reset role; set role anon;
+select pg_temp.ok('share: the public plant only, with its cover', jsonb_array_length(public.share_plants()) = 1
+  and (public.share_plants() -> 0) - 'id' - 'cover' = '{"name":"Anthurium crystallinum","nick":"Big","owner":"B"}'::jsonb and public.share_plants() -> 0 ->> 'cover' like 'pv:%/2abcdefgh.jpg');
+:asB
+select pg_temp.ok('share: the same for its owner (no private one)', jsonb_array_length(public.share_plants()) = 1);
