@@ -1,0 +1,43 @@
+name: Source links (monthly)
+
+# 12-29 (owner 「1〜9を全部進める」, 9). The script is scripts/check-source-links.js (read its header).
+# Once a month: open the source links of the public records and write the ones that are gone to
+# wireframe/data/source-links.json for the admin page. Public data only, no secrets.
+# The schedule is in the database (20261229240000_source_links_cron.sql): GitHub's own never fired for this repository.
+# A push made with GITHUB_TOKEN starts no other workflow, so the deploy is started here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: source-links
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Open the links
+        run: node scripts/check-source-links.js
+      - name: Commit the result and start the deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add wireframe/data/source-links.json
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "出典リンクの点検（月次）"
+          git pull --rebase origin master
+          git push origin HEAD:master
+          gh workflow run deploy.yml -R "${{ github.repository }}" --ref master

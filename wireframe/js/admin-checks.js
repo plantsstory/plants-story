@@ -9,6 +9,7 @@
     if (!host) return;
     loadSpeciesDictChanges();
     loadSpeciesMapChanges();
+    loadSourceLinks();
     host.textContent = '読み込み中...';
     var j;
     try { var r = await fetch('data/name-check.json?t=' + Date.now()); if (!r.ok) throw new Error(r.status); j = await r.json(); }
@@ -22,6 +23,22 @@
     }
     host.innerHTML = html;
   };
+  // 12-29 the source links that no longer open, looked at once a month (.github/workflows/source-links.yml)
+  async function loadSourceLinks() {
+    var host = document.getElementById('source-links-card');
+    if (!host) return;
+    var j;
+    try { var r = await fetch('data/source-links.json?t=' + Date.now()); if (!r.ok) throw new Error(r.status); j = await r.json(); }
+    catch (e) { host.textContent = '開けなくなった出典: まだ結果がありません（毎月 7 日に点検します）'; return; }
+    var g = j.gone || [], small = 'font-size:var(--font-size-xs);';
+    var html = '<strong>開けなくなった出典</strong> — ' + g.length + ' 件 <span style="' + small + 'color:var(--color-gray);">（' + esc(j.checked) + ' に ' + esc(j.total) + ' 件を点検、毎月 7 日）</span>';
+    if (Date.now() - Date.parse(j.checked) > 40 * 86400000) html += '<p style="margin:6px 0 0;' + small + '"><strong>40 日以上更新されていません。</strong>自動の点検が止まっているかもしれません。</p>';
+    if (g.length) html += '<ul style="margin:6px 0 0;padding-left:18px;' + small + '">' + g.map(function (x) {
+      return '<li style="overflow-wrap:anywhere;">' + x.where.map(function (w) { return '<a href="#" data-open-entry="' + esc(w.id) + '">' + esc(w.name) + '</a>'; }).join('、') + ' — <a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.url) + '</a>（' + esc(x.since) + ' から）</li>';
+    }).join('') + '</ul><p style="margin:6px 0 0;' + small + 'color:var(--color-gray);">移転先や保存版（archive.org など）があれば、その記録の出典を差し替えてください。直すと、次の点検で一覧から消えます。</p>';
+    if (j.unsure || j.refused) html += '<p style="margin:6px 0 0;' + small + 'color:var(--color-gray);">自動では確かめられなかった出典 ' + esc((j.unsure || 0) + (j.refused || 0)) + ' 件（相手のサイトが自動の点検を断っている、混み合っているなど）。</p>';
+    host.innerHTML = html;
+  }
   // 12-23 the maps of where specimens were collected: which species got one, which have too few specimens, and what
   // stopped the monthly job (.github/workflows/species-maps.yml, scripts/species-maps/run.js)
   async function loadSpeciesMapChanges() {

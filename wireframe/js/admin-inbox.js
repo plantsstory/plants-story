@@ -218,6 +218,12 @@
         mean.n == null ? '読み込めませんでした' : mean.rows.map(function (r) { return r.name; }).join('、') + (mean.n > 3 ? ' ほか' : ''), mean.n == null ? '?' : mean.n);
       total += mean.n || 0;
     }
+    // 開けなくなった出典 (12-29): the monthly check's list (admin-checks.js shows it whole)
+    var gone = await fetch('data/source-links.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.gone) || []; }).catch(function () { return []; });
+    if (gone.length) {
+      html += todoRow(' data-goto="name-checks"', 'check', '開けなくなった出典を直す', gone.map(function (x) { return x.where[0].name; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 3).join('、') + (gone.length > 3 ? ' ほか' : ''), gone.length);
+      total += gone.length;
+    }
     // 図鑑に上げるか決める: 個体名のついた株 (admin-plants.js)
     var cand = window.aoCandSummary ? await window.aoCandSummary().catch(function () { return null; }) : null;
     if (cand && (cand.up.length || cand.move)) {
