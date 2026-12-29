@@ -85,15 +85,24 @@
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     try { strip.scrollTo({ left: x, behavior: still ? 'auto' : 'smooth' }); } catch (e) { strip.scrollLeft = x; }
   }
-  // the photo a list shows for the plant is the leaf or the whole plant: a close-up of another part goes after the photos
-  // already there (and is not the cover unless the owner chose it)
+  // a plant page's cover is the leaf or the whole plant: a close-up of another part is not, unless the owner chose it
   function closeUp(v) { return !!row(v) && v !== 'leaf' && v !== 'whole'; }
-  // display_order for photos sent together (parts in their order): lo / hi are the smallest and the largest there now
-  // (null: none). Leaves go in front, as before (12-02), close-ups to the end
-  function orders(parts, lo, hi) {
-    var none = lo == null || hi == null, front = parts.filter(function (v) { return !closeUp(v); }).length, f = 0, e = 0;
-    return parts.map(function (v) { return closeUp(v) ? (none ? 0 : hi + 1) + e++ : (none ? 0 : lo) - front + f++; });
+  // 図鑑 (owner 12-29 「部位ごとに写真の優先順位を」): which photos of a name come first, on its page and as its face in the
+  // lists. The part decides; among photos of one part the page's own order stays (display_order, then the newer one).
+  // A photo nobody labelled comes after the leaves and whole plants, before the close-ups. The part is read each time,
+  // so labelling a photo later moves it at once. The deploy scripts read this file too (one order everywhere).
+  var FIRST = ['leaf', 'whole', '', 'new_leaf', 'petiole', 'leaf_back', 'flower'];
+  function rank(v) { return FIRST.indexOf(row(v) ? v : ''); }
+  // rows ({ part }) already in the page's own order → a new list, by part
+  function sort(rows) {
+    return (rows || []).map(function (r, i) { return [rank(r && r.part), i, r]; })
+      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
   }
+  // may a photo just sent become the name's face, over the one there now (its part: cur)? Of photos sent together the
+  // first stays (again: the face there now is one of them)
+  function takesFace(v, cur, again) { var d = rank(v) - rank(cur); return again ? d < 0 : d <= 0; }
+  // display_order for n photos sent together: in front of the smallest there now (null: none), in the order picked
+  function orders(n, lo) { var out = []; for (var i = 0; i < n; i++) out.push((lo == null ? 0 : lo) - n + i); return out; }
   function valueIn(el) { var i = el && el.querySelector('[data-ph-part]'); return i ? i.value : ''; }
   // the invitation: the parts none of these photos is labelled with
   function missing(photos) {
@@ -123,5 +132,7 @@
       document.querySelectorAll('[data-ph-l]').forEach(function (x) { x.textContent = text(x.getAttribute('data-ph-l')); });
     });
   }
-  window.aoPhotoParts = { list: PARTS.map(function (p) { return p[0]; }), text: text, label: label, chooser: chooser, hidden: hidden, picker: picker, hint: hint, showPicker: showPicker, bindPicker: bindPicker, nextWithout: nextWithout, centre: centre, valueIn: valueIn, closeUp: closeUp, orders: orders, missing: missing, isOff: isOff, off: off };
+  var api = { list: PARTS.map(function (p) { return p[0]; }), text: text, label: label, chooser: chooser, hidden: hidden, picker: picker, hint: hint, showPicker: showPicker, bindPicker: bindPicker, nextWithout: nextWithout, centre: centre, valueIn: valueIn, closeUp: closeUp, rank: rank, sort: sort, takesFace: takesFace, orders: orders, missing: missing, isOff: isOff, off: off };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else window.aoPhotoParts = api;
 })();

@@ -18,6 +18,7 @@ const LocalityPowo = require('./lib/locality-powo');
 const RecordGate = require('../wireframe/js/record-gate');
 const ToolGate = require('../wireframe/js/tool-gate');
 const EntryMeta = require('../wireframe/js/entry-meta');
+const PhotoParts = require('../wireframe/js/photo-parts');
 const Photos = require('./lib/photos');
 const EntryDates = require('./lib/entry-dates');
 const SearchPhotos = require('./lib/search-photos');   // 12-25: the photos in the JSON-LD, the HTML and the sitemap
@@ -478,8 +479,8 @@ async function main() {
   const visibleGenusNames = new Set(genera.map(g => g.name));
   const allCultivars = await getAll('/rest/v1/cultivars?select=id,cultivar_name,genus,type,origins,aliases,updated_at,verified_at,parent_a_id,parent_b_id,parent_a_text,parent_b_text,formula_status,species_qualifier,selected_from_id,tags,locality,ai_status&is_private=eq.false&order=genus,cultivar_name,id');
   const cultivars = allCultivars.filter(c => visibleGenusNames.has(c.genus || 'Anthurium'));
-  // the plant page's order: a photo added later goes first (12-02); the lists and the page's own photo use its first
-  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,caption,credit,created_at&order=display_order,created_at.desc,id.desc');
+  // the plant page's order: by part, then a photo added later first (photo-parts.js); the lists and the page's own photo use its first
+  const images = PhotoParts.sort(await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,caption,credit,created_at,part&order=display_order,created_at.desc,id.desc'));
   const photosOf = SearchPhotos.byName(images);
   {
     // a failed read never stops a deploy: the app still fills these in when the page opens

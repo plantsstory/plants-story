@@ -783,6 +783,8 @@ psExport('observeLazyImages', observeLazyImages);
 // Cached thumbnail map: cultivar_name -> storage_path (used by buildRowHtml)
 var _thumbMap = {};
 psExport('_thumbMap', _thumbMap);
+var _thumbPart = {};   // the part each of them shows (photo-parts.js: which photo of a name comes first)
+psExport('_thumbPart', _thumbPart);
 
 var _thumbMapLoaded = false, _thumbMapLoading = false;
 function loadCultivarThumbnails() {
@@ -801,10 +803,10 @@ function loadCultivarThumbnails() {
     if (typeof window.refreshEntriesLedger === 'function') window.refreshEntriesLedger();
     return;
   }
-  // each plant's first photo in its page's order: a photo added later goes first (12-02), so the lists change
+  // each plant's first photo in its page's order: by part, then a photo added later first (12-02, 12-29)
   _thumbMapLoading = true;
   sb.from('cultivar_images')
-    .select('cultivar_name, storage_path, created_at, user_id')
+    .select('cultivar_name, storage_path, created_at, user_id, part')
     .is('off_archive_at', null)
     .order('display_order', { ascending: true })
     .order('created_at', { ascending: false })
@@ -815,9 +817,10 @@ function loadCultivarThumbnails() {
       // for 「前回から」 (T124); photos of a genus the site does not show yet are not counted (11-30)
       var shownG = (window._generaData || []).map(function(g) { return g.name; });
       window._photoTimes = res.data.filter(function(img) { return !shownG.length || shownG.indexOf(String(img.cultivar_name || '').split(' ')[0]) !== -1; }).map(function(img) { return img.created_at; });
-      res.data.forEach(function(img) {
+      window.aoPhotoParts.sort(res.data).forEach(function(img) {
         if (!_thumbMap[img.cultivar_name] && !/^pv:/.test(img.storage_path || '') && !(window.aoBlocks && window.aoBlocks.hides(img.user_id))) {
           _thumbMap[img.cultivar_name] = img.storage_path;
+          _thumbPart[img.cultivar_name] = img.part || '';
         }
       });
       if (typeof window.renderStoryOfDay === 'function') window.renderStoryOfDay();

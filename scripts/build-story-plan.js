@@ -14,6 +14,7 @@ const { getAll } = require('./lib/rest');
 const P = require('./lib/photos');
 const RecordText = require('../wireframe/js/record-text.js');
 const EntryMeta = require('../wireframe/js/entry-meta.js');
+const PhotoParts = require('../wireframe/js/photo-parts.js');
 
 const SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwZ2JlaHNyZ2xzaXdpamdsaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzQwNzAsImV4cCI6MjA4ODkxMDA3MH0.Up-z0b60_81GoLBpzoXZI01mPBSbvUS7t5MbrEWXkXA';
@@ -126,7 +127,7 @@ function storyPool(all, lang, hasThumb) {
 // each plant's first photo in its page's order (pages.js loadCultivarThumbnails)
 function thumbMapOf(images) {
   const map = {};
-  for (const im of images) {
+  for (const im of PhotoParts.sort(images)) {
     if (im && im.cultivar_name && !map[im.cultivar_name] && im.storage_path && !/^pv:/.test(im.storage_path)) map[im.cultivar_name] = im.storage_path;
   }
   return map;
@@ -177,7 +178,7 @@ async function main() {
   const key = { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY };
   let genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug&is_visible=eq.true&order=display_order', key).catch(() => null);
   if (!Array.isArray(genera)) genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug&order=display_order', key).catch(() => null);
-  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path&order=display_order,created_at.desc,id.desc');
+  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,part&order=display_order,created_at.desc,id.desc');
   const live = await fetchJSON(LIVE + '/data/story-plan.json').catch(() => null);
   const plan = buildPlan(list.rows || [], {
     now: Date.now(), thumbs: thumbMapOf(images), manifest: P.loadManifest(), live,

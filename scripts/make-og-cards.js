@@ -10,6 +10,7 @@ const { ogSlug } = require('./lib/og-slug');
 const { getAll } = require('./lib/rest');
 const RecordGate = require('../wireframe/js/record-gate');
 const EntryMeta = require('../wireframe/js/entry-meta');
+const PhotoParts = require('../wireframe/js/photo-parts');
 
 const SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwZ2JlaHNyZ2xzaXdpamdsaGpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMzQwNzAsImV4cCI6MjA4ODkxMDA3MH0.Up-z0b60_81GoLBpzoXZI01mPBSbvUS7t5MbrEWXkXA';
@@ -181,7 +182,7 @@ async function main() {
   if (!Array.isArray(genera)) genera = await getJSON('/rest/v1/genera?select=slug,name&order=display_order');
   const visible = new Set(genera.map(g => g.name));
   const rows = await getAll('/rest/v1/cultivars?select=id,cultivar_name,genus,type,origins,updated_at,parent_a_text,parent_b_text,formula_status,species_qualifier,selected_from_id,tags,locality,ai_status&is_private=eq.false&order=genus,cultivar_name,id');
-  const images = await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,display_order&order=display_order,id');
+  const images = PhotoParts.sort(await getAll('/rest/v1/cultivar_images?select=cultivar_name,storage_path,display_order,part&order=display_order,created_at.desc,id.desc'));
   const firstImage = {};
   for (const im of images) if (!firstImage[im.cultivar_name]) firstImage[im.cultivar_name] = im.storage_path;
 

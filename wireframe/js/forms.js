@@ -823,16 +823,22 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       }, function() { return 0; });
   }
 
-  // the display_order of each photo sent together, by the part it shows (photo-parts.js orders): leaves in front, close-ups last
-  function photoOrders(cultivarName, parts) {
-    var sb = getSupabase(), P = window.aoPhotoParts, end = function(asc) {
-      return sb.from('cultivar_images').select('display_order').eq('cultivar_name', String(cultivarName || '').replace(' [Seedling]', ''))
-        .order('display_order', { ascending: asc, nullsFirst: false }).limit(1).then(function(r) {
-          var m = r && !r.error && r.data && r.data[0] && r.data[0].display_order != null ? Number(r.data[0].display_order) : NaN;
-          return isFinite(m) ? m : null;
-        }, function() { return null; });
-    };
-    return Promise.all([end(true), parts.some(P.closeUp) ? end(false) : null]).then(function(m) { return P.orders(parts, m[0], m[1] === null ? m[0] : m[1]); });
+  // the display_order of each of n photos sent together (photo-parts.js orders); the page then puts them by part (sort)
+  function photoOrders(cultivarName, n) {
+    return getSupabase().from('cultivar_images').select('display_order').eq('cultivar_name', String(cultivarName || '').replace(' [Seedling]', ''))
+      .order('display_order', { ascending: true, nullsFirst: false }).limit(1).then(function(r) {
+        var m = r && !r.error && r.data && r.data[0] && r.data[0].display_order != null ? Number(r.data[0].display_order) : NaN;
+        return isFinite(m) ? m : null;
+      }, function() { return null; }).then(function(lo) { return window.aoPhotoParts.orders(n, lo); });
+  }
+  // a photo just sent is the name's face in the lists when its part comes first (photo-parts.js); again: the face there now
+  // was sent with it. Says whether it took the place
+  function takeFace(cultivarName, row, again) {
+    var tm = window._thumbMap, tp = window._thumbPart || {}, k = String(cultivarName).replace(' [Seedling]', '');
+    if (!tm || !row || !row.storage_path || /^pv:/.test(row.storage_path)) return false;
+    if (tm[k] && !window.aoPhotoParts.takesFace(row.part, tp[k], again)) return false;
+    tm[k] = row.storage_path; tp[k] = row.part || '';
+    return true;
   }
   window.aoPhotoOrders = photoOrders;
   function uploadToSupabase(file, cultivarName, caption, linkUrl, displayOrder, extra) {
@@ -885,9 +891,8 @@ updateCultivarDetail = function(cultivarName, rowEl) {
           if (extra && extra.as_official && window.aoOfficial) window.aoOfficial.photoSaved(dbRes.data[0]);
           // the photo list is read once a visit: a photo added now joins it, so the list, the new names and the
           // photo counts show it without a reload (11-15: a new entry with a photo read 「No image」)
-          // the list shows a plant's first photo, and a new photo goes first (12-02)
-          var tm = window._thumbMap;
-          if (tm && !priv && (!tm[cultivarName] || toFront)) tm[cultivarName] = row.storage_path;
+          // the list shows a plant's first photo: a new one goes first among photos of its part (12-02, 12-29)
+          if (toFront || !(window._thumbMap && window._thumbMap[cultivarName])) takeFace(cultivarName, row);
           if (window._photoTimes) window._photoTimes.push(new Date().toISOString());
           return dbRes.data[0];
         });
@@ -1757,13 +1762,12 @@ updateCultivarDetail = function(cultivarName, rowEl) {
         return;
       }
       if (msg) msg.textContent = '写真を送っています… ' + (done + 1) + ' / ' + total;
-      // the photos go in front of the plant's photos, in the order they were picked (12-02); close-ups of a part to the end
+      // the photos go in front of the plant's photos of the same part, in the order they were picked (12-02, 12-29)
       while (parts.length < files.length) parts.push('');
-      (places === null ? photoOrders(cultivarName, parts).then(function(l) { places = l; return l; }) : Promise.resolve(places))
+      (places === null ? photoOrders(cultivarName, files.length).then(function(l) { places = l; return l; }) : Promise.resolve(places))
       .then(function(l) { return uploadToSupabase(files[0], cultivarName, captions[0] || '', link, l[done], Object.assign({}, extra || {}, { part: parts[0] || '' })); }).then(function(row) {
-        // the first of them that is no close-up is now the plant's first photo, so the lists show it (12-02)
-        var tm = window._thumbMap;
-        if (!faced && tm && row && !window.aoPhotoParts.closeUp(row.part) && row.storage_path && !/^pv:/.test(row.storage_path)) { faced = true; tm[String(cultivarName).replace(' [Seedling]', '')] = row.storage_path; }
+        // the lists show it at once when it now comes first on the plant's page (12-02)
+        if (takeFace(cultivarName, row, faced)) faced = true;
         files.shift(); captions.shift(); parts.shift(); done++;
         trackEvent('gallery_upload', { cultivar_name: cultivarName, via: 'sheet' });
         next();
@@ -1791,14 +1795,14 @@ updateCultivarDetail = function(cultivarName, rowEl) {
       .eq('cultivar_name', cultivarName)
       .is('off_archive_at', null)   // 「図鑑から外す」 (12-27): its owner and the admin can read it, the page leaves it out
       // a photo added later goes first (12-02): it gets a smaller display_order when it is sent, and among
-      // photos with the same number the newer one comes first
+      // photos with the same number the newer one comes first; the part comes before both (12-29, photo-parts.js sort)
       .order('display_order', { ascending: true })
       .order('created_at', { ascending: false }).then(function(r) { return r; }); })
       .then(function(res) {
         if (res.error) throw res.error;
         if (document.getElementById('static-entry')) photoPeople(res.data || []);   // asked now, used when the page is drawn
         // ブロック (12-22): photos by a person hidden from me are left out
-        return (res.data || []).filter(function(img) { return !(window.aoBlocks && window.aoBlocks.hides(img.user_id)); });
+        return window.aoPhotoParts.sort(res.data).filter(function(img) { return !(window.aoBlocks && window.aoBlocks.hides(img.user_id)); });
       });
   }
 

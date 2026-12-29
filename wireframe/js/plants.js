@@ -1216,10 +1216,8 @@
     var notes = (job.notes || job.files.map(function () { return job.note; })).slice();
     var ids = (job.imageIds || []).slice(), parts = (job.parts || []).slice();
     // the 図鑑 photos go in front of the name's photos in the order they were picked, as forms.js sendPhotos does
-    // (a close-up of another part goes to the end instead: photo-parts.js orders, 12-26)
-    var pubParts = parts.filter(function (x, i) { return pub[i] && !ids[i]; }), nPub = pub.filter(function (x, i) { return x && !ids[i]; }).length, arcPos = null, arcDone = 0;
-    while (pubParts.length < nPub) pubParts.push('');
-    var arcOrder = nPub ? window.aoPhotoOrders(job.choice.name, pubParts).then(function (l) { arcPos = l; }) : Promise.resolve();
+    var nPub = pub.filter(function (x, i) { return x && !ids[i]; }).length, arcPos = null, arcDone = 0;
+    var arcOrder = nPub ? window.aoPhotoOrders(job.choice.name, nPub).then(function (l) { arcPos = l; }) : Promise.resolve();
     Promise.all([nextOrder(plantId), arcOrder]).then(function (rs) {
       var order = rs[0];
       (function next() {

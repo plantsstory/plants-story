@@ -14,6 +14,7 @@ const P = require('./lib/photos');
 const EntryMeta = require('../wireframe/js/entry-meta.js');
 const AoBand = require('../wireframe/js/band.js');
 const RecordGate = require('../wireframe/js/record-gate.js');
+const PhotoParts = require('../wireframe/js/photo-parts.js');
 const { sciNameHtml } = require('./build-story-plan');
 
 const SUPABASE_URL = 'https://jpgbehsrglsiwijglhjo.supabase.co';
@@ -106,7 +107,7 @@ function photoUrl(manifest, storagePath) {
 }
 
 /* the band as archive.js renderNewStrip draws it once everything is in.
-   opts: rows (data/cultivars.json), images (every photo: cultivar_name, storage_path, created_at, display_order, id),
+   opts: rows (data/cultivars.json), images (every photo: cultivar_name, storage_path, created_at, display_order, part, id),
    genera ([{ slug, name }] shown), manifest (photo copies), words (translations.json), now */
 function buildBand(opts) {
   const rows = opts.rows || [];
@@ -122,8 +123,8 @@ function buildBand(opts) {
   const newest = images.slice().sort((a, b) => (time(b.created_at) - time(a.created_at)) || ((b.id || 0) - (a.id || 0))).slice(0, 60);
   // each plant's first photo in its page's order: for the 12 newest names any photo (renderRecentCards), for the
   // rest the first that is not private (pages.js loadCultivarThumbnails)
-  const ordered = images.slice().sort((a, b) => ((a.display_order == null ? Infinity : a.display_order) - (b.display_order == null ? Infinity : b.display_order))
-    || (time(b.created_at) - time(a.created_at)) || ((b.id || 0) - (a.id || 0)));
+  const ordered = PhotoParts.sort(images.slice().sort((a, b) => ((a.display_order == null ? Infinity : a.display_order) - (b.display_order == null ? Infinity : b.display_order))
+    || (time(b.created_at) - time(a.created_at)) || ((b.id || 0) - (a.id || 0))));
   const postNames = new Set(posts.map(p => p.cultivar_name.replace(' [Seedling]', '')));
   const firstAny = {}, firstPublic = {};
   for (const im of ordered) {
@@ -167,7 +168,7 @@ async function main() {
   const key = { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY };
   let genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug,name&is_visible=eq.true&order=display_order', key).catch(() => null);
   if (!Array.isArray(genera)) genera = await fetchJSON(SUPABASE_URL + '/rest/v1/genera?select=slug,name&order=display_order', key);
-  const images = await getAll('/rest/v1/cultivar_images?select=id,cultivar_name,storage_path,created_at,display_order&order=display_order,created_at.desc,id.desc');
+  const images = await getAll('/rest/v1/cultivar_images?select=id,cultivar_name,storage_path,created_at,display_order,part&order=display_order,created_at.desc,id.desc');
   const band = buildBand({
     rows: list.rows || [], images, genera, manifest: P.loadManifest(),
     words: JSON.parse(fs.readFileSync(WORDS, 'utf8')), now: Date.now(),
