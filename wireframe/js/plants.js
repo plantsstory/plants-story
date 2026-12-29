@@ -125,10 +125,13 @@
   }
   // ブロック (12-22, blocks.js): a person hidden from me (I blocked them, or they blocked me)
   function hid(uid) { return !!(window.aoBlocks && uid && window.aoBlocks.hides(uid)); }
+  var PLANT_WAIT = 20000;
   function getPlant(id) {
     var c = sb();
     if (!c) return Promise.resolve(null);
-    return c.rpc('get_plant', { p_id: id }).then(function (r) {
+    // 12-29: a database that never answers left the page on 「読み込み中…」 for good. A slow start takes up to 8 seconds (db-pace.js), so 20
+    var timer, late = new Promise(function (_, rej) { timer = setTimeout(function () { rej(new Error('get_plant: no answer')); }, PLANT_WAIT); });
+    return Promise.race([c.rpc('get_plant', { p_id: id }), late]).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; }).then(function (r) {
       if (r.error) { noteMissing(r.error); throw r.error; }
       var p = r.data || null;
       return p && hid(p.user_id) ? null : p;

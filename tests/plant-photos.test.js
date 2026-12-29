@@ -31,3 +31,12 @@ test('the large photo is the same size on a 図鑑 page, on a plant page and on 
   assert.ok(/\.static-entry__plate \{ aspect-ratio: 3 \/ 4; width: 100%; max-width: calc\(62svh \* 3 \/ 4\)/.test(C));
   assert.ok(/gallery__img-full \{ object-fit: cover; \}/.test(C) && /static-entry__plate img \{[^}]*object-fit: cover/.test(C));
 });
+
+test('a plant page whose database never answers says so and offers another try (12-29)', async () => {
+  const src = P.slice(P.indexOf('  var PLANT_WAIT'), P.indexOf('  function genusShown('));
+  const make = rpc => new Function('sb', 'noteMissing', 'hid', src.replace(/PLANT_WAIT = \d+/, 'PLANT_WAIT = 30') + '; return getPlant;')(() => ({ rpc }), () => {}, () => false);
+  await assert.rejects(make(() => new Promise(() => {}))(1), /no answer/);
+  await assert.rejects(make(() => Promise.reject(new Error('dropped')))(1), /dropped/);
+  assert.deepEqual(await make(() => Promise.resolve({ data: { id: 1 } }))(1), { id: 1 });
+  assert.ok(+P.match(/PLANT_WAIT = (\d+)/)[1] >= 15000, 'longer than the database takes to wake');
+});
