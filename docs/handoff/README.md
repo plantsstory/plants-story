@@ -3,13 +3,13 @@
 **今どうなっているか**だけを書きます。変えたら書き直し、増やし続けません（目安は 150 行まで）。
 いきさつや細かい直しの記録は `history.md` のいちばん上に、1 件 10 行くらいまでで足します。秘密の値は書きません。
 
-- 本番の版: **20261229j**（sw v501）
+- 本番の版: **20261229k**（sw v502）
 - 株のページと新しい見た目は、12-21 から全員に公開中。公開している属は Anthurium だけ（`is_visible`）。有料会員は休止中
 
 ## 公開の手順
 
 1. `git pull --ff-only`（コミットのあと、push の直前にも `git fetch`）
-2. `wireframe/index.html` と `wireframe/sw.js` の日付の版（例 20261229j）を、次の版に全部置き換える
+2. `wireframe/index.html` と `wireframe/sw.js` の日付の版（例 20261229k）を、次の版に全部置き換える
 3. `wireframe/sw.js` の `aroid-origins-vNNN` を 1 つ上げる
 4. このファイルの「本番の版」を直し、`history.md` に記録を足す
 5. `npm test`、375px と 1280px の確かめ
