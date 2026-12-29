@@ -2259,11 +2259,12 @@
       if (r.error || !r.data || !r.data.hidden_by_admin || !document.body.contains(s) || $('pl-adm-hidden')) return;
       var n = document.createElement('p');
       n.id = 'pl-adm-hidden'; n.className = 'pl-adm-hidden';
-      n.textContent = L('運営がこの株のページを非表示にしています。いまはあなただけが見られ、公開には戻せません。理由はお問い合わせから聞けます。', 'The site team has hidden this plant page. Only you can see it, and it can\'t be made public. You can ask why through the contact form.');
+      n.innerHTML = L('運営がこの株のページを非表示にしています。いまはあなただけが見られ、公開には戻せません。理由は' + contactLink('お問い合わせ') + 'から聞けます。', 'The site team has hidden this plant page. Only you can see it, and it can\'t be made public. You can ask why through the ' + contactLink('contact form') + '.');
       var ow = s.querySelector('.pl-owner');
       (ow || s.firstElementChild || s).insertAdjacentElement('afterend', n);
     }, function () {});
   }
+  function contactLink(words) { return '<a href="' + esc(base()) + 'contact/" data-nav="contact">' + words + '</a>'; }   // 12-29: the notes name the form, so they open it
   // 「図鑑から外す」 (12-27, SQL 20261227200000): the team leaves this plant, or some of its photos, out of the 図鑑. Only
   // the owner is told, on their own page; it says what is so and not that the name is wrong
   function offArchiveNote(p, s) {
@@ -2271,9 +2272,9 @@
     if ((!p.off_archive && !n) || s.querySelector('.pl-off-arc')) return;
     var el = document.createElement('p');
     el.className = 'pl-adm-hidden pl-off-arc';
-    el.textContent = (p.off_archive ? L('この株は、運営が図鑑には出していません。', 'The site team is leaving this plant out of the archive. ')
+    el.innerHTML = (p.off_archive ? L('この株は、運営が図鑑には出していません。', 'The site team is leaving this plant out of the archive. ')
         : L('写真 ' + n + ' 枚は、運営が図鑑には出していません。', 'The site team is leaving ' + n + (n === 1 ? ' photo' : ' photos') + ' out of the archive. '))
-      + L('この株のページは、これまでどおり見られます。くわしくはお問い合わせから聞けます。', 'This page stays as it is. You can ask about it through the contact form.');
+      + L('この株のページは、これまでどおり見られます。くわしくは' + contactLink('お問い合わせ') + 'から聞けます。', 'This page stays as it is. You can ask about it through the ' + contactLink('contact form') + '.');
     var ow = s.querySelector('.pl-owner');
     (ow || s.firstElementChild || s).insertAdjacentElement('afterend', el);
   }
@@ -2456,10 +2457,11 @@
     { v: 'other', ja: 'その他', en: 'Other', ph: ['例: 置き場所を変えた、肥料を変えた', 'e.g. moved it, changed the fertiliser'] }
   ];
   var EV_COLS = 'id,plant_id,kind,on_date,note,created_at';
-  var _ev = {};   // plant id → { ok: read fine, list: events oldest first }
+  var _ev = {};   // plant id → { ok: read fine (once), list: events oldest first, failed: the last reading did not come through }
   function evKindOf(v) { return EV_KINDS.filter(function (k) { return k.v === v; })[0] || EV_KINDS[EV_KINDS.length - 1]; }
   function evList(id) { return _ev[id] ? _ev[id].list : []; }
   function evReady(id) { return !!(_ev[id] && _ev[id].ok); }
+  function evFailed(id) { return !!(_ev[id] && _ev[id].failed); }
   function evSort(list) { return list.sort(function (a, b) { return a.on_date < b.on_date ? -1 : a.on_date > b.on_date ? 1 : a.id - b.id; }); }
   function loadEvents(id) {
     var c = sb();
@@ -2608,7 +2610,7 @@
   // the 成長記録 part of the page (the events; its stand-in when there are none), redrawn on its own when the events come in or change
   function tlPartHtml(p) {
     var evs = evList(p.id);
-    return evs.length || (p.mine && evReady(p.id)) ? timelineHtml(p, evs) : '<span class="d-none" id="pl-tl"></span>';
+    return evs.length || (p.mine && evReady(p.id)) || evFailed(p.id) ? timelineHtml(p, evs) : '<span class="d-none" id="pl-tl"></span>';
   }
   // この名前の説を足す (12-24, Yuta さん「説を足すボタンがあればいい」): the 図鑑's own form for one more 説, opened on the name's page
   // (signed out, that button asks for the login and comes back to the form)
@@ -2732,13 +2734,15 @@
     wireTimeline(s, p);
   }
   // after the page is drawn: read the events; draw again only when they differ from what is shown
-  function syncEvents(s, p) {
+  // 12-29: a reading that fails keeps what was read before and says so with 「もう一度」. It used to count as "no events", and
+  // the whole 成長記録 went away without a word, 「出来事を追加」 too
+  function syncEvents(s, p, again) {
     loadEvents(p.id).then(function (list) {
-      _ev[p.id] = list === null ? { ok: false, list: [] } : { ok: true, list: evSort(list) };
+      _ev[p.id] = list === null ? { ok: evReady(p.id), list: evList(p.id), failed: true } : { ok: true, list: evSort(list) };
       if (!isShown(p.id) || pageEl() !== s || s._plant !== p) return;   // the page was drawn again since: that draw reads them itself
       // what is on the page, not what the list said before: with the page drawn twice, the first answer had already filled
       // the list, and the events were left out (12-27)
-      if (tlPartHtml(p) !== s._tl) redrawTl(s, p);
+      if (again || tlPartHtml(p) !== s._tl) redrawTl(s, p);
     });
   }
   // 成長記録: the days of 植え替え, 開花 … (the photos are in the row at the top since 12-27), oldest first
@@ -2771,12 +2775,15 @@
     var title = '<h2 class="section-title" id="pl-tl-h">' + L('成長記録', 'Growth record') + (n ? ' <span class="mono pl-count">' + L('出来事 ' + n, n + (n === 1 ? ' event' : ' events')) + '</span>' : '') + '</h2>';
     return '<section class="pl-tl" id="pl-tl" aria-labelledby="pl-tl-h">'
       + (canAdd ? '<div class="pl-tl__head">' + title + evAddBtn() + '</div>' : title)
-      + (canAdd && !n ? '<p class="text-muted pl-empty-note">' + L('植え替えや開花などの日を記録できます。', 'Note days like repotting or flowering.') + '</p>' : '')
+      + (evFailed(p.id) ? '<p class="pl-tl__fail" role="status"><span>' + (evReady(p.id) ? L('いまの内容を確かめられませんでした。', 'Couldn\'t check for changes.') : L('成長記録を読み込めませんでした。', 'Couldn\'t load the growth record.')) + '</span> <button type="button" class="btn btn--secondary btn--sm" data-pl-tl-again>' + L('もう一度', 'Try again') + '</button></p>' : '')
+      + (canAdd && !n && !evFailed(p.id) ? '<p class="text-muted pl-empty-note">' + L('植え替えや開花などの日を記録できます。', 'Note days like repotting or flowering.') + '</p>' : '')
       + '<div class="pl-tl__list">' + tlRowsHtml(p, rows.slice(0, TL_FIRST)) + '</div>'
       + (rest > 0 ? '<p class="pl-more"><button type="button" class="btn btn--secondary btn--sm" data-pl-tl-more="1">' + L('続きを見る（あと' + rest + '日分）', 'Show more (' + rest + (rest === 1 ? ' day' : ' days') + ')') + '</button></p>' : '')
       + '</section>';
   }
   function wireTimeline(s, p) {
+    var again = s.querySelector('[data-pl-tl-again]');
+    if (again) again.addEventListener('click', function (ev) { ev.stopPropagation(); again.disabled = true; again.textContent = L('読み込み中…', 'Loading…'); syncEvents(s, p, true); });
     var more = s.querySelector('[data-pl-tl-more]');
     if (!more) return;
     more.addEventListener('click', function (ev) {

@@ -5301,7 +5301,7 @@ function aoEntryHref(name) {
       if (!entries && !photos) return;
       var el = document.getElementById('since-line');
       if (!el) { el = document.createElement('p'); el.id = 'since-line'; el.className = 'since-line'; var c = page.querySelector('.container'); if (c) c.insertBefore(el, c.firstChild); }
-      el.innerHTML = '前回（<span class="num">' + fmtDay(last) + '</span>）から — ' + [entries ? '収録 <span class="num">+' + entries + '</span>' : '', photos ? '写真 <span class="num">+' + photos + '</span>' : ''].filter(Boolean).join(' · ');
+      el.innerHTML = L('前回（<span class="num">' + fmtDay(last) + '</span>）から — ', 'Since your last visit (<span class="num">' + fmtDay(last) + '</span>) — ') + [entries ? L('収録', 'Names') + ' <span class="num">+' + entries + '</span>' : '', photos ? L('写真', 'Photos') + ' <span class="num">+' + photos + '</span>' : ''].filter(Boolean).join(' · ');
       if (typeof gtag === 'function') gtag('event', 'since_line', { entries: entries, photos: photos });
     })();
   }
@@ -5347,12 +5347,12 @@ function aoEntryHref(name) {
       if (!d || d.success === false) return;
       var shown = function (n) { return esc(String(n || '').replace(' [Seedling]', '')); };
       var lines = [];
-      (d.photos || []).forEach(function (x) { lines.push('<i>' + shown(x.name) + '</i> に写真が足されました'); });
-      (d.records || []).forEach(function (x) { lines.push('<i>' + shown(x.name) + '</i> に記録が足されました'); });
-      (d.verified || []).forEach(function (x) { lines.push('<i>' + shown(x.name) + '</i> が検証済になりました'); });
-      (d.as_parent || []).forEach(function (x) { lines.push('<i>' + shown(x.parent) + '</i> が <i>' + shown(x.name) + '</i> の親として登録されました'); });
+      (d.photos || []).forEach(function (x) { lines.push(L('<i>' + shown(x.name) + '</i> に写真が足されました', 'A photo was added to <i>' + shown(x.name) + '</i>')); });
+      (d.records || []).forEach(function (x) { lines.push(L('<i>' + shown(x.name) + '</i> に記録が足されました', 'A record was added to <i>' + shown(x.name) + '</i>')); });
+      (d.verified || []).forEach(function (x) { lines.push(L('<i>' + shown(x.name) + '</i> が検証済になりました', '<i>' + shown(x.name) + '</i> was verified')); });
+      (d.as_parent || []).forEach(function (x) { lines.push(L('<i>' + shown(x.parent) + '</i> が <i>' + shown(x.name) + '</i> の親として登録されました', '<i>' + shown(x.parent) + '</i> was entered as a parent of <i>' + shown(x.name) + '</i>')); });
       if (!lines.length) return;
-      holder.innerHTML = '<p class="mypost-updates__head">' + (since ? '前回（<span class="num">' + fmtDay(since) + '</span>）から' : 'この 2 週間') + '</p><ul class="mypost-updates">'
+      holder.innerHTML = '<p class="mypost-updates__head">' + (since ? L('前回（<span class="num">' + fmtDay(since) + '</span>）から', 'Since your last visit (<span class="num">' + fmtDay(since) + '</span>)') : L('この 2 週間', 'The last two weeks')) + '</p><ul class="mypost-updates">'
         + lines.slice(0, 5).map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
     });
   };

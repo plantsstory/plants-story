@@ -23,7 +23,7 @@ test('no photo stands in the 成長記録: every photo is in the row, and the ro
   assert.ok(/\.pl-slides__row \{ touch-action: pan-y;[^}]*scroll-snap-type: x mandatory/.test(C));
 });
 test('the events are drawn when the page does not show them yet, also when it was drawn twice', () => {
-  assert.ok(/if \(tlPartHtml\(p\) !== s\._tl\) redrawTl\(s, p\);/.test(P));
+  assert.ok(/if \(again \|\| tlPartHtml\(p\) !== s\._tl\) redrawTl\(s, p\);/.test(P));
 });
 test('the large photo is the same size on a 図鑑 page, on a plant page and on the first screen (12-27)', () => {
   assert.ok(/#page-plant \.pl-cover img \{ width: 100%; max-width: calc\(62svh \* 3 \/ 4\);[^}]*object-fit: cover/.test(C));

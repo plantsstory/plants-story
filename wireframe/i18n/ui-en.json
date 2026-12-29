@@ -538,15 +538,72 @@
   "学名": "Scientific name",
   "しらべる": "Look up",
   "確認中": "Checking",
-  "ログインを確かめています": "Checking your sign-in"
+  "ログインを確かめています": "Checking your sign-in",
+  "エラーが発生しました。ページを再読み込みしてください。": "Something went wrong. Please reload the page.",
+  "ユーザーが見つかりませんでした": "No such user was found",
+  "ログインの途中で別のブラウザに移ったため、やり直しが必要です。このまま同じ画面でもう一度「ログイン」を押してください": "The sign-in moved to another browser, so it has to start again. Stay on this screen and tap \"Sign in\" once more",
+  "ログインを完了できませんでした。もう一度お試しください": "The sign-in could not be completed. Please try again",
+  "このブラウザはログインを保存できないため、ページを読み直すとログアウトします": "This browser cannot keep you signed in, so reloading the page signs you out",
+  "ログアウトしました": "Signed out",
+  "ログインが必要です": "Please sign in first",
+  "リンクをコピーしました": "Link copied",
+  "このリンクをコピーしてください": "Copy this link",
+  "URLをコピーしました": "Link copied",
+  "コピーしました": "Copied",
+  "ログインしました。写真を載せる名前を選んでください": "Signed in. Choose the name for your photos",
+  "ログインしました。続きを書けます": "Signed in. You can go on writing",
+  "ログインしました": "Signed in",
+  "ログインしました。続きを入れてください": "Signed in. Please go on filling it in",
+  "ログインしました。入力は残っています": "Signed in. What you typed is still here",
+  "書き出せませんでした。もう一度お試しください": "Could not export it. Please try again",
+  "電波がありません。電波が戻ると、そのまま続けられます": "You are offline. You can go on once the connection is back",
+  "リンクは http:// か https:// で始まるURLを入れてください": "The link must start with http:// or https://",
+  "削除するにはログインが必要です": "Please sign in to delete it",
+  "投稿するにはログインが必要です": "Please sign in to post",
+  "編集するにはログインが必要です": "Please sign in to edit",
+  "実生の投稿にはログインが必要です": "Please sign in to post a seedling",
+  "画像ファイルのみアップロードできます": "Only image files can be uploaded",
+  "ファイルサイズは20MB以下にしてください": "Please keep the file under 20 MB",
+  "保存できませんでした。入力は残っています": "Could not save it. What you typed is still here",
+  "一度に載せられるのは 3 枚までです。最初の 3 枚にしました": "You can add up to 3 photos at a time. The first 3 were taken",
+  "Instagram のユーザー名を確かめてください（英数字・ . ・ _ 、30文字まで）": "Please check the Instagram username (letters, numbers, . and _, up to 30 characters)",
+  "X のユーザー名を確かめてください（英数字・ _ 、15文字まで）": "Please check the X username (letters, numbers and _, up to 15 characters)",
+  "品種データが見つかりません": "This name could not be found",
+  "設定するとプロフィールURLが短くなります": "A username makes your profile address shorter",
+  "このユーザー名は使用できます": "This username is available",
+  "このユーザー名は使用できません": "This username is not available",
+  "保存中...": "Saving...",
+  "削除中...": "Deleting...",
+  "似た名前があります": "There is a similar name",
+  "名前未設定": "No name set",
+  "読み込めませんでした。もう一度開いてください": "Couldn't load it. Please open it again",
+  "写真を戻しています… ·": "Bringing back your photos… ·"
  },
  "rules": [
-  ["^撮影 (\\d{4}\\.\\d{2}\\.\\d{2})$","Taken $1"],
-  ["^写真は (\\d+) 枚までです（いま (\\d+) 枚）$","Up to $1 photos (now $2)"],
-  ["^一度に載せられるのは (\\d+) 枚までです$","You can add up to $1 photos at a time"],
-  ["^写真を (\\d+) 枚載せました$","$1 photos added"],
-  ["^写真を送っています… (\\d+) / (\\d+)$","Sending photos… $1 / $2"],
-  ["^(\\d+) 枚は載りました。残りの (\\d+) 枚を送れませんでした$","$1 sent. The other $2 could not be sent."],
+  [
+   "^撮影 (\\d{4}\\.\\d{2}\\.\\d{2})$",
+   "Taken $1"
+  ],
+  [
+   "^写真は (\\d+) 枚までです（いま (\\d+) 枚）$",
+   "Up to $1 photos (now $2)"
+  ],
+  [
+   "^一度に載せられるのは (\\d+) 枚までです$",
+   "You can add up to $1 photos at a time"
+  ],
+  [
+   "^写真を (\\d+) 枚載せました$",
+   "$1 photos added"
+  ],
+  [
+   "^写真を送っています… (\\d+) / (\\d+)$",
+   "Sending photos… $1 / $2"
+  ],
+  [
+   "^(\\d+) 枚は載りました。残りの (\\d+) 枚を送れませんでした$",
+   "$1 sent. The other $2 could not be sent."
+  ],
   [
    "^写真(?: (\\d+) 枚)?はもう一度選んでください ·$",
    "Please choose the photos again ·"
@@ -586,6 +643,30 @@
   [
    "^関連リンク（(.+)）$",
    "Related link ($1)"
+  ],
+  [
+   "^ログインできませんでした: (.+)$",
+   "Could not sign in: $1"
+  ],
+  [
+   "^記録 (\\d+) 件・写真 (\\d+) 枚を書き出しました$",
+   "Exported $1 records and $2 photos"
+  ],
+  [
+   "^図版 (\\d*) ?は見つかりませんでした$",
+   "Plate $1 was not found"
+  ],
+  [
+   "^「(.+)」のページを見る →$",
+   "See the page for $1 →"
+  ],
+  [
+   "^「(.+)」は既に登録済みです。写真や記録はその品種のページから足せます。$",
+   "$1 is already in the archive. You can add photos and records on its page."
+  ],
+  [
+   "^写真(?: (\\d+) 枚)?も戻しました ·$",
+   "Your photos are back too ·"
   ]
  ],
  "blocks": {
