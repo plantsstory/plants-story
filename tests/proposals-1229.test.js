@@ -96,6 +96,16 @@ test('3: a comment line says how many and opens the name; no news, no heading', 
   assert.strictEqual(upd('ja').updatesHtml(none, '前回から'), '');
   assert.ok(!upd('ja').updatesHtml({ ...none, parent_asks: [ask] }, '前回から').includes('前回から'));
 });
+test('3: the lines stand above the plants, whatever the list of names holds; one line a name, with how many', () => {
+  const page = rd('wireframe/index.html'), a = page.indexOf('id="mypost-updates"');
+  assert.ok(a > page.indexOf('id="mypost-desc"') && a < page.indexOf('id="mypost-grid"'));
+  const mine = acut('  function loadMine() {', '  // home-screen hint');
+  assert.ok(mine.indexOf('window.drawMyUpdates($(') < mine.indexOf('if (!rows.length)'), 'before the list, also when it is empty');
+  const two = { ...none, photos: [{ name: 'A' }, { name: 'B' }, { name: 'A' }], records: [{ name: 'A' }, { name: 'A' }, { name: 'A' }] };
+  const h = upd('ja').updatesHtml(two, '前回から');
+  assert.deepStrictEqual(h.match(/<li>.*?<\/li>/g), ['<li><i>A</i> に写真が 2 枚足されました</li>', '<li><i>B</i> に写真が足されました</li>', '<li><i>A</i> に記録が 3 件足されました</li>']);
+  assert.match(upd('en').updatesHtml(two, ''), /2 photos were added to <i>A<\/i>/);
+});
 
 // ---- 4 ----
 test('4: past the day\'s 50 plants the reason is said, and no もう一度 that cannot work', () => {

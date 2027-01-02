@@ -4930,12 +4930,16 @@ function aoEntryHref(name) {
       grid.innerHTML = '<p class="mypost-login"><button type="button" class="btn btn--primary" id="mypost-login-btn">Google でログイン</button></p>';
       if (loginMsg) { loginMsg.style.display = ''; loginMsg.classList.remove('d-none'); }
       if (emptyMsg) emptyMsg.style.display = 'none';
+      if ($('mypost-updates')) $('mypost-updates').innerHTML = '';
       var lb = $('mypost-login-btn');
       if (lb) lb.addEventListener('click', function () { if (window.requireLogin) window.requireLogin({ a: 'mypost', path: (typeof _basePath !== 'undefined' ? _basePath : '/') + 'mypost' }); });
       if (!(window.aoPlants && window.aoPlants.drawMineSample && window.aoPlants.drawMineSample(grid, MINE_EXAMPLE_USER, function () { drawMineExample(grid); }))) drawMineExample(grid);
       return;
     }
     if (loginMsg) loginMsg.style.display = 'none';
+    // 2027-01-02: above the plants, and for everyone. It stood inside the list of names, thousands of pixels down, and a person
+    // with plants but no name in the 図鑑 never got it (the bar's dot had no news to show)
+    if (window.drawMyUpdates) window.drawMyUpdates($('mypost-updates'));
     if (window.aoPlants && window.aoPlants.drawMineSection) window.aoPlants.drawMineSection();
     var sbc = window._supabaseClient;
     if (!sbc) return;
@@ -5011,7 +5015,6 @@ function aoEntryHref(name) {
           var noPhoto = items.filter(function (x) { return !x.n; }).length;
           // the new look (admin trial): these are names, the plants themselves are the cards above (利用者役 12-19)
           var head = '<p class="mypost-counts">' + L('載せた名前', 'Names you posted') + ' <span class="num">' + items.length + '</span><span class="mypost-counts__priv"' + (priv ? '' : ' hidden') + '> · ' + L('自分だけ', 'Only me') + ' <span class="num">' + priv + '</span></span></p>'
-            + '<div id="mypost-updates"></div>'
             + (noPhoto ? '<p class="mypost-next"><button type="button" data-my-filter="nophoto"><span class="mypost-next__t">' + L('写真のない名前が', 'Names without a photo: ') + '<span class="num">' + noPhoto + '</span>' + L('件あります', '') + ' <span class="mypost-next__go">' + L('→ 写真を足す', '→ Add photos') + '</span></span></button></p>' : '');
           if (many) {
             var chip = function (k, label) { return '<button type="button" class="chip" aria-pressed="' + (k === 'all') + '" data-my-filter="' + k + '">' + label + '</button>'; };
@@ -5066,7 +5069,6 @@ function aoEntryHref(name) {
           draw();
           drawInstallLine(grid);
           drawNotifyLink($('mypost-notify'), 'mypost');
-          if (window.drawMyUpdates) window.drawMyUpdates($('mypost-updates'));
         });
       });
   }
@@ -5328,8 +5330,10 @@ function aoEntryHref(name) {
       lines.push('<a href="' + (window.entryPathOf ? base + window.entryPathOf(x.name) + '/' : '#') + '" data-nav="cultivar" data-key="' + esc(x.name) + '">' + it(x.name) + '</a>'
         + L(' にコメントが ' + (+x.n) + ' 件あります', +x.n === 1 ? ' has a new comment' : ' has ' + (+x.n) + ' new comments'));
     });
-    (d.photos || []).forEach(function (x) { lines.push(L(it(x.name) + ' に写真が足されました', 'A photo was added to ' + it(x.name))); });
-    (d.records || []).forEach(function (x) { lines.push(L(it(x.name) + ' に記録が足されました', 'A record was added to ' + it(x.name))); });
+    // one line a name, with how many
+    var byName = function (list) { var at = {}, out = []; (list || []).forEach(function (x) { if (at[x.name]) at[x.name].n++; else out.push(at[x.name] = { name: x.name, n: 1 }); }); return out; };
+    byName(d.photos).forEach(function (x) { lines.push(x.n > 1 ? L(it(x.name) + ' に写真が ' + x.n + ' 枚足されました', x.n + ' photos were added to ' + it(x.name)) : L(it(x.name) + ' に写真が足されました', 'A photo was added to ' + it(x.name))); });
+    byName(d.records).forEach(function (x) { lines.push(x.n > 1 ? L(it(x.name) + ' に記録が ' + x.n + ' 件足されました', x.n + ' records were added to ' + it(x.name)) : L(it(x.name) + ' に記録が足されました', 'A record was added to ' + it(x.name))); });
     (d.verified || []).forEach(function (x) { lines.push(L(it(x.name) + ' が検証済になりました', it(x.name) + ' was verified')); });
     (d.as_parent || []).forEach(function (x) { lines.push(L(it(x.parent) + ' が ' + it(x.name) + ' の親として登録されました', it(x.parent) + ' was entered as a parent of ' + it(x.name))); });
     return list(L('つながりの確認', 'Links to confirm'), asks) + list(head, lines.slice(0, 5));
@@ -5363,18 +5367,21 @@ function aoEntryHref(name) {
   document.addEventListener('ao:page', function (e) { if (e.detail === 'top') readMineDot(); if (e.detail === 'mypost') markMineDot(0); });
   document.addEventListener('ao:auth', readMineDot);
   readMineDot();
-  // 記録: what happened to my entries since I last looked (my_updates), at most five lines (T124)
+  // 記録: what happened to my entries since I last looked (my_updates), at most five lines (T124). The list is drawn again after
+  // a save; the day it counts from stays the one this visit began with, so the lines do not go while they are being read
+  var _sinceOf = {};
   window.drawMyUpdates = function (holder) {
     if (!holder || !window._currentUser || !window._supabaseClient) return;
     var key = 'ao-last-mypost:' + window._currentUser.id, since = null;
-    try { since = localStorage.getItem(key); } catch (e) {}
+    if (key in _sinceOf) since = _sinceOf[key];
+    else { try { since = localStorage.getItem(key); } catch (e) {} _sinceOf[key] = since; }
     var from = since || new Date(Date.now() - 14 * 864e5).toISOString();
     window._supabaseClient.rpc('my_updates', { p_since: from }).then(function (r) {
       try { localStorage.setItem(key, new Date().toISOString()); } catch (e) {}
       var d = r && r.data;
       if (!d || d.success === false) return;
       var html = updatesHtml(d, since ? L('前回（<span class="num">' + fmtDay(since) + '</span>）から', 'Since your last visit (<span class="num">' + fmtDay(since) + '</span>)') : L('この 2 週間', 'The last two weeks'));
-      if (!html) return;
+      if (!window._currentUser || 'ao-last-mypost:' + window._currentUser.id !== key) return;
       holder.innerHTML = html;
       holder.onclick = function (ev) {
         var a = ev.target.closest('[data-ao-plant]');
